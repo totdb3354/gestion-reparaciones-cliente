@@ -50,7 +50,8 @@ Decisiones del usuario (30/11):
 ### 3.1 Canal `GET /api/eventos`
 
 - **Sesión obligatoria**: pasa por `JwtAuthFilter` como el resto de `/api/`. Puede usarlo cualquier rol. Sin token
-  válido, 401.
+  válido no entra: 403 sin cabecera `Authorization` y 401 con un token inválido o caducado, como el resto de la API (ver
+  `OpenApiContractTest`). La web trata los dos igual: no reintenta.
 - **Respuesta**: `text/event-stream` con `SseEmitter` de Spring MVC. No se añade ninguna librería.
 - **Latido**: cada **25 s** se envía un comentario SSE (`: ping`). Si el envío falla, el cliente se ha ido y el emisor se
   quita del registro.
