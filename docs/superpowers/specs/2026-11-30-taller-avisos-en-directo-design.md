@@ -247,3 +247,19 @@ Los cortes son de segundos y la base de datos no se toca, así que se puede desp
   60 s. El 404 se trata como el 204 de §4.1.
 - **Avisos de más** (escrituras que solo calculan, acciones propias que ya invalidaron). Son recargas que se aprovechan
   (`cancelRefetch: false`); no tienen ningún efecto visible.
+
+## 9. Cambios durante la implementación (30/11, revisados)
+
+- **Comentario `: ok` al abrir** (servidor, `AvisosTaller.abrir()`): sin él, la respuesta de un `ResponseEntity<SseEmitter>` no
+  sale hasta el primer aviso o latido (hasta 25 s) y la web tardaría eso en darse por conectada.
+- **Vida mínima de 10 s** (`VIDA_MINIMA_MS`, web; decidido por el usuario): un flujo 2xx que se cierra antes cuenta como
+  fallo y espera con el escalonado. El cierre de los 10 min, o cualquier conexión que vivió ≥ 10 s, reconecta al momento.
+- **Vigilante de silencio de 75 s** (`SILENCIO_MAXIMO_MS`, web): si en 75 s no llega nada (ni el `: ping` de cada 25 s), la
+  conexión se da por muerta y se reconecta. Sin él, una conexión medio abierta (wifi, suspensión) se quedaba «conectada»
+  sondeando cada 5 min, peor que hoy.
+- **`refetch({ cancelRefetch: false })`** también en Asignaciones y su contador: el aviso aprovecha la recarga en marcha.
+- **Servidor robusto ante fallos de envío**: `avisarCambio()` no lanza tras el apagado; un emisor que falla no tumba el
+  latido ni a los demás; `parar()` completa cada canal aunque uno falle. Con Spring Boot ≥ 3.4 (apagado ordenado por
+  defecto) habría que completar los canales en un `SmartLifecycle.stop()`.
+- **Lector SSE**: guarda un `\r` final hasta el siguiente trozo (un `\r\n` partido entre trozos no da una línea vacía falsa).
+- Pendiente de verificar fuera del PC (sin Docker): `nginx -t` en el build de preprod.
