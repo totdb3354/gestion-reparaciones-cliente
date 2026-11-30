@@ -93,14 +93,15 @@ Cómo evoluciona una fila en cada pasada:
 | La L tiene el IMEI que escribió el ERP | Nada: es el estado normal tras escribir |
 | La línea ya no está (cancelada: se borra), o cambian el Order id, el cliente o el SKU | La fila se cierra y su reserva se libera (motivo `FILA_CAMBIADA`). Se avisa en el historial |
 | La línea desaparece **después** de tener IMEI | Se cierra con aviso. **No se devuelve el móvil a stock:** el Panel ya lo pasó a «Pedidos realizados» y la vuelta se hace a mano, como hoy (automatizarlo es de la fase 2) |
-| En la L pone «cancelar», «cancelado», «cancelada» o «no» | Marca **Cancelado** de «Pedidos» (nota «Simulador: <texto>»): no cuenta como pendiente y su reserva se libera |
-| En la L hay cualquier otro texto: «rev» (el móvil elegido se está revisando), «otro color», un IMEI con cifras de menos… | Marca **En revisión** de «Pedidos» (nota «Simulador: <texto>»): cuenta como pendiente y no reserva. Así no se aparta un segundo móvil mientras logística revisa el suyo |
-| La L vuelve a quedar vacía | Se quita la marca y vuelve a reservar |
+| En la L hay una palabra de cancelar: empieza por «cancel» o «anul», o su primera palabra es «no» («no», «no se envía») | Marca **Cancelado** de «Pedidos» (nota «Simulador: <texto>»): no cuenta como pendiente y su reserva se libera |
+| En la L hay cualquier otro texto («rev» = el móvil se está revisando, «otro color», «nd»…) | **Como la L vacía** (decisión de Imad, 30/11): sigue pendiente y **mantiene su reserva**; sin marca. Así el móvil que se está revisando no se da a otro pedido |
+| Un IMEI que ya está en otra línea | No se pone; la línea queda En revisión con la nota «Simulador: IMEI repetido» hasta que alguien lo corrija |
+| La L vuelve a quedar vacía | Se quita la marca del Simulador y vuelve a reservar |
 | La línea ya estaba cerrada con un IMEI y en la L cambian ese IMEI por otro | **Manda el Simulador:** el ERP pone el nuevo y apunta el cambio en el historial |
 | La línea ya estaba cerrada con un IMEI y vacían la L | Se reabre sin IMEI y vuelve a esperar reserva |
 
 **Cancelaciones (datos del 30/11):** mientras el vuelco del script siga en SIMULACRO, los pedidos se pasan a Registro a mano y las
-líneas «No servir» llegan con «cancelar» en la L (3 en el pedido de hoy). Por eso llevan la marca Cancelado. Todo texto en la L se traduce a una marca que ya existe en «Pedidos». En los últimos 14 días
+líneas «No servir» llegan con «cancelar» en la L (3 en el pedido de hoy). Las canceladas de verdad se borran del Simulador (Imad, 30/11); las palabras de cancelar son la red por si se escriben. En los últimos 14 días
 hubo, en la L de las líneas de Geekmarket: «rev» 16, «cancelar» 3, «no» 2 y «otro color» 3.
 
 Las filas del Simulador **no** entran en lo que es solo de ShippyPro:
