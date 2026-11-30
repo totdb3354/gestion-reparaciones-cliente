@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · Geekmarket: reserva de IMEI desde el Simulador</title>
+<style>
+  :root { --azul-noche:#001232; --azul-medio:#2C3B54; --azul-gris:#586376; --fondo:#DDE1E7; --borde:#D4D8DE; --sep:#C2C8D0;
+          --cab:#F6F7F9; --fila-brd:#E0E0E0; --texto-sub:#8A94A6; --sel:#EAF1FF; --verde:#3A7D44; --pill-borde:#C2C8D0;
+          --mal-bg:#FFE0B2; --mal-text:#B45309; --ok-text:#2E7D32; --ok-bg:#E8F5E9; --sheet:#FF9900; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; font-size:13px; color:var(--azul-noche); background:var(--fondo); font-variant-numeric:tabular-nums; }
+  button, input { font-family:inherit; }
+  .proto { background:#3b0764; color:#fff; padding:6px 12px; font-size:12px; font-weight:700; }
+  .guia { background:#f4f1fb; border-bottom:1px solid #d9cff3; padding:6px 16px; font-size:12px; line-height:1.55; }
+  .guia b { color:#3b0764; } .guia ol { margin:2px 0 0; padding-left:20px; }
+  .barra { display:flex; gap:10px; align-items:center; padding:8px 16px; flex-wrap:wrap; }
+  .btn { border:0; background:#3b0764; color:#fff; font-weight:700; border-radius:6px; padding:6px 14px; cursor:pointer; font-size:12px; }
+  .btn.gris { background:#586376; }
+  .modo { display:flex; border:1px solid #b9a7e0; border-radius:8px; overflow:hidden; background:#fff; }
+  .modo button { border:0; background:#fff; padding:5px 12px; font-size:12px; cursor:pointer; color:#3b0764; }
+  .modo button[aria-pressed="true"] { background:#3b0764; color:#fff; font-weight:700; }
+  .estado { font-size:12px; color:var(--azul-gris); }
+  .zona { display:grid; grid-template-columns:minmax(0,0.85fr) minmax(0,1.35fr); gap:12px; padding:0 16px 16px; }
+  .zona > section { min-width:0; }
+  h2 { margin:0 0 6px; font-size:14px; color:var(--azul-medio); } h2 small { font-weight:400; color:var(--azul-gris); font-size:11.5px; }
+  .hoja { overflow:auto; background:#fff; border-radius:6px; border:1px solid var(--borde); }
+  table { border-collapse:separate; border-spacing:0; width:100%; table-layout:fixed; }
+  th { background:var(--cab); text-align:left; padding:6px 8px; font-size:12px; border-bottom:1px solid var(--sep); }
+  td { padding:0 8px; border-right:1px solid var(--fila-brd); border-bottom:1px solid var(--fila-brd); height:32px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  td:last-child { border-right:0; }
+  .gs th { background:var(--sheet); color:#000; }
+  .gs td { font-family:Calibri,"Segoe UI",sans-serif; font-size:12.5px; }
+  .gs td.n { color:#888; font-size:11px; text-align:right; background:#f8f9fa; }
+  .gs td.l { padding:0; } .gs td.l input { width:100%; height:31px; border:0; padding:0 8px; font-family:Consolas,monospace; font-size:12px; background:transparent; }
+  .gs td.l input:focus { outline:2px solid #1a73e8; background:#fff; }
+  .gs tr.flash td { animation:flash 1.6s ease-out; } @keyframes flash { from { background:#C8E6C9; } to { background:transparent; } }
+  .gs tr.borrada td { text-decoration:line-through; color:#aaa; }
+  .gs .acc { font-size:11px; color:#b00; cursor:pointer; border:0; background:none; padding:0; }
+  /* ERP */
+  .cab-erp { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px; }
+  .cab-erp h1 { margin:0; font-size:22px; color:var(--azul-medio); }
+  .contador { cursor:pointer; border-radius:12px; border:1px solid var(--borde); background:#EEF0F4; color:var(--azul-gris); padding:3px 10px; font-size:12px; font-weight:700; }
+  .contador:hover { border-color:#9db8e8; background:#F0F5FF; }
+  .contador[aria-pressed="true"] { background:var(--azul-noche); color:#fff; border-color:var(--azul-noche); }
+  .sep { width:1px; height:22px; background:var(--fila-brd); }
+  .switch { display:flex; align-items:center; gap:8px; border:0; background:none; cursor:pointer; font-size:12px; font-weight:700; color:var(--azul-medio); padding:0; }
+  .switch .pista { position:relative; width:34px; height:18px; border-radius:9px; background:var(--pill-borde); transition:background .15s; }
+  .switch .bola { position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:#fff; transition:left .15s; }
+  .switch[aria-checked="true"] .pista { background:var(--verde); } .switch[aria-checked="true"] .bola { left:18px; }
+  .vistas { margin-left:auto; display:flex; border:1px solid var(--borde); border-radius:8px; overflow:hidden; }
+  .vistas button { border:0; border-right:1px solid var(--borde); background:#fff; color:var(--azul-medio); padding:4px 14px; font-size:12px; font-weight:600; cursor:pointer; }
+  .vistas button:last-child { border-right:0; } .vistas button:hover { background:#F0F5FF; }
+  .vistas button[aria-pressed="true"] { background:var(--azul-noche); color:#fff; }
+  .vistas .n { color:#B45309; } .vistas button[aria-pressed="true"] .n { color:#fff; }
+  .pild { display:inline-block; border-radius:10px; padding:0 8px; font-size:11px; font-weight:700; background:#FFF3E0; color:#E65100; }
+  #cuerpo tr { cursor:pointer; } tr.aqui td { background:var(--sel); }
+  tr.cabpedido td { background:#F6F7F9; font-weight:700; font-size:12px; color:var(--azul-medio); cursor:default; height:28px; }
+  td.sku, td.imei { font-family:Consolas,monospace; font-size:12px; }
+  td.imei { padding:0; }
+  .celda { display:flex; align-items:center; gap:8px; min-height:32px; padding:2px 8px; }
+  .celda.reservada .num { opacity:.45; }
+  .celda input { width:150px; font-family:Consolas,monospace; font-size:12px; border:1px solid #90CAF9; border-radius:4px; padding:3px 6px; }
+  .mot { flex:none; font-family:"Segoe UI",sans-serif; font-size:11px; font-weight:700; }
+  .mot.ok { color:var(--ok-text); } .mot.mal { color:var(--mal-text); } .mot.gris { color:var(--azul-gris); font-weight:400; }
+  .bg-mal { background:var(--mal-bg); }
+  .gris-txt { color:var(--texto-sub); font-style:italic; font-family:"Segoe UI",sans-serif; }
+  aside { background:#fff; border:1px solid var(--borde); border-radius:6px; padding:10px 12px; margin-top:10px; }
+  dl { display:grid; grid-template-columns:104px minmax(0,1fr); gap:5px 8px; margin:0 0 8px; font-size:12.5px; }
+  dt { color:var(--azul-gris); } dd { margin:0; font-weight:600; overflow-wrap:anywhere; }
+  .hist { list-style:none; margin:0; padding:0; font-size:12px; line-height:1.4; }
+  .hist li { margin-bottom:6px; padding:3px 0 3px 10px; border-left:3px solid var(--borde); }
+  .hist li.t-res { border-color:#90CAF9; } .hist li.t-ok { border-color:#A5D6A7; } .hist li.t-mal, .hist li.t-sim { border-color:#FFB74D; }
+  .tag { display:inline-block; border-radius:10px; padding:0 8px; font-size:11px; font-weight:700; margin-right:2px; }
+  .tag.t-res { background:#E3F2FD; color:#1565C0; } .tag.t-ok { background:var(--ok-bg); color:var(--ok-text); }
+  .tag.t-mal { background:var(--mal-bg); color:var(--mal-text); } .tag.t-sim { background:#FFF3E0; color:#E65100; } .tag.t-gris { background:#E8EAF0; color:var(--azul-gris); }
+  .hist .hh { display:block; font-size:11px; color:var(--azul-gris); }
+  .nota { font-size:11.5px; color:var(--azul-gris); margin:6px 0 0; line-height:1.4; }
+  @media (max-width: 1100px) { .zona { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="proto">PROTOTIPO · Pedidos: vista «Simulador» con la reserva de IMEI de los pedidos de Geekmarket (datos inventados)</div>
+<div class="guia">
+  <b>Qué probar:</b>
+  <ol>
+    <li>Arriba en «Pedidos», el selector <b>«Pedidos | Simulador (n)»</b> de la derecha cambia de vista, como «Móviles | Por pasar a NSYS» en Stock de teléfonos. «Pedidos»: los de siempre (Amazon y webs), sin filas de Geekmarket. El número son las líneas por picar.</li>
+    <li>Pulsa <b>«Pasada del ERP»</b> y elige «Simulador»: la <b>misma tabla que «Pedidos»</b> (Fecha, Plataforma, SKU, IMEI, Pedido) pero solo con las líneas de Geekmarket; el IMEI <b>reservado en tenue</b>. Los contadores son los de esta vista.</li>
+    <li><b>Hoy (sin escribir):</b> logística mira el reservado y lo <b>teclea en la L del Simulador</b>; en la siguiente pasada el ERP lo toma y cierra la fila.</li>
+    <li><b>Mañana (escribiendo):</b> cambia el modo arriba; se <b>pica en la celda del ERP</b> y el IMEI aparece solo en la L. Prueba también borrar una fila o picar una cuya L ya tiene algo.</li>
+  </ol>
+</div>
+<div class="barra">
+  <div class="modo" role="group" aria-label="Modo">
+    <button id="modoHoy" aria-pressed="true">Hoy: sin escribir en el Simulador</button>
+    <button id="modoManana" aria-pressed="false">Mañana: picar en el ERP y escribir la L</button>
+  </div>
+  <button class="btn" id="pasada">Pasada del ERP (cada 5 min)</button>
+  <button class="btn gris" id="reiniciar">Reiniciar</button>
+  <span class="estado" id="estado"></span>
+</div>
+<div class="zona">
+  <section>
+    <h2>Simulador movimientos · Registro actividad <small>(Google Sheet)</small></h2>
+    <div class="hoja gs">
+      <table>
+        <colgroup><col style="width:50px"><col style="width:46px"><col style="width:96px"><col><col style="width:142px"><col style="width:22px"></colgroup>
+        <thead><tr><th></th><th>Order id</th><th>Cliente</th><th>SKU</th><th>IMEI</th><th></th></tr></thead>
+        <tbody id="hoja"></tbody>
+      </table>
+    </div>
+    <p class="nota" id="notaHoja"></p>
+  </section>
+  <section>
+    <div class="cab-erp">
+      <h1>Pedidos</h1>
+      <div id="contadores" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+      <div class="vistas" role="group" aria-label="Vista" id="vista">
+        <button data-v="pedidos" aria-pressed="true">Pedidos</button>
+        <button data-v="simulador" aria-pressed="false">Simulador <span class="n" id="nSim"></span></button>
+      </div>
+    </div>
+    <div class="hoja">
+      <table>
+        <colgroup id="cols"></colgroup>
+        <thead id="cab"></thead>
+        <tbody id="cuerpo"></tbody>
+      </table>
+    </div>
+    <aside id="panel"></aside>
+  </section>
+</div>
+<script>
+const GEEK = 'Cliente Geekmarket';
+const STOCK = {
+  'i14esim512AzulA100': ['356001112223331'], 'i14esim512MedianocheA-100': ['356001112223349'],
+  'i14Plusesim128BlancoA100': ['356001112223356'], 'i14Plusesim512MedianocheA-100': ['356001112223364'],
+  'i15256AzulA': ['356001112223372','356001112223380'], 'i15256RosaA100': ['356001112223398'], 'i14Proesim512NegroB100': []
+};
+let hoja, pedidos, sim, hora, sel, pasadas, escribir, verSim, contador;
+function inicio() {
+  hora = new Date(2026,10,30,12,40); pasadas = 0; sel = null; contador = 'filas'; verSim = false;
+  hoja = [
+    [63321,'i14esim512AzulA100'], [63322,'i14esim512MedianocheA-100'], [63323,'i14Plusesim128BlancoA100'],
+    [63324,'i14Plusesim512MedianocheA-100'], [63325,'i15256AzulA'], [63326,'i15256AzulA'],
+    [63327,'i15256RosaA100'], [63328,'i14Proesim512NegroB100'], [63329,'GLS24']
+  ].map(([n,sku]) => ({ n, oid:6572, cli:GEEK, sku, imei:'', borrada:false }));
+  // «Pedidos» de siempre (Amazon y webs): no cambia.
+  pedidos = [
+    { id:'a1', plat:'AMZ', fecha:'29/11', sku:'i13128MedianocheA', pedido:'402-8812231-1102', reserva:'355550001112221', imei:null },
+    { id:'a2', plat:'AMZ', fecha:'30/11', sku:'i14128AzulA', pedido:'171-2231187-0091', reserva:null, imei:'354440002223331' },
+    { id:'w1', plat:'Distribuidor Norte', fecha:'30/11', sku:'i15128NegroA100', pedido:'W-88213', reserva:'357770003334441', imei:null },
+    { id:'w2', plat:'Web', fecha:'30/11', sku:'i12128BlancoB', pedido:'W-88220', reserva:null, imei:null }
+  ];
+  sim = []; pintar(); estado('Las filas de Geekmarket ya están en el Simulador; el ERP aún no ha pasado.');
+}
+const hh = () => hora.toTimeString().slice(0,5);
+const tic = (m) => { hora = new Date(hora.getTime() + m*60000); };
+function estado(t) { document.getElementById('estado').textContent = t; }
+const esMovil = (sku) => /^i(\d|air)/i.test(sku);
+function usados() { return new Set(pedidos.concat(sim).flatMap(f => [f.reserva, f.imei]).filter(Boolean)); }
+function reservar(f) {
+  const u = usados(); const libre = (STOCK[f.sku] || []).find(im => !u.has(im));
+  if (libre) { f.reserva = libre; f.sinStock = false; f.hist.push(['t-res','Reservado', hh(), `${libre} · mismo SKU (reglas de las webs)`]); }
+  else if (!f.sinStock) { f.sinStock = true; f.hist.push(['t-mal','Sin stock', hh(), 'Ningún móvil libre que cumpla los criterios.']); }
+}
+function pasada() {
+  tic(5); pasadas++;
+  let nuevas = 0, cerradas = 0;
+  hoja.forEach(h => {
+    let f = sim.find(x => x.n === h.n);
+    if (!f && !h.borrada && esMovil(h.sku) && !h.imei) {
+      f = { id:'s'+h.n, n:h.n, oid:h.oid, fecha:'30/11', sku:h.sku, reserva:null, imei:null, escrito:null, cerrada:null, sinStock:false,
+            hist:[['t-sim','Leída del Simulador', hh(), `Pedido ${h.oid} · fila ${h.n} · IMEI vacío`]] };
+      sim.push(f); nuevas++; reservar(f);
+    }
+    if (!f || f.cerrada) return;
+    if (h.borrada) { f.hist.push(['t-mal','Fila borrada en el Simulador', hh(), f.reserva ? `Reserva ${f.reserva} liberada.` : 'Deja de estar pendiente.']); f.reserva = null; f.cerrada = 'borrada'; cerradas++; return; }
+    if (h.imei && !f.imei) {
+      f.hist.push(['t-sim','Tecleado en el Simulador', hh(), `IMEI ${h.imei}` + (f.reserva === h.imei ? ' (el reservado).' : f.reserva ? `. Reserva ${f.reserva} quitada: vuelve a stock.` : '.')]);
+      f.imei = h.imei; f.reserva = null; f.cerrada = 'simulador'; cerradas++;
+    }
+    if (!f.reserva && !f.imei && !f.cerrada) reservar(f);
+  });
+  estado(`Pasada ${pasadas} a las ${hh()}: ${nuevas} filas nuevas del Simulador, ${cerradas} cerradas.`);
+  pintar();
+}
+function picar(f, imei) {
+  imei = imei.replace(/\D/g,''); if (imei.length !== 15) { alert('Un IMEI son 15 cifras.'); return; }
+  tic(1); const h = hoja.find(x => x.n === f.n);
+  if (f.reserva && f.reserva !== imei) f.hist.push(['t-gris','Reserva sustituida', hh(), `Se picó otro: ${f.reserva} vuelve a stock.`]);
+  f.hist.push(['t-ok','Confirmado por logística', hh(), `IMEI ${imei}` + (imei === f.reserva ? ' (el reservado)' : '')]);
+  f.imei = imei; f.reserva = null; sel = null;
+  if (!h || h.borrada) f.aviso = 'La fila ya no está en el Simulador: no se escribe.';
+  else if (h.imei && h.imei !== imei) f.aviso = `En el Simulador ya pone ${h.imei}: no se escribe encima.`;
+  else { h.imei = imei; h.flash = true; f.escrito = hh(); f.cerrada = 'erp'; f.hist.push(['t-ok','Escrito en el Simulador', hh(), `Columna L de la fila ${f.n}.`]); }
+  if (f.aviso && !f.escrito) f.hist.push(['t-mal','No escrito', hh(), f.aviso]);
+  pintar();
+}
+const pendiente = (f) => !f.cerrada && !f.imei;
+const filtra = (f) => contador === 'filas' || (contador === 'pendientes' && !f.cerrada) || (contador === 'sinImei' && pendiente(f)) ||
+  (contador === 'reservadas' && pendiente(f) && f.reserva) || (contador === 'sinStock' && pendiente(f) && !f.reserva);
+function celda(f, enSim) {
+  if (f.cerrada === 'borrada') return [`<span class="gris-txt">fila borrada en el Simulador</span>`, ''];
+  if (f.imei) {
+    let c = `<span class="num">${f.imei}</span>`, cls = '';
+    if (enSim) { c += f.escrito ? `<span class="mot ok">→ Simulador ${f.escrito}</span>` : f.cerrada === 'simulador' ? `<span class="mot gris">del Simulador</span>` : `<span class="mot mal">NO ESCRITO</span>`;
+      if (!f.escrito && f.cerrada !== 'simulador') cls = 'bg-mal'; }
+    return [c, cls];
+  }
+  if (enSim && sel === f.id && escribir) return [`<input id="pist" placeholder="Pica el IMEI y Enter">`, ''];
+  return [f.reserva ? `<span class="num">${f.reserva}</span>` : '', ''];
+}
+function pintar() {
+  document.getElementById('notaHoja').innerHTML = escribir
+    ? 'Modo mañana: el ERP escribe en la <b>columna L</b> al confirmar, solo si la fila sigue siendo la misma y la L está vacía.'
+    : 'Modo hoy: el ERP solo <b>lee</b>. Logística teclea aquí el IMEI reservado, como siempre.';
+  document.getElementById('hoja').innerHTML = hoja.map(h => `
+    <tr class="${h.borrada ? 'borrada' : ''} ${h.flash ? 'flash' : ''}">
+      <td class="n">${h.n}</td><td>${h.oid}</td><td>${h.cli}</td><td>${h.sku}</td>
+      <td class="l">${h.borrada ? '' : `<input value="${h.imei}" data-n="${h.n}">`}</td>
+      <td>${h.borrada ? '' : `<button class="acc" title="Borrar la fila" data-borrar="${h.n}">✕</button>`}</td></tr>`).join('');
+  hoja.forEach(h => h.flash = false);
+  // Interruptor y contadores de la vista activa.
+  document.querySelectorAll('#vista button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === 'simulador') === verSim));
+  const pendSim = sim.filter(pendiente).length;
+  document.getElementById('nSim').textContent = sim.length ? '(' + pendSim + ')' : '';
+  const base = verSim ? sim : pedidos;
+  const n = { filas: base.length, pendientes: base.filter(f => !f.cerrada).length, sinImei: base.filter(pendiente).length,
+    reservadas: base.filter(f => pendiente(f) && f.reserva).length, sinStock: base.filter(f => pendiente(f) && !f.reserva).length };
+  const textos = { filas:'filas', pendientes:'pendientes', sinImei:'sin IMEI', reservadas:'reservadas', sinStock:'sin stock' };
+  document.getElementById('contadores').innerHTML = Object.keys(textos).map(k =>
+    `<button class="contador" data-c="${k}" aria-pressed="${contador === k}">${n[k]} ${textos[k]}</button>`).join('');
+  const cuerpo = document.getElementById('cuerpo');
+  if (!verSim) {
+    document.getElementById('cols').innerHTML = '<col style="width:58px"><col style="width:150px"><col style="width:200px"><col><col style="width:150px">';
+    document.getElementById('cab').innerHTML = '<tr><th>Fecha</th><th>Plataforma</th><th>SKU</th><th>IMEI</th><th>Pedido</th></tr>';
+    const vs = pedidos.filter(filtra);
+    cuerpo.innerHTML = vs.length ? vs.map(f => { const [c] = celda(f, false);
+      return `<tr data-f="${f.id}"><td>${f.fecha}</td><td>${f.plat}</td><td class="sku">${f.sku}</td><td class="imei"><div class="celda ${f.reserva && !f.imei ? 'reservada' : ''}">${c}</div></td><td>${f.pedido}</td></tr>`; }).join('')
+      : `<tr><td colspan="5" class="gris-txt" style="padding:8px">Ninguna fila cumple los filtros.</td></tr>`;
+  } else {
+    document.getElementById('cols').innerHTML = '<col style="width:58px"><col style="width:150px"><col style="width:200px"><col><col style="width:150px">';
+    document.getElementById('cab').innerHTML = '<tr><th>Fecha</th><th>Plataforma</th><th>SKU</th><th>IMEI</th><th>Pedido</th></tr>';
+    const vs = sim.filter(filtra);
+    cuerpo.innerHTML = vs.length ? vs.map(f => {
+      const [c, cls] = celda(f, true);
+      return `<tr class="${sel === f.id ? 'aqui' : ''}" data-f="${f.id}"><td>${f.fecha}</td><td>${GEEK}</td><td class="sku">${f.sku}</td>
+        <td class="imei ${cls}"><div class="celda ${f.reserva && !f.imei ? 'reservada' : ''}">${c}</div></td><td>${f.oid}</td></tr>`;
+    }).join('') : `<tr><td colspan="5" class="gris-txt" style="padding:8px">${sim.length ? 'Ninguna fila cumple los filtros.' : 'Aún no hay pedidos del Simulador. Pulsa «Pasada del ERP».'}</td></tr>`;
+  }
+  const f = verSim ? sim.find(x => x.id === sel) : null;
+  document.getElementById('panel').innerHTML = f ? `
+    <dl><dt>Pedido</dt><dd>${f.oid} · ${GEEK}</dd><dt>Fila Simulador</dt><dd>${f.n}</dd><dt>SKU</dt><dd>${f.sku}</dd>
+      <dt>Reservado</dt><dd>${f.reserva || '—'}</dd></dl>
+    ${!escribir && pendiente(f) ? `<p class="nota" style="margin:0 0 8px">Hoy el IMEI se teclea en el Simulador (columna L, fila ${f.n}). El ERP lo recoge en la siguiente pasada.</p>` : ''}
+    <ul class="hist">${f.hist.slice().reverse().map(([c,t,h,d]) => `<li class="${c}"><span class="tag ${c}">${t}</span><span class="hh">${h}</span>${d}</li>`).join('')}</ul>`
+    : `<p class="nota" style="margin:0">${verSim ? 'Pulsa una fila para ver su historial' + (escribir ? ' y picar el IMEI' : '') + '.' : 'Vista de siempre: Amazon y webs. Las de Geekmarket están en la vista «Simulador».'}</p>`;
+  document.getElementById('pist')?.focus();
+}
+function modo(m) { escribir = m; sel = null; document.getElementById('modoHoy').setAttribute('aria-pressed', !m); document.getElementById('modoManana').setAttribute('aria-pressed', m); pintar(); }
+document.getElementById('modoHoy').onclick = () => modo(false);
+document.getElementById('modoManana').onclick = () => modo(true);
+document.getElementById('pasada').onclick = pasada;
+document.getElementById('reiniciar').onclick = () => inicio();
+document.getElementById('vista').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; const v = b.dataset.v === 'simulador'; if (v !== verSim) { verSim = v; sel = null; contador = 'filas'; pintar(); } });
+document.getElementById('contadores').addEventListener('click', e => { const c = e.target.dataset.c; if (c) { contador = c; pintar(); } });
+document.getElementById('cuerpo').addEventListener('click', e => {
+  const tr = e.target.closest('tr[data-f]'); if (!tr || e.target.tagName === 'INPUT' || !verSim) return;
+  sel = sel === tr.dataset.f ? null : tr.dataset.f; pintar();
+});
+document.getElementById('cuerpo').addEventListener('keydown', e => {
+  if (e.target.id === 'pist' && e.key === 'Enter') picar(sim.find(x => x.id === sel), e.target.value);
+  if (e.target.id === 'pist' && e.key === 'Escape') { sel = null; pintar(); }
+});
+document.getElementById('hoja').addEventListener('change', e => { const h = hoja.find(x => x.n === +e.target.dataset.n); if (h) h.imei = e.target.value.replace(/\D/g,''); });
+document.getElementById('hoja').addEventListener('click', e => { if (e.target.dataset.borrar) { hoja.find(x => x.n === +e.target.dataset.borrar).borrada = true; pintar(); } });
+escribir = false; inicio();
+</script>
+</body>
+</html>
