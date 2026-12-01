@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** que la reserva automática de IMEI de los pedidos web (Distribuidores, Particulares, BackiPhone) coja un móvil N/A del mismo modelo, capacidad, formato y color cuando el pedido es A o A100, por delante del B o C.
+**Goal:** que la reserva automática de IMEI de los pedidos web (Distribuidores, Particulares, la tercera web) coja un móvil N/A del mismo modelo, capacidad, formato y color cuando el pedido es A o A100, por delante del B o C.
 
 **Architecture:** un solo método puro del servidor, `Reparto.puestoWeb`, decide el puesto de cada móvil para una fila web. Se añade el puesto 2 (N/A) y el B o C pasa al 3. El recomendador de la celda no cambia (ya propone los n/a). La web solo sube versión y CHANGELOG.
 
@@ -254,7 +254,7 @@ En `gestion-reparaciones-web/CHANGELOG.md`, justo encima de `## [0.9.48.4] - 202
 ```markdown
 ## [0.9.49] - 2026-11-26 — Reserva web: un móvil sin revisar (N/A) vale para un pedido A o A100 (solo servidor)
 
-- En los pedidos de las webs (Distribuidores, Particulares, BackiPhone) de grado A o A100, la reserva coge ahora un móvil sin
+- En los pedidos de las webs (Distribuidores, Particulares, la tercera web) de grado A o A100, la reserva coge ahora un móvil sin
   revisar (n/a, sin caja o en Devolución) del mismo modelo, capacidad, formato y color si no hay el SKU exacto. Va delante del
   B o C: al revisarlo puede salir A y ahorrarse la reparación.
 - Es lo que vende la regla «n/a como A» del ciclo de stock: sin esto, esos pedidos se quedarían sin reserva.

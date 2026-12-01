@@ -1,4 +1,4 @@
-# Mapa de dominio y producto — ERP gestion-reparaciones (Fonestore)
+# Mapa de dominio y producto — ERP gestion-reparaciones
 
 > Extraído exclusivamente de la documentación indicada (2026-09-13). Cada sección cita su fuente. Aviso general: `api_contract.md` (cliente y servidor), `autorizacion_endpoints.md` y `schema.md` están **desactualizados** respecto a `CHANGELOG.md` y `plan-futuro.md` (no recogen lotes, revisión, envíos, clientes, compras-otros, entrega glass, por-cerrar, chasis…). `bgc3,.md` es una guía de configuración de Claude Code, sin contenido de dominio.
 
@@ -11,7 +11,7 @@
 - **Fuera de la app, en sistemas externos**: ventas/TPV, facturación + contabilidad/Verifactu, logística/envíos físicos (la app solo registra el envío). Compras "solo se apunta": sin integración fiscal.
 - Ausente: MRP, proyectos, activos fijos, QM formal, CMMS, marketing.
 
-**Organigrama real** (`Apuntes/organigrama_fonestore.md`, privado; aquí solo por función, sin nombres): Administración (3 personas); Logística (2: pedidos, stock, etiquetas y empaquetado; pedidos externos, grading y organización de reparaciones); Comercial (1: clientes, precios, certificados); Taller (8: grading, revisión de pedidos, pulido, revisión de funcionalidad y reparación; sub-departamento Glass de 2); Incidencias (3: incidencias externas, reparar, organizar reparaciones); IT (2: web/automatización; ERP). El doc no asigna roles de la app a personas; por función: taller = TECNICO, quienes organizan reparaciones = SUPERTECNICO, logística/administración = futuro rol LOGISTICA (`plan-futuro.md` §3; `metricas-estadisticas.md` §8 menciona "logística, supertécnicos con otras tareas").
+**Organigrama:** en `Apuntes` (privado, fuera del repo). Por función: taller = TECNICO, quienes organizan reparaciones = SUPERTECNICO, logística/administración = futuro rol LOGISTICA (`plan-futuro.md` §3; `metricas-estadisticas.md` §8 menciona "logística, supertécnicos con otras tareas").
 
 ## 2. Módulos funcionales y ciclo de vida
 

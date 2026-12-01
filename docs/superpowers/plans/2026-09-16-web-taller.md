@@ -6242,7 +6242,7 @@ git commit -m "feat(web): IMEIs: maestro agrupado (filtros, observacion y client
 `.env.e2e.example`:
 
 ```
-E2E_BASE_URL=https://erp.fonestore.es
+E2E_BASE_URL=https://erp.example.com
 E2E_USER=<supertecnico>
 E2E_PASS=<contraseña>
 TEC_USER=<tecnico con pendientes>
@@ -6454,7 +6454,7 @@ En una terminal (el login lo hacen los scripts con las variables de `~/.env.e2e`
 ```bash
 cd /c/Users/dev/Documents/ProgramaReparaciones/gestion-reparaciones-web
 set -a; . ~/.env.e2e; set +a
-VITE_API_PROXY_TARGET=https://erp.fonestore.es npm run build && npx vite preview --port 4173 &
+VITE_API_PROXY_TARGET=https://erp.example.com npm run build && npx vite preview --port 4173 &
 E2E_BASE_URL=http://localhost:4173 OUT_DIR=/c/Users/dev/Documents/Apuntes/paridad-capturas/taller-web node /c/Users/dev/Documents/Apuntes/herramientas/paridad-capturas/capturas-web.mjs
 ```
 Expected: `ok` en cada paso y PNGs en `Apuntes/paridad-capturas/taller-web/`. Comparar lado a lado con `Apuntes/paridad-capturas/taller/` (mismo nombre base) y anotar en las fichas lo que difiera; el usuario revisa las capturas y comprueba ADMIN en el navegador. **Ojo:** el build de la rama apunta a producción, donde el servidor aún no tiene `?tecnico=` verificado ni contadores: hasta el despliegue (Step 8) el badge de pendientes y el SUPERTECNICO en Pendientes verán el 404 del endpoint de contadores como banner. Por eso las capturas de Pendientes se hacen con el TECNICO (no usa `?tecnico=`) y las del contador se repiten tras el despliegue.

@@ -4857,7 +4857,7 @@ Basado en `Apuntes/prod-v0917.md` (servidor + web con migración). **Cada bloque
 - **Bloque 3:** `pull` y `up -d --build`, primero el servidor y luego la web; `Started App` sin `ERROR`.
 - **Comprobación ligera desde el PC, sin escribir datos:**
   - versión 0.9.21 en `/version.json`;
-  - sin letrero de preproducción (`preprod/comprobar-letrero.cjs` con `URL=https://erp.fonestore.es ESPERA=no`);
+  - sin letrero de preproducción (`preprod/comprobar-letrero.cjs` con `URL=https://erp.example.com ESPERA=no`);
   - API sin sesión → 403 en `GET /api/stock-telefonos/por-pasar` y en `PUT /api/stock-telefonos/350000000000001/taller`.
 - **A mano (usuario, sin guardar nada):**
   - con su cuenta de supertécnico: «Stock de teléfonos» con la pestaña «Por pasar a NSYS (0)», y el diálogo «Corregir…» de un

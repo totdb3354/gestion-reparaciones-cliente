@@ -13,7 +13,7 @@ sub-proyecto:
 
 - Existe el repo web con el stack, la estructura por módulos, los tokens de estilo, el shell, el login, la sesión, el cliente API tipado y la CI.
 - El servidor publica su contrato OpenAPI y la web genera sus tipos de él.
-- La VM de producción sirve la web en `https://erp.fonestore.es` junto a la API, con una copia de la BD de preprod.
+- La VM de producción sirve la web en `https://erp.example.com` junto a la API, con una copia de la BD de preprod.
 - La vista **Clientes** funciona en la web con paridad verificada contra su ficha, incluido el bloqueo optimista (409).
 
 Se elige Clientes como primer módulo porque es pequeña (215 líneas de controller, 4 endpoints), la ven los tres roles con permisos distintos (solo SUPERTECNICO edita), tiene CRUD completo, bloqueo optimista, confirmación con `ConfirmDialog` y un filtro multiselección: ejercita todos los patrones transversales sin lógica de negocio compleja.
@@ -112,7 +112,7 @@ Calco de `MainView.fxml` y `MainController`:
 
 ## 6. Cliente API y errores
 
-- `openapi-fetch` con el `schema.d.ts` generado. Base `/api` relativa (misma origin); en desarrollo el proxy de Vite manda `/api` a la VM de producción (`https://erp.fonestore.es`, o la IP mientras no haya DNS), configurable por `.env.local`.
+- `openapi-fetch` con el `schema.d.ts` generado. Base `/api` relativa (misma origin); en desarrollo el proxy de Vite manda `/api` a la VM de producción (`https://erp.example.com`, o la IP mientras no haya DNS), configurable por `.env.local`.
 - Interceptor de petición: cabecera `Authorization: Bearer <token>` si hay sesión; `Content-Type: application/json`.
 - Tiempo máximo por petición 15 s (`AbortSignal.timeout`), como el JavaFX. Sin reintentos automáticos salvo el del login.
 - **Mapeo de errores** (`shared/api/errors.ts`, port de `ApiClient.clasificar`, con los mismos 8 casos de test):
@@ -155,14 +155,14 @@ Calco de `ClientesView.fxml` + `ClientesController` (spec de origen: `2026-06-23
 
 ## 9. VM de producción y despliegue
 
-Sigue la receta de preprod y de la web Fonestore (informe de infraestructura en Apuntes, secciones 1 y 2), con las correcciones ya decididas. Claude prepara los comandos y el usuario los ejecuta; cada sesión se documenta en `Apuntes/despliegue_vdc.md`, sección nueva "Producción y web".
+Sigue la receta de preprod y de la web pública de la empresa (informe de infraestructura en Apuntes, secciones 1 y 2), con las correcciones ya decididas. Claude prepara los comandos y el usuario los ejecuta; cada sesión se documenta en `Apuntes/despliegue_vdc.md`, sección nueva "Producción y web".
 
 1. Base: `apt upgrade`, reboot, clave SSH pública de este PC en `authorized_keys`, `PasswordAuthentication no`, fail2ban del host activo.
 2. `git clone -b main` del servidor en `/opt/reparaciones/servidor` y del repo web en `/opt/reparaciones/web` (ambos públicos: sin token).
 3. `init.sql` = dump de preprod de usar y tirar (`mariadb-dump --databases gestion_reparaciones --single-transaction --routines --triggers` desde Git Bash).
 4. `docker-compose.yml`: mariadb (`127.0.0.1:3306`, contraseña nueva, usuario dedicado `erp` con permisos sobre la BD), backend (sin `ports`, `JWT_SECRET` nuevo de 64 caracteres, `SERVER_ERROR_INCLUDE_MESSAGE: never`), nginx (80/443, volúmenes `nginx/default.conf`, `certbot`, `/etc/letsencrypt:ro`, `logs-nginx` como bind mount para fail2ban).
 5. **Dockerfile de la web** en dos fases: `node:22-alpine` (`npm ci`, `npm run build`) → `nginx:alpine` copiando `dist/` a `/usr/share/nginx/html`. Ese contenedor es el nginx del stack: sirve la SPA con `try_files $uri /index.html` y proxy `/api/` al backend.
-6. DNS: `erp.fonestore.es` → IP pública de la VM de producción (en Apuntes) en Webempresa. Certificado: `certbot certonly --webroot` con hook de recarga en `renewal-hooks/deploy` (patrón de la web Fonestore, unificado). 80 solo challenge + 301.
+6. DNS: `erp.example.com` → IP pública de la VM de producción (en Apuntes) en el proveedor del dominio. Certificado: `certbot certonly --webroot` con hook de recarga en `renewal-hooks/deploy` (patrón de la web Fonestore, unificado). 80 solo challenge + 301.
 7. Firewall del proveedor de la VM: 22, 80, 443 y aprovisionar. En este sub-proyecto el 443 queda abierto con HTTPS + login; la restricción al túnel llega con el sub-proyecto 7.
 8. Prueba: login desde el navegador con un usuario de la copia, alta y borrado de un cliente, 409 provocado desde dos pestañas.
 
@@ -176,7 +176,7 @@ Actualización: `git pull` en los dos repos y `docker compose up -d --build`. La
 
 - `npm run check` verde en CI; tests de Clientes y del mapeo de errores pasando.
 - Contexto Spring arranca con springdoc; `/v3/api-docs` responde; `schema.d.ts` generado y commiteado.
-- `https://erp.fonestore.es` sirve la web con certificado válido; login con los tres roles; Clientes con paridad verificada contra su ficha y capturas, smoke Playwright verde.
+- `https://erp.example.com` sirve la web con certificado válido; login con los tres roles; Clientes con paridad verificada contra su ficha y capturas, smoke Playwright verde.
 - Ficha `docs/paridad/clientes.md` y `docs/paridad/shell.md` cerradas con el usuario.
 - Documentación: sección "Producción y web" en `Apuntes/despliegue_vdc.md`, `schema.md` regenerado, `README` del repo web con arranque en local (`npm install`, `.env.local` con la URL de la API, `npm run dev`).
 - Merge `--no-ff` a `main` en los repos tocados, gitlinks actualizados en el raíz, tag `v0.1.0` en el repo web.

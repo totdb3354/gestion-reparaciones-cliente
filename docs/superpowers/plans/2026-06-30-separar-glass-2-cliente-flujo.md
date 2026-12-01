@@ -26,7 +26,7 @@
 
 **Plan 2 (cliente flujo) COMPLETO** salvo smoke en preproducción. Sigue Plan 3 (cliente vistas): Historial 3-way plano + apartado "Agrupado" compartido + filtro de logs `TIPOS_ACCION`.
 
-Backend (Plan 1) ✅ HECHO, validado en preproducción (smoke 6/6 contra `api.fonestore.es`), mergeado a `main` y pusheado en el repo del servidor.
+Backend (Plan 1) ✅ HECHO, validado en preproducción (smoke 6/6 contra `api.example.com`), mergeado a `main` y pusheado en el repo del servidor.
 
 Para retomar: Task 4 (modal de alta con selector de tipo) en `PendientesSuperTecnicoController.abrirFormularioAsignacion`, reutilizando la pila rica (rep+glass) e integrando la sub-pila ligera de pulido (`PulidoSuperTecnicoController.abrirFormularioAsignacion`).
 

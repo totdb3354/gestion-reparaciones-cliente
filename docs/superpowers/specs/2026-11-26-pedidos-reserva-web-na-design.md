@@ -4,7 +4,7 @@ Fecha: 2026-11-26 · Estado: diseño aprobado en conversación, pendiente de rev
 
 ## 1. Por qué
 
-Con la regla «n/a como A» el ciclo de stock publica en las tres webs (Distribuidores, Particulares, BackiPhone) y en la lista pública EU
+Con la regla «n/a como A» el ciclo de stock publica en las tres webs (Distribuidores, Particulares, la tercera web) y en la lista pública EU
 **una unidad A o A100 sacada de los n/a** (regla «n/a como A»; diseño en el repo de automatización,
 `docs/stock/2026-11-26-publicar-na-como-a-diseno.md`). Cuando esa unidad se vende por la web, el pedido llega por ShippyPro y la
 **reserva de IMEI** (0.9.48) tiene que poder darle un n/a; si no, pasa esto:
@@ -27,7 +27,7 @@ El recomendador de la celda **ya** propone los n/a (nivel 3, «hay que transform
 
 - **N/A** es el grado que cuenta de la reserva (§3): el `n/a` de NSYS, y también los móviles **sin caja** o en **Devolución**
   sea cual sea su grado (están por revisar). Hoy esos «N/A por caja» se excluyen de la web; pasan a valer en el puesto 2.
-- **Por qué el N/A va delante del B o C** (Imad, 26/11): un n/a puede salir A al revisarlo y ahorrarse la reparación; un B o C
+- **Por qué el N/A va delante del B o C** (decisión de negocio, 26/11): un n/a puede salir A al revisarlo y ahorrarse la reparación; un B o C
   la necesita siempre. Es el mismo orden que Amazon (su puesto 1 ya es «encaja tal cual o N/A»; el B o C va en el 2).
 - **Pedido A o A100** es lo que ya decide `pedidoA`: el grado que pide el pedido es exactamente A o A100 (nunca A- ni A-100).
 - **F, FD y RMA** no llegan aquí: no son stock y el reparto ya los quita antes de mirar puestos (también sin caja).

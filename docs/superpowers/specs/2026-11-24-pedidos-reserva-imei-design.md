@@ -1,6 +1,6 @@
 # Pedidos: reserva de IMEI al entrar el pedido — diseño
 
-Fecha: 2026-11-24. Estado: criterios aprobados en conversación con Imad; texto escrito con su permiso para empezar.
+Fecha: 2026-11-24. Estado: criterios aprobados en conversación con el responsable de producto; texto escrito con su permiso para empezar.
 Versión: la siguiente libre al sacarla (servidor + web + migración aditiva).
 Base: Pedidos pieza 2 (`EstadoUnidad`, `Recomendador`, `LecturaFilas`, `VendidosController`), «Caja · …» y celda del IMEI
 (`2026-11-24-pedidos-celda-imei-y-cajas-design.md`, otra sesión), devoluciones del bot (otra sesión, `Apuntes/prompt-bot-devoluciones.md`).
@@ -10,7 +10,7 @@ Prototipo aprobado (v5): `assets/2026-11-24-pedidos-reserva-imei-prototipo.html`
 
 Hoy el IMEI de una fila lo pone logística al empaquetar. Hasta entonces el teléfono sigue en NSYS como stock y las webs y Amazon lo
 siguen vendiendo: en fin de semana se vende lo que ya está vendido. Con la reserva, **en cuanto entra el pedido el ERP le aparta un
-teléfono concreto**, elegido con los criterios de Imad, y el bot de stock lo descuenta de NSYS.
+teléfono concreto**, elegido con los criterios de negocio, y el bot de stock lo descuenta de NSYS.
 
 ## 1. Qué es una reserva
 
@@ -27,7 +27,7 @@ Filas de `Pedido_fila` con `ORIGEN = 'SHIPPYPRO'`, `CERRADA_EN IS NULL`, `MARCA 
 maestro conoce para ese canal (`AceptaSku`). Una fila con cualquier marca (Cancelado, Pendiente de color…) no reserva: la marca dice
 por qué sigue sin IMEI.
 
-**Orden en que reservan:** canal (Amazon y Amazon Stockroom → Distribuidores → Particulares → BackiPhone), después la fecha del pedido
+**Orden en que reservan:** canal (Amazon y Amazon Stockroom → Distribuidores → Particulares → la tercera web), después la fecha del pedido
 (`FECHA_COMPRA`; `FECHA` si falta), después `ID_FILA`. Un pedido de varias unidades son varias filas: cada una reserva lo que haya,
 aunque el pedido quede a medias.
 
@@ -58,11 +58,11 @@ o **sin caja** («En revisión») cuentan como **N/A** sea cual sea su grado: es
 | 8 | A o A- | eSIM | otro |
 **Pedido eSIM:** la misma tabla cambiando SIM física por eSIM y al revés (inverso exacto).
 
-**Ms: nunca se reserva** (Imad, 25/11; sustituye al «puesto 9, último recurso a España» del 24/11). Ninguna plataforma vende un Ms
+**Ms: nunca se reserva** (decisión de negocio, 25/11; sustituye al «puesto 9, último recurso a España» del 24/11). Ninguna plataforma vende un Ms
 como A, B o C: darlo es una decisión excepcional de una persona. Si no hay nada en los puestos 1-8, la fila se queda «sin stock» y quien
 la mira puede picar un Ms a mano. El recomendador de la celda sigue proponiendo los Ms, pero siempre detrás de todos los demás.
 
-### 4.2 Webs (Distribuidores, Particulares, BackiPhone)
+### 4.2 Webs (Distribuidores, Particulares, la tercera web)
 
 | Puesto | Teléfono | Formato | Color |
 |---|---|---|---|
@@ -72,7 +72,7 @@ la mira puede picar un Ms a mano. El recomendador de la celda sigue proponiendo 
 
 Nunca otro formato, otro color ni Ms en la web: eso lo negocia y lo pone una persona.
 
-> **Sustituida en la 0.9.52 (decisión de Imad, 01/12/2026), para las webs y el Simulador**, siempre del formato del pedido y nunca Ms ni ID:
+> **Sustituida en la 0.9.52 (decisión de negocio, 01/12/2026), para las webs y el Simulador**, siempre del formato del pedido y nunca Ms ni ID:
 > 1. el SKU exacto (mismo color);
 > 2. C del mismo color (solo si el pedido es A o A100);
 > 3. C de otro color (A o A100);
@@ -89,7 +89,7 @@ Nunca otro formato, otro color ni Ms en la web: eso lo negocia y lo pone una per
 2. **El grado:** A- → A-100 → A / A+ → A100 / A+100 → N/A. En los puestos de B o C: B → C.
 3. **Más tiempo en stock:** `receivingDate` más antigua primero; después el IMEI.
 
-Principio (Imad): no sobrecargar a los técnicos. De Listos solo se coge lo que encaja tal cual; lo que necesita una reparación que lo
+Principio (decisión de negocio): no sobrecargar a los técnicos. De Listos solo se coge lo que encaja tal cual; lo que necesita una reparación que lo
 cambie sale de las cajas del taller.
 
 ## 5. Ciclo de vida
@@ -133,7 +133,7 @@ persona que esté poniendo el IMEI a la vez.
 - `GET /api/pedidos/vendidos` sirve también los IMEI **reservados** de filas vivas (fecha: `RESERVADA_EN`), **solo con el ajuste
   `pedidos.reserva.al-bot=true`** (por defecto `false`).
 - **Se enciende a mano** (`PEDIDOS_RESERVA_AL_BOT=true` en el compose) **cuando la devolución del bot lleve unos días funcionando en
-  producción** (Imad 25/11; orden: 0.9.47 → bot informa → bot devuelve → 0.9.48 → encender), a la vez que el ajuste
+  producción** (decisión de negocio, 25/11; orden: 0.9.47 → bot informa → bot devuelve → 0.9.48 → encender), a la vez que el ajuste
   `"informar_vendido_panel"` del bot. Mientras está apagado, la reserva se ve en el ERP y guía a logística, pero no toca NSYS; por eso
   la 0.9.48 puede subir antes.
 - Con `al-bot` encendido, los reservados salen de «Saldo stock» en NSYS y el ciclo de stock los quita de las webs, de Amazon y de la
@@ -152,7 +152,7 @@ persona que esté poniendo el IMEI a la vez.
 ## 7. Poner el IMEI en una fila reservada
 
 `FilasDAO.ponerImei` (la celda), en la misma transacción que hoy:
-- IMEI = el reservado → `RESERVA_CONFIRMADA` con el usuario («Confirmado por Fati»);
+- IMEI = el reservado → `RESERVA_CONFIRMADA` con el usuario («Confirmado por Usuario A»);
 - otro IMEI → `RESERVA_SUSTITUIDA` con el usuario (`IMEI_ANTERIOR` el reservado, `IMEI_NUEVO` el puesto);
 - y el apunte `IMEI` de siempre (la lista de vendidos y el resto lo siguen leyendo). Se borran `IMEI_RESERVADO` y `RESERVADA_EN`.
 
@@ -173,7 +173,7 @@ persona que esté poniendo el IMEI a la vez.
 - **`Reparto`** (nuevo, puro): `de(filas, stock, vale, trabajos, ocupados)` (cada `Fila` lleva su `Aceptacion`) → reservas y «sin
   stock», con §2-§4.
   Comparte con `Recomendador` `EstadoMovil`, `LoQueVale` y `Aceptacion`.
-- **`Recomendador`** (los recomendados del ▾ de la celda, Imad 25/11): el IMEI reservado para la fila sale **el primero** con
+- **`Recomendador`** (los recomendados del ▾ de la celda, decisión de negocio, 25/11): el IMEI reservado para la fila sale **el primero** con
   `reservado = true` («reservado para este pedido»), aunque esté «de pedido» o sea un sustituto que el recomendador no propondría; los
   reservados para **otras** filas no se proponen (se pueden picar a mano: la reserva de esa otra fila se suelta como `PUESTO_EN_OTRA`
   y la pasada siguiente le busca otro). Los Ms, siempre al final.
@@ -188,7 +188,7 @@ persona que esté poniendo el IMEI a la vez.
 
 - **Celda** (`CeldaImei.tsx`, sobre la celda en línea de la 0.9.46.3): sin IMEI y con reserva → el IMEI reservado con **menos
   opacidad**, sin texto. Al pulsar, el campo se abre vacío como en cualquier fila sin IMEI (sin texto de ayuda: como el prototipo,
-  Imad 25/11); el `title` dice «Reservado: pica este IMEI para confirmarlo o pon otro». El rojo de «IMEI no válido» manda sobre el
+  decisión de negocio, 25/11); el `title` dice «Reservado: pica este IMEI para confirmarlo o pon otro». El rojo de «IMEI no válido» manda sobre el
   tenue. Sin reserva → como hoy.
 - **Recomendados** (▾): el reservado de la fila, el primero, con la píldora azul «reservado para este pedido» en vez del nivel.
 - **Contadores** (`filas.ts`, `PedidosPage.tsx`): «N sin IMEI» sigue igual (las reservadas cuentan); dos nuevos pulsables
@@ -211,7 +211,7 @@ persona que esté poniendo el IMEI a la vez.
   (`RESERVA_LIBERADA`, «ya no está» sin destino, con etiqueta / enviada / puesto en otra no salen, nota «reserva soltada por»,
   `VENDIDO_PANEL`), `ReglaDevolucionesTest` (`VENDIDO_PANEL` final), `RecomendadorTest` y `VistaFilasTest` (el reservado primero,
   los de otras filas fuera).
-- **Preprod:** migración, y una pasada real con el ajuste apagado; revisar con Imad las reservas que salen (E2E con datos sintéticos
+- **Preprod:** migración, y una pasada real con el ajuste apagado; revisar con el responsable de producto las reservas que salen (E2E con datos sintéticos
   por API y limpieza, nunca en producción). Guion: `Apuntes/preprod/v0948-preprod.md`.
 
 ## 12. Despliegue

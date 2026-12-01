@@ -112,7 +112,7 @@ Se calcula en cada llamada; no se guarda. Un IMEI entra si cumple todo:
    si, después de su cierre (`CERRADA_EN`), NSYS registra que el móvil volvió a la empresa (`Nsys_evento` del mismo IMEI, de
    cualquier lote): `VENTA_DESHECHA` (estaba Released y vuelve), `REENTRADA` (entra como lote nuevo), o `UBICACION` que sale de
    «Pedidos realizados» (`DE`) o entra «sin localización» (`A_NSYS` vacío). Una devolución entra siempre «sin localización»
-   (Imad). Sin vuelta registrada, la fila cuenta y no se devuelve (en la duda, no). Las filas abiertas cuentan siempre.
+   (decisión de negocio). Sin vuelta registrada, la fila cuenta y no se devuelve (en la duda, no). Las filas abiertas cuentan siempre.
 
    **Decidido 25/11 (cancelaciones), mismo criterio que el aviso de IMEI duplicado (`FilasDAO.SQL_DUPLICADO`):**
    - Fila con **«Cancelar móvil»** (`MARCA = 'CANCELADO'`) que aún tiene el IMEI: no se está vendiendo; cuenta como **salida**
@@ -179,10 +179,10 @@ ningún rol de usuario las abre. Vendidos no cambia.
 
 ## 7. No vendible en Pedidos
 
-**Revisado 25/11 con Imad** (sustituye al bloqueo y a la marca `NO_VENDIBLE` de la primera versión).
+**Revisado 25/11 con el responsable de producto** (sustituye al bloqueo y a la marca `NO_VENDIBLE` de la primera versión).
 
 **EN ESPERA (25/11):** nunca se bloquea el input del IMEI. Otra sesión está cambiando cómo funcionan los avisos y la
-validación de la celda; §7 se cierra con sus conclusiones (Imad las pasa al acabar). Hasta entonces, lo de abajo es provisional y
+validación de la celda; §7 se cierra con sus conclusiones (el responsable de producto las pasa al acabar). Hasta entonces, lo de abajo es provisional y
 el plan 2 no incluye esta pieza.
 Coordinación (25/11): la sesión «IMEI en la celda» (rama web `dev_pedidos_imei_celda`, informe en Apuntes) reescribe
 `CeldaImei.tsx`, `TablaFilas.tsx`, `PedidosPage.tsx`, `estado.ts`, `filas.ts`, `AyudaPedidos.tsx` y sus pruebas; «Validar SKU»
@@ -254,7 +254,7 @@ vuelta no debería pasar de unos 6–7 min dentro del ciclo de 10. Se mide en el
 
 ## 9. Saneamiento (solo lista)
 
-1. **Consulta de solo lectura en producción** (bloque SSH que ejecuta Imad: `hostname`, comprobación de
+1. **Consulta de solo lectura en producción** (bloque SSH que se ejecuta en la VM: `hostname`, comprobación de
    `/usr/local/sbin/backup-erp.sh`, la consulta). Saca, de todos los móviles `DE_PEDIDO` en «Pedidos realizados»: IMEI,
    modelo, grado, fecha de entrada en la caja, caja de origen (`A_NSYS` del evento UBICACION o ENTRADA anterior, o «sin
    caja») y, de `Pedido_fila_cambio`, si estuvo en alguna fila, en cuál, quién se lo quitó y si sigue en alguna.
@@ -272,13 +272,13 @@ queda corta, la lista lo dice y esa condición solo cubre esos días.
 
 ### 10.1 Orden
 
-1. **Saneamiento.** Solo lectura, sin desplegar. Imad lo revisa con los móviles delante; después se decide cómo devolverlos.
+1. **Saneamiento.** Solo lectura, sin desplegar. El responsable de producto lo revisa con los móviles delante; después se decide cómo devolverlos.
 2. **ERP**, versión 0.9.47 (orden acordado: 0.9.46 libro manda, 0.9.47 esta, 0.9.48 reserva de IMEI): migración que solo añade (`Bot_movimiento`), las dos rutas, la regla
    de la lista, los apuntes, la pieza «no vendible»; sube el número de la web. Al desplegar, la lista sale vacía (no hay
    `DESCONTADO` informados).
 3. **Bot, fase «informar»:** `POST` de lo que descuenta, sin devolver, más los dos pendientes. `Bot_movimiento` se llena y
    se puede mirar qué daría la lista sin mover nada.
-4. **Bot, fase «devolver»:** `"devolver": true`, después del ensayo de solo lectura con Imad delante y de unos días mirando
+4. **Bot, fase «devolver»:** `"devolver": true`, después del ensayo de solo lectura con el responsable de producto delante y de unos días mirando
    la lista. Vuelta atrás: `false`, sin reinstalar.
 
 ### 10.2 Pruebas
@@ -290,7 +290,7 @@ queda corta, la lista lo dice y esa condición solo cubre esos días.
   realizados» no se mueve; `NO_APARECE`; un error en un grupo no corta la vuelta; pendientes del `POST` y reenvío;
   interruptor apagado; los dos pendientes.
 - **Ensayo en la web real** (como `herramientas/ensayo_revisar.py`): los 3 filtros de devolver con unos IMEI que estén en
-  «Pedidos realizados», lectura de la tabla y tiempo, **sin mover nada**, con Imad delante, antes de instalar.
+  «Pedidos realizados», lectura de la tabla y tiempo, **sin mover nada**, con el responsable de producto delante, antes de instalar.
 - **E2E en preprod** con datos sintéticos por API: fila con IMEI → `POST DESCONTADO` simulado → cambiar el IMEI → la lista
   lo da con su destino → `POST DEVUELTO` → apunte en el historial; limpieza. Nunca en producción.
 

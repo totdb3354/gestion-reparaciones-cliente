@@ -619,6 +619,6 @@ Webs (desde la 0.9.44): salen **«Sale hoy»** desde el día en que entra el ped
 cd /c/Users/dev/Documents/ProgramaReparaciones && git add docs/modulos/pedidos.md && git commit -m "docs: Pedidos, los pedidos web salen en 24 h laborables (0.9.44)"
 ```
 
-- [ ] **Step 3: Avisar a Imad**
+- [ ] **Step 3: Avisar al responsable de producto**
 
 Resumen de las dos ramas (commits, tests: `mvn -q test` y `npm run check` en verde) y siguiente paso: despliegue en preprod (guion en `Apuntes/preprod/`), E2E `pedidos-salida.spec.ts` contra preprod, y producción en horario (servidor primero). **Nada de merge, push ni despliegue sin su OK.**

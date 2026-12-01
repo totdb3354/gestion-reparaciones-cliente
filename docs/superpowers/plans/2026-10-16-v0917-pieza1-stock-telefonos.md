@@ -6216,7 +6216,7 @@ Basado en `prod-v0915.md` (con migración) y en la fase 2 de `drive-cuenta-servi
   a las de preprod del mismo día.
 - **Comprobación ligera desde el PC, sin escribir datos:**
   - versión 0.9.17 en `/version.json`;
-  - sin letrero de preproducción (`preprod/comprobar-letrero.cjs` con `URL=https://erp.fonestore.es ESPERA=no`);
+  - sin letrero de preproducción (`preprod/comprobar-letrero.cjs` con `URL=https://erp.example.com ESPERA=no`);
   - API sin sesión → 403, también en `/api/stock-telefonos`.
 - **A mano (usuario, sin guardar nada):**
   - con su cuenta de supertécnico: «Stock de teléfonos», un modelo, abrir un móvil, su ficha y «Ver rastro»;

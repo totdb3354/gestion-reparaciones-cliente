@@ -234,13 +234,13 @@ Sustituir `README.md` por:
 ```markdown
 # gestion-reparaciones-web
 
-Cliente web del ERP de reparaciones de Fonestore (React + TypeScript). Sustituye al cliente JavaFX
+Cliente web del ERP de reparaciones (React + TypeScript). Sustituye al cliente JavaFX
 (`gestion-reparaciones-cliente`) contra el mismo servidor Spring Boot (`gestion-reparaciones-servidor`).
 
 ## Arranque en local
 1. `npm install`
 2. Copia `.env.example` a `.env.local` y pon en `VITE_API_PROXY_TARGET` la URL de la API
-   (VM de producción `https://erp.fonestore.es` o un servidor local `http://localhost:8080`).
+   (VM de producción `https://erp.example.com` o un servidor local `http://localhost:8080`).
 3. `npm run dev` → http://localhost:5173. Las llamadas a `/api` van por proxy a esa URL, sin CORS.
 
 ## Calidad
@@ -2693,7 +2693,7 @@ docs
 ```nginx
 server {
     listen 80;
-    server_name erp.fonestore.es;
+    server_name erp.example.com;
 
     location /.well-known/acme-challenge/ { root /var/www/certbot; }
 
@@ -2717,7 +2717,7 @@ limit_req_zone $binary_remote_addr zone=login:10m rate=5r/m;
 
 server {
     listen 80;
-    server_name erp.fonestore.es;
+    server_name erp.example.com;
     location /.well-known/acme-challenge/ { root /var/www/certbot; }
     location / { return 301 https://$host$request_uri; }
 }
@@ -2725,10 +2725,10 @@ server {
 server {
     listen 443 ssl;
     http2 on;
-    server_name erp.fonestore.es;
+    server_name erp.example.com;
 
-    ssl_certificate     /etc/letsencrypt/live/erp.fonestore.es/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/erp.fonestore.es/privkey.pem;
+    ssl_certificate     /etc/letsencrypt/live/erp.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/erp.example.com/privkey.pem;
 
     add_header X-Frame-Options DENY always;
     add_header X-Content-Type-Options nosniff always;
@@ -2843,7 +2843,7 @@ git add -A && git commit -m "chore(web): Dockerfile en dos fases, nginx (bootstr
 
 **Interfaces:**
 - Consumes: Task 3 (Dockerfile del servidor en `main`... ver nota de ramas), Task 9 (ficheros `deploy/`).
-- Produces: `https://erp.fonestore.es` sirviendo la web y `/api`.
+- Produces: `https://erp.example.com` sirviendo la web y `/api`.
 
 Nota de ramas: la VM clona `main`, pero el trabajo está en `feature/web-cimientos` de ambos repos. Para esta tarea, clonar esa rama (`git clone -b feature/web-cimientos ...`) y, tras el merge final (Task 11), cambiar a `main` con `git checkout main && git pull`.
 
@@ -2854,14 +2854,14 @@ El texto completo del runbook (P1 a P8: base, repos, secretos, dump de preprod, 
 
 - [x] **Step 2: Ejecutar P1–P7 con el usuario**, comando a comando. Cada desviación se corrige en el runbook. Al terminar, rellenar el "Registro de sesiones".
 
-Expected al final: `https://erp.fonestore.es` con candado válido, login de los tres roles, Clientes operativa, 8080 cerrado al exterior, certificado con renovación probada en seco.
+Expected al final: `https://erp.example.com` con candado válido, login de los tres roles, Clientes operativa, 8080 cerrado al exterior, certificado con renovación probada en seco.
 
 - [x] **Step 3: Confirmar la generación de tipos contra producción**
 
 En el PC:
 ```bash
 cd /c/Users/dev/Documents/ProgramaReparaciones/gestion-reparaciones-web
-API_URL=https://erp.fonestore.es API_USER=admin API_PASS='...' npm run api:types && git status --short src/shared/api/schema.d.ts api/openapi.json
+API_URL=https://erp.example.com API_USER=admin API_PASS='...' npm run api:types && git status --short src/shared/api/schema.d.ts api/openapi.json
 ```
 Expected: sin cambios (mismo contrato que en local) o solo diferencias de orden; si cambia, commitear `chore(web): snapshot OpenAPI de produccion`.
 
@@ -2891,7 +2891,7 @@ export default defineConfig({
 ```
 `.env.e2e.example` (documentación de las variables; se exportan en la shell, no se cargan de fichero):
 ```
-E2E_BASE_URL=https://erp.fonestore.es
+E2E_BASE_URL=https://erp.example.com
 E2E_USER=<supertecnico>
 E2E_PASS=<contraseña>
 ```
@@ -2934,7 +2934,7 @@ test('login, crear, editar, desactivar y borrar un cliente', async ({ page }) =>
 })
 ```
 `package.json`: `"e2e": "playwright test"`. Exportando las variables en la shell:
-Run: `E2E_BASE_URL=https://erp.fonestore.es E2E_USER=... E2E_PASS=... npm run e2e` → 1 passed.
+Run: `E2E_BASE_URL=https://erp.example.com E2E_USER=... E2E_PASS=... npm run e2e` → 1 passed.
 ```bash
 git add -A && git commit -m "test(web): smoke Playwright de Clientes contra produccion"
 ```
@@ -2942,7 +2942,7 @@ git add -A && git commit -m "test(web): smoke Playwright de Clientes contra prod
 - [x] **Step 2: Checklist de cierre (spec §11)** — comprobar y anotar en el mensaje final:
   - `npm run check` verde en local y en CI (tras el push que autorice el usuario).
   - Servidor: suite Maven verde; contexto arranca con springdoc; `schema.d.ts` commiteado.
-  - `https://erp.fonestore.es` con certificado válido; login 3 roles; Clientes con paridad verificada contra `docs/paridad/clientes.md` y las capturas; e2e verde.
+  - `https://erp.example.com` con certificado válido; login 3 roles; Clientes con paridad verificada contra `docs/paridad/clientes.md` y las capturas; e2e verde.
   - Fichas `shell.md` y `clientes.md` cerradas con el usuario (checkboxes marcados).
   - `Apuntes/despliegue_vdc.md` con la sección "Producción y web" y su registro; `schema.md` regenerado; README del repo web.
 

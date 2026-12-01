@@ -5,7 +5,7 @@
 **Goal:** Un Excel en `Documents/Apuntes` con los móviles que el bot movió a «Pedidos realizados» y que ya no tienen venta que
 los respalde, para revisarlos a mano con los móviles delante. No mueve nada.
 
-**Architecture:** Una consulta SQL de solo lectura que Imad pasa en la VM (salida TSV de `mariadb -B`) y un script de Python
+**Architecture:** Una consulta SQL de solo lectura que el responsable de producto pasa en la VM (salida TSV de `mariadb -B`) y un script de Python
 en su PC que la cruza con `movimientos.csv` del bot (traído por USB) y con las ventas del Panel (Web App, como mucho 14 días),
 y escribe el Excel. Spec: `docs/superpowers/specs/2026-11-24-bot-devoluciones-design.md` §9 y decisión 2.
 
@@ -17,11 +17,11 @@ automatización (`C:\Users\dev\Documents\Automatizaciones\Automatizacion`), que 
 - **Solo lectura.** La consulta solo hace SELECT y tablas temporales de la sesión, con `READ COMMITTED`. El script no toca NSYS,
   el ERP ni el log del bot.
 - **IMEI reales:** el TSV y el Excel van a `C:\Users\dev\Documents\Apuntes\saneamiento\`, nunca a un repo.
-- **Claude no hace SSH a las VMs:** prepara los bloques y los ejecuta Imad. Cada bloque empieza con `hostname` y
+- **Claude no hace SSH a las VMs:** prepara los bloques y los ejecuta el responsable de producto. Cada bloque empieza con `hostname` y
   `ls -l /usr/local/sbin/backup-erp.sh` (solo existe en prod).
 - **Comandos para el PC en PowerShell 5.1:** sin `&&` y con rutas completas.
 - **Commits sin Co-Authored-By.** Rama `dev_bot_devoluciones` del repo de automatización, en el worktree
-  `C:\Users\dev\Documents\wt\auto-bot-devoluciones`. Confirmar con Imad antes de merge o push.
+  `C:\Users\dev\Documents\wt\auto-bot-devoluciones`. Confirmar con el responsable de producto antes de merge o push.
 - **Entra en la lista** (decisión 2): lo movió el bot (`movimientos.csv`, resultado `movido`), sigue `DE_PEDIDO` en
   «Pedidos realizados», no está en ninguna fila de Pedidos (`Pedido_fila.IMEI`, con las del histórico) y no está en las ventas
   del Panel. El Panel solo cubre 14 días: más allá, «SIN COMPROBAR».
@@ -44,7 +44,7 @@ automatización (`C:\Users\dev\Documents\Automatizaciones\Automatizacion`), que 
   `fecha;hora;run;ciclo;imei;modelo;resultado;detalle`. Se guarda desde el primer día.
 - Web App del Panel: `GET url?token=…&accion=verificacion&hoja=simulador|pedidos&dias=N` (N ≤ 14) →
   `{"ok": true, "ventas": [{"imei": "…", "fecha": "AAAA-MM-DD"}, …]}`. Credenciales con `credenciales.requerido("webapp_url")`
-  y `("webapp_token")`, desde `Automatizacion_datos\sistema\stock_config.json`, que también está en el PC de Imad.
+  y `("webapp_token")`, desde `Automatizacion_datos\sistema\stock_config.json`, que también está en el PC del responsable de producto.
 - Los tests del repo de automatización van en `stock/tests/`. `conftest.py` añade `stock/` a `sys.path`.
 
 ## Archivos
@@ -75,7 +75,7 @@ git worktree add /c/Users/dev/Documents/wt/auto-bot-devoluciones -b dev_bot_devo
 ```
 
 Expected: `## main...origin/main` sin `ahead`/`behind` y el worktree creado. Si `main` va por detrás de origin, parar y
-preguntar a Imad.
+preguntar al responsable de producto.
 
 - [ ] **Step 2: Escribir los tests que fallan**
 
@@ -150,7 +150,7 @@ Cruza la consulta de produccion (saneamiento_pedidos_realizados.sql, salida de `
 con las ventas del Panel (Web App, como mucho 14 dias), y deja en un Excel la lista para revisar a mano con los moviles
 delante. No toca NSYS ni el ERP, ni escribe en el log del bot.
 
-Uso (en el PC de Imad, desde stock\\):
+Uso (en el PC del responsable de producto, desde stock\\):
     python herramientas\\saneamiento_pedidos_realizados.py consulta.tsv movimientos.csv salida.xlsx [--sin-panel]
 """
 import argparse
@@ -653,12 +653,12 @@ git commit -m "feat(stock): consulta de solo lectura del saneamiento de Pedidos 
 
 ---
 
-### Task 5: ensayo en preprod y pasada en producción (con Imad)
+### Task 5: ensayo en preprod y pasada en producción (con el responsable de producto)
 
-Claude prepara los comandos; **Imad los ejecuta**. Primero en preprod, que es una copia de prod: comprueba la sintaxis, el
+Claude prepara los comandos; **los ejecuta el responsable de producto en la VM**. Primero en preprod, que es una copia de prod: comprueba la sintaxis, el
 tiempo y las columnas. Después en prod.
 
-- [ ] **Step 1: Copiar la consulta a la VM** (PowerShell, en el PC de Imad)
+- [ ] **Step 1: Copiar la consulta a la VM** (PowerShell, en el PC del responsable de producto)
 
 ```powershell
 scp C:\Users\dev\Documents\wt\auto-bot-devoluciones\stock\herramientas\saneamiento_pedidos_realizados.sql preprod:/tmp/
@@ -686,9 +686,9 @@ scp preprod:/tmp/saneamiento.tsv C:\Users\dev\Documents\Apuntes\saneamiento\prep
 python C:\Users\dev\Documents\wt\auto-bot-devoluciones\stock\herramientas\saneamiento_pedidos_realizados.py C:\Users\dev\Documents\Apuntes\saneamiento\preprod.tsv C:\Users\dev\Documents\Apuntes\saneamiento\movimientos.csv C:\Users\dev\Documents\Apuntes\saneamiento\preprod.xlsx
 ```
 
-Antes, Imad deja en `Apuntes\saneamiento\movimientos.csv` la copia por USB de
+Antes, el responsable de producto deja en `Apuntes\saneamiento\movimientos.csv` la copia por USB de
 `Automatizacion_datos\sistema\movimientos.csv` del PC del bot. Expected: `[OK] N en Pedidos realizados, M candidatos`.
-Claude abre el Excel y revisa con Imad unas cuantas filas contra el ERP (historial de la fila) y contra NSYS.
+Claude abre el Excel y revisa con el responsable de producto unas cuantas filas contra el ERP (historial de la fila) y contra NSYS.
 
 - [ ] **Step 4: Producción.** Los mismos Steps 1–3 con `prod` en vez de `preprod` y los ficheros `prod.tsv` / `prod.xlsx`. En
   prod, `ls -l /usr/local/sbin/backup-erp.sh` tiene que existir. Si no existe, no es prod: parar.
@@ -696,7 +696,7 @@ Claude abre el Excel y revisa con Imad unas cuantas filas contra el ERP (histori
 - [ ] **Step 5: Borrar el TSV de la VM** (contiene IMEI): `rm /tmp/saneamiento.tsv /tmp/saneamiento_pedidos_realizados.sql`
   en las dos VMs.
 
-- [ ] **Step 6: Entregar a Imad** `Apuntes\saneamiento\prod.xlsx` con un resumen: cuántos candidatos hay, cuántos con destino
+- [ ] **Step 6: Entregar al responsable de producto** `Apuntes\saneamiento\prod.xlsx` con un resumen: cuántos candidatos hay, cuántos con destino
   VENDIBLE / NO_VENDIBLE / SIN_CAJA, y cinco o seis IMEI de ejemplo de los de más días para comprobar físicamente. **Fin del
   plan 1:** cómo se devuelven se decide después de la revisión (decisión 7).
 

@@ -88,7 +88,7 @@
     <li><b>Simulador del reparto</b> (abajo): quita teléfonos o pedidos y pulsa «Repartir» para ver quién se queda cada teléfono y por qué.</li>
   </ol>
 </div>
-<header>Fonestore ERP · Pedidos</header>
+<header>ERP · Pedidos</header>
 <main>
   <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
     <h1>Pedidos</h1>
@@ -147,14 +147,14 @@ const BOT = [];
 let sel = 1;
 const OTRO = '350000000000555';
 
-// v2 (Imad): la celda solo enseña el IMEI; el reservado, con menos opacidad. Todo lo demás va al historial de la fila.
+// v2 (decisión de negocio): la celda solo enseña el IMEI; el reservado, con menos opacidad. Todo lo demás va al historial de la fila.
 // Historial inicial de cada fila.
 // Cada apunte: tipo (la etiqueta de color), texto, caja (píldora con su color) y partes (los avisos de la celda, en su color).
 for (const f of FILAS) {
   if (f.estado === 'RESERVADO') f.hist = [{ h:'24/11 10:15', quien:'ERP', tipo:'RESERVADO', t:`${f.imei} · ${f.porque}`, caja:f.caja, partes:f.partes }];
   if (f.estado === 'SIN_STOCK') f.hist = [{ h:'24/11 10:15', quien:'ERP', tipo:'SIN_STOCK', t:`${f.porque}. Lo intenta otra vez en cada lectura (5 min)` }];
   if (f.estado === 'NORMAL') f.hist = [{ h:'24/11 09:40', quien:'ERP', tipo:'RESERVADO', t:`${f.imei} · Puesto 1`, caja:f.caja },
-                                       { h:'24/11 11:02', quien:'Fati', tipo:'CONFIRMADO', t:`por ${'Fati'} · ${f.imei}` }];
+                                       { h:'24/11 11:02', quien:'Usuario A', tipo:'CONFIRMADO', t:`por ${'Usuario A'} · ${f.imei}` }];
 }
 const TIPOS = { RESERVADO:['Reservado','t-res'], CONFIRMADO:['Confirmado','t-ok'], OTRO:['Picó otro','t-gris'], DEVUELTO:['Vuelve a stock','t-dev'],
                 CANCELADO:['Cancelado','t-mal'], QUITADA:['Reserva quitada','t-aviso'], SIN_STOCK:['Sin stock','t-mal'] };
@@ -216,9 +216,9 @@ document.addEventListener('click', (e) => {
   if (!b) return;
   const f = FILAS.find(x => x.id === sel);
   const acc = b.dataset.acc;
-  if (acc === 'mismo') { f.estado = 'CONFIRMADO'; f.hist.push({ h:ahora(), quien:'Fati', tipo:'CONFIRMADO', t:`por ${'Fati'} · ${f.imei}` }); }
+  if (acc === 'mismo') { f.estado = 'CONFIRMADO'; f.hist.push({ h:ahora(), quien:'Usuario A', tipo:'CONFIRMADO', t:`por ${'Usuario A'} · ${f.imei}` }); }
   if (acc === 'otro') { BOT.push({ imei:f.imei, caja:f.caja, motivo:'logística picó otro' });
-    f.hist.push({ h:ahora(), quien:'Fati', tipo:'OTRO', t:`${OTRO} en lugar del reservado ${f.imei}` },
+    f.hist.push({ h:ahora(), quien:'Usuario A', tipo:'OTRO', t:`${OTRO} en lugar del reservado ${f.imei}` },
                 { h:ahora(), quien:'ERP', tipo:'DEVUELTO', t:`${f.imei} vuelve a su caja (lista de devoluciones del bot)`, caja:f.caja });
     f.antes = f.imei; f.imei = OTRO; f.estado = 'OTRO'; }
   if (acc === 'cancela') { BOT.push({ imei:f.imei, caja:f.caja, motivo:'el cliente canceló' });
@@ -281,7 +281,7 @@ function puestoAmazon(p, s) {
   if (!mismoFmt && !mismoColor && g === 'N/A') return 6;
   if (mismoFmt && !mismoColor && familiaA(g)) return 7;
   if (!mismoFmt && !mismoColor && familiaA(g)) return 8;
-  // Ms: último recurso (Imad 24/11), solo a España, mismo formato y color.
+  // Ms: último recurso (decisión de negocio, 24/11), solo a España, mismo formato y color.
   if (mismoFmt && mismoColor && esMs(g) && p.pais === 'ES') return 9;
   return null;
 }
