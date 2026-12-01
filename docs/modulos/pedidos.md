@@ -428,6 +428,6 @@ Por orden: `2026-11-04-pieza2-pedidos`, `2026-11-10-pedidos-tabla`, `2026-11-11-
 `2026-11-13-pedidos-amazon-asociacion`, `2026-11-16-pedidos-validar-sku`, `2026-11-18-pedidos-buscar-y-salida` (con el §8 de los
 pedidos juntados), `2026-11-24-pedidos-celda-imei-y-cajas` (0.9.45), `2026-11-24-bot-devoluciones-design` (0.9.47, con sus planes 1-3),
 `2026-11-24-pedidos-reserva-imei-design` (0.9.48), `2026-11-26-pedidos-reserva-web-na-design` (0.9.49),
-`2026-11-30-pedidos-simulador-geekmarket-design` (0.9.51; la 0.9.52 y la 0.9.53 están en este documento y en el CHANGELOG) y, para después, `2026-11-20-pedidos-juntar` (en `docs/superpowers/specs/`, con su plan en
+`2026-11-30-pedidos-simulador-b2b-design` (0.9.51; la 0.9.52 y la 0.9.53 están en este documento y en el CHANGELOG) y, para después, `2026-11-20-pedidos-juntar` (en `docs/superpowers/specs/`, con su plan en
 `docs/superpowers/plans/`). Rutas y DTO: `gestion-reparaciones-servidor/docs/api_contract.md`. Tablas:
 `gestion-reparaciones-servidor/docs/schema.md`.

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** El ERP lee las líneas de Geekmarket del Simulador, les reserva un IMEI con las reglas de las webs y las enseña en una vista
+**Goal:** El ERP lee las líneas del cliente B2B del Simulador, les reserva un IMEI con las reglas de las webs y las enseña en una vista
 «Simulador» de «Pedidos». Logística sigue tecleando el IMEI en el Simulador y el ERP lo recoge.
 
 **Architecture:**
@@ -15,8 +15,8 @@
 **Tech Stack:** Spring Boot 3.3 (Java 17, JdbcTemplate, MariaDB), React + TanStack Query + Vitest (web), API de Google Sheets v4
 (solo lectura).
 
-**Spec:** `docs/superpowers/specs/2026-11-30-pedidos-simulador-geekmarket-design.md`. Prototipo:
-`docs/superpowers/specs/assets/2026-11-30-pedidos-simulador-geekmarket-prototipo.html`.
+**Spec:** `docs/superpowers/specs/2026-11-30-pedidos-simulador-b2b-design.md`. Prototipo:
+`docs/superpowers/specs/assets/2026-11-30-pedidos-simulador-b2b-prototipo.html`.
 
 ## Global Constraints
 
@@ -34,7 +34,7 @@
 - **Entra un pedido** cuando tiene al menos una línea de móvil con la L vacía, del cliente del ajuste y con fecha de los últimos 14
   días. Entonces entran **todas** sus líneas de móvil: las que ya tienen IMEI, cerradas con él. Así el orden de las líneas cuadra
   siempre.
-- **Línea de móvil:** su SKU cumple `^i(\d|air)` sin distinguir mayúsculas, el mismo criterio que el script de Geekmarket.
+- **Línea de móvil:** su SKU cumple `^i(\d|air)` sin distinguir mayúsculas, el mismo criterio que el script del marketplace B2B.
   GLS24, 12M10 y las cajas no entran.
 - **Texto en la L** (`strip`, en minúsculas, sin tildes). Se traduce a las marcas que ya existen en «Pedidos», con
   `MARCA_NOTA = 'Simulador: <texto original>'`:
@@ -116,7 +116,7 @@ Expected: falla la compilación con «cannot find symbol: SIMULADOR».
 ```java
 AMAZON("Amazon"), AMAZON_STOCKROOM("Amazon Stockroom"), DISTRIBUIDORES("Distribuidores"), PARTICULARES("Particulares"),
 BACKIPHONE("BackiPhone"),
-/** Ventas directas del Simulador de movimientos (fase 1: pedidos de Geekmarket). No es web ni Amazon: no pasa por ShippyPro. */
+/** Ventas directas del Simulador de movimientos (fase 1: pedidos del cliente B2B). No es web ni Amazon: no pasa por ShippyPro. */
 SIMULADOR("Simulador");
 ```
 `AceptaSku.para`:
@@ -133,7 +133,7 @@ return switch (c) {
     case BACKIPHONE -> 5;
 };
 ```
-Cambia también el comentario §2 de `ORDEN_FILAS` («… → Distribuidores → Simulador → Particulares → BackiPhone»). `candidato` ya
+Cambia también el comentario §2 de `ORDEN_FILAS` («… → Distribuidores → Simulador → Particulares → BACKIPHONE»). `candidato` ya
 manda a `puestoWeb` todo lo que no es Amazon: no se toca.
 
 - [ ] **Step 4: Comprobar que pasan**
@@ -749,7 +749,7 @@ git add -A && git commit -m "feat(pedidos): vista Simulador con selector Pedidos
   5. comprobar con el pedido del día.
   
   Vuelta atrás: `PEDIDOS_SIMULADOR_ACTIVO=false` y reiniciar.
-- [ ] **Step 5:** Merge `--no-ff` y tags **solo con el OK de Imad** (`feedback_merge_confirmacion`). Gitlinks en la raíz.
+- [ ] **Step 5:** Merge `--no-ff` y tags **solo con el OK del responsable de producto** (`feedback_merge_confirmacion`). Gitlinks en la raíz.
 
 ---
 
