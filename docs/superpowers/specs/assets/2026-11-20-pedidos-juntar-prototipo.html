@@ -96,7 +96,7 @@ button.v{border-color:var(--violet);color:var(--violet);font-weight:600}
 </style>
 </head>
 <body>
-<header><b>Fonestore ERP</b><span style="opacity:.7">· Teléfonos › Pedidos</span><span class="badge">PROTOTIPO · datos inventados</span></header>
+<header><b>ERP</b><span style="opacity:.7">· Teléfonos › Pedidos</span><span class="badge">PROTOTIPO · datos inventados</span></header>
 <main>
   <h1>Pedidos</h1>
   <span class="pill" id="cPend"></span><span class="pill" id="cJuntos"></span>
@@ -136,7 +136,7 @@ button.v{border-color:var(--violet);color:var(--violet);font-weight:600}
 
 <script>
 const HOY = '20/11';
-const CANAL_TXT = {DISTRIBUIDORES:'Fonestockroom', PARTICULARES:'Fonestore', AMAZON:'Amazon'};
+const CANAL_TXT = {DISTRIBUIDORES:'Web distribuidores', PARTICULARES:'Web particulares', AMAZON:'Amazon'};
 // estado: PEND (pendiente) · GEN (etiqueta generada) · ENV (enviado) · NOP (ya no pendiente, sin envío)
 const filas = [
   {id:1,  f:'13/11', cli:'Reparaciones Vega', canal:'DISTRIBUIDORES', sku:'i13128NegroA',   imei:'009912340000011', ped:'90099', est:'NOP'},
@@ -168,7 +168,7 @@ const grupoDe = k => { const b = principalDe(k); return [b, ...juntadosA(b)]; };
 const estPed = k => { const fs = filasDe(k); return fs.some(f=>f.est==='ENV')?'ENV':fs.some(f=>f.est==='GEN')?'GEN':fs.every(f=>f.est==='NOP')?'NOP':'PEND'; };
 const tieneEtiqueta = k => ['GEN','ENV'].includes(estPed(k)) && !juntas[k];
 
-function log(t){ const d=document.createElement('div'); d.textContent = new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})+' · Imad · '+t; document.getElementById('log').prepend(d); }
+function log(t){ const d=document.createElement('div'); d.textContent = new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})+' · Usuario A · '+t; document.getElementById('log').prepend(d); }
 function toast(t){ const e=document.getElementById('toast'); e.textContent=t; e.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>e.style.display='none',2600); }
 
 // ¿Se puede juntar A con B? Devuelve null si sí, o el motivo.

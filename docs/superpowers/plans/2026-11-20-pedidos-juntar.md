@@ -28,11 +28,11 @@ el navegador para ver el comportamiento; **no copies su HTML**: la tabla real es
   cambiando `dev_pedidos_tabla` a la vez**: no toques esa rama, sus worktrees (`wt/servidor-pedidos-tabla`, `wt/web-pedidos-tabla`) ni otros
   worktrees de `C:/Users/dev/Documents/wt/`. Nada en `main`.
 - Commits en español **sin tildes ni eñes** en el mensaje, prefijos `feat:`/`fix:`/`test:`/`docs:`/`chore:`, **sin línea `Co-Authored-By`**.
-  **Nunca push, merge a `main` ni tags** sin el OK explícito de Imad (el usuario). Traer `origin/dev_pedidos_tabla` a tu rama (Task 13) sí.
+  **Nunca push, merge a `main` ni tags** sin el OK explícito del responsable de producto. Traer `origin/dev_pedidos_tabla` a tu rama (Task 13) sí.
 - **No toques el número de versión** (ni `pom.xml`, ni `package.json`, ni CHANGELOG): se decide al fusionar.
 - Repos públicos: datos de prueba inventados (pedidos `901xx`, clientes «Cliente Web A», IMEI que empiezan por `0099`), nada real en tests
   ni docs. Los textos del código pueden llevar tildes (los de pantalla y los mensajes 409 las llevan).
-- E2E **solo contra preprod** (nunca producción), restaurando lo que toquen. No despliegues tú: el despliegue en preprod lo lanza Imad.
+- E2E **solo contra preprod** (nunca producción), restaurando lo que toquen. No despliegues tú: el despliegue en preprod lo lanza el responsable de producto.
 - Toolchain servidor (Git Bash, en cada comando):
   `export JAVA_HOME=/c/Users/dev/tools/jdk-17 PATH=/c/Users/dev/tools/jdk-17/bin:/c/Users/dev/tools/apache-maven-3.9.16/bin:$PATH`.
   Tests: `mvn -q test -Dtest=Clase` y al final `mvn -q test` (hoy pasan 2317; incluye `OpenApiContractTest`, que levanta el contexto y deja
@@ -2694,9 +2694,9 @@ git commit -m "feat: ventana para juntar un pedido con otro del mismo cliente, c
 - Create: `tests/e2e/pedidos-juntar.spec.ts`
 
 **Interfaces:**
-- Consumes: las rutas de la Task 4 y la pantalla de las Tasks 9-11, desplegadas en **preprod** (lo despliega Imad; ver Task 13).
+- Consumes: las rutas de la Task 4 y la pantalla de las Tasks 9-11, desplegadas en **preprod** (lo despliega el responsable de producto; ver Task 13).
 
-Escribe el spec ahora; **córrelo solo cuando Imad confirme que la rama está desplegada en preprod** (con la migración aplicada). No toca
+Escribe el spec ahora; **córrelo solo cuando el responsable de producto confirme que la rama está desplegada en preprod** (con la migración aplicada). No toca
 ShippyPro: junta dos pedidos pendientes reales de una web (sin etiqueta: así nadie recibe envío) y los separa al acabar. Quedan en preprod
 los apuntes JUNTADO/SEPARADO del historial de esas filas (es un entorno de pruebas: se acepta; dilo en el informe).
 
@@ -2852,7 +2852,7 @@ git add tests/e2e/pedidos-juntar.spec.ts
 git commit -m "test: E2E de juntar pedidos en preprod (juntar a la vez, tabla, 409 y separar con limpieza)"
 ```
 
-- [ ] **Step 4 (cuando Imad diga que está en preprod):** con las credenciales de `~/.env.e2e` cargadas y la URL de preprod,
+- [ ] **Step 4 (cuando el responsable de producto diga que está en preprod):** con las credenciales de `~/.env.e2e` cargadas y la URL de preprod,
   `E2E_BASE_URL=<url de preprod> npx playwright test tests/e2e/pedidos-juntar.spec.ts --project=chromium` (mira `playwright.config.ts` por
   el nombre del proyecto). Expected: 4 passed (o 1 y 3 skipped si no hay pareja; dilo). Si `afterAll` lanza «HAY QUE LIMPIAR A MANO», para y
   avisa con el texto.
@@ -2899,7 +2899,7 @@ cd /c/Users/dev/Documents/wt/web-pedidos-juntar && npm run check
 - [ ] **Step 4: revisión contra la spec** — repasa la spec apartado por apartado (§1 la regla, §2 qué pasa al juntar, §3 pantalla, §4
   servidor, «Pruebas») y apunta para cada punto el commit y el test que lo cubre; lista lo que no.
 
-- [ ] **Step 5: informe a Imad** (sin push, sin merge a main, sin tags, sin desplegar):
+- [ ] **Step 5: informe al responsable de producto** (sin push, sin merge a main, sin tags, sin desplegar):
   - commits de las dos ramas (`git log --oneline origin/dev_pedidos_tabla..HEAD` en cada worktree) y recuentos de tests;
   - para preprod/producción: aplicar **antes** `sql/migracion-pedidos-juntar.sql` (vista previa TABLA_YA, comprobación TABLA_NUEVA = 1);
     el servidor nuevo sin la tabla falla al leer filas y en la lectura de ShippyPro;
@@ -2908,7 +2908,7 @@ cd /c/Users/dev/Documents/wt/web-pedidos-juntar && npm run check
 
 ---
 
-## Dudas abiertas (para Imad; el plan sigue la spec tal cual)
+## Dudas abiertas (para el responsable de producto; el plan sigue la spec tal cual)
 
 1. **A desaparece antes de la etiqueta de B.** La spec dice que si A sale de ShippyPro antes de la etiqueta, el grupo se deshace. En la
    práctica la web completa A precisamente porque va en la caja de B: si lo completa más de dos lecturas (~10 min) antes de generar la

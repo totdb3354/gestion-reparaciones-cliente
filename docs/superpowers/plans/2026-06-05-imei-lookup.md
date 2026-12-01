@@ -601,7 +601,7 @@ git -C gestion-reparaciones-cliente commit -m "feat: menu contextual Editar mode
 
 ## Verificación manual (en la VM con la key real)
 
-1. Añadir `imeicheck.api-key=K3MF-PZ67-RTWA-XN5C-DL8V-92JQ` en `application.properties` de la VM. Rebuild servidor.
+1. Añadir `imeicheck.api-key=<clave en las notas privadas>` en `application.properties` de la VM. Rebuild servidor.
 2. **Asignación normal**: escribir un IMEI de iPhone conocido → el campo modelo se auto-rellena sin congelar el modal.
 3. Cambiar el modelo a mano → se guarda el elegido (no el de la API).
 4. Segunda asignación con el mismo IMEI → modelo viene de BD, sin llamada a la API.

@@ -19,7 +19,7 @@
 - Tri-estado de cliente por entrada: `cliente!=null` (real) · `cliente==null && sinCliente` (sin cliente explícito) · `cliente==null && !sinCliente` (no tocado → preservar). Invariante: `cliente!=null ⇒ sinCliente=false`.
 - Ficheros cliente: `gestion-reparaciones-cliente/src/main/java/com/reparaciones/{controllers/PendientesSuperTecnicoController.java, dao/TelefonoDAO.java}`.
 - **Depende de Fase 1** (rama `feature/cluster-d-fase1-colas`): usa `pilaRep`/`pilaGlass` y el detalle sin `tgEnt`. Ejecutar sobre una rama basada en esa.
-- **Nota de smoke end-to-end:** el cliente apunta al servidor de preproducción (`api.url=https://api.fonestore.es`). Verificar que el NULL se persiste **de verdad** requiere el cambio de servidor (Task 1) **desplegado** en preproducción (acción del usuario). El comportamiento de UI (opción visible, restaurar-al-blur, sync entre colas) se puede smoke-ear antes del deploy.
+- **Nota de smoke end-to-end:** el cliente apunta al servidor de preproducción (`api.url=https://api.example.com`). Verificar que el NULL se persiste **de verdad** requiere el cambio de servidor (Task 1) **desplegado** en preproducción (acción del usuario). El comportamiento de UI (opción visible, restaurar-al-blur, sync entre colas) se puede smoke-ear antes del deploy.
 
 ---
 

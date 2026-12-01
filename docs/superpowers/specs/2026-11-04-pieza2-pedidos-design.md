@@ -89,7 +89,7 @@ falla, las otras siguen y de la que falla se quedan los últimos datos buenos.
   cantidad. **No** se guardan dirección, email, teléfono ni precios. Los nombres exactos de los campos (sobre todo el del cliente y
   si el número de Amazon es el de Amazon) se comprueban en el plan con esa llamada.
 - **Canal:** por el identificador de marketplace de ShippyPro, con una tabla de traducción en un ajuste (no en el código):
-  Amazon, Amazon Stockroom, Distribuidores, Particulares y BackiPhone. Los demás marketplaces (BackMarket, envíos «Excel»,
+  Amazon, Amazon Stockroom, Distribuidores, Particulares y la tercera web. Los demás marketplaces (BackMarket, envíos «Excel»,
   devoluciones) se ignoran.
 - **Pedidos fusionados** (`merged`): se tratan como uno; si da problemas, pendiente (§13).
 
@@ -192,7 +192,7 @@ nada se queda viejo.
 ### 6.2 El IMEI de cada unidad
 
 - **Simulador:** el de su línea.
-- **Webs (Distribuidores, Particulares, BackiPhone):** la fila de PEDIDOS 2026 cuya Plataforma es el nombre del cliente
+- **Webs (Distribuidores, Particulares, la tercera web):** la fila de PEDIDOS 2026 cuya Plataforma es el nombre del cliente
   (comparado sin mayúsculas, tildes ni espacios de más) y cuyo SKU es el de la unidad. Si el cliente tiene varios pedidos abiertos
   con ese SKU, las filas van a los más antiguos.
 - **Amazon y Amazon Stockroom:** las filas de PEDIDOS 2026 de su Plataforma, agrupadas por SKU: «AMZ» (y «Amazon») para Amazon,
@@ -225,7 +225,7 @@ El SKU del pedido viene en el formato de su canal. Los SKU **nuestros** que acep
 maestro cuyo SKU de ese canal es el del pedido, sin distinguir mayúsculas:
 - Distribuidores y Simulador: `SKU (stock web)` (el nuestro tal cual);
 - Particulares: `SKU (stock fonestore.es) Conjunto`;
-- BackiPhone: `SKU BackiPhone`;
+- Tercera web: `SKU BackiPhone`;
 - Amazon y Amazon Stockroom: `SKU (Amazon)` y `SKU (Amazon) con eSIM`. En Amazon un SKU acepta varios nuestros (A-, A, A+,
   A100, Ms…): es el abanico.
 - **«B por A» (solo Amazon):** si el pedido es de grado A, también se aceptan los que encajan en el mismo SKU con grado B, con
@@ -427,7 +427,7 @@ Desde ahí funciona como siempre (se pueden escanear más IMEIs; nada se escribe
 
 - ~~Qué son las líneas **NO, R1, A1 y M** del Simulador (y confirmar X y E).~~ **Resuelto el 05/11:** todas son ventas salvo
   BB (abono), como ya hace §6.1.
-- Si los **particulares** de la web (Particulares, BackiPhone) existen como clientes en el ERP.
+- Si los **particulares** de la web (Particulares, la tercera web) existen como clientes en el ERP.
 - **Clave de ShippyPro:** una propia del ERP o la de `devoluciones`.
 - Los nombres exactos de los campos de `GetPendingOrders` y los pedidos fusionados (`merged`).
 - Si el SKU de las filas de Amazon en PEDIDOS 2026 es el de Amazon o el nuestro (§6.2 acepta los dos).

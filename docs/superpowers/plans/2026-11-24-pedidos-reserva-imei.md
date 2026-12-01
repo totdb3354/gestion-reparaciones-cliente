@@ -3,7 +3,7 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** que el ERP aparte un IMEI para cada fila viva de ShippyPro sin IMEI en cada lectura (cada 5 min), con los criterios de
-Imad, y lo enseñe tenue en la celda, con su historial; el bot solo lo descuenta con un ajuste (apagado al principio).
+negocio, y lo enseñe tenue en la celda, con su historial; el bot solo lo descuenta con un ajuste (apagado al principio).
 
 **Architecture:** columnas nuevas en `Pedido_fila` (`IMEI_RESERVADO`, `RESERVADA_EN`, `SIN_STOCK_EN`); clase pura `Reparto` (criterios)
 y servicio `Reservas` (la pasada: resolver, soltar, reservar) llamado al final de `LecturaFilas`; apuntes nuevos en
@@ -22,7 +22,7 @@ referencia del orden).
   `wt/web-pedidos-reserva-imei`, desde `origin/main` (servidor `7d44ac8`, web `3559eb6`). No tocar otras ramas ni worktrees.
 - **`Recomendador`, `EstadoUnidad`, `AvisoImei` no se tocan** (los cambia la sesión de la celda del IMEI). `FilaVista`: los campos
   nuevos van **al final** y con constructor de compatibilidad (como `salidaDesde`), para que el merge con la celda sea trivial.
-- Commits sin Co-Authored-By. Nada de merge, push ni despliegue sin OK de Imad.
+- Commits sin Co-Authored-By. Nada de merge, push ni despliegue sin OK del responsable de producto.
 - Maven: `export JAVA_HOME=/c/Users/dev/tools/jdk-17; export PATH="$JAVA_HOME/bin:/c/Users/dev/tools/apache-maven-3.9.16/bin:$PATH"`;
   varias clases con `-Dtest=A,B`. Antes de dar el servidor por bueno: `mvn -q test` entero (incluye `OpenApiContractTest`).
 - Web: vitest por carpeta (`npx vitest run src/modules/telefonos/pedidos`); la suite entera no termina en este PC.
@@ -93,7 +93,7 @@ Tests (uno por regla; datos inventados, un iPhone 13 128):
 - [ ] Ms: solo si `pais = "ES"`, y después de todos (incluso de un A de otro color, puesto 7); nunca en la web;
 - [ ] ID nunca; F/FD/RMA nunca (no son STOCK); Devolución y sin caja = N/A (no valen como exacto en la web);
 - [ ] web: exacto; B/C mismo color y formato solo con pedido A o A100; nada de otro color/formato;
-- [ ] prioridad: Amazon antes que web aunque la web sea más antigua; Distribuidores → Particulares → BackiPhone; fecha; id;
+- [ ] prioridad: Amazon antes que web aunque la web sea más antigua; Distribuidores → Particulares → la tercera web; fecha; id;
 - [ ] varias filas del mismo pedido: cada una el siguiente; sin stock = Resultado con imei null;
 - [ ] `ocupados` y trabajo abierto (solo puesto 1 con SKU aceptado);
 - [ ] el caso del simulador del prototipo (12 teléfonos, 7 pedidos) da lo mismo que el prototipo.
@@ -165,4 +165,4 @@ motivo en palabras; `SIN_STOCK` → «Sin stock» naranja «Ningún teléfono cu
 
 - `package.json` y `CHANGELOG.md` (número al sacarla, coordinado con las otras sesiones); `docs/modulos/pedidos.md` (raíz) con la
   reserva; E2E `tests/e2e/pedidos-reserva.spec.ts` para preprod (datos sintéticos por API y limpieza; con el ajuste apagado).
-- [ ] Commit. Revisión final de toda la rama. **Parar aquí: merge, preprod y producción con Imad.**
+- [ ] Commit. Revisión final de toda la rama. **Parar aquí: merge, preprod y producción con el responsable de producto.**

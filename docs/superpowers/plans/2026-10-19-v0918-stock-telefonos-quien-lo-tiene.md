@@ -6099,7 +6099,7 @@ Basado en `prod-v0916.md` (servidor + web, sin base de datos). **Cada bloque emp
 - **Bloque 2:** `pull` y `up -d --build`, primero el servidor y luego la web; `Started App` sin `ERROR`.
 - **Comprobación ligera desde el PC, sin escribir datos:**
   - versión 0.9.18 en `/version.json`;
-  - sin letrero de preproducción (`preprod/comprobar-letrero.cjs` con `URL=https://erp.fonestore.es ESPERA=no`);
+  - sin letrero de preproducción (`preprod/comprobar-letrero.cjs` con `URL=https://erp.example.com ESPERA=no`);
   - API sin sesión → 403 en `GET /api/stock-telefonos/importaciones` y en `POST /api/stock-telefonos/comprobar`.
 - **A mano (usuario, sin guardar nada):**
   - con su cuenta de supertécnico: «Stock de teléfonos», un modelo, la tabla color × grado, «Quién lo tiene», un SKU en el

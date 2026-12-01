@@ -21,7 +21,7 @@ React 19 + TypeScript + TanStack Query + openapi-fetch, Vitest + Testing Library
 - Worktrees: servidor `C:/Users/dev/Documents/wt/servidor-pedidos-tabla`, web `C:/Users/dev/Documents/wt/web-pedidos-tabla`, rama
   `dev_pedidos_tabla` en los dos (servidor en `750c181`, web en `b777f42` al empezar). Nada en `main`.
 - Commits en español **sin tildes ni eñes**, prefijos `feat:`/`fix:`/`test:`/`docs:`/`chore:`, **sin `Co-Authored-By`**. **Sin push, sin
-  merge, sin tags**: eso lo autoriza Imad aparte.
+  merge, sin tags**: eso lo autoriza el responsable de producto aparte.
 - Toolchain servidor (Git Bash): `export JAVA_HOME=/c/Users/dev/tools/jdk-17* ; export PATH="$JAVA_HOME/bin:/c/Users/dev/tools/apache-maven-*/bin:$PATH"`
   (comprueba las rutas exactas con `ls /c/Users/dev/tools`). Tests: `mvn -q test -Dtest=Clase` y al final `mvn -q test` (la suite
   entera, ~2.280 tests, incluye `OpenApiContractTest`, que levanta el contexto y deja `target/openapi.json`).
@@ -60,7 +60,7 @@ Servidor (`src/main/java/com/reparaciones/servidor/pedidos/` salvo indicación):
 Web (`src/modules/telefonos/` salvo indicación): `pedidos/salida.ts` (nuevo, puro), `pedidos/filas.ts`, `pedidos/TablaFilas.tsx`,
 `pedidos/PedidosPage.tsx`, `pedidos/AyudaPedidos.tsx`, `pedidos/DescargarBuscar.tsx` (nuevo), `api.ts`, `api/openapi.json`,
 `src/shared/api/schema.d.ts`, `test/fabrica.ts` (si hace falta el campo nuevo), `CHANGELOG.md` (entrada «Sin publicar» si existe ese
-apartado; si no, nada: la versión la sube Imad al fusionar).
+apartado; si no, nada: la versión la sube el responsable de producto al fusionar).
 
 ---
 
@@ -695,4 +695,4 @@ public final class FechaSalida {
   test. Lista lo que no.
 - [ ] **No** hagas push, merge, tags ni despliegues; **no** toques preprod ni producción. Informa al supervisor con los commits
   (servidor y web), los recuentos de tests y lo pendiente. El despliegue en preprod (migración `sql/migracion-pedidos-salida.sql`,
-  build en primer plano, prueba en Chromium con datos 0099) lo prepara el supervisor para que lo lance Imad.
+  build en primer plano, prueba en Chromium con datos 0099) lo prepara el supervisor para que lo lance el responsable de producto.

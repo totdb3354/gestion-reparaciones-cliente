@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Prototipo · Geekmarket: reserva de IMEI desde el Simulador</title>
+<title>Prototipo · Cliente B2B: reserva de IMEI desde el Simulador</title>
 <style>
   :root { --azul-noche:#001232; --azul-medio:#2C3B54; --azul-gris:#586376; --fondo:#DDE1E7; --borde:#D4D8DE; --sep:#C2C8D0;
           --cab:#F6F7F9; --fila-brd:#E0E0E0; --texto-sub:#8A94A6; --sel:#EAF1FF; --verde:#3A7D44; --pill-borde:#C2C8D0;
@@ -80,12 +80,12 @@
 </style>
 </head>
 <body>
-<div class="proto">PROTOTIPO · Pedidos: vista «Simulador» con la reserva de IMEI de los pedidos de Geekmarket (datos inventados)</div>
+<div class="proto">PROTOTIPO · Pedidos: vista «Simulador» con la reserva de IMEI de los pedidos del cliente B2B (datos inventados)</div>
 <div class="guia">
   <b>Qué probar:</b>
   <ol>
-    <li>Arriba en «Pedidos», el selector <b>«Pedidos | Simulador (n)»</b> de la derecha cambia de vista, como «Móviles | Por pasar a NSYS» en Stock de teléfonos. «Pedidos»: los de siempre (Amazon y webs), sin filas de Geekmarket. El número son las líneas por picar.</li>
-    <li>Pulsa <b>«Pasada del ERP»</b> y elige «Simulador»: la <b>misma tabla que «Pedidos»</b> (Fecha, Plataforma, SKU, IMEI, Pedido) pero solo con las líneas de Geekmarket; el IMEI <b>reservado en tenue</b>. Los contadores son los de esta vista.</li>
+    <li>Arriba en «Pedidos», el selector <b>«Pedidos | Simulador (n)»</b> de la derecha cambia de vista, como «Móviles | Por pasar a NSYS» en Stock de teléfonos. «Pedidos»: los de siempre (Amazon y webs), sin filas del cliente B2B. El número son las líneas por picar.</li>
+    <li>Pulsa <b>«Pasada del ERP»</b> y elige «Simulador»: la <b>misma tabla que «Pedidos»</b> (Fecha, Plataforma, SKU, IMEI, Pedido) pero solo con las líneas del cliente B2B; el IMEI <b>reservado en tenue</b>. Los contadores son los de esta vista.</li>
     <li><b>Hoy (sin escribir):</b> logística mira el reservado y lo <b>teclea en la L del Simulador</b>; en la siguiente pasada el ERP lo toma y cierra la fila.</li>
     <li><b>Mañana (escribiendo):</b> cambia el modo arriba; se <b>pica en la celda del ERP</b> y el IMEI aparece solo en la L. Prueba también borrar una fila o picar una cuya L ya tiene algo.</li>
   </ol>
@@ -131,7 +131,7 @@
   </section>
 </div>
 <script>
-const GEEK = 'Cliente Geekmarket';
+const CLIENTE_B2B = 'Cliente B2B';
 const STOCK = {
   'i14esim512AzulA100': ['356001112223331'], 'i14esim512MedianocheA-100': ['356001112223349'],
   'i14Plusesim128BlancoA100': ['356001112223356'], 'i14Plusesim512MedianocheA-100': ['356001112223364'],
@@ -144,7 +144,7 @@ function inicio() {
     [63321,'i14esim512AzulA100'], [63322,'i14esim512MedianocheA-100'], [63323,'i14Plusesim128BlancoA100'],
     [63324,'i14Plusesim512MedianocheA-100'], [63325,'i15256AzulA'], [63326,'i15256AzulA'],
     [63327,'i15256RosaA100'], [63328,'i14Proesim512NegroB100'], [63329,'GLS24']
-  ].map(([n,sku]) => ({ n, oid:6572, cli:GEEK, sku, imei:'', borrada:false }));
+  ].map(([n,sku]) => ({ n, oid:6572, cli:CLIENTE_B2B, sku, imei:'', borrada:false }));
   // «Pedidos» de siempre (Amazon y webs): no cambia.
   pedidos = [
     { id:'a1', plat:'AMZ', fecha:'29/11', sku:'i13128MedianocheA', pedido:'402-8812231-1102', reserva:'355550001112221', imei:null },
@@ -152,7 +152,7 @@ function inicio() {
     { id:'w1', plat:'Distribuidor Norte', fecha:'30/11', sku:'i15128NegroA100', pedido:'W-88213', reserva:'357770003334441', imei:null },
     { id:'w2', plat:'Web', fecha:'30/11', sku:'i12128BlancoB', pedido:'W-88220', reserva:null, imei:null }
   ];
-  sim = []; pintar(); estado('Las filas de Geekmarket ya están en el Simulador; el ERP aún no ha pasado.');
+  sim = []; pintar(); estado('Las filas del cliente B2B ya están en el Simulador; el ERP aún no ha pasado.');
 }
 const hh = () => hora.toTimeString().slice(0,5);
 const tic = (m) => { hora = new Date(hora.getTime() + m*60000); };
@@ -245,17 +245,17 @@ function pintar() {
     const vs = sim.filter(filtra);
     cuerpo.innerHTML = vs.length ? vs.map(f => {
       const [c, cls] = celda(f, true);
-      return `<tr class="${sel === f.id ? 'aqui' : ''}" data-f="${f.id}"><td>${f.fecha}</td><td>${GEEK}</td><td class="sku">${f.sku}</td>
+      return `<tr class="${sel === f.id ? 'aqui' : ''}" data-f="${f.id}"><td>${f.fecha}</td><td>${CLIENTE_B2B}</td><td class="sku">${f.sku}</td>
         <td class="imei ${cls}"><div class="celda ${f.reserva && !f.imei ? 'reservada' : ''}">${c}</div></td><td>${f.oid}</td></tr>`;
     }).join('') : `<tr><td colspan="5" class="gris-txt" style="padding:8px">${sim.length ? 'Ninguna fila cumple los filtros.' : 'Aún no hay pedidos del Simulador. Pulsa «Pasada del ERP».'}</td></tr>`;
   }
   const f = verSim ? sim.find(x => x.id === sel) : null;
   document.getElementById('panel').innerHTML = f ? `
-    <dl><dt>Pedido</dt><dd>${f.oid} · ${GEEK}</dd><dt>Fila Simulador</dt><dd>${f.n}</dd><dt>SKU</dt><dd>${f.sku}</dd>
+    <dl><dt>Pedido</dt><dd>${f.oid} · ${CLIENTE_B2B}</dd><dt>Fila Simulador</dt><dd>${f.n}</dd><dt>SKU</dt><dd>${f.sku}</dd>
       <dt>Reservado</dt><dd>${f.reserva || '—'}</dd></dl>
     ${!escribir && pendiente(f) ? `<p class="nota" style="margin:0 0 8px">Hoy el IMEI se teclea en el Simulador (columna L, fila ${f.n}). El ERP lo recoge en la siguiente pasada.</p>` : ''}
     <ul class="hist">${f.hist.slice().reverse().map(([c,t,h,d]) => `<li class="${c}"><span class="tag ${c}">${t}</span><span class="hh">${h}</span>${d}</li>`).join('')}</ul>`
-    : `<p class="nota" style="margin:0">${verSim ? 'Pulsa una fila para ver su historial' + (escribir ? ' y picar el IMEI' : '') + '.' : 'Vista de siempre: Amazon y webs. Las de Geekmarket están en la vista «Simulador».'}</p>`;
+    : `<p class="nota" style="margin:0">${verSim ? 'Pulsa una fila para ver su historial' + (escribir ? ' y picar el IMEI' : '') + '.' : 'Vista de siempre: Amazon y webs. Las del cliente B2B están en la vista «Simulador».'}</p>`;
   document.getElementById('pist')?.focus();
 }
 function modo(m) { escribir = m; sel = null; document.getElementById('modoHoy').setAttribute('aria-pressed', !m); document.getElementById('modoManana').setAttribute('aria-pressed', m); pintar(); }

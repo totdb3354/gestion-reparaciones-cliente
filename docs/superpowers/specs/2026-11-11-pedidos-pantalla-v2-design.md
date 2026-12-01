@@ -33,9 +33,9 @@ un valor por cliente:
 |---|---|
 | AMZ | `AMAZON` |
 | FNSK | `AMAZON_STOCKROOM` |
-| Fonestockroom | `DISTRIBUIDORES` |
-| Fonestore | `PARTICULARES` |
-| BackiPhone | `BACKIPHONE` |
+| Web de distribuidores | `DISTRIBUIDORES` |
+| Web de particulares | `PARTICULARES` |
+| Tercera web | `BACKIPHONE` |
 | Histórico (otros) | filas del histórico sin canal |
 
 - Solo se enseñan las casillas que tienen filas entre las recibidas, cada una con su recuento.
@@ -84,7 +84,7 @@ Hacen el papel de los filtros guardados de otros programas. Los filtros guardado
 ### 3.4 Los filtros puestos, a la vista
 
 Cada filtro de columna activo se enseña como una etiqueta dentro de la caja del buscador, delante del texto: «Plataforma:
-Fonestockroom», «SKU: …», «Pendientes», «Sin IMEI», «No cuadran». Cada una lleva una ✕ que quita solo ese filtro. «Quitar
+Web de distribuidores», «SKU: …», «Pendientes», «Sin IMEI», «No cuadran». Cada una lleva una ✕ que quita solo ese filtro. «Quitar
 filtros» sigue existiendo y quita todos (y vacía el buscador). La cabecera de una columna con filtro sigue resaltada.
 
 ### 3.5 Panel de la fila

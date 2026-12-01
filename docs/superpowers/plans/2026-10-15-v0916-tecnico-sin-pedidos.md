@@ -926,7 +926,7 @@ Basado en `prod-v0915.md`, sin los pasos de base de datos. **Cada bloque empieza
 - **Bloque 2:** `pull` de servidor y web, y `up -d --build`.
 - **Comprobación ligera desde el PC, sin escribir datos:**
   - versión 0.9.16 en `/version.json`;
-  - sin letrero de preproducción (`preprod/comprobar-letrero.cjs` con `URL=https://erp.fonestore.es ESPERA=no`);
+  - sin letrero de preproducción (`preprod/comprobar-letrero.cjs` con `URL=https://erp.example.com ESPERA=no`);
   - API sin sesión → 403.
 - **A mano (usuario, sin guardar nada):** con una cuenta de técnico, el grupo Stock solo con «Stock actual»; con la suya de supertécnico, Pedidos y Proveedores como siempre.
 - **Momento:** en horario (sin base de datos, corte de unos 30 s, web vieja compatible).

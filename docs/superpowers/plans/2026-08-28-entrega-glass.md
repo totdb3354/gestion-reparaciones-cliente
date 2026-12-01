@@ -6,7 +6,7 @@
 
 **Architecture:** Dos columnas nulas en `Reparacion` (`ENTREGADO_AT`, `ENTREGADO_POR`) que solo se rellenan en filas `AG`. Un endpoint `PATCH …/entrega-glass` calcado de por-cerrar (validación de propiedad, log). Las queries de asignaciones devuelven campos aditivos: los reales en filas `AG` y, en filas `A`, derivados por subconsulta sobre las `AG` abiertas del IMEI (nunca se desincronizan). En el cliente toda la lógica de textos/visibilidad vive en la clase nueva `EntregaGlass` (pura, testeada) y los controladores solo enganchan.
 
-**Tech Stack:** Servidor Spring Boot 3.3.4 / JdbcTemplate SQL a mano / Mockito (sin BD en tests). Cliente JavaFX 21 / Gson / JUnit 5.10. MariaDB en preprod (`api.fonestore.es`).
+**Tech Stack:** Servidor Spring Boot 3.3.4 / JdbcTemplate SQL a mano / Mockito (sin BD en tests). Cliente JavaFX 21 / Gson / JUnit 5.10. MariaDB en preprod (`api.example.com`).
 
 Spec: `docs/superpowers/specs/2026-08-28-entrega-glass-design.md`.
 

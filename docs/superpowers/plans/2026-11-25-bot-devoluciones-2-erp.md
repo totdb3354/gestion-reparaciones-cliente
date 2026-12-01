@@ -22,7 +22,7 @@ vendible» (EN ESPERA de la sesión «IMEI en la celda») y el bot (plan 3).
   (`package.json` y `CHANGELOG.md`), también si solo cambiara el servidor.
 - Ramas `dev_bot_devoluciones` en worktrees bajo `C:\Users\dev\Documents\wt\`: servidor `wt/servidor-bot-devoluciones` y web
   `wt/web-bot-devoluciones`, **desde `origin/main`** (0.9.46.2: servidor `43e85fb`, web `61ad299`). Nada de merge, push ni tags
-  sin confirmación de Imad. Commits sin `Co-Authored-By`.
+  sin confirmación del responsable de producto. Commits sin `Co-Authored-By`.
 - **No tocar en la web** (otra sesión, rama `dev_pedidos_imei_celda`): `pedidos/CeldaImei.tsx`, `TablaFilas.tsx`,
   `PedidosPage.tsx`, `estado.ts`, `filas.ts`, `AyudaPedidos.tsx` ni sus pruebas. `historial.ts` sí se toca (solo importa de
   `filas.ts`).
@@ -35,10 +35,10 @@ vendible» (EN ESPERA de la sesión «IMEI en la celda») y el bot (plan 3).
 - Las cajas se comparan por la caja de NSYS tal cual (`A_NSYS`, `Nsys_ubicacion.LOCATION`), nunca por el nombre de ubicación del
   ERP («Caja · …» desde la 0.9.45).
 - IMEI reales, IPs y claves nunca en el repo. Tests con IMEI inventados (`35000000000000x`).
-- **Decisión de este plan (avisar a Imad):** la clave de `/api/bot/**` tiene **ajuste propio** `pedidos.bot.clave`
+- **Decisión de este plan (avisar al responsable de producto):** la clave de `/api/bot/**` tiene **ajuste propio** `pedidos.bot.clave`
   (`PEDIDOS_BOT_CLAVE`), como sincronizados y asociaciones: las rutas que escriben no usan la clave de solo lectura de vendidos.
   En el PC del bot puede ser la misma clave puesta en los dos ajustes.
-- **Simplificación (avisar a Imad):** el grado del destino es el de NSYS (`Nsys_movil.GRADE`), sin los cambios del taller.
+- **Simplificación (avisar al responsable de producto):** el grado del destino es el de NSYS (`Nsys_movil.GRADE`), sin los cambios del taller.
   Cualquier reparación posterior al descuento ya bloquea la devolución automática («reparado después»).
 
 ---
@@ -1594,7 +1594,7 @@ Expected: `BUILD SUCCESS`; Vitest y build en verde.
 
 - [ ] **Step 2: Guion de preprod (en Apuntes, no en el repo)**
 
-Escribir `C:\Users\dev\Documents\Apuntes\preprod\v0947-preprod.md` con bloques que ejecuta Imad (cada bloque empieza con
+Escribir `C:\Users\dev\Documents\Apuntes\preprod\v0947-preprod.md` con bloques que ejecuta el responsable de producto (cada bloque empieza con
 `hostname` y `ls -l /usr/local/sbin/backup-erp.sh`, que en preprod debe dar «No such file»; build en primer plano):
 
 1. Migración `sql/migracion-bot-movimiento.sql` (`COLUMNAS = 10`).
@@ -1613,5 +1613,5 @@ Escribir `C:\Users\dev\Documents\Apuntes\preprod\v0947-preprod.md` con bloques q
 
 - [ ] **Step 3: Revisión final y entrega**
 
-Revisión de toda la rama (servidor + web) con `superpowers:requesting-code-review`. Después, presentar a Imad: commits, qué falta
+Revisión de toda la rama (servidor + web) con `superpowers:requesting-code-review`. Después, presentar al responsable de producto: commits, qué falta
 (§7 en espera, plan 3 del bot) y pedir OK antes de merge/push/preprod.

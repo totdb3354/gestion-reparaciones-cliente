@@ -20,7 +20,7 @@ instalación). El ERP (0.9.47) ya está en producción: `GET /api/bot/devolucion
 
 - Repo de automatización, worktree `C:\Users\dev\Documents\wt\auto-bot-devoluciones`, rama `dev_bot_devoluciones` (ya tiene el
   saneamiento). Partir de `origin/main` del repo si ha avanzado (fetch y merge antes de empezar). Nada de push/merge/tags sin
-  confirmación de Imad. Commits sin `Co-Authored-By`.
+  confirmación del responsable de producto. Commits sin `Co-Authored-By`.
 - **NSYS:** máximo 4 filas de filtro; Status y Location solo Equals / Not equals con un único valor. Nunca sacar nada de
   `LOCATIONS_NO_TOCAR`. Nunca mover a una caja que no venga en la lista del ERP.
 - **Nada puede impedir exportar Items:** los pasos nuevos (devolver, informar) atrapan sus excepciones, escriben `[AVISO]` y dejan
@@ -151,7 +151,7 @@ como `IMEIS_MOVIDOS_RUN`).
   Cualquier excepción a mitad: los que quedaban → `ERROR` (`"error_devolver"`), `[AVISO]` con la etapa, y se devuelve el dict (no
   relanza). Cada resultado va a `MOVIMIENTOS_ERP` como `erp_bot.movimiento(imei, "DEVUELTO", resultado, origen=LOCATION_DESTINO,
   destino=destino, motivo=<el de la lista>)`.
-- **Vendidos del Panel (petición de Imad 25/11):** `obtener_rezagados` ya descarga las ventas del Panel de 14 días (Simulador +
+- **Vendidos del Panel (petición de negocio 25/11):** `obtener_rezagados` ya descarga las ventas del Panel de 14 días (Simulador +
   PEDIDOS 2026, `accion=verificacion`); guardar también el conjunto completo de esas IMEI en un global `VENDIDOS_PANEL: set[str]`
   (además de lo que devuelve hoy), sin cambiar su resultado. Si la descarga falla, `VENDIDOS_PANEL = None`.
 - `devolver(page, a_mover)`: si `not devolver_activo()` → 0 (sin pedir la lista). `grupos = erp_bot.devoluciones()`; `None` →
@@ -194,12 +194,12 @@ revisar, los IMEI que no aparecen y el tiempo del grupo. **Nunca selecciona ni m
 - Docstring de `nsys_bot_completo.py`: entrada del historial (informar al ERP, devolver con interruptor, en_revisar 1/día,
   refiltrar una vez).
 - `docs/stock/2026-11-25-bot-devoluciones-instalacion.md`: qué cambia; claves nuevas de `stock_config.json` (`erp_clave_bot` =
-  clave `botdev` de producción, `devolver`); fases (1 informar con `devolver: false`; 2 ensayo con Imad; 3 `devolver: true`);
+  clave `botdev` de producción, `devolver`); fases (1 informar con `devolver: false`; 2 ensayo con el responsable de producto; 3 `devolver: true`);
   qué mirar en `movimientos.csv` y en el log; vuelta atrás (`devolver: false` sin reinstalar; restaurar `.bak_<fecha>`).
 - Suite completa en verde; revisión final de la rama (opus).
 - **Fuera del repo:** `C:\Users\dev\Documents\Apuntes\prompt-instalar-bot-devoluciones.md`, prompt para el Claude del PC del bot
   (va por USB con los ficheros): revisar primero lo instalado (diff contra lo que llega), copias `.bak_<fecha>` de cada fichero que
-  se sustituye y de `stock_config.json`, copiar, añadir a `stock_config.json` `erp_clave_bot` (Imad la copia de
+  se sustituye y de `stock_config.json`, copiar, añadir a `stock_config.json` `erp_clave_bot` (el responsable de producto la copia de
   `/root/claves-pedidos-prod.txt`, línea `botdev=`) y `"devolver": false`, pasar los tests, esperar una vuelta del ciclo y
   comprobar: Items exportado, línea `ERP: informados N` sin AVISO, y que no queda `bot_movimientos_pendientes.json`. Un fallo de
   login no se debe al cambio: no restaurar por eso. Traer de vuelta lo que cambió para guardarlo en el repo.

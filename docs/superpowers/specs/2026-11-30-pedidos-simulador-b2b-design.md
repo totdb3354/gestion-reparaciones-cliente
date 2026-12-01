@@ -1,6 +1,6 @@
-# Pedidos · Fase 1 del Simulador: reserva de IMEI para los pedidos de Geekmarket
+# Pedidos · Fase 1 del Simulador: reserva de IMEI para los pedidos del marketplace B2B
 
-Fecha: 2026-11-30 · Estado: **en producción** (ver abajo) · Prototipo: `assets/2026-11-30-pedidos-simulador-geekmarket-prototipo.html`
+Fecha: 2026-11-30 · Estado: **en producción** (ver abajo) · Prototipo: `assets/2026-11-30-pedidos-simulador-b2b-prototipo.html`
 Datos privados (cliente, id de la hoja, cuentas): en `Apuntes/simulador-integracion/`, fuera del repo.
 
 > **Estado a 01/12/2026: lo que se hizo de verdad.** Este spec es el diseño inicial; la referencia viva es
@@ -17,8 +17,8 @@ Datos privados (cliente, id de la hoja, cuentas): en `Apuntes/simulador-integrac
 
 ## 1. Objetivo
 
-El cliente de Geekmarket es el de más volumen de la venta directa. Sus pedidos ya llegan solos al «Simulador de movimientos»: un
-Apps Script lee el correo de Geekmarket, el encargado revisa el pedido en la pestaña «Geekmarket» y el script lo escribe en
+Los pedidos del cliente B2B ya llegan solos al «Simulador de movimientos»: un
+Apps Script lee el correo del marketplace B2B, el encargado revisa el pedido en la pestaña del marketplace y el script lo escribe en
 «Registro actividad» con una fila por móvil y **el IMEI vacío**. Hoy logística busca los móviles y teclea los IMEI a mano.
 
 Con esta fase el ERP:
@@ -29,12 +29,12 @@ Con esta fase el ERP:
 4. **escribe el IMEI picado en la columna L de esa fila del Simulador**, que es lo que hoy hace la persona.
 
 Así el móvil queda apartado desde que el pedido entra hasta que se pica, también frente a Amazon y las webs. La lógica de stock
-del script de Geekmarket (Public Stock List) no ve esas reservas.
+del script del marketplace B2B no ve esas reservas.
 
 ## 2. Alcance
 
 Dentro:
-- Lectura periódica de «Registro actividad». Solo entran las filas del cliente de Geekmarket (ajuste), de móvil, con el IMEI
+- Lectura periódica de «Registro actividad». Solo entran las filas del cliente B2B (ajuste), de móvil, con el IMEI
   vacío y de los últimos 14 días.
 - Una vista **«Simulador»** dentro de «Pedidos» (§8), con reserva, celda, historial y confirmación.
 - Escritura del IMEI confirmado en la columna L, con comprobaciones (§6).
@@ -49,13 +49,13 @@ Fuera (fase 2, sustitución del Simulador):
 - Holded y el número de factura;
 - el Panel de Control, el verificador y el bot de WhatsApp;
 - las pestañas del Simulador;
-- la lógica Fácil / Media / Difícil del script de Geekmarket, que se queda como está.
+- la lógica Fácil / Media / Difícil del script del marketplace B2B, que se queda como está.
 
 ## 3. Qué no cambia
 
 | Sistema | Por qué no le afecta |
 |---|---|
-| Script de Geekmarket | Escribe las filas al final, como hoy. El ERP no toca sus pestañas |
+| Script del marketplace B2B | Escribe las filas al final, como hoy. El ERP no toca sus pestañas |
 | `GTX.gs` | Exige que el IMEI ya esté en el Simulador para dar de alta la línea E. El IMEI escrito por el ERP es justo lo que necesita. Solo añade filas al final y no reordena |
 | Descuento a «Pedidos realizados» (`Deduccion_IMEIs.gs`) | Lee la columna L por su cuenta, sin `onEdit` |
 | Verificador de SKU | Lee la hoja cada 30 minutos por su web app |
@@ -70,7 +70,7 @@ Las escrituras por la API de Sheets no disparan los `onEdit` de la hoja. Nada de
   - Solo se piden **las últimas 3.000 filas**, de la A a la L. La hoja tiene más de 63.000.
   - Las columnas se localizan por el nombre de la cabecera: Order id, Fecha, Cliente, SKU, IMEI.
   - Si falta alguna columna, la lectura se rechaza y se conservan los datos anteriores.
-- **Frecuencia:** en la misma vuelta que ShippyPro, cada 5 minutos, que es el mismo ritmo del script de Geekmarket. Cada fuente
+- **Frecuencia:** en la misma vuelta que ShippyPro, cada 5 minutos, que es el mismo ritmo del script del marketplace B2B. Cada fuente
   va por separado: si el Sheet falla, ShippyPro sigue. Se avisa con la misma píldora que las demás fuentes.
 - **Qué fila entra:**
   - Cliente = ajuste `pedidos.simulador.cliente`, sin distinguir mayúsculas.
@@ -106,15 +106,15 @@ Cómo evoluciona una fila en cada pasada:
 | La línea ya no está (cancelada: se borra), o cambian el Order id, el cliente o el SKU | La fila se cierra y su reserva se libera (motivo `FILA_CAMBIADA`). Se avisa en el historial |
 | La línea desaparece **después** de tener IMEI | Se cierra con aviso. **No se devuelve el móvil a stock:** el Panel ya lo pasó a «Pedidos realizados» y la vuelta se hace a mano, como hoy (automatizarlo es de la fase 2) |
 | En la L hay una palabra de cancelar: empieza por «cancel» o «anul», o su primera palabra es «no» («no», «no se envía») | Marca **Cancelado** de «Pedidos» (nota «Simulador: <texto>»): no cuenta como pendiente y su reserva se libera |
-| En la L hay cualquier otro texto («rev» = el móvil se está revisando, «otro color», «nd»…) | **Como la L vacía** (decisión de Imad, 30/11): sigue pendiente y **mantiene su reserva**; sin marca. Así el móvil que se está revisando no se da a otro pedido |
+| En la L hay cualquier otro texto («rev» = el móvil se está revisando, «otro color», «nd»…) | **Como la L vacía** (decisión de negocio, 30/11): sigue pendiente y **mantiene su reserva**; sin marca. Así el móvil que se está revisando no se da a otro pedido |
 | Un IMEI que ya está en otra línea | No se pone; la línea queda En revisión con la nota «Simulador: IMEI repetido» hasta que alguien lo corrija |
 | La L vuelve a quedar vacía | Se quita la marca del Simulador y vuelve a reservar |
 | La línea ya estaba cerrada con un IMEI y en la L cambian ese IMEI por otro | **Manda el Simulador:** el ERP pone el nuevo y apunta el cambio en el historial |
 | La línea ya estaba cerrada con un IMEI y vacían la L | Se reabre sin IMEI y vuelve a esperar reserva |
 
 **Cancelaciones (datos del 30/11):** mientras el vuelco del script siga en SIMULACRO, los pedidos se pasan a Registro a mano y las
-líneas «No servir» llegan con «cancelar» en la L (3 en el pedido de hoy). Las canceladas de verdad se borran del Simulador (Imad, 30/11); las palabras de cancelar son la red por si se escriben. En los últimos 14 días
-hubo, en la L de las líneas de Geekmarket: «rev» 16, «cancelar» 3, «no» 2 y «otro color» 3.
+líneas «No servir» llegan con «cancelar» en la L (3 en el pedido de hoy). Las canceladas de verdad se borran del Simulador (decisión de negocio, 30/11); las palabras de cancelar son la red por si se escriben. En los últimos 14 días
+hubo, en la L de las líneas del cliente B2B: «rev» 16, «cancelar» 3, «no» 2 y «otro color» 3.
 
 Las filas del Simulador **no** entran en lo que es solo de ShippyPro:
 - etiquetas, envíos y «falta enviar»;
@@ -155,7 +155,7 @@ un cliente aparte con alcance `spreadsheets`; la lectura de la pieza 2 sigue con
   - si el pedido es A o A100: N/A (puesto 2) o B/C (puesto 3) del mismo color y formato;
   - nunca otro formato ni otro color, ni Ms ni ID.
 - **Prioridad** entre filas que esperan a la vez: Amazon y Amazon Stockroom → Distribuidores → **Simulador** → Particulares →
-  BackiPhone.
+  la tercera web.
 - Como en la 0.9.48, una reserva hecha nunca se quita para dársela a otro canal.
 - Con `pedidos.reserva.al-bot` apagado, las reservas del Simulador no le llegan al bot. Al bot llega el IMEI cuando está en la L,
   a través del Panel, como hoy.
@@ -199,7 +199,7 @@ En el Sheet no queda nada más que los IMEI ya escritos, que son los mismos que 
   - `ClienteSheets` con un servidor falso (lectura de las últimas filas y escritura de una celda);
   - consultas que no deben ver las filas del Simulador (etiquetas, `/vendidos`, libro de Amazon).
 - **E2E en preprod con la copia de pruebas de la hoja:**
-  - un pedido de Geekmarket escrito por el script en modo real sobre la copia;
+  - un pedido del cliente B2B escrito por el script en modo real sobre la copia;
   - reservas;
   - picado del reservado y de otro;
   - L escrita;
@@ -212,5 +212,5 @@ En el Sheet no queda nada más que los IMEI ya escritos, que son los mismos que 
 ## 11. Pendientes (no bloquean)
 
 - Qué rellena la columna R (fecha y hora sin cabecera) de Registro actividad.
-- Comparar con datos reales la propuesta del script de Geekmarket con la reserva del ERP, durante unos días.
+- Comparar con datos reales la propuesta del script del marketplace B2B con la reserva del ERP, durante unos días.
 - Fase 2: sustitución completa del Simulador (análisis en Apuntes).

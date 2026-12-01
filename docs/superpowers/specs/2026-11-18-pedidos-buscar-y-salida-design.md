@@ -94,9 +94,9 @@ país presente en esa tabla (orden alfabético; sin país, columna «—»); cel
 Si una tabla no tiene filas, su título y «No hay móviles que buscar». Preparada para imprimir: A4 al ancho de una página, en
 vertical. Sin cabecera repetida en cada página (con dos tablas en la hoja confundiría; revisión final, 18/11).
 
-**El de las webs es distinto (Imad, 18/11 noche, tras verlo en preprod):** en las webs se envía todo en el día, así que **no se
+**El de las webs es distinto (decisión de negocio, 18/11 noche, tras verlo en preprod):** en las webs se envía todo en el día, así que **no se
 divide** en «Para hoy»/«Pueden esperar» y lo que importa es el cliente. Una sola hoja con **un bloque por web**, en este orden:
-«Fonestockroom (distribuidores)» (DISTRIBUIDORES), «Fonestore (particulares)» (PARTICULARES) y «BackiPhone» (BACKIPHONE). Cada
+la web de distribuidores (DISTRIBUIDORES), la web de particulares (PARTICULARES) y la tercera web (BACKIPHONE). Cada
 bloque: título; cabecera `Cliente | SKU | Uds | Entró`; una fila por cliente, SKU (sin distinguir mayúsculas, escrito como la forma
 más repetida) y día de entrada, con las unidades; «Entró» = la columna Fecha de la fila (día en que el ERP vio el pedido), como
 `dd/mm/aaaa`; orden por «Entró» (lo más antiguo primero) y después por cliente y SKU; última fila «Total» con las unidades. Sin
@@ -153,7 +153,7 @@ lo deja «Ya no está pendiente» (como un cancelado). Comprobado en preprod (19
 descontar de NSYS los móviles de un pedido cancelado). Así, el móvil de ese primer pedido, que SÍ salió, no se movería en NSYS a
 «Pedidos realizados» y seguiría contando como stock. Con la hoja no pasaba (el bot contaba cualquier fila con IMEI).
 
-**La regla (decisión de Imad, opción 1):** una fila de una web (DISTRIBUIDORES, PARTICULARES, BACKIPHONE) que ya no está pendiente
+**La regla (decisión de negocio, opción 1):** una fila de una web (DISTRIBUIDORES, PARTICULARES, BACKIPHONE) que ya no está pendiente
 y no tiene envío propio **cuenta como vendida si el plugin de la web la ha sincronizado** (`SINCRONIZADA_EN` no nulo: su IMEI está
 en la factura de ese pedido; el plugin nunca sincroniza pedidos cancelados ni reembolsados), siempre que no tenga marca (como el
 resto de vendidos). Sin sincronizar, sigue como hoy (no sale). Amazon no cambia.

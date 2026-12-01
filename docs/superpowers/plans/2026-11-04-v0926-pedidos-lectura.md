@@ -3993,7 +3993,7 @@ git commit -m "test: ensayo del cruce de pedidos con copias reales, solo con ENS
    PEDIDOS 2026: pedir al usuario que la descargue como Excel («Archivo › Descargar › Microsoft Excel») y diga dónde.
 2. `ENSAYO_PEDIDOS=<carpeta> ENSAYO_PEDIDOS_SALIDA=C:/Users/dev/Documents/Apuntes/diseno-modulo-telefonos/ensayo-pedidos-AAAA-MM-DD.txt ENSAYO_PEDIDOS_CANALES="<los marketplaces reales>" mvn -q test -Dtest='EnsayoPedidosTest'`.
 3. Revisar con el usuario: unidades con IMEI por canal frente a lo que él ve en PEDIDOS 2026, los SKU desconocidos (si salen
-   SKU de Particulares o BackiPhone, ¿es la columna «Conjunto» la buena?), y si el cruce de la web por nombre encuentra sus
+   SKU de Particulares o de la tercera web, ¿es la columna «Conjunto» la buena?), y si el cruce de la web por nombre encuentra sus
    filas. Si algo no cuadra, se corrige en una tarea de arreglo antes de seguir.
 4. Apuntar lo visto en `Apuntes/mapa-flujo-telefono.md` (§11, «Pieza 2») y en el registro.
 

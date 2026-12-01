@@ -71,7 +71,7 @@
     <li>Con «Último mes» casi nunca hay aviso (pendientes de más de un mes son raros). Pon un rango del pasado (01/11 al 10/11): el aviso también cuenta los pendientes de después del rango.</li>
   </ol>
 </div>
-<header>Fonestore ERP · Teléfonos › Pedidos</header>
+<header>ERP · Teléfonos › Pedidos</header>
 <main>
   <div class="titulo"><h1>Pedidos</h1><span class="barra" id="contadores"></span></div>
   <div class="barra">
@@ -100,19 +100,19 @@ const HOY = '2026-11-23'
 const F = [
   ['2026-10-28','Cliente Ejemplo SL','IP13-128-NEG-A','35 111111 111111 1','#4410','hist',''],
   ['2026-11-02','AMZ','IP12-64-BLA-B','','402-0000000-0000001','ret','Con retraso',1],
-  ['2026-11-05','Fonestore','IP11-64-ROJ-B','','FS-1201','ret','Con retraso',1],
+  ['2026-11-05','Web particulares','IP11-64-ROJ-B','','FS-1201','ret','Con retraso',1],
   ['2026-11-12','AMZ','IP14-128-AZU-A','','402-0000000-0000002','ret','Con retraso',1],
-  ['2026-11-14','BackiPhone','IP13-256-VER-A','35 222222 222222 2','BK-310','can','Cancelado',1],
+  ['2026-11-14','Tercera web','IP13-256-VER-A','35 222222 222222 2','BK-310','can','Cancelado',1],
   ['2026-11-16','FNSK','IP12-128-NEG-A','','sin asociar','pend','Sale mar 24/11',1],
-  ['2026-11-18','Fonestore','IP13-128-BLA-A','35 333333 333333 3','FS-1240','env','Enviado'],
+  ['2026-11-18','Web particulares','IP13-128-BLA-A','35 333333 333333 3','FS-1240','env','Enviado'],
   ['2026-11-19','AMZ','IP14-256-NEG-B','35 444444 444444 4','402-0000000-0000003','env','Enviado'],
-  ['2026-11-20','Fonestockroom','IP12-64-NEG-A','35 555555 555555 5','FK-88','gen','Etiqueta generada'],
+  ['2026-11-20','Web distribuidores','IP12-64-NEG-A','35 555555 555555 5','FK-88','gen','Etiqueta generada'],
   ['2026-11-20','AMZ','IP13-128-AZU-B','35 666666 666666 6','402-0000000-0000004','env','Enviado'],
   ['2026-11-21','AMZ','IP14-128-BLA-A','','402-0000000-0000005','hoy','Sale hoy',1],
-  ['2026-11-21','Fonestore','IP11-128-NEG-B','','FS-1251','hoy','Sale hoy',1],
+  ['2026-11-21','Web particulares','IP11-128-NEG-B','','FS-1251','hoy','Sale hoy',1],
   ['2026-11-22','FNSK','IP13-256-AZU-A','','sin asociar','pend','Sale mar 24/11',1],
   ['2026-11-23','AMZ','IP15-128-NEG-A','','402-0000000-0000006','pend','Sale mié 25/11',1],
-  ['2026-11-23','BackiPhone','IP12-128-BLA-B','','BK-322','pend','Sale jue 26/11',1],
+  ['2026-11-23','Tercera web','IP12-128-BLA-B','','BK-322','pend','Sale jue 26/11',1],
 ].map(([fecha,plat,sku,imei,ped,e,txt,viva]) => ({fecha,plat,sku,imei,ped,e,txt,viva:!!viva}))
 
 let modo = 'despues', verFuera = false
