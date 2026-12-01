@@ -3,6 +3,19 @@
 Fecha: 24/11/2026. Afecta al servidor (`gestion-reparaciones-servidor`) y al bot de stock (repo de automatización,
 `stock/nsys_bot_completo.py`).
 
+> **Ampliaciones posteriores** (referencia viva: `docs/modulos/pedidos.md` §4 y §5):
+> - **0.9.52:** reservas del Simulador con `PEDIDOS_SIMULADOR_AL_BOT`. Una línea borrada suelta la reserva como `CANCELADA` y
+>   `SIMULADOR_APAGADO` pasa a ser una salida de reserva, así que el bot devuelve los dos.
+> - **0.9.53 (01/12/2026): devoluciones del cliente.** Caso que lo motivó: un móvil devuelto el 30/11 que el bot volvió a descontar en el
+>   mismo minuto, porque `/api/pedidos/vendidos` aún daba la venta de antes.
+>   1. `SQL_VENDIDOS` deja de dar la fila de una venta deshecha: `VENTA` de NSYS después del IMEI y `VENTA_DESHECHA` después, sin
+>      otra venta detrás.
+>   2. La lista de devoluciones añade la salida `DEVOLUCION` (`ReglaDevoluciones.devolucionYDescuentoDespues`): un descuento posterior
+>      a la devolución, con 30 minutos de margen, sin ninguna fila con el IMEI puesto después. Va a su caja o a `--------------`.
+>   3. Esa fila deja de ocupar el móvil en «ya puestos», el aviso y las reservas.
+>
+>   La revisión quitó `REENTRADA`, porque también la da una corrección en NSYS (0.9.21).
+
 ## 1. Para qué
 
 Hoy el bot solo descuenta: junta los vendidos del Panel y los del ERP (`GET /api/pedidos/vendidos`) y los mueve a

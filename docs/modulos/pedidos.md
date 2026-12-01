@@ -1,8 +1,9 @@
 # Módulo «Pedidos» (Teléfonos › Pedidos)
 
 Desde la versión 0.9.37 la tabla «Pedidos» del ERP sustituye a la hoja de Google «PEDIDOS 2026»: una fila por cada móvil
-que hay que enviar, donde logística pone el IMEI del móvil que sale en cada pedido. Este documento cuenta el módulo entero.
-El detalle de cada pieza está en sus specs (al final).
+que hay que enviar, donde logística pone el IMEI del móvil que sale en cada pedido. Desde la 0.9.51 tiene además la vista
+**«Simulador»**, con las líneas de móvil de un cliente B2B que se gestionan en la hoja «Simulador de movimientos». Este documento
+cuenta el módulo entero tal como está en la **1.0.0** (01/12/2026). El detalle de cada pieza está en sus specs (al final).
 
 Los datos de este documento son de ejemplo. La operación real (máquinas, claves, rutas) no va en el repositorio.
 
@@ -16,6 +17,8 @@ Los datos de este documento son de ejemplo. La operación real (máquinas, clave
   ha movido y **devuelve a su caja** los que el ERP le pide (IMEI corregidos y reservas soltadas). Ver §5.
 - **La reserva de IMEI** (desde la 0.9.48): el ERP aparta un móvil concreto para cada fila que espera, y logística lo ve como
   sugerencia al picar. Ver §2.4.
+- **La vista «Simulador»** (desde la 0.9.51): las líneas de móvil del cliente del ajuste que hay en el Simulador de movimientos,
+  con su IMEI reservado. Es de solo lectura: logística teclea el IMEI en la hoja (columna L), como siempre. Ver §2.5.
 - Pantalla para SUPERTECNICO y ADMIN. El técnico no la ve.
 
 ## 2. De dónde salen los datos
@@ -24,6 +27,7 @@ Los datos de este documento son de ejemplo. La operación real (máquinas, clave
 ShippyPro ──(cada 5 min, solo lectura)──► ERP: crea las filas, las cierra, pone envío y etiqueta
 Libros de ventas de Amazon (Google Drive) ──(cada 10 min, solo lectura)──► ERP: asocia cada móvil a su pedido de Amazon
 Hoja PEDIDOS 2026 ──(una vez, a mano)──► ERP: carga del histórico y traspaso de los IMEI ya tecleados
+Simulador de movimientos (Google Sheets) ──(cada 5 min, solo lectura)──► ERP: líneas del cliente del ajuste (vista «Simulador»)
 NSYS (espejo del stock) ──► ERP: avisos de la celda del IMEI (qué es el móvil, dónde está)
 
 ERP ──GET /api/pedidos/vendidos (clave)──► bot de NSYS ──► NSYS («Pedidos realizados»)
@@ -33,7 +37,7 @@ ERP ──GET (clave)──► plugin de la web ──► factura del pedido de 
 plugin de la web ──POST /api/pedidos/sincronizados (clave)──► ERP: «ya sincronizado» y quita «Falta por enviar»
 ```
 
-El ERP **nunca escribe** en ShippyPro, en los libros ni en la hoja. **Las etiquetas se siguen generando e imprimiendo en
+El ERP **nunca escribe** en ShippyPro, en los libros, en la hoja ni en el Simulador. **Las etiquetas se siguen generando e imprimiendo en
 ShippyPro**, como antes del corte; el ERP solo lee que existen y si se han impreso (y la previsualización del panel solo descarga
 el PDF). Generarlas desde el ERP es de la fase 2.
 
@@ -103,9 +107,22 @@ Al final de cada lectura de ShippyPro (cada 5 minutos), en tres pasos:
 | 7 | Mismo formato, otro color, A/A- (hay que transformarlo) |
 | 8 | El otro formato, otro color, A/A- |
 
-Webs (tabla 4.2): el SKU exacto del pedido (puesto 1) o, si el pedido es A o A100, un N/A (puesto 2, desde la 0.9.49: n/a, sin
-caja o Devolución) o un B o C (puesto 3), siempre del mismo color y formato SIM. Un N/A por caja nunca vale como exacto. Dentro de cada puesto: la caja (Listos → Reparación / Pantalla rota → Pulir → Glass →
-Devolución y «En revisión»), el grado, la recepción más antigua y el IMEI. Un móvil en «Funcionalidad pendiente» o sin caja
+Webs y Simulador (tabla 4.2, desde la 0.9.52), **siempre del mismo formato SIM**, nunca Ms ni ID:
+
+| Puesto | Móvil |
+|---|---|
+| 1 | El SKU exacto del pedido (mismo color) |
+| 2 | C del mismo color, solo si el pedido es A o A100 |
+| 3 | C de otro color, solo si el pedido es A o A100 (el chasis se cambia al subirlo a A) |
+| 4 | N/A del mismo color, pida el grado que pida |
+| 5 | B del mismo color, solo si el pedido es A o A100 |
+| 6 | B de otro color, solo si el pedido es A o A100 |
+| 7 | N/A de otro color |
+
+Un N/A es un móvil con grado n/a, sin caja («En revisión») o en Devolución; un N/A por caja nunca vale como exacto. Dentro de
+cada puesto: la caja (Listos → Reparación / Pantalla rota → Pulir → Glass → Devolución y «En revisión»), el grado, la recepción
+más antigua y el IMEI. **Prioridad entre filas:** Amazon y Amazon Stockroom → Distribuidores → Simulador → Particulares →
+BackiPhone; dentro de cada canal, el pedido más antiguo. Un móvil en «Funcionalidad pendiente» o sin caja
 («En revisión») cuenta como N/A. **Una reserva no se cambia por otra mejor** si aparece después: se queda hasta que se suelta.
 
 En la tabla: el IMEI reservado sale tenue en la celda, los contadores «reservadas» y «sin stock» se pueden pulsar, y el desplegable
@@ -116,14 +133,52 @@ de recomendados trae primero el reservado de la fila («reservado para este pedi
 ventana de días (desde la 0.9.48.1), y el bot los pasa a «Pedidos realizados» en su vuelta siguiente: dejan de venderse en el
 Panel y las webs desde que se reservan. Si la reserva se suelta o se pica otro, el ERP pide devolverlo (§5).
 
+**Reservas del Simulador y NSYS (`PEDIDOS_SIMULADOR_AL_BOT`, desde la 0.9.52; encendido en producción el 01/12/2026).** Solo
+cuenta con `PEDIDOS_RESERVA_AL_BOT` encendido. Apagado, la reserva de una línea del Simulador vive solo en el ERP. Encendido,
+va al bot como las demás: el móvil pasa a «Pedidos realizados» y la reserva sigue valiendo «de pedido».
+- Si en la L se teclea el mismo IMEI, el bot ya no lo mueve, porque ya está ahí.
+- Si se teclea otro IMEI, la reserva queda sustituida y el bot devuelve el reservado.
+- Si la línea se borra de la hoja, la reserva se suelta como «Cancelado» y el bot la devuelve.
+- Si se apaga la lectura del Simulador, sus reservas se sueltan (`SIMULADOR_APAGADO`) y el bot devuelve las que había descontado.
+
 | Versión | Cambio |
 |---|---|
 | 0.9.48 | La reserva, con el ajuste apagado |
 | 0.9.48.1 | Los reservados llegan al bot sin la ventana de días de vendidos |
 | 0.9.48.2 | Solo los reservados con caja en NSYS (los sin caja no se podían devolver) |
 | 0.9.48.3 | Todos otra vez: lo que vino sin caja se devuelve a la localización `--------------` (§5) |
-| 0.9.49 | Reserva web: un N/A (n/a, sin caja o Devolución) del mismo modelo, formato y color vale para un pedido A o A100, delante del B o C; acompaña a la regla «n/a como A» del ciclo de stock |
 | 0.9.48.4 | (26/11 15:45, en producción) Los puestos 3, 4, 6 y 8 empiezan a funcionar: el reparto no reconocía un eSIM como el mismo modelo que el físico («15 PRO eSIM» frente a «15 PRO» en el maestro) |
+| 0.9.49 | Reserva web: un N/A (n/a, sin caja o Devolución) del mismo modelo, formato y color vale para un pedido A o A100, delante del B o C; acompaña a la regla «n/a como A» del ciclo de stock |
+| 0.9.51 | Las líneas del Simulador también reservan, con las reglas de las webs, detrás de Distribuidores |
+| 0.9.52 | Tabla 4.2 nueva (C y B de cualquier color, N/A para cualquier grado y N/A de otro color) y `PEDIDOS_SIMULADOR_AL_BOT` |
+| 0.9.53 | La fila de una venta deshecha (el cliente devolvió el móvil) deja de ocuparlo: se puede volver a reservar (§5) |
+
+### 2.5 La lectura del Simulador (`LecturaSimulador`, cada 5 minutos, desde la 0.9.51)
+
+En la misma vuelta que ShippyPro, y justo antes de las reservas, el ERP lee las **últimas 5.000 filas** de la pestaña «Registro
+actividad» de la hoja del Simulador. Usa la cuenta de servicio de NSYS, que solo tiene permiso de **Lector**. Coge las líneas de
+móvil del cliente del ajuste (`PEDIDOS_SIMULADOR_CLIENTE`):
+
+- **Entran** los pedidos de los últimos 14 días que tienen alguna línea con la L vacía. Una vez dentro, la línea sigue mientras esté
+  en la hoja.
+- **Identidad de una línea:** Order id + SKU + orden dentro del pedido, nunca el número de fila, porque otros scripts insertan y
+  borran filas en medio.
+- **Lo que dice la columna L** (manda el Simulador):
+
+| En la L | En el ERP |
+|---|---|
+| Vacía, o cualquier texto («rev», «otro color»…) | Pendiente y con reserva |
+| Un IMEI de 15 cifras | Se cierra con ese IMEI («IMEI en el Simulador») |
+| Empieza por «cancel» o «anul», o su primera palabra es «no» | Marca Cancelado («Simulador: …») y se suelta la reserva |
+| Un IMEI que ya tiene otra línea | No se pone: En revisión «Simulador: IMEI repetido» |
+| Se cambia o se vacía después de cerrada | El ERP corrige el IMEI o reabre la línea |
+| La fila desaparece | Se cierra en la **segunda** lectura seguida sin ella («Ya no está en el Simulador») |
+
+En la pantalla, el selector **«Pedidos | Simulador (n)»** cambia de vista. n son las líneas pendientes sin IMEI, sin contar las
+canceladas ni las que están en revisión. Es la misma tabla y el mismo panel, pero **de solo lectura**: la celda no se abre y las
+escrituras responden 409 «Esta línea es del Simulador: el IMEI se teclea allí». Desde la 0.9.51.1 la celda enseña los avisos, la
+caja y el estado como en Pedidos. Desde la 0.9.51.2 los textos hablan del Simulador, no de ShippyPro: «Entró desde el Simulador»,
+«Cerradas en el Simulador».
 
 ## 3. La tabla
 
@@ -188,7 +243,9 @@ Desde la 0.9.47, el historial también recoge los tres apuntes del bot de NSYS a
 - **Lo que cuenta como vendido** (lista del bot, `GET /api/pedidos/vendidos`): las filas con IMEI puesto en los últimos días, salvo
   las canceladas y las que ya no están en ShippyPro sin envío (pedido anulado con el IMEI ya puesto: ese móvil no salió). Excepción:
   una fila web así **cuenta si la web la ha sincronizado** (pedidos juntados en una sola caja: el móvil sí salió). Con
-  `PEDIDOS_RESERVA_AL_BOT` encendido, también los reservados de las filas vivas (§2.4).
+  `PEDIDOS_RESERVA_AL_BOT` encendido, también los reservados de las filas vivas (§2.4). Desde la 0.9.53 no entra una **venta
+  deshecha**: NSYS registra la venta (`VENTA`) después de poner el IMEI en la fila y, después, que el cliente lo devolvió
+  (`VENTA_DESHECHA`), sin otra venta detrás. Una `REENTRADA` no cuenta, porque también la da una corrección en NSYS.
 - **Envío parcial (webs).** Con la etiqueta generada, el móvil que no entra en la caja se marca «Falta por enviar»; la marca se quita
   al sincronizar la web o a mano con «Ya ha salido». Cancelar la fila quita «Falta por enviar» (apunte «al cancelar» en el historial) y no se puede marcar en una cancelada (409). En el despliegue de la 0.9.42 la migración sql/migracion-cancelado-sin-falta.sql limpió las filas viejas que tenían las dos (sin apunte).
 
@@ -210,6 +267,15 @@ El bot vive en el repo de automatización (`stock/nsys_bot_completo.py`, PC de s
 **la caja de la que lo sacó el bot**, solo si cuenta como stock (Listos, Reparación, Pantalla rota, Pulir, Glass, Funcionalidad
 pendiente). Desde la 0.9.48.3, lo que salió **sin caja** («En revisión») vuelve a la localización `--------------` (NSYS no deja
 mover a «sin localización»; el ERP la trata igual que sin caja), solo si el espejo confirma que entró desde «En revisión».
+
+**Devoluciones del cliente (desde la 0.9.53).** Si el bot descontó un móvil justo después de que el cliente lo devolviera,
+porque el ERP aún veía la venta de antes, el ERP pide devolverlo. Tienen que cumplirse estas condiciones:
+- NSYS tiene `VENTA_DESHECHA` y, entre el IMEI y la devolución, una `VENTA`, sin otra venta después;
+- el descuento es posterior a la devolución (con 30 minutos de margen);
+- ninguna fila tiene el IMEI puesto después de la devolución, porque eso sería una venta nueva.
+
+Va a la caja de la que lo sacó el bot o, si no tenía caja, a «sin localización» (`--------------`) para que lo revise una persona.
+El historial de la fila de la venta deshecha dice «devuelto por el cliente (devolución en NSYS)».
 
 **No se devuelve solo** (apunte «No se devuelve solo», lo mueve una persona): sin caja de origen sin confirmar, caja que no cuenta
 como stock (CF021, AFaltaRepuestos…), grado F/FD/RMA, reparado después del descuento, «Ya no está en ShippyPro» (mezcla
@@ -247,8 +313,12 @@ Variables de entorno (valores fuera del repositorio):
 | `PEDIDOS_SINCRONIZADOS_CLAVE` | Clave de máquina del plugin de la web |
 | `PEDIDOS_BOT_CLAVE` | Clave propia del bot para `/api/bot/movimientos` y `/api/bot/devoluciones` (la de vendidos no vale ahí) |
 | `PEDIDOS_RESERVA_AL_BOT` | `true`: el bot descuenta también los reservados (§2.4). Por defecto apagado |
+| `PEDIDOS_SIMULADOR_ACTIVO` | Enciende la lectura del Simulador (§2.5). Al apagarlo se sueltan sus reservas |
+| `PEDIDOS_SIMULADOR_HOJA`, `PEDIDOS_SIMULADOR_CLIENTE` | Id de la hoja y nombre exacto del cliente cuyas líneas entran |
+| `PEDIDOS_SIMULADOR_PESTANA`, `_DIAS_ENTRADA`, `_FILAS` | Pestaña (`Registro actividad`), días para entrar (14) y filas leídas desde el final (5.000) |
+| `PEDIDOS_SIMULADOR_AL_BOT` | `true` (con `PEDIDOS_RESERVA_AL_BOT`): las reservas del Simulador también van al bot (§2.4) |
 
-La cuenta de servicio de Google (la misma de NSYS) necesita lectura en los libros y en la hoja. Sin clave, las rutas de máquina
+La cuenta de servicio de Google (la misma de NSYS) necesita lectura en los libros, en la hoja y en el Simulador. Sin clave, las rutas de máquina
 responden 404 (apagadas) o 401.
 
 ## 8. Cuando algo falla
@@ -265,9 +335,13 @@ responden 404 (apagadas) o 401.
 | Un móvil no vuelve a su caja | El historial de la fila («No se devuelve solo» y su motivo); `Bot_movimiento` (DEVUELTO y su resultado); la vuelta del bot (`DEVUELTOS: N`) |
 | Una reserva rara (otro color, N/A) | El «Puesto N» del historial y el orden de §2.4; la reserva no se mejora sola si aparece después un móvil mejor |
 | La web no recibe un IMEI | La fila debe tener IMEI y ser de esa web; la clave del plugin; «Revisar y sincronizar» |
+| La vista «Simulador» no se actualiza | El aviso «No se pudo leer el Simulador» de la píldora; que la cuenta de servicio siga siendo Lectora de la hoja; el Simulador solo se lee si la lectura de ShippyPro de esa vuelta fue bien |
+| Una línea del Simulador no se cierra al teclear la L | Que la L tenga exactamente 15 cifras; «Simulador: IMEI repetido» (En revisión) si ese IMEI ya está en otra línea |
+| Un móvil devuelto por un cliente sigue en «Pedidos realizados» | Que NSYS tenga la devolución como venta deshecha (CustomerReturn), no solo un cambio de caja; la vuelta del bot (`DEVUELTOS`) |
 
 Cada pieza externa tiene su interruptor (vuelta atrás sin tocar el ERP): la lectura y los libros con su variable; el bot y el
-plugin, quitando su clave; la devolución, con `"devolver": false` en el bot; la reserva al bot, quitando `PEDIDOS_RESERVA_AL_BOT`.
+plugin, quitando su clave; la devolución, con `"devolver": false` en el bot; la reserva al bot, quitando `PEDIDOS_RESERVA_AL_BOT`;
+el Simulador, con `PEDIDOS_SIMULADOR_ACTIVO: "false"` (sus reservas se sueltan y el bot devuelve lo descontado).
 
 ## 9. Specs y planes
 
@@ -275,6 +349,7 @@ Por orden: `2026-11-04-pieza2-pedidos`, `2026-11-10-pedidos-tabla`, `2026-11-11-
 `2026-11-11-pedidos-vendidos-para-el-bot`, `2026-11-13-pedidos-envios-parciales`, `2026-11-13-pedidos-marcas`,
 `2026-11-13-pedidos-amazon-asociacion`, `2026-11-16-pedidos-validar-sku`, `2026-11-18-pedidos-buscar-y-salida` (con el §8 de los
 pedidos juntados), `2026-11-24-pedidos-celda-imei-y-cajas` (0.9.45), `2026-11-24-bot-devoluciones-design` (0.9.47, con sus planes 1-3),
-`2026-11-24-pedidos-reserva-imei-design` (0.9.48) y, para después, `2026-11-20-pedidos-juntar` (en `docs/superpowers/specs/`, con su plan en
+`2026-11-24-pedidos-reserva-imei-design` (0.9.48), `2026-11-26-pedidos-reserva-web-na-design` (0.9.49),
+`2026-11-30-pedidos-simulador-geekmarket-design` (0.9.51; la 0.9.52 y la 0.9.53 están en este documento y en el CHANGELOG) y, para después, `2026-11-20-pedidos-juntar` (en `docs/superpowers/specs/`, con su plan en
 `docs/superpowers/plans/`). Rutas y DTO: `gestion-reparaciones-servidor/docs/api_contract.md`. Tablas:
 `gestion-reparaciones-servidor/docs/schema.md`.

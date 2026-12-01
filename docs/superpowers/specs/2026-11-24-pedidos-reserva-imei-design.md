@@ -72,6 +72,17 @@ la mira puede picar un Ms a mano. El recomendador de la celda sigue proponiendo 
 
 Nunca otro formato, otro color ni Ms en la web: eso lo negocia y lo pone una persona.
 
+> **Sustituida en la 0.9.52 (decisión de Imad, 01/12/2026), para las webs y el Simulador**, siempre del formato del pedido y nunca Ms ni ID:
+> 1. el SKU exacto (mismo color);
+> 2. C del mismo color (solo si el pedido es A o A100);
+> 3. C de otro color (A o A100);
+> 4. N/A del mismo color, para cualquier grado;
+> 5. B del mismo color (A o A100);
+> 6. B de otro color (A o A100);
+> 7. N/A de otro color.
+>
+> El C y el B llevan chasis nuevo, así que el color da igual. Código: `Reparto.puestoWeb`. Referencia viva: `docs/modulos/pedidos.md` §2.4.
+
 ### 4.3 Dentro de un puesto
 
 1. **La caja:** Caja · Listos → Caja · Reparación = Caja · Pantalla rota → Caja · Pulir → Caja · Glass → Devolución = En revisión.

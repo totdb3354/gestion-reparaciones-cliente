@@ -1,7 +1,19 @@
 # Pedidos · Fase 1 del Simulador: reserva de IMEI para los pedidos de Geekmarket
 
-Fecha: 2026-11-30 · Estado: borrador para revisión · Prototipo: `assets/2026-11-30-pedidos-simulador-geekmarket-prototipo.html`
+Fecha: 2026-11-30 · Estado: **en producción** (ver abajo) · Prototipo: `assets/2026-11-30-pedidos-simulador-geekmarket-prototipo.html`
 Datos privados (cliente, id de la hoja, cuentas): en `Apuntes/simulador-integracion/`, fuera del repo.
+
+> **Estado a 01/12/2026: lo que se hizo de verdad.** Este spec es el diseño inicial; la referencia viva es
+> `docs/modulos/pedidos.md` §2.4 y §2.5. Diferencias con lo de abajo:
+> - **El ERP solo lee el Simulador (0.9.51).** No escribe la L ni se pica en el ERP: el §6 entero, el punto 4 del §1, la columna
+>   `ESCRITA_SIMULADOR_EN` del §5 y la cuenta de Editor no se hicieron. La vista «Simulador» es de solo lectura y logística teclea el
+>   IMEI en la hoja, como siempre. Decisión de negocio del 30/11 y el 01/12: «que solo escriban en el Simulador, que es lo que manda».
+> - **La L:** vacía o cualquier texto → pendiente con reserva; IMEI → cerrada; «cancel…», «anul…» o «no …» → Cancelado; fila
+>   borrada → cerrada en la segunda lectura. Se leen 5.000 filas, no 3.000.
+> - **Reserva real con el bot (0.9.52, `PEDIDOS_SIMULADOR_AL_BOT`):** a diferencia del §7, las reservas del Simulador sí van al bot y
+>   pasan a «Pedidos realizados». Si se teclea otro IMEI, se borra la línea o se apaga el Simulador, el bot devuelve el reservado.
+> - **Tabla 4.2 nueva (0.9.52):** exacto → C → C de otro color → N/A → B → B de otro color → N/A de otro color, siempre del mismo formato.
+> - **0.9.51.1 y 0.9.51.2:** la celda y el panel enseñan los avisos como en Pedidos, y los textos hablan del Simulador, no de ShippyPro.
 
 ## 1. Objetivo
 
