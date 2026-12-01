@@ -1,0 +1,47 @@
+# Documentación del ERP
+
+Índice de la documentación técnica pública. Lo que habla **del código** del ERP está aquí. Lo que habla **de la empresa**
+(procesos con personas, clientes, proveedores, operación real, máquinas y claves) vive fuera del repositorio, en las notas
+privadas del equipo.
+
+## Por dónde empezar
+
+1. **[arquitectura.md](arquitectura.md):** qué piezas hay, cómo se hablan y quién manda en cada dato. Con diagramas.
+2. **[modulos/](modulos/):** un documento por módulo, con lo que hace el programa, sus flujos y estados, sus reglas, sus
+   ajustes y qué mirar cuando algo falla.
+   - [modulos/pedidos.md](modulos/pedidos.md): Teléfonos › Pedidos (ShippyPro, libros de Amazon, Simulador, reserva de IMEI y el
+     bot de stock).
+3. **Contratos del servidor** (`gestion-reparaciones-servidor/docs/`): `api_contract.md` (rutas y DTO), `schema.md` (tablas),
+   `deployment.md` (variables de entorno y despliegue genérico) y `autorizacion_endpoints.md`.
+
+## Cómo se trabaja cada cambio
+
+Cada versión pasa por estas fases:
+
+1. **Spec de diseño:** `superpowers/specs/AAAA-MM-DD-<tema>-design.md`. El porqué y el qué, decidido antes de programar. Los
+   prototipos de pantalla van en `superpowers/specs/assets/`.
+2. **Plan de implementación:** `superpowers/plans/AAAA-MM-DD-<tema>.md`, con las tareas, los tests y el orden.
+3. **Código y revisión** en una rama, con tests. Después, revisión independiente del cambio.
+4. **Preprod y producción**, con su guion privado.
+5. **Documentación viva al día:** el documento del módulo, sus diagramas, el CHANGELOG de cada repo y, si la hubo, la decisión
+   técnica.
+
+Un spec es la foto del diseño en su día. **La referencia viva es el documento del módulo.** Si un spec y el módulo no coinciden,
+manda el módulo. El spec lleva al principio una nota de «estado» con lo que cambió.
+
+## Convenciones
+
+- **Diagramas:** en Mermaid, dentro del propio markdown. GitHub los dibuja y se revisan en los diffs.
+- **Versiones:** versionado semántico desde la 1.0.0 (MAYOR.MENOR.PARCHE). Web y servidor llevan el mismo número en sus tags
+  `vX.Y.Z`.
+- **Datos de ejemplo:** inventados (IMEI `350000000000001`, «Técnico 1», «cliente B2B»). Nunca datos ni nombres reales.
+- **Idioma:** español, frases cortas, sin jerga cuando no hace falta.
+
+## Carpetas
+
+| Carpeta | Qué hay |
+|---|---|
+| `modulos/` | Documento de referencia de cada módulo |
+| `superpowers/specs/` | Specs de diseño por versión y sus prototipos (`assets/`) |
+| `superpowers/plans/` | Planes de implementación por versión |
+| `superpowers/research/` | Estudios previos (por ejemplo, la migración a la web) |

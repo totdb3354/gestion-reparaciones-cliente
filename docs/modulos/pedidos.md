@@ -23,18 +23,32 @@ Los datos de este documento son de ejemplo. La operación real (máquinas, clave
 
 ## 2. De dónde salen los datos
 
-```
-ShippyPro ──(cada 5 min, solo lectura)──► ERP: crea las filas, las cierra, pone envío y etiqueta
-Libros de ventas de Amazon (Google Drive) ──(cada 10 min, solo lectura)──► ERP: asocia cada móvil a su pedido de Amazon
-Hoja PEDIDOS 2026 ──(una vez, a mano)──► ERP: carga del histórico y traspaso de los IMEI ya tecleados
-Simulador de movimientos (Google Sheets) ──(cada 5 min, solo lectura)──► ERP: líneas del cliente del ajuste (vista «Simulador»)
-NSYS (espejo del stock) ──► ERP: avisos de la celda del IMEI (qué es el móvil, dónde está)
+```mermaid
+flowchart LR
+    SHIP[ShippyPro] -- "cada 5 min · pedidos y envíos" --> LF
+    SIM[Simulador de movimientos<br/>Google Sheets] -- "cada 5 min · líneas del cliente B2B" --> LF
+    LIB[Libros de ventas de Amazon<br/>Google Drive] -- "cada 10 min · IMEI → pedido" --> LL
+    HOJA[Hoja PEDIDOS 2026] -. "una vez, en el corte" .-> HIST
+    ITEMS[Items de NSYS<br/>Google Drive] -- "cada 5 min" --> ESP[(Espejo de NSYS<br/>Nsys_movil · Nsys_evento)]
 
-ERP ──GET /api/pedidos/vendidos (clave)──► bot de NSYS ──► NSYS («Pedidos realizados»)
-bot de NSYS ──POST /api/bot/movimientos (clave propia)──► ERP: lo que ha descontado y devuelto (tabla Bot_movimiento)
-ERP ──GET /api/bot/devoluciones (clave propia)──► bot de NSYS ──► NSYS (de «Pedidos realizados» a su caja)
-ERP ──GET (clave)──► plugin de la web ──► factura del pedido de WooCommerce
-plugin de la web ──POST /api/pedidos/sincronizados (clave)──► ERP: «ya sincronizado» y quita «Falta por enviar»
+    subgraph ERP
+        LF[LecturaFilas<br/>ShippyPro → Simulador → Reservas]
+        LL[LecturaLibros]
+        HIST[Carga del histórico]
+        PF[(Pedido_fila<br/>Pedido_fila_cambio)]
+        LF --> PF
+        LL --> PF
+        HIST --> PF
+        ESP -- "avisos de la celda · reparto" --> LF
+    end
+
+    PF -- "GET /api/pedidos/vendidos" --> BOT[Bot de stock]
+    PF -- "GET /api/bot/devoluciones" --> BOT
+    BOT -- "POST /api/bot/movimientos" --> PF
+    BOT -- "mueve a / desde «Pedidos realizados»" --> NSYS[NSYS]
+    BOT -- "exporta" --> ITEMS
+    PF -- "IMEI de los pedidos web" --> PLUG[Plugin de las webs]
+    PLUG -- "POST /api/pedidos/sincronizados" --> PF
 ```
 
 El ERP **nunca escribe** en ShippyPro, en los libros, en la hoja ni en el Simulador. **Las etiquetas se siguen generando e imprimiendo en
@@ -99,7 +113,7 @@ Al final de cada lectura de ShippyPro (cada 5 minutos), en tres pasos:
 | Puesto | Móvil |
 |---|---|
 | 1 | Mismo formato SIM, mismo color, grado del pedido o N/A |
-| 2 | Mismo formato SIM, B o C (cualquier color: el chasis se cambia al subirlo a A) |
+| 2 | Mismo formato SIM, B o C (cualquier color) |
 | 3 | El otro formato (eSIM ↔ física), mismo color, grado del pedido o N/A |
 | 4 | El otro formato, B o C |
 | 5 | Mismo formato, otro color, N/A |
@@ -113,7 +127,7 @@ Webs y Simulador (tabla 4.2, desde la 0.9.52), **siempre del mismo formato SIM**
 |---|---|
 | 1 | El SKU exacto del pedido (mismo color) |
 | 2 | C del mismo color, solo si el pedido es A o A100 |
-| 3 | C de otro color, solo si el pedido es A o A100 (el chasis se cambia al subirlo a A) |
+| 3 | C de otro color, solo si el pedido es A o A100 |
 | 4 | N/A del mismo color, pida el grado que pida |
 | 5 | B del mismo color, solo si el pedido es A o A100 |
 | 6 | B de otro color, solo si el pedido es A o A100 |
@@ -121,8 +135,8 @@ Webs y Simulador (tabla 4.2, desde la 0.9.52), **siempre del mismo formato SIM**
 
 Un N/A es un móvil con grado n/a, sin caja («En revisión») o en Devolución; un N/A por caja nunca vale como exacto. Dentro de
 cada puesto: la caja (Listos → Reparación / Pantalla rota → Pulir → Glass → Devolución y «En revisión»), el grado, la recepción
-más antigua y el IMEI. **Prioridad entre filas:** Amazon y Amazon Stockroom → Distribuidores → Simulador → Particulares →
-BackiPhone; dentro de cada canal, el pedido más antiguo. Un móvil en «Funcionalidad pendiente» o sin caja
+más antigua y el IMEI. **Prioridad entre filas** (enum `Canal`): `AMAZON` y `AMAZON_STOCKROOM` → `DISTRIBUIDORES` → `SIMULADOR` →
+`PARTICULARES` → `BACKIPHONE`; dentro de cada canal, el pedido más antiguo. Un móvil en «Funcionalidad pendiente» o sin caja
 («En revisión») cuenta como N/A. **Una reserva no se cambia por otra mejor** si aparece después: se queda hasta que se suelta.
 
 En la tabla: el IMEI reservado sale tenue en la celda, los contadores «reservadas» y «sin stock» se pueden pulsar, y el desplegable
@@ -201,6 +215,45 @@ mira el periodo: busca en todo el historial.
 | Cancelado | Puesto a mano con «Cancelar móvil» del panel: ese móvil no sale |
 | (gris) | Histórico de la hoja |
 
+Ciclo de vida de una fila de ShippyPro:
+
+```mermaid
+stateDiagram-v2
+    state "Pendiente<br/>(Sale hoy · Con retraso)" as Pendiente
+    state "Etiqueta generada" as Generada
+    state "Falta por enviar" as Falta
+    state "Ya no está en ShippyPro" as YaNo
+    [*] --> Pendiente: ShippyPro trae el pedido (una fila por unidad)
+    Pendiente --> Generada: ShippyPro da el envío
+    Generada --> Enviado: etiqueta impresa
+    Generada --> Falta: «Falta por enviar» (web, envío parcial)
+    Falta --> Generada: la web sincroniza o «Ya ha salido»
+    Pendiente --> YaNo: falta en 2 lecturas buenas sin envío
+    YaNo --> Pendiente: el pedido vuelve
+    Pendiente --> Cancelado: «Cancelar móvil»
+    Cancelado --> Pendiente: «Quitar cancelación»
+    Enviado --> [*]
+```
+
+Ciclo de vida de una línea del Simulador (§2.5):
+
+```mermaid
+stateDiagram-v2
+    state "Pendiente<br/>(L vacía o con texto; reservada o sin stock)" as Pendiente
+    state "IMEI en el Simulador" as Cerrada
+    state "En revisión<br/>«Simulador: IMEI repetido»" as Revision
+    state "Ya no está en el Simulador" as Borrada
+    [*] --> Pendiente: entra el pedido (últimos 14 días)
+    Pendiente --> Cerrada: IMEI de 15 cifras en la L
+    Cerrada --> Pendiente: vacían la L
+    Cerrada --> Cerrada: cambian el IMEI (manda el Simulador)
+    Pendiente --> Cancelado: «cancel…», «anul…» o «no …» en la L
+    Cancelado --> Pendiente: quitan la palabra
+    Pendiente --> Revision: el IMEI ya está en otra línea
+    Revision --> Cerrada: lo corrigen en la L
+    Pendiente --> Borrada: falta en 2 lecturas seguidas
+```
+
 **Celda del IMEI (desde la 0.9.45):** el IMEI y, al lado, en corto, todo lo que pasa con él, separado por «·» (orden: SIM,
 modelo o capacidad, N/A, MS y el resto). Al pasar el ratón, una frase larga por pieza con el SKU del móvil.
 
@@ -210,9 +263,9 @@ modelo o capacidad, N/A, MS y el resto). Al pasar el ratón, una frase larga por
 | `color: Rosa`, `grado: B`, `grado: C`, `otro color o grado` (lo arregla el taller) | naranja | naranja | sí |
 | `eSIM` (pide SIM física) / `SIM física` (pide eSIM) | naranja | ninguno | no |
 | `N/A` (grado n/a; si el pedido acepta n/a, cuadra) | ámbar | amarillo claro | no |
-| `MS`, `B por A`, `reparándose · Juan · glass Ana` | ámbar | ninguno | no |
+| `MS`, `B por A`, `reparándose · Técnico 1 · glass Técnico 2` | ámbar | ninguno | no |
 
-Ejemplo: «eSIM · color: Rosa» (fondo naranja). Si un técnico lo tiene, se mira todo igual y además sale quién lo tiene («color: Rojo · reparándose · Juan»; desde la 0.9.46.1). En un pedido ya impreso el
+Ejemplo: «eSIM · color: Rosa» (fondo naranja). Si un técnico lo tiene, se mira todo igual y además sale quién lo tiene («color: Rojo · reparándose · Técnico 1»; desde la 0.9.46.1). En un pedido ya impreso el
 aviso solo informa de qué móvil salió: no cuenta en «no cuadran» ni se valida (desde la 0.9.46.2). Un aviso de SKU (los rojos y
 naranjas salvo «no está en NSYS» y «en otro pedido») se puede dar por bueno con **«Validar SKU»**; la fila validada conserva
 «eSIM», «N/A» y «MS». La pistola guarda y salta a la siguiente fila vacía.
@@ -237,7 +290,7 @@ Desde la 0.9.47, el historial también recoge los tres apuntes del bot de NSYS a
 - **Fecha de salida.** Amazon: la fecha «Latest ship» que da ShippyPro. Webs (desde la 0.9.44): salen **«Sale hoy»** desde el día en
   que entra el pedido (o el primer laborable, si entra en fin de semana o festivo) y hasta el laborable siguiente, que es su fecha de
   salida; después, «Con retraso». No se mira el tipo de envío. En sábado o domingo nunca sale «Sale hoy» (dice «Sale lun»). Laborable = de lunes a viernes y que no esté en la tabla `Calendario_festivo`
-  (festivos de la Comunidad de Madrid; **hay que cargar los de cada año nuevo**, se publican en septiembre).
+  (festivos locales; **hay que cargar los de cada año nuevo**).
 - **IMEI duplicado.** No se puede poner un IMEI que ya está en otra fila viva o con «Falta por enviar» (409 «Este IMEI ya está en el
   pedido X»). Sí si la otra fila está cancelada o ya se envió (un móvil devuelto puede volver a salir). Quitar la cancelación pasa la misma comprobación: si el IMEI ya está en otra fila que cuenta, 409 y la fila sigue cancelada.
 - **Lo que cuenta como vendido** (lista del bot, `GET /api/pedidos/vendidos`): las filas con IMEI puesto en los últimos días, salvo
@@ -251,7 +304,32 @@ Desde la 0.9.47, el historial también recoge los tres apuntes del bot de NSYS a
 
 ## 5. El bot de NSYS: descontar, informar y devolver (desde la 0.9.47)
 
-El bot vive en el repo de automatización (`stock/nsys_bot_completo.py`, PC de stock, cada 10 minutos). Lo que hace con el ERP:
+El bot vive en el repo de automatización (`stock/nsys_bot_completo.py`, cada 10 minutos). Vida de una reserva con el bot:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant V as Vuelta de Pedidos (5 min)
+    participant E as ERP (Pedido_fila)
+    participant B as Bot de stock (10 min)
+    participant N as NSYS
+    V->>E: reparto: IMEI_RESERVADO + apunte RESERVADO («Puesto N»)
+    B->>E: GET /api/pedidos/vendidos
+    E-->>B: vendidos + reservados de filas vivas
+    B->>N: a «Pedidos realizados» (si no está ya)
+    B->>E: POST /api/bot/movimientos (DESCONTADO OK, caja de origen)
+    alt logística pone el IMEI reservado
+        V->>E: RESERVA_CONFIRMADA (el móvil se queda descontado)
+    else pone otro, se cancela, se borra la línea o se apaga el Simulador
+        V->>E: RESERVA_SUSTITUIDA o RESERVA_QUITADA (motivo)
+        B->>E: GET /api/bot/devoluciones
+        E-->>B: {destino: caja de origen, imeis}
+        B->>N: de «Pedidos realizados» a su caja (salvo vendido en el Panel)
+        B->>E: POST /api/bot/movimientos (DEVUELTO OK / NO_APARECE / VENDIDO_PANEL)
+    end
+```
+
+Lo que hace con el ERP:
 
 - **Descontar**: pide `/api/pedidos/vendidos` (y las ventas del Panel), los pega en el filtro de IMEI de NSYS **en tandas de 900
   como mucho** (con 1.000 o más NSYS devuelve la tabla vacía sin error; arreglado el 26/11/2026) y los mueve a «Pedidos
@@ -278,7 +356,7 @@ Va a la caja de la que lo sacó el bot o, si no tenía caja, a «sin localizaci�
 El historial de la fila de la venta deshecha dice «devuelto por el cliente (devolución en NSYS)».
 
 **No se devuelve solo** (apunte «No se devuelve solo», lo mueve una persona): sin caja de origen sin confirmar, caja que no cuenta
-como stock (CF021, AFaltaRepuestos…), grado F/FD/RMA, reparado después del descuento, «Ya no está en ShippyPro» (mezcla
+como stock (cajas de NSYS que no cuentan), grado F/FD/RMA, reparado después del descuento, «Ya no está en ShippyPro» (mezcla
 cancelados y enviados: comprobar si salió), reserva soltada con la etiqueta impresa o enviada sin IMEI. Tras tres ERROR seguidos
 deja de pedirlo. Si está vendido en el Panel, el bot no lo devuelve (`VENDIDO_PANEL`).
 
@@ -289,7 +367,7 @@ descontados se sueltan como «ya en Pedidos realizados» y se devuelven a mano).
 
 Botón «Listado»: un Excel «Listado dd-MM HHhmm.xlsx» con una pestaña por plataforma, cada una para imprimir en A4:
 - **AMZ** y **FNSK**: dos tablas SKU × país con el total, «Para hoy» (salen hoy o ya van tarde) y «Pueden esperar».
-- **Webs**: un bloque por web (Fonestockroom, Fonestore, BackiPhone), una fila por cliente, SKU y día de entrada, con las unidades.
+- **Webs**: un bloque por web, una fila por cliente, SKU y día de entrada, con las unidades.
 
 Cuenta las filas **sin IMEI** y sin «Cancelado» que siguen pendientes o con «Falta por enviar».
 
