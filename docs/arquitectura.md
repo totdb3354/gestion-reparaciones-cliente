@@ -94,7 +94,29 @@ Cada fuente externa tiene su interruptor (variable de entorno): apagada, el rest
 
 Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`; esquema: `gestion-reparaciones-servidor/docs/schema.md`.
 
-## 5. Principios
+## 5. Módulos: los de hoy y la estructura objetivo
+
+El ERP creció como una solución de taller (SAT), y sus módulos siguen los departamentos que lo usan. **Desde la 1.0.0 la
+estructura objetivo es la clásica de un ERP.** El código (servidor y web) y la documentación se reorganizan hacia ella **módulo a
+módulo**, cuando toca documentar o cambiar cada uno: solo se mueven ficheros, sin cambiar reglas, en versiones de parche. Las
+pantallas y los menús de cada departamento no cambian.
+
+| Módulo objetivo | Contiene | Hoy, en la web | Hoy, en el servidor |
+|---|---|---|---|
+| `sat` | Taller: asignaciones, reparación, glass, pulido, vista por IMEI | `modules/taller` | `controller/`, `dao/`, `model/`, `service/` (mezclado) |
+| `inventario` | Stock de piezas, stock de teléfonos (espejo de NSYS), reservas de IMEI | `modules/almacen/stock`, `modules/telefonos/stock` | `nsys/`, parte de `pedidos/` (reserva) y de las capas antiguas |
+| `compras` | Pedidos de piezas, proveedores, «otros», lotes de teléfonos | `modules/almacen/pedidos`, `modules/almacen/proveedores` | capas antiguas |
+| `ventas` | Pedidos de teléfonos por canal y Simulador; más adelante, presupuestos, albaranes y facturación | `modules/telefonos/pedidos` | `pedidos/`, `bot/` |
+| `crm` | Clientes | `modules/gestion/clientes` | capas antiguas |
+| `administracion` | Usuarios, técnicos, roles, parámetros, registros | `modules/gestion` | capas antiguas |
+| `comun` | Seguridad, configuración, avisos en directo, idempotencia, utilidades | `shared/` | `security/`, `config/`, `avisos/`, `idempotencia/`, `util/` |
+
+Reglas de la estructura objetivo:
+- Un módulo usa a otro solo a través de su servicio público, nunca su acceso a la base. Un test de arquitectura lo vigilará.
+- Lo nuevo nace ya en su módulo. Por ejemplo, la sustitución del Simulador (facturación, clientes) va en `ventas` y `crm`.
+- Cada módulo tiene su documento en `docs/modulos/`.
+
+## 6. Principios
 
 - **Solo lectura hacia fuera**, salvo el bot: el ERP no escribe en ShippyPro, Drive ni NSYS. Lo que cambia NSYS lo hace el bot con
   la lista que le da el ERP, y el bot informa de vuelta.
