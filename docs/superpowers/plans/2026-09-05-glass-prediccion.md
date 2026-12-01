@@ -332,7 +332,7 @@ git log --oneline -1          # anotar el SHA: es el que irá al gitlink en la r
 
 - [ ] **Step 2: Entregar al usuario los comandos de la VM (Claude NO hace SSH). Orden: migración PRIMERO, backend después**
 
-En la VM de preprod (`82.165.173.220`), en el directorio del clone del servidor donde vive el `docker-compose.yml` (`/opt/reparaciones`); la contraseña de root de MariaDB está en ese `docker-compose.yml`:
+En la `<VM de preprod>`, en el directorio del clone del servidor donde vive el `docker-compose.yml` (`/opt/reparaciones`):
 
 ```bash
 # 1) Vista previa (esperado: 0)
