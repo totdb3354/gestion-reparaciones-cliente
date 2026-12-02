@@ -62,7 +62,11 @@ Un reservado **sigue sin contar como stock**: es solo una ayuda visual. Totales,
 
 ### Parte 3 · F, FD o RMA sueltan la reserva también con el bot
 
-`Reservas.motivoParaSoltar`: hoy, con el bot, un reservado en «Pedidos realizados» queda `DE_PEDIDO` y `conGrado` no le aplica. Cambio: si el grado que vale es uno de `EstadoMovil.NO_VENDIBLES` (F, FD, RMA), se suelta como `NO_DISPONIBLE` **también si el móvil está `DE_PEDIDO`**. Va después de las comprobaciones de marca, cierre y caja de revisar, y antes de la de «de pedido». Con eso la fila busca otro móvil en la misma pasada, y el reservado deja de estar en la lista de vendidos del bot, que lo devuelve como cualquier reserva soltada (devoluciones de la 0.9.48.3; el plan comprueba en `BotDAO` que un `NO_DISPONIBLE` entra en la devolución).
+`Reservas.motivoParaSoltar`: hoy, con el bot, un reservado en «Pedidos realizados» queda `DE_PEDIDO` y `conGrado` no le aplica. Cambio: un motivo nuevo, **`NO_VENDIBLE`**: si el móvil está `STOCK` o `DE_PEDIDO` (este último solo cuando «de pedido» vale para la reserva, es decir con el bot) y el grado que vale es uno de `EstadoMovil.NO_VENDIBLES` (F, FD, RMA), la reserva se suelta con `NO_VENDIBLE`. Va después de las comprobaciones de marca, cierre, caja de revisar y «en Pedidos realizados» sin bot, y antes de la de «no disponible». La fila busca otro móvil en la misma pasada.
+
+**El bot lo devuelve a su caja.** `NO_DISPONIBLE` no sirve: el bot no lo devuelve (para él es «se vendió o se dio de baja»). `NO_VENDIBLE` se añade a los motivos de salida de reserva del bot (`BotDAO.MOTIVOS_RESERVA_SALIDA` y `ES_SALIDA`), como `CANCELADA` y `MARCADA`. El bot solo devuelve lo que él descontó y sigue en «Pedidos realizados», así que un `NO_VENDIBLE` de un móvil en stock (sin bot) no le afecta. Con el grado F, FD o RMA, el reparto no lo vuelve a reservar.
+
+Historial de la fila (web): «Reserva quitada · {IMEI}: su grado no se vende (F, FD o RMA)».
 
 ## Casos límite
 
@@ -76,7 +80,9 @@ Un reservado **sigue sin contar como stock**: es solo una ayuda visual. Totales,
 **Servidor**
 - `VistaFilasTest`: fila sin IMEI con reserva de un n/a trae `detalle.na`, la `caja` y nivel `OK`/`AVISO`; con técnico, `detalle.trabajos`; reservado con otro picado en otra fila → `EN_OTRA_FILA`; con IMEI picado, el aviso sigue siendo del picado aunque haya reserva.
 - `StockTelefonosControllerTest`: móvil reservado de web trae `reserva` con cliente y pedido; de Amazon sin asociar, sin pedido ni cliente; no reservado, `reserva` nula.
-- `ReservasTest`: con el bot, un reservado `DE_PEDIDO` con grado F (y con RMA por «lo que vale» del taller) se suelta como `NO_DISPONIBLE`; con grado A sigue sin soltarse (el test actual).
+- `ReservasTest`: con el bot, un reservado `DE_PEDIDO` con grado F se suelta como `NO_VENDIBLE`; en stock con RMA, también `NO_VENDIBLE` (antes `NO_DISPONIBLE`); con grado A sigue sin soltarse (el test actual).
+- `BotDAOTest`: `NO_VENDIBLE` es una salida de reserva (`SALIDA_RESERVA`) y está en `ES_SALIDA`.
+- `historial.test.ts`: el texto de `NO_VENDIBLE`.
 - `mvn test` completo (incluye `OpenApiContractTest`).
 
 **Web** (Vitest)
