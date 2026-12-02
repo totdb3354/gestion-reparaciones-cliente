@@ -145,7 +145,9 @@ de recomendados trae primero el reservado de la fila («reservado para este pedi
 **Reservas y NSYS (`PEDIDOS_RESERVA_AL_BOT`).** Apagado, la reserva vive solo en el ERP (el móvil sigue a la venta). Encendido
 (en producción desde el 26/11/2026), `/api/pedidos/vendidos` trae también los reservados de **todas** las filas vivas, sin la
 ventana de días (desde la 0.9.48.1), y el bot los pasa a «Pedidos realizados» en su vuelta siguiente: dejan de venderse en el
-Panel y las webs desde que se reservan. Si la reserva se suelta o se pica otro, el ERP pide devolverlo (§5).
+Panel y las webs desde que se reservan. Si la reserva se suelta o se pica otro, el ERP pide devolverlo (§5). Los reservados solo van en la
+lista que pide el bot (sin `canal`); el plugin de la web pide con `canal` y recibe solo los IMEI puestos, porque los copia a la
+factura y un reservado aún no es el móvil que sale (desde la 1.0.1).
 
 **Reservas del Simulador y NSYS (`PEDIDOS_SIMULADOR_AL_BOT`, desde la 0.9.52; encendido en producción el 01/12/2026).** Solo
 cuenta con `PEDIDOS_RESERVA_AL_BOT` encendido. Apagado, la reserva de una línea del Simulador vive solo en el ERP. Encendido,
@@ -166,6 +168,7 @@ va al bot como las demás: el móvil pasa a «Pedidos realizados» y la reserva 
 | 0.9.51 | Las líneas del Simulador también reservan, con las reglas de las webs, detrás de Distribuidores |
 | 0.9.52 | Tabla 4.2 nueva (C y B de cualquier color, N/A para cualquier grado y N/A de otro color) y `PEDIDOS_SIMULADOR_AL_BOT` |
 | 0.9.53 | La fila de una venta deshecha (el cliente devolvió el móvil) deja de ocuparlo: se puede volver a reservar (§5) |
+| 1.0.1 | `/api/pedidos/vendidos` con `canal` (el plugin de la web) ya no trae los reservados; el bot sigue recibiéndolos |
 
 ### 2.5 La lectura del Simulador (`LecturaSimulador`, cada 5 minutos, desde la 0.9.51)
 
