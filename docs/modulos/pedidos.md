@@ -142,6 +142,21 @@ más antigua y el IMEI. **Prioridad entre filas** (enum `Canal`): `AMAZON` y `AM
 En la tabla: el IMEI reservado sale tenue en la celda, los contadores «reservadas» y «sin stock» se pueden pulsar, y el desplegable
 de recomendados trae primero el reservado de la fila («reservado para este pedido») y nunca los reservados de otras filas.
 
+**El aviso del reservado (desde la 1.1.0).** Una fila reservada y sin IMEI picado enseña, sobre el IMEI reservado (tenue), las
+mismas ayudas que con uno picado: el fondo del aviso, «N/A», quién lo tiene (el taller), SIM, caja y su explicación al pasar el
+ratón. Se calcula igual que con un IMEI picado, con el reservado. No cuenta en «no cuadran» ni permite validar el SKU: hasta que
+logística pica el IMEI, es solo una ayuda.
+
+**Un reservado que deja de ser vendible (`NO_VENDIBLE`, desde la 1.1.0).** Si el taller le pone grado F, FD o RMA a un móvil
+reservado, la reserva se suelta con el motivo `NO_VENDIBLE` («Reserva quitada» en el historial), también cuando el bot ya lo había
+pasado a «Pedidos realizados». El bot lo devuelve a su caja (§5) y la fila busca otro móvil en la misma pasada. Un reservado en
+stock, sin bot, también se suelta así (antes, `NO_DISPONIBLE`). Con ese grado, el reparto no lo vuelve a reservar.
+
+**Stock de teléfonos: «Ver reservados» (desde la 1.1.0).** Ayuda visual: un interruptor y una píldora «N reservados» enseñan los
+móviles reservados por una fila, cada uno con «RESERVADO · cliente · pedido» (Amazon: «Amazon» y el pedido, si está asociado).
+**Los reservados no cuentan como stock**: los totales no cambian. «Ver también lo que no cuenta como stock» ya no los enseña, para no
+mezclarlos con los «De pedido» picados.
+
 **Reservas y NSYS (`PEDIDOS_RESERVA_AL_BOT`).** Apagado, la reserva vive solo en el ERP (el móvil sigue a la venta). Encendido
 (en producción desde el 26/11/2026), `/api/pedidos/vendidos` trae también los reservados de **todas** las filas vivas, sin la
 ventana de días (desde la 0.9.48.1), y el bot los pasa a «Pedidos realizados» en su vuelta siguiente: dejan de venderse en el
@@ -169,6 +184,7 @@ va al bot como las demás: el móvil pasa a «Pedidos realizados» y la reserva 
 | 0.9.52 | Tabla 4.2 nueva (C y B de cualquier color, N/A para cualquier grado y N/A de otro color) y `PEDIDOS_SIMULADOR_AL_BOT` |
 | 0.9.53 | La fila de una venta deshecha (el cliente devolvió el móvil) deja de ocuparlo: se puede volver a reservar (§5) |
 | 1.0.1 | `/api/pedidos/vendidos` con `canal` (el plugin de la web) ya no trae los reservados; el bot sigue recibiéndolos |
+| 1.1.0 | El reservado enseña las ayudas de un IMEI picado; «Ver reservados» en Stock de teléfonos; F, FD o RMA sueltan la reserva (`NO_VENDIBLE`) y el bot devuelve el móvil |
 
 ### 2.5 La lectura del Simulador (`LecturaSimulador`, cada 5 minutos, desde la 0.9.51)
 
@@ -325,6 +341,10 @@ sequenceDiagram
         V->>E: RESERVA_CONFIRMADA (el móvil se queda descontado)
     else pone otro, se cancela, se borra la línea o se apaga el Simulador
         V->>E: RESERVA_SUSTITUIDA o RESERVA_QUITADA (motivo)
+    else el taller le pone grado F, FD o RMA
+        V->>E: RESERVA_QUITADA (NO_VENDIBLE, también si el bot ya lo descontó)
+    end
+    opt el bot lo había descontado
         B->>E: GET /api/bot/devoluciones
         E-->>B: {destino: caja de origen, imeis}
         B->>N: de «Pedidos realizados» a su caja (salvo vendido en el Panel)

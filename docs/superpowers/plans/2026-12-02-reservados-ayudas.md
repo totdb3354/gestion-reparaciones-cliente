@@ -28,7 +28,7 @@
 
 **Files:** ninguno.
 
-- [ ] **Step 1: Crear la rama en los dos submódulos** (la del repo raíz ya existe, con la spec)
+- [x] **Step 1: Crear la rama en los dos submódulos** (la del repo raíz ya existe, con la spec)
 
 ```bash
 cd /c/Users/dev/Documents/ProgramaReparaciones
@@ -51,7 +51,7 @@ Expected: `Switched to a new branch 'dev_pedidos_reservados_ayuda'` dos veces (e
 **Interfaces:**
 - Produces: `public static final String Reservas.NO_VENDIBLE = "NO_VENDIBLE"` (lo usa la web en el historial, Task 4).
 
-- [ ] **Step 1: Tests que fallan (ReservasTest)**
+- [x] **Step 1: Tests que fallan (ReservasTest)**
 
 Sustituir el test `enStockConUnGradoQueNoSeVendeSeSueltaComoNoDisponible` por estos dos, y añadir el del bot detrás de `conAlBotUnReservadoEnPedidosRealizadosEsSuPropioDescuentoYNoSeSuelta`:
 
@@ -91,7 +91,7 @@ Sustituir el test `enStockConUnGradoQueNoSeVendeSeSueltaComoNoDisponible` por es
 
 (El grado que vale sale de `m.grade()`, el 4.º argumento de `MovilNsys`: ver el `@BeforeEach` del test.)
 
-- [ ] **Step 2: Test que falla (BotDAOTest)**
+- [x] **Step 2: Test que falla (BotDAOTest)**
 
 En el test que ya comprueba `SQL_CANDIDATOS` (~L60), cambiar la cadena esperada para que incluya el motivo nuevo:
 
@@ -119,12 +119,12 @@ Y al final de la clase:
     }
 ```
 
-- [ ] **Step 3: Ver que fallan**
+- [x] **Step 3: Ver que fallan**
 
 Run: `cd gestion-reparaciones-servidor && mvn -q test -Dtest='ReservasTest,BotDAOTest'`
 Expected: error de compilación `cannot find symbol ... NO_VENDIBLE`.
 
-- [ ] **Step 4: Implementación en Reservas**
+- [x] **Step 4: Implementación en Reservas**
 
 Junto a `NO_DISPONIBLE`:
 
@@ -148,7 +148,7 @@ En `motivoParaSoltar(f, movil, vale, puesto, alBot, simuladorAlBot)`, sustituir 
 
 Actualizar el javadoc de la clase (L30) añadiendo `{@link #NO_VENDIBLE}` a la lista de motivos y «y NO_VENDIBLE (1.1.0)» a lo que devuelven las devoluciones.
 
-- [ ] **Step 5: Implementación en BotDAO**
+- [x] **Step 5: Implementación en BotDAO**
 
 ```java
     static final Set<String> MOTIVOS_RESERVA_SALIDA = Set.of(Reservas.CANCELADA, Reservas.MARCADA, Reservas.SIMULADOR_APAGADO,
@@ -163,12 +163,12 @@ Actualizar el javadoc de la clase (L30) añadiendo `{@link #NO_VENDIBLE}` a la l
 
 En el javadoc de `MOTIVOS_RESERVA_SALIDA` añadir: «NO_VENDIBLE (1.1.0) sí: el móvil sigue en la empresa, con un grado que no se vende.»
 
-- [ ] **Step 6: Ver que pasan**
+- [x] **Step 6: Ver que pasan**
 
 Run: `mvn -q test -Dtest='ReservasTest,BotDAOTest,Bot*Test,Devoluciones*Test'`
 Expected: BUILD SUCCESS.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git -C gestion-reparaciones-servidor add src/main/java/com/reparaciones/servidor/pedidos/Reservas.java src/main/java/com/reparaciones/servidor/bot/BotDAO.java src/main/java/com/reparaciones/servidor/pedidos/CambioImei.java src/test/java/com/reparaciones/servidor/pedidos/ReservasTest.java src/test/java/com/reparaciones/servidor/bot/BotDAOTest.java
@@ -187,7 +187,7 @@ git -C gestion-reparaciones-servidor commit -m "feat(reservas): F, FD o RMA suel
 **Interfaces:**
 - Produces: las filas sin IMEI y con `imeiReservado` traen `nivel`, `motivo`, `skuMovil`, `caja` y `detalle` del reservado (los mismos campos de `FilaVista`; la web los lee en Task 4).
 
-- [ ] **Step 1: Tests que fallan**
+- [x] **Step 1: Tests que fallan**
 
 Helper detrás de `fila(...)`:
 
@@ -260,12 +260,12 @@ Tests:
 
 (Imports si faltan: `com.reparaciones.servidor.nsys.TrabajoAbierto`, `com.reparaciones.servidor.nsys.NsysDAO`.)
 
-- [ ] **Step 2: Ver que fallan**
+- [x] **Step 2: Ver que fallan**
 
 Run: `mvn -q test -Dtest=VistaFilasTest`
 Expected: FAIL en `unaFilaReservadaTraeElAvisoDelReservado` («el reservado lleva aviso») y en `unReservadoPicadoEnOtraFilaEsEnOtroPedido`.
 
-- [ ] **Step 3: Implementación**
+- [x] **Step 3: Implementación**
 
 Sustituir `llevaAviso` por:
 
@@ -312,12 +312,12 @@ Segundo bucle, el bloque del aviso:
 
 En `FilaVista`, javadoc de `nivel`/`detalle`: añadir «Sin IMEI y con reserva, el aviso es del reservado (1.1.0).»
 
-- [ ] **Step 4: Ver que pasan**
+- [x] **Step 4: Ver que pasan**
 
 Run: `mvn -q test -Dtest='VistaFilasTest,FilasControllerTest'`
 Expected: BUILD SUCCESS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git -C gestion-reparaciones-servidor add src/main/java/com/reparaciones/servidor/pedidos/VistaFilas.java src/main/java/com/reparaciones/servidor/pedidos/FilaVista.java src/test/java/com/reparaciones/servidor/pedidos/VistaFilasTest.java
@@ -340,7 +340,7 @@ git -C gestion-reparaciones-servidor commit -m "feat(pedidos): la fila reservada
 **Interfaces:**
 - Produces: `record ReservaMovil(String pedido, String cliente, String canal, LocalDateTime desde)` (nsys); `interface ReservasDeStock { Map<String, ReservaMovil> porClave(); }` (clave = `NsysDAO.claveCruce(imei)`); `MovilStock.reserva` (JSON `reserva: { pedido, cliente, canal, desde } | null`), que lee la web en Task 5.
 
-- [ ] **Step 1: Tests que fallan**
+- [x] **Step 1: Tests que fallan**
 
 `ReservasParaStockTest.java`:
 
@@ -430,12 +430,12 @@ En `StockTelefonosControllerTest`, al final:
     }
 ```
 
-- [ ] **Step 2: Ver que fallan**
+- [x] **Step 2: Ver que fallan**
 
 Run: `mvn -q test -Dtest='ReservasParaStockTest,StockTelefonosControllerTest'`
 Expected: error de compilación (`ReservaMovil`, `ReservasParaStock`, `SQL_RESERVAS_PARA_STOCK` no existen).
 
-- [ ] **Step 3: Implementación**
+- [x] **Step 3: Implementación**
 
 `nsys/ReservaMovil.java`:
 
@@ -557,12 +557,12 @@ En `stock()`, antes del `return`: `Map<String, ReservaMovil> reservadas = reserv
 
 Javadoc de `stock()`: añadir «Desde la 1.1.0, la reserva de Pedidos de cada móvil (nula sin reserva): solo para enseñarla, no cambia el estado.»
 
-- [ ] **Step 4: Ver que pasan (incluye el contrato y el arranque)**
+- [x] **Step 4: Ver que pasan (incluye el contrato y el arranque)**
 
 Run: `mvn -q test`
 Expected: BUILD SUCCESS (incluye `OpenApiContractTest`, que deja `target/openapi.json` con `MovilStock.reserva`).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git -C gestion-reparaciones-servidor add src/main/java/com/reparaciones/servidor/nsys/ReservaMovil.java src/main/java/com/reparaciones/servidor/nsys/ReservasDeStock.java src/main/java/com/reparaciones/servidor/pedidos/ReservasParaStock.java src/main/java/com/reparaciones/servidor/pedidos/FilasDAO.java src/main/java/com/reparaciones/servidor/nsys/StockTelefonosController.java src/test/java/com/reparaciones/servidor/pedidos/ReservasParaStockTest.java src/test/java/com/reparaciones/servidor/nsys/StockTelefonosControllerTest.java
@@ -586,7 +586,7 @@ git -C gestion-reparaciones-servidor commit -m "feat(stock-telefonos): cada movi
 **Interfaces:**
 - Consumes: `FilaVista.nivel/motivo/caja/detalle` rellenos en las reservadas (Task 2); `MovilStock.reserva` (Task 3, solo los tipos aquí); motivo `NO_VENDIBLE` (Task 1).
 
-- [ ] **Step 1: Tipos**
+- [x] **Step 1: Tipos**
 
 ```bash
 cd /c/Users/dev/Documents/ProgramaReparaciones/gestion-reparaciones-web
@@ -596,7 +596,7 @@ grep -n "reserva" src/shared/api/schema.d.ts | head
 ```
 Expected: aparece `reserva: components["schemas"]["ReservaMovil"] | null` (o el nombre que dé springdoc) en `StockTelefonosMovilStock`. Añadir `reserva: null` a la fábrica `movil()` de `src/modules/telefonos/test/fabrica.ts` (detrás de `skuNsys: null`). Run `npx tsc --noEmit -p .` → sin errores.
 
-- [ ] **Step 2: Tests que fallan**
+- [x] **Step 2: Tests que fallan**
 
 `filas.test.ts` (añadir; usa la fábrica `fila` ya importada en el fichero):
 
@@ -666,12 +666,12 @@ describe('1.1.0: el aviso del IMEI reservado', () => {
     expect(within(ayuda).getByText(/las mismas ayudas que un IMEI picado/)).toBeInTheDocument()
 ```
 
-- [ ] **Step 3: Ver que fallan**
+- [x] **Step 3: Ver que fallan**
 
 Run: `npx vitest run src/modules/telefonos/pedidos/filas.test.ts src/modules/telefonos/pedidos/PedidosPage.test.tsx src/modules/telefonos/pedidos/historial.test.ts src/modules/telefonos/pedidos/PedidosAyuda.test.tsx`
 Expected: FAIL en los nuevos.
 
-- [ ] **Step 4: Implementación**
+- [x] **Step 4: Implementación**
 
 `filas.ts`:
 
@@ -734,12 +734,12 @@ Histórico sin edición con reserva (L124-129): dejarlo como está (no pasa; spe
 IMEI tenue: reservado. El ERP ya eligió un teléfono para esa fila sin IMEI. Lleva las mismas ayudas que un IMEI picado (n/a, quién lo tiene, SIM, caja), pero no cuenta en «no cuadran». Para confirmarlo, pica ese IMEI; si logística coge otro, pon el que cojan y el reservado vuelve a stock. Se quita sola si el pedido se cancela, el teléfono ya no está disponible o su grado pasa a F, FD o RMA.
 ```
 
-- [ ] **Step 5: Ver que pasan, y todo Pedidos**
+- [x] **Step 5: Ver que pasan, y todo Pedidos**
 
 Run: `npx vitest run src/modules/telefonos/pedidos`
 Expected: PASS (si algún test viejo esperaba que la reservada no enseñara caja o piezas, es el comportamiento cambiado por la spec: ajustarlo a lo nuevo, nunca relajar lo demás).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git -C gestion-reparaciones-web add api/openapi.json src/shared/api/schema.d.ts src/modules/telefonos/test/fabrica.ts src/modules/telefonos/pedidos/filas.ts src/modules/telefonos/pedidos/CeldaImei.tsx src/modules/telefonos/pedidos/historial.ts src/modules/telefonos/pedidos/AyudaPedidos.tsx src/modules/telefonos/pedidos/filas.test.ts src/modules/telefonos/pedidos/PedidosPage.test.tsx src/modules/telefonos/pedidos/historial.test.ts src/modules/telefonos/pedidos/PedidosAyuda.test.tsx
@@ -762,7 +762,7 @@ git -C gestion-reparaciones-web commit -m "feat(pedidos): el IMEI reservado llev
 - Consumes: `MovilStock.reserva: { pedido: string | null; cliente: string | null; canal: string | null; desde: string } | null` (Task 3/4).
 - Produces: `esReservado(m)`, `seVe(m, verNoCuenta, verReservados)`, `textoReserva(r)`, `tituloReserva(r, deNsys)`; `ModeloLista.reservados: number`; `modelosLista(moviles, verNoCuenta, verReservados = false)`; `pestanasCapacidad(todos, verNoCuenta, verReservados = false)`.
 
-- [ ] **Step 1: Tests que fallan (modelo.test.ts)**
+- [x] **Step 1: Tests que fallan (modelo.test.ts)**
 
 ```ts
 describe('1.1.0: reservados', () => {
@@ -798,7 +798,7 @@ describe('1.1.0: reservados', () => {
 
 (Importar `seVe`, `textoReserva`, `tituloReserva`, `modelosLista`, `ordenarTabla` de `./modelo` y `visto` de `../test/fabrica`.)
 
-- [ ] **Step 2: Tests que fallan (StockTelefonosPage.test.tsx)**
+- [x] **Step 2: Tests que fallan (StockTelefonosPage.test.tsx)**
 
 Añadir a `STOCK` (fuera del total de 4 en stock; es iPhone 13 128GB):
 
@@ -838,12 +838,12 @@ describe('1.1.0: Ver reservados', () => {
 
 Revisar los tests existentes que cuentan filas con «lo que no cuenta» encendido (L114, L557, L679): el 008 no sale con ese interruptor, así que no cambian; si alguno cuenta móviles del modelo sin interruptores, tampoco (no cuenta).
 
-- [ ] **Step 3: Ver que fallan**
+- [x] **Step 3: Ver que fallan**
 
 Run: `npx vitest run src/modules/telefonos/stock/modelo.test.ts src/modules/telefonos/stock/StockTelefonosPage.test.tsx`
 Expected: FAIL (funciones y switch inexistentes).
 
-- [ ] **Step 4: Implementación en modelo.ts**
+- [x] **Step 4: Implementación en modelo.ts**
 
 ```ts
 export type ModeloLista = { clave: string; total: number; reservados: number; capacidades: Capacidad[]; reparto: Reparto; moviles: Movil[] }
@@ -930,7 +930,7 @@ export function ordenarTabla(moviles: Movil[]): Movil[] {
 
 Actualizar los javadocs de las tres funciones con «(1.1.0: los reservados con «Ver reservados»)».
 
-- [ ] **Step 5: Implementación en estado.ts, columnas.tsx, ListaModelos.tsx y la página**
+- [x] **Step 5: Implementación en estado.ts, columnas.tsx, ListaModelos.tsx y la página**
 
 `estado.ts`: en `EstadoStock`, detrás de `verNoCuenta: boolean`:
 
@@ -1005,12 +1005,12 @@ y `verReservados: false` en el valor inicial.
 - `filaClase`: `(m) => cn('border-l-4', esReservado(m) ? 'border-l-[#1565C0] bg-[#f7fbff]' : 'border-l-transparent', !cuentaComoStock(m) && !esReservado(m) && 'text-texto-suave')`
 - `PIE`: añadir al final « Los reservados salen de Pedidos: el ERP los apartó para un pedido sin IMEI; si logística pica otro, el reservado vuelve a stock solo.»
 
-- [ ] **Step 6: Ver que pasan, y todo el módulo con tipos y lint**
+- [x] **Step 6: Ver que pasan, y todo el módulo con tipos y lint**
 
 Run: `npx vitest run src/modules/telefonos && npm run typecheck && npm run lint`
 Expected: PASS y sin errores.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git -C gestion-reparaciones-web add src/modules/telefonos/stock/modelo.ts src/modules/telefonos/stock/estado.ts src/modules/telefonos/stock/columnas.tsx src/modules/telefonos/stock/ListaModelos.tsx src/modules/telefonos/stock/StockTelefonosPage.tsx src/modules/telefonos/stock/modelo.test.ts src/modules/telefonos/stock/StockTelefonosPage.test.tsx
@@ -1026,14 +1026,14 @@ git -C gestion-reparaciones-web commit -m "feat(stock-telefonos): Ver reservados
 - Modify: `docs/modulos/pedidos.md` (repo raíz): reservas (aviso del reservado, `NO_VENDIBLE` y devolución del bot) y la ayuda «Ver reservados» del stock, con el diagrama Mermaid de la reserva al día si lo hay.
 - Modify: `docs/superpowers/plans/2026-12-02-reservados-ayudas.md` (marcar casillas)
 
-- [ ] **Step 1: Versión**
+- [x] **Step 1: Versión**
 
 ```bash
 cd /c/Users/dev/Documents/ProgramaReparaciones/gestion-reparaciones-web && npm version 1.1.0 --no-git-tag-version
 ```
 Expected: `v1.1.0`.
 
-- [ ] **Step 2: CHANGELOG** (arriba, detrás de la cabecera)
+- [x] **Step 2: CHANGELOG** (arriba, detrás de la cabecera)
 
 ```markdown
 ## [1.1.0] - 2026-12-02 — Reservados: las mismas ayudas que un IMEI picado y «Ver reservados» en Stock
@@ -1046,11 +1046,11 @@ Expected: `v1.1.0`.
   «Pedidos realizados» (motivo NO_VENDIBLE); el bot lo devuelve a su caja y el pedido se reserva con otro teléfono.
 ```
 
-- [ ] **Step 3: Doc del módulo**
+- [x] **Step 3: Doc del módulo**
 
 Leer `docs/modulos/pedidos.md`, localizar la sección de la reserva de IMEI y añadir (sin datos de la empresa): el aviso del reservado; el motivo `NO_VENDIBLE` en la tabla/lista de motivos de «Reserva quitada», con «el bot lo devuelve»; y un párrafo «Stock de teléfonos: Ver reservados». Si la sección tiene un diagrama Mermaid de motivos de soltar, añadir la rama `grado F/FD/RMA → NO_VENDIBLE → devolución del bot`.
 
-- [ ] **Step 4: Comprobación completa**
+- [x] **Step 4: Comprobación completa**
 
 ```bash
 cd /c/Users/dev/Documents/ProgramaReparaciones/gestion-reparaciones-servidor && mvn -q test
@@ -1058,7 +1058,7 @@ cd ../gestion-reparaciones-web && npm run check
 ```
 Expected: BUILD SUCCESS; lint, typecheck y todos los tests de Vitest en verde. Si algo falla, arreglarlo (no saltarlo) y repetir.
 
-- [ ] **Step 5: Commits**
+- [x] **Step 5: Commits**
 
 ```bash
 cd /c/Users/dev/Documents/ProgramaReparaciones
@@ -1068,6 +1068,6 @@ git add docs/modulos/pedidos.md docs/superpowers/plans/2026-12-02-reservados-ayu
 git commit -m "docs(pedidos): reservados con ayudas, Ver reservados y NO_VENDIBLE (1.1.0)"
 ```
 
-- [ ] **Step 6: Parar y avisar al usuario**
+- [x] **Step 6: Parar y avisar al usuario**
 
 No hacer merge, push ni tags. Resumir al usuario lo hecho y lo que queda: merge `--no-ff` a `main` en los tres repos (con `fetch` antes), gitlinks en el raíz, tag `v1.1.0`, despliegue a preprod con E2E sintético (fila web reservada con un n/a → celda amarilla con «N/A»; «Ver reservados» con el cliente) y después producción.
