@@ -122,6 +122,7 @@ Traducción de las comprobaciones de hoy. Garantiza D7 para técnicos y superté
   | `ComponenteController` (previsión y proveedores) | SUPERTECNICO/ADMIN | LOGISTICA |
   | `PoliticaPassword.umbral` | ADMIN | nota mínima 4 si tiene ADMIN entre los marcados |
 
+- **Quien asigna sin ficha de técnico** (solo LOGISTICA, o el admin): las asignaciones guardan quién asignó en `Reparacion.ID_TEC_ASIGNA`, que apunta a `Tecnico` y admite nulos. Para estas personas queda vacío. No se rompe nada, porque el registro de actividad guarda su `ID_USU`. Pasar ese dato a un `ID_USU_ASIGNA` queda como mejora aparte (backlog), fuera de esta versión.
 - **`UsuarioPrincipal`** lleva la lista de roles efectivos (`getRoles()`, `tiene(rol)`). `getRol()` desaparece, para que el compilador encuentre todos los usos.
 
 ### 5.2 Token
