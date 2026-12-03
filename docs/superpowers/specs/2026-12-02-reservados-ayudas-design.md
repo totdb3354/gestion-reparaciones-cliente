@@ -49,7 +49,7 @@ Un reservado **sigue sin contar como stock**: es solo una ayuda visual. Totales,
 - Interruptor **«Ver reservados (N)»** al lado de «Ver también lo que no cuenta como stock», en azul de reserva (`#1565C0`, el de «reservado para este pedido» de Pedidos). Vive en el estado de la página (`verReservados`, como `verNoCuenta`).
 - Píldora azul **«N reservados»** junto a «N móviles en stock»: al pulsarla enciende el interruptor. Sin reservados, no sale.
 - Un móvil con `reserva` y que no cuenta (`DE_PEDIDO` por el bot) **solo** se ve con «Ver reservados»; «Ver también lo que no cuenta» ya no lo enseña (así no se mezcla con los «De pedido» picados).
-- Un móvil con `reserva` que aún cuenta (`STOCK`: el bot no ha pasado todavía, o sin bot) se ve siempre, como ahora, y también lleva la etiqueta.
+- Un móvil con `reserva` que aún cuenta (`STOCK`: el bot no ha pasado todavía, o sin bot) se ve siempre, como ahora, ~~y también lleva la etiqueta~~. **1.1.1 (03/12, decisión de Imad tras verlo en preprod):** sin etiqueta ni raya: solo son «reservados» en Stock los que ya están en «Pedidos realizados» (`DE_PEDIDO`); uno en stock o en otra caja se ve como cualquier otro, para no confundir.
 - Fila reservada: raya azul a la izquierda (`border-l-4`) y fondo azul muy suave; en Ubicación, en lugar de «NO CUENTA · De pedido», la etiqueta **«RESERVADO · {cliente} · {pedido}»**:
   - Web y Simulador: el cliente y el pedido.
   - Amazon: «Amazon» y los últimos 7 caracteres del pedido (`…2222222`); sin asociar, solo «Amazon».
