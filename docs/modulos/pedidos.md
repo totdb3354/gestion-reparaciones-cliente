@@ -157,8 +157,13 @@ stock, sin bot, también se suelta así (antes, `NO_DISPONIBLE`). Con ese grado,
 **Stock de teléfonos: «Ver reservados» (desde la 1.1.0).** Ayuda visual: un interruptor y una píldora «N reservados» enseñan los
 móviles reservados por una fila, cada uno con «RESERVADO · cliente · pedido» (Amazon: «Amazon» y el pedido, si está asociado).
 **Los reservados no cuentan como stock**: los totales no cambian. «Ver también lo que no cuenta como stock» ya no los enseña, para no
-mezclarlos con los «De pedido» picados. Desde la 1.1.1, la etiqueta y el interruptor son solo para los reservados que el bot ya pasó a
-«Pedidos realizados» (de pedido): un reservado que sigue en stock, o en otra caja, se ve como cualquier otro, sin etiqueta.
+mezclarlos con los «De pedido» picados. Desde la 1.2.0, la etiqueta y el interruptor son solo para los reservados que el bot ya pasó a
+«Pedidos realizados» (de pedido): un reservado que sigue en stock, o en otra caja, se ve como cualquier otro, sin etiqueta. La etiqueta coge el color del aviso de su reserva (rojo, naranja o ámbar, como la celda del IMEI de Pedidos; azul si no
+hay aviso) y su texto al pasar el ratón añade las frases del aviso.
+
+**Filas «Ya no está» (desde la 1.2.0).** Pedidos y Simulador ocultan de la tabla y de todos los contadores las filas «Ya no está en
+ShippyPro» / «Ya no está en el Simulador» (las del Simulador con IMEI, «IMEI en el Simulador», no se ocultan). El interruptor «Ver las
+que ya no están (N)» las enseña; al buscar, salen siempre.
 
 **Reservas y NSYS (`PEDIDOS_RESERVA_AL_BOT`).** Apagado, la reserva vive solo en el ERP (el móvil sigue a la venta). Encendido
 (en producción desde el 26/11/2026), `/api/pedidos/vendidos` trae también los reservados de **todas** las filas vivas, sin la
@@ -187,7 +192,7 @@ va al bot como las demás: el móvil pasa a «Pedidos realizados» y la reserva 
 | 0.9.52 | Tabla 4.2 nueva (C y B de cualquier color, N/A para cualquier grado y N/A de otro color) y `PEDIDOS_SIMULADOR_AL_BOT` |
 | 0.9.53 | La fila de una venta deshecha (el cliente devolvió el móvil) deja de ocuparlo: se puede volver a reservar (§5) |
 | 1.0.1 | `/api/pedidos/vendidos` con `canal` (el plugin de la web) ya no trae los reservados; el bot sigue recibiéndolos |
-| 1.1.1 | Stock de teléfonos: la etiqueta «RESERVADO» y «Ver reservados», solo para los reservados ya en «Pedidos realizados» |
+| 1.2.0 | Pedidos y Simulador ocultan las filas «Ya no está» (interruptor «Ver las que ya no están», al buscar salen); la etiqueta «RESERVADO» y «Ver reservados» solo para los reservados ya en «Pedidos realizados»; RESERVADO con el color de su aviso |
 | 1.1.0 | El reservado enseña las ayudas de un IMEI picado; «Ver reservados» en Stock de teléfonos; F, FD o RMA sueltan la reserva (`NO_VENDIBLE`) y el bot lo devuelve a su caja (salvo que NSYS ya le dé ese grado o se repare tras el descuento: «sin destino») |
 
 ### 2.5 La lectura del Simulador (`LecturaSimulador`, cada 5 minutos, desde la 0.9.51)
