@@ -149,7 +149,9 @@ logística pica el IMEI, es solo una ayuda.
 
 **Un reservado que deja de ser vendible (`NO_VENDIBLE`, desde la 1.1.0).** Si el taller le pone grado F, FD o RMA a un móvil
 reservado, la reserva se suelta con el motivo `NO_VENDIBLE` («Reserva quitada» en el historial), también cuando el bot ya lo había
-pasado a «Pedidos realizados». El bot lo devuelve a su caja (§5) y la fila busca otro móvil en la misma pasada. Un reservado en
+pasado a «Pedidos realizados». La fila busca otro móvil en la misma pasada. Si el bot lo había descontado, lo devuelve a su caja
+(§5); si NSYS ya le da ese grado, lo deja «sin destino» («No se devuelve solo: grado F no es vendible») y una persona lo pasa a la
+caja de su grado. Un reservado en
 stock, sin bot, también se suelta así (antes, `NO_DISPONIBLE`). Con ese grado, el reparto no lo vuelve a reservar.
 
 **Stock de teléfonos: «Ver reservados» (desde la 1.1.0).** Ayuda visual: un interruptor y una píldora «N reservados» enseñan los
@@ -347,7 +349,7 @@ sequenceDiagram
     opt el bot lo había descontado
         B->>E: GET /api/bot/devoluciones
         E-->>B: {destino: caja de origen, imeis}
-        B->>N: de «Pedidos realizados» a su caja (salvo vendido en el Panel)
+        B->>N: de «Pedidos realizados» a su caja (salvo vendido en el Panel; con grado F/FD/RMA en NSYS, sin destino)
         B->>E: POST /api/bot/movimientos (DEVUELTO OK / NO_APARECE / VENDIDO_PANEL)
     end
 ```
