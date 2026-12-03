@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock de teléfonos · Ver reservados (prototipo)</title>
+<style>
+  :root {
+    --navy: #071a3a; --fondo: #dfe3ea; --tinta: #14213d; --gris: #6b7a90; --borde: #e3e7ee;
+    --listos: #3f9f55; --listos-bg: #d8f0dc; --listos-tx: #2f7d3b;
+    --taller: #3b82f6; --taller-bg: #dbe8ff; --taller-tx: #1d4ed8;
+    --rev: #f0a020; --rev-bg: #fdebc8; --rev-tx: #a15c07;
+    --res: #1565C0; --res-bg: #E3F2FD; --res-brd: #90CAF9;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; font-size: 13px; color: var(--tinta); background: var(--fondo);
+         height: 100vh; overflow: hidden; display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+  button { font-family: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+  .proto { min-height: 36px; flex: none; background: #3b0764; color: #fff; display: flex; align-items: center; gap: 8px; padding: 4px 12px; font-size: 12px; flex-wrap: wrap; }
+  .proto .t { font-weight: 700; margin-right: 6px; }
+  .proto .grupo-b { display: inline-flex; border: 1px solid #7c3aed; border-radius: 6px; overflow: hidden; }
+  .proto .grupo-b button { background: #5b21b6; color: #fff; border: 0; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+  .proto .grupo-b button.on { background: #fff; color: #3b0764; font-weight: 700; }
+  .proto .guia { margin-left: auto; background: #5b21b6; border: 1px solid #7c3aed; color: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+
+  header { height: 56px; flex: none; background: var(--navy); color: #fff; display: flex; align-items: center; padding: 0 20px; gap: 14px; }
+  header .logo { width: 26px; height: 26px; border: 3px solid #fff; border-radius: 50% 50% 50% 0; }
+  header .app { font-weight: 700; } header .app span { font-weight: 400; }
+  header .usu { margin-left: auto; display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  header .usu i { width: 28px; height: 28px; border-radius: 50%; background: #fff; display: inline-block; }
+  .cuerpo { flex: 1; display: flex; min-height: 0; }
+  nav { width: 196px; flex: none; background: #fff; padding: 12px 8px; overflow: hidden; }
+  nav .sec { font-size: 11px; font-weight: 700; color: #3c4a63; letter-spacing: .04em; margin: 12px 10px 6px; }
+  nav .it { padding: 8px 12px; border-radius: 10px; font-weight: 600; color: #22314f; }
+  nav .it.on { background: var(--navy); color: #fff; }
+
+  main { flex: 1; min-width: 0; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .titulo { display: flex; align-items: center; gap: 12px; }
+  .titulo h1 { margin: 0; font-size: 22px; color: #1f3b66; }
+  .pild { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #e8ecf3; color: #2b3f63; font-weight: 600; font-size: 12px; white-space: nowrap; }
+  .pild.res { background: var(--res-bg); color: var(--res); border: 1px solid var(--res-brd); cursor: pointer; }
+  .pild.res:hover { text-decoration: underline; }
+  .nsys { padding: 4px 12px; border-radius: 999px; background: #e3f5e6; color: var(--listos-tx); border: 1px solid #9fd8aa; font-size: 12px; font-weight: 600; }
+  .vistas { margin-left: auto; display: inline-flex; border: 1px solid #cdd4df; border-radius: 8px; overflow: hidden; }
+  .vistas span { padding: 4px 14px; font-size: 12px; font-weight: 600; background: #fff; color: #1f3b66; border-right: 1px solid #cdd4df; }
+  .vistas span:last-child { border-right: 0; } .vistas span.on { background: var(--navy); color: #fff; }
+  .fila2 { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .buscar { width: 270px; height: 36px; border: 1px solid #cdd4df; border-radius: 8px; padding: 0 12px; font-size: 13px; background: #fff; }
+  .btn-sec { height: 36px; border: 1px solid #b8c2d3; background: #fff; border-radius: 8px; padding: 0 12px; font-weight: 600; color: #22314f; cursor: pointer; white-space: nowrap; }
+  .switch { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 12px; color: #1f3b66; cursor: pointer; user-select: none; border: 0; background: none; padding: 0; }
+  .switch .sw { width: 34px; height: 18px; border-radius: 9px; background: #c7ced9; position: relative; transition: background .15s; }
+  .switch .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .switch[aria-checked="true"] .sw { background: var(--listos); } .switch[aria-checked="true"] .sw::after { left: 18px; }
+  .switch.res[aria-checked="true"] .sw { background: var(--res); }
+  .switch .n { font-weight: 600; color: var(--res); }
+
+  .paneles { flex: 1; display: flex; gap: 12px; min-height: 0; }
+  .card { background: #fff; border-radius: 10px; }
+  .principal { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; padding: 12px 14px; gap: 8px; }
+
+  .izq { width: 270px; flex: none; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .izq .cabz { padding: 8px; border-bottom: 1px solid var(--borde); }
+  .izq .cabz input { width: 100%; height: 32px; border: 1px solid #cdd4df; border-radius: 6px; padding: 0 10px; font-size: 12.5px; }
+  .izq .lista { overflow-y: auto; flex: 1; }
+  .fm { position: relative; padding: 7px 12px 10px; border-bottom: 1px solid var(--borde); cursor: pointer; }
+  .fm.on { background: #eef3ff; }
+  .fm .cab { display: flex; align-items: baseline; gap: 6px; }
+  .fm .cab .nm { font-weight: 700; } .fm .cab .tt { margin-left: auto; font-weight: 700; font-size: 15px; color: var(--navy); }
+  .fm .cab .r { font-size: 10.5px; font-weight: 700; color: var(--res); background: var(--res-bg); border-radius: 6px; padding: 0 5px; }
+  .caps { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+  .cap { border: 1px solid #d3d9e3; background: #f5f7fa; border-radius: 6px; padding: 1px 6px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+  .cap span { color: var(--gris); margin-left: 3px; }
+  .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; display: flex; background: #eef1f5; }
+  .bar i { display: block; height: 100%; } .bar .l { background: var(--listos); } .bar .t { background: var(--taller); } .bar .rv { background: var(--rev); } .bar .rs { background: var(--res); }
+
+  .cabm { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .cabm h2 { margin: 0; font-size: 16px; color: var(--navy); }
+  .pest { display: inline-flex; gap: 4px; }
+  .pest button { border: 1px solid #d3d9e3; background: #f5f7fa; border-radius: 6px; padding: 2px 9px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .pest button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .pest button span { color: var(--gris); margin-left: 3px; } .pest button.on span { color: #c9d3e6; }
+  .pest button:disabled { opacity: .45; cursor: default; }
+
+  .tabla { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--borde); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { position: sticky; top: 0; background: #f3f5f9; text-align: left; font-size: 11.5px; color: #3c4a63; padding: 7px 10px; border-bottom: 1px solid var(--borde); white-space: nowrap; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--borde); vertical-align: middle; white-space: nowrap; }
+  tr { border-left: 4px solid transparent; }
+  tr.nocuenta td { color: #8b93a1; }
+  tr.reservado { border-left-color: var(--res); background: #f7fbff; }
+  .mono { font-family: Consolas, "Courier New", monospace; font-size: 11.5px; }
+  .imei { color: var(--navy); cursor: pointer; } .imei:hover { text-decoration: underline; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1px solid #c7ced9; margin-right: 6px; vertical-align: -1px; }
+  .g { display: inline-block; min-width: 26px; text-align: center; border-radius: 6px; padding: 0 6px; font-weight: 700; font-size: 11.5px; }
+  .gA { background: #d8f0dc; color: #2f7d3b; } .gB { background: #dbe8ff; color: #1d4ed8; } .gC { background: #fdebc8; color: #a15c07; } .gNA { background: #fff3c4; color: #8a6d00; }
+  .marca { margin-left: 4px; display: inline-block; border-radius: 4px; border: 1px solid #c7ced9; padding: 0 4px; font-size: 10px; font-weight: 700; color: var(--gris); vertical-align: 1px; }
+  .ubi { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 600; background: #eef1f5; color: #2b3f63; }
+  .ubi.listos { background: var(--listos-bg); color: var(--listos-tx); } .ubi.taller { background: var(--taller-bg); color: var(--taller-tx); }
+  .tag-res { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; border-radius: 6px; padding: 1px 7px; font-size: 10.5px; font-weight: 700;
+             background: var(--res-bg); color: var(--res); border: 1px solid var(--res-brd); vertical-align: 1px; max-width: 290px; overflow: hidden; text-overflow: ellipsis; }
+  .tag-res .cli { font-weight: 600; }
+  .quien { color: #3c4a63; }
+  .pie { font-size: 11.5px; color: var(--gris); margin: 0; }
+  .vacio { padding: 18px; text-align: center; color: var(--gris); }
+
+  .tip { position: fixed; z-index: 20; background: #14213d; color: #fff; padding: 8px 10px; border-radius: 8px; font-size: 12px; line-height: 1.45; max-width: 340px; pointer-events: none; white-space: pre-line; display: none; }
+
+  .guia-p { position: fixed; right: 14px; top: 44px; z-index: 30; width: 380px; background: #fff; border: 2px solid #7c3aed; border-radius: 10px; padding: 12px 14px; box-shadow: 0 8px 30px rgba(0,0,0,.25); display: none; font-size: 12.5px; }
+  .guia-p h3 { margin: 0 0 6px; font-size: 14px; color: #3b0764; } .guia-p ol { margin: 0; padding-left: 18px; } .guia-p li { margin-bottom: 5px; }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #14213d; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 12.5px; display: none; z-index: 40; }
+</style>
+</head>
+<body>
+<div class="proto" role="region" aria-label="Controles del prototipo">
+  <span class="t">PROTOTIPO · Ver reservados</span>
+  <span>¿Los reservados cuentan como stock?</span>
+  <div class="grupo-b" id="modo">
+    <button type="button" data-modo="no" class="on">No, solo se ven (recomendado)</button>
+    <button type="button" data-modo="si">Sí, cuentan</button>
+  </div>
+  <button type="button" class="guia" id="btnGuia">Qué probar</button>
+</div>
+<div class="guia-p" id="guia">
+  <h3>Qué probar</h3>
+  <ol>
+    <li>Enciende <b>«Ver reservados»</b>: salen los móviles reservados con su etiqueta azul y una raya azul a la izquierda.</li>
+    <li>Pasa el ratón por una etiqueta: dice el pedido, desde cuándo y qué hacer si se pica otro.</li>
+    <li>Web: la etiqueta lleva el <b>nombre del cliente</b>. Amazon: «Amazon» y el pedido. Simulador: el cliente B2B.</li>
+    <li>La píldora azul de arriba «N reservados» también enciende el interruptor.</li>
+    <li>Con «Ver también lo que no cuenta» encendido y «Ver reservados» apagado, los reservados <b>no</b> salen mezclados con los «De pedido» picados.</li>
+    <li>En la lista de la izquierda, «+N res.» al lado del total (solo con el interruptor encendido).</li>
+    <li>Barra morada: compara «solo se ven» y «cuentan» (cambian los totales, las pestañas y la barra de colores).</li>
+    <li>Clic en un IMEI: abriría su detalle (aquí, un aviso).</li>
+  </ol>
+</div>
+<header><div class="logo"></div><div class="app">ERP <span>· Gestión</span></div><div class="usu">Imad <i></i></div></header>
+<div class="cuerpo">
+  <nav>
+    <div class="sec">TALLER</div><div class="it">Asignaciones</div><div class="it">Reparaciones</div>
+    <div class="sec">TELÉFONOS</div><div class="it on">Stock de teléfonos</div><div class="it">Pedidos</div>
+    <div class="sec">ALMACÉN</div><div class="it">Stock de piezas</div><div class="it">Pedidos a proveedor</div>
+  </nav>
+  <main>
+    <div class="titulo">
+      <h1>Stock de teléfonos</h1>
+      <span class="pild" id="pEnStock"></span>
+      <span class="pild res" id="pRes" role="button" tabindex="0" title="Ver los móviles reservados para un pedido"></span>
+      <span class="nsys">NSYS · hace 4 min</span>
+      <div class="vistas"><span class="on">Móviles</span><span>Por pasar a NSYS (3)</span><span>Qué revisar (7)</span></div>
+    </div>
+    <div class="fila2">
+      <input class="buscar" placeholder="Buscar IMEI…">
+      <button type="button" class="btn-sec">Pegar varios IMEIs</button>
+      <button type="button" class="switch" role="switch" aria-checked="false" id="swNoCuenta"><span class="sw"></span>Ver también lo que no cuenta como stock</button>
+      <button type="button" class="switch res" role="switch" aria-checked="false" id="swRes"><span class="sw"></span>Ver reservados <span class="n" id="nRes"></span></button>
+    </div>
+    <div class="paneles">
+      <aside class="card izq">
+        <div class="cabz"><input placeholder="Buscar modelo o SKU…"></div>
+        <div class="lista" id="lista"></div>
+      </aside>
+      <section class="card principal">
+        <div class="cabm">
+          <h2 id="nomModelo"></h2>
+          <div class="pest" id="pest"></div>
+          <span class="pild" id="pFilas"></span>
+        </div>
+        <div class="tabla">
+          <table aria-label="Tabla de móviles">
+            <thead><tr><th>IMEI</th><th id="thCap">Cap.</th><th>Color</th><th>Grado</th><th>SKU</th><th>Ubicación</th><th>Quién lo tiene</th><th>Días</th></tr></thead>
+            <tbody id="tb"></tbody>
+          </table>
+        </div>
+        <p class="pie">"Quién lo tiene" sale de las asignaciones abiertas del ERP, al momento; la caja, de la última exportación de NSYS. Los reservados salen de Pedidos: el ERP los apartó para un pedido sin IMEI; si logística pica otro, el reservado vuelve a stock solo.</p>
+      </section>
+    </div>
+  </main>
+</div>
+<div class="tip" id="tip"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// Datos inventados (repo público): IMEIs, clientes y pedidos de ejemplo.
+// estado: STOCK | DE_PEDIDO (picado, ya vendido) | NO_CUENTA | RESERVADO (en NSYS es DE_PEDIDO porque el bot lo dio por vendido; el ERP sabe que solo está reservado)
+const M = [
+  // iPhone 13
+  { mod: 'iPhone 13', cap: 128, imei: '350000000000011', color: 'Medianoche', grado: 'A', sku: 'IP13-128-MN-A', ubi: 'Listos', quien: 'Listo para vender', dias: 3, estado: 'STOCK' },
+  { mod: 'iPhone 13', cap: 128, imei: '350000000000029', color: 'Azul', grado: 'A', sku: 'IP13-128-AZ-A', ubi: 'Listos', quien: 'Listo para vender', dias: 6, estado: 'STOCK' },
+  { mod: 'iPhone 13', cap: 128, imei: '350000000000037', color: 'Blanco estrella', grado: 'B', sku: 'IP13-128-BL-B', ubi: 'Caja 4', quien: 'Taller · Carlos (pantalla)', dias: 2, estado: 'STOCK' },
+  { mod: 'iPhone 13', cap: 128, imei: '350000000000045', color: 'Medianoche', grado: 'n/a', sku: 'IP13-128-MN-NA', ubi: 'Caja 7', quien: 'En caja, sin asignar', dias: 11, estado: 'RESERVADO',
+    res: { canal: 'web', cliente: 'Cliente Uno', pedido: '10482', desde: '02/12 09:14' } },
+  { mod: 'iPhone 13', cap: 128, imei: '350000000000052', color: 'Azul', grado: 'A', sku: 'IP13-128-AZ-A', ubi: 'Listos', quien: 'Listo para vender', dias: 1, estado: 'RESERVADO',
+    res: { canal: 'amazon', cliente: null, pedido: '402-1111111-2222222', desde: '02/12 10:40' } },
+  { mod: 'iPhone 13', cap: 128, imei: '350000000000060', color: 'Rosa', grado: 'A', sku: 'IP13-128-RS-A', ubi: 'Pedidos', quien: '—', dias: 0, estado: 'DE_PEDIDO' },
+  { mod: 'iPhone 13', cap: 256, imei: '350000000000078', color: 'Rojo', grado: 'B', sku: 'IP13-256-RJ-B', ubi: 'Listos', quien: 'Listo para vender', dias: 9, estado: 'STOCK' },
+  { mod: 'iPhone 13', cap: 256, imei: '350000000000086', color: 'Verde', grado: 'A', sku: 'IP13-256-VR-A', ubi: 'Caja 2', quien: 'Taller · Lucía (batería)', dias: 4, estado: 'RESERVADO',
+    res: { canal: 'web', cliente: 'Cliente Tres', pedido: '10477', desde: '01/12 17:02' } },
+  { mod: 'iPhone 13', cap: 256, imei: '350000000000094', color: 'Rojo', grado: 'C', sku: 'IP13-256-RJ-C', ubi: 'RMA', quien: '—', dias: 30, estado: 'NO_CUENTA' },
+  // iPhone 14 Pro
+  { mod: 'iPhone 14 Pro', cap: 128, imei: '351111111111110', color: 'Morado oscuro', grado: 'A', sku: 'IP14P-128-MO-A', ubi: 'Listos', quien: 'Listo para vender', dias: 5, estado: 'STOCK', bat: true },
+  { mod: 'iPhone 14 Pro', cap: 128, imei: '351111111111128', color: 'Negro espacial', grado: 'B', sku: 'IP14P-128-NE-B', ubi: 'Caja 1', quien: 'En caja, sin asignar', dias: 8, estado: 'STOCK' },
+  { mod: 'iPhone 14 Pro', cap: 256, imei: '351111111111136', color: 'Oro', grado: 'A', sku: 'IP14P-256-OR-A', ubi: 'Listos', quien: 'Listo para vender', dias: 2, estado: 'RESERVADO', esim: true,
+    res: { canal: 'simulador', cliente: 'Cliente B2B', pedido: 'SIM-0331', desde: '02/12 08:30' } },
+  { mod: 'iPhone 14 Pro', cap: 256, imei: '351111111111144', color: 'Plata', grado: 'A', sku: 'IP14P-256-PL-A', ubi: 'Pedidos', quien: '—', dias: 0, estado: 'DE_PEDIDO' },
+  // iPhone 12
+  { mod: 'iPhone 12', cap: 64, imei: '352222222222225', color: 'Negro', grado: 'B', sku: 'IP12-64-NG-B', ubi: 'Listos', quien: 'Listo para vender', dias: 14, estado: 'STOCK' },
+  { mod: 'iPhone 12', cap: 64, imei: '352222222222233', color: 'Blanco', grado: 'C', sku: 'IP12-64-BL-C', ubi: 'Caja 3', quien: 'Taller · Carlos (tapa)', dias: 6, estado: 'STOCK' },
+  { mod: 'iPhone 12', cap: 128, imei: '352222222222241', color: 'Azul', grado: 'A', sku: 'IP12-128-AZ-A', ubi: 'Listos', quien: 'Listo para vender', dias: 3, estado: 'RESERVADO',
+    res: { canal: 'web', cliente: 'Cliente Dos', pedido: '10490', desde: '02/12 11:55' } },
+]
+const COLOR = { 'Medianoche': '#1f2937', 'Azul': '#3b6fd8', 'Blanco estrella': '#f3f0e6', 'Rosa': '#f4c6cf', 'Rojo': '#c62828', 'Verde': '#3f7d52',
+  'Morado oscuro': '#4b3b5e', 'Negro espacial': '#2b2b2b', 'Oro': '#e7cf9a', 'Plata': '#d9dce1', 'Negro': '#111', 'Blanco': '#f7f7f7' }
+
+const s = { verNoCuenta: false, verRes: false, contar: false, modelo: 'iPhone 13', cap: null }
+
+const esRes = (m) => m.estado === 'RESERVADO'
+const cuenta = (m) => m.estado === 'STOCK' || (s.contar && esRes(m))
+const visible = (m) => cuenta(m) || (esRes(m) ? s.verRes : s.verNoCuenta)
+const nombreCanal = { web: 'Web', amazon: 'Amazon', simulador: 'Simulador' }
+
+// El texto de la etiqueta: en web y Simulador, el cliente; en Amazon, «Amazon» (no hay nombre).
+function textoRes(r) {
+  const quien = r.canal === 'amazon' ? 'Amazon' : r.cliente
+  return { quien, pedido: r.canal === 'amazon' ? '…' + r.pedido.slice(-7) : r.pedido }
+}
+function tituloRes(r) {
+  const quien = r.canal === 'amazon' ? 'Amazon' : `${r.cliente} (${nombreCanal[r.canal]})`
+  return `Reservado para el pedido ${r.pedido} de ${quien}\nDesde el ${r.desde}\nEn NSYS ya sale vendido (el bot), pero aún no se ha picado.\nSi logística pica otro móvil, este vuelve a stock solo.`
+}
+
+function render() {
+  const enStock = M.filter(cuenta).length
+  const nRes = M.filter(esRes).length
+  document.getElementById('pEnStock').textContent = `${enStock} móviles en stock`
+  const pRes = document.getElementById('pRes')
+  pRes.textContent = `${nRes} reservados`
+  pRes.title = s.contar ? 'Reservados para un pedido (ya cuentan en el stock)' : 'Reservados para un pedido (no cuentan en el stock)'
+  document.getElementById('nRes').textContent = `(${nRes})`
+  document.getElementById('swNoCuenta').setAttribute('aria-checked', s.verNoCuenta)
+  document.getElementById('swRes').setAttribute('aria-checked', s.verRes)
+
+  // Lista de modelos
+  const mods = [...new Set(M.map((m) => m.mod))]
+  const lista = document.getElementById('lista'); lista.innerHTML = ''
+  for (const mod of mods) {
+    const de = M.filter((m) => m.mod === mod)
+    if (!de.some(visible)) continue
+    const total = de.filter(cuenta).length
+    const res = de.filter(esRes).length
+    const caps = [...new Set(de.map((m) => m.cap))].sort((a, b) => a - b)
+    const l = de.filter((m) => cuenta(m) && m.ubi === 'Listos' && !esRes(m)).length
+    const t = de.filter((m) => cuenta(m) && m.quien.startsWith('Taller') && !esRes(m)).length
+    const rv = de.filter((m) => cuenta(m) && !esRes(m)).length - l - t
+    const rs = s.contar ? res : 0
+    const tot = Math.max(l + t + rv + rs, 1)
+    const div = document.createElement('div')
+    div.className = 'fm' + (mod === s.modelo ? ' on' : '')
+    div.innerHTML = `<div class="cab"><span class="nm">${mod}</span>${s.verRes && res && !s.contar ? `<span class="r" title="${res} reservados para pedidos (no cuentan)">+${res} res.</span>` : ''}<span class="tt">${total}</span></div>
+      <div class="caps">${caps.map((c) => `<span class="cap">${c} GB<span>${de.filter((m) => m.cap === c && cuenta(m)).length}</span></span>`).join('')}</div>
+      <div class="bar"><i class="l" style="width:${l / tot * 100}%"></i><i class="t" style="width:${t / tot * 100}%"></i><i class="rv" style="width:${rv / tot * 100}%"></i><i class="rs" style="width:${rs / tot * 100}%"></i></div>`
+    div.onclick = () => { s.modelo = mod; s.cap = null; render() }
+    lista.appendChild(div)
+  }
+
+  // Cabecera del modelo y pestañas
+  const de = M.filter((m) => m.mod === s.modelo)
+  document.getElementById('nomModelo').textContent = s.modelo
+  const caps = [...new Set(de.map((m) => m.cap))].sort((a, b) => a - b)
+  const pest = document.getElementById('pest'); pest.innerHTML = ''
+  const boton = (cap, texto, n, activa) => {
+    const b = document.createElement('button'); b.type = 'button'
+    b.className = s.cap === cap ? 'on' : ''; b.disabled = !activa
+    b.innerHTML = `${texto}<span>${n}</span>`; b.onclick = () => { s.cap = cap; render() }; pest.appendChild(b)
+  }
+  boton(null, 'Todas', de.filter(cuenta).length, true)
+  for (const c of caps) {
+    const n = de.filter((m) => m.cap === c && cuenta(m)).length
+    boton(c, `${c} GB`, n, n > 0 || de.some((m) => m.cap === c && visible(m)))
+  }
+
+  // Tabla: primero lo que cuenta, luego los reservados, luego lo que no cuenta.
+  const rango = (m) => (cuenta(m) ? (esRes(m) ? 1 : 0) : esRes(m) ? 1 : 2)
+  const filas = de.filter((m) => (s.cap === null || m.cap === s.cap) && visible(m)).sort((a, b) => rango(a) - rango(b) || a.dias - b.dias)
+  document.getElementById('pFilas').textContent = `${filas.length} ${filas.length === 1 ? 'móvil' : 'móviles'}`
+  document.getElementById('thCap').style.display = s.cap === null ? '' : 'none'
+  const tb = document.getElementById('tb'); tb.innerHTML = ''
+  if (filas.length === 0) tb.innerHTML = '<tr><td colspan="8" class="vacio">Ningún móvil con estos filtros</td></tr>'
+  for (const m of filas) {
+    const tr = document.createElement('tr')
+    if (esRes(m)) tr.className = 'reservado'
+    else if (!cuenta(m)) tr.className = 'nocuenta'
+    const gcls = m.grado === 'n/a' ? 'gNA' : 'g' + m.grado
+    const ubiCls = m.ubi === 'Listos' ? 'listos' : m.quien.startsWith('Taller') ? 'taller' : ''
+    let extra = ''
+    if (esRes(m)) {
+      const t = textoRes(m.res)
+      extra = `<span class="tag-res" data-tip="${encodeURIComponent(tituloRes(m.res))}">RESERVADO · <span class="cli">${t.quien}</span> · ${t.pedido}</span>`
+    } else if (m.estado !== 'STOCK') {
+      extra = `<span class="marca">NO CUENTA · ${m.estado === 'DE_PEDIDO' ? 'De pedido' : 'No cuenta como stock'}</span>`
+    }
+    tr.innerHTML = `<td><span class="mono imei">${m.imei}</span></td>
+      ${s.cap === null ? `<td>${m.cap}</td>` : ''}
+      <td><span class="dot" style="background:${COLOR[m.color] ?? '#ccc'}"></span>${m.color}</td>
+      <td><span class="g ${gcls}">${m.grado === 'n/a' ? 'n/a' : m.grado}</span>${m.bat ? '<span class="marca" style="color:#3f9f55;border-color:#3f9f55">100</span>' : ''}${m.esim ? '<span class="marca">eSIM</span>' : ''}</td>
+      <td class="mono">${m.sku}</td>
+      <td><span class="ubi ${ubiCls}">${m.ubi}</span>${extra}</td>
+      <td class="quien">${m.quien}</td>
+      <td>${m.dias}</td>`
+    tr.querySelector('.imei').onclick = () => toast(`Abriría el detalle de ${m.imei}`)
+    tb.appendChild(tr)
+  }
+}
+
+function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => (el.style.display = 'none'), 2200) }
+
+document.getElementById('swNoCuenta').onclick = () => { s.verNoCuenta = !s.verNoCuenta; render() }
+document.getElementById('swRes').onclick = () => { s.verRes = !s.verRes; render() }
+const pRes = document.getElementById('pRes')
+pRes.onclick = () => { s.verRes = true; render() }
+pRes.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); s.verRes = true; render() } }
+document.querySelectorAll('#modo button').forEach((b) => (b.onclick = () => {
+  s.contar = b.dataset.modo === 'si'
+  document.querySelectorAll('#modo button').forEach((x) => x.classList.toggle('on', x === b)); render()
+}))
+document.getElementById('btnGuia').onclick = () => { const g = document.getElementById('guia'); g.style.display = g.style.display === 'block' ? 'none' : 'block' }
+
+const tip = document.getElementById('tip')
+document.addEventListener('mouseover', (e) => {
+  const el = e.target.closest('[data-tip]'); if (!el) { tip.style.display = 'none'; return }
+  tip.textContent = decodeURIComponent(el.dataset.tip); tip.style.display = 'block'
+  const r = el.getBoundingClientRect(); tip.style.left = Math.min(r.left, innerWidth - 360) + 'px'; tip.style.top = (r.bottom + 6) + 'px'
+})
+render()
+</script>
+</body>
+</html>
