@@ -150,7 +150,7 @@ logística pica el IMEI, es solo una ayuda.
 **Un reservado que deja de ser vendible (`NO_VENDIBLE`, desde la 1.1.0).** Si el taller le pone grado F, FD o RMA a un móvil
 reservado, la reserva se suelta con el motivo `NO_VENDIBLE` («Reserva quitada» en el historial), también cuando el bot ya lo había
 pasado a «Pedidos realizados». La fila busca otro móvil en la misma pasada. Si el bot lo había descontado, lo devuelve a su caja
-(§5); si NSYS ya le da ese grado, lo deja «sin destino» («No se devuelve solo: grado F no es vendible») y una persona lo pasa a la
+(§5), salvo que NSYS ya le dé ese grado o se haya reparado después del descuento: entonces lo deja «sin destino» («No se devuelve solo: grado F no es vendible») y una persona lo pasa a la
 caja de su grado. Un reservado en
 stock, sin bot, también se suelta así (antes, `NO_DISPONIBLE`). Con ese grado, el reparto no lo vuelve a reservar.
 
@@ -186,7 +186,7 @@ va al bot como las demás: el móvil pasa a «Pedidos realizados» y la reserva 
 | 0.9.52 | Tabla 4.2 nueva (C y B de cualquier color, N/A para cualquier grado y N/A de otro color) y `PEDIDOS_SIMULADOR_AL_BOT` |
 | 0.9.53 | La fila de una venta deshecha (el cliente devolvió el móvil) deja de ocuparlo: se puede volver a reservar (§5) |
 | 1.0.1 | `/api/pedidos/vendidos` con `canal` (el plugin de la web) ya no trae los reservados; el bot sigue recibiéndolos |
-| 1.1.0 | El reservado enseña las ayudas de un IMEI picado; «Ver reservados» en Stock de teléfonos; F, FD o RMA sueltan la reserva (`NO_VENDIBLE`) y el bot devuelve el móvil |
+| 1.1.0 | El reservado enseña las ayudas de un IMEI picado; «Ver reservados» en Stock de teléfonos; F, FD o RMA sueltan la reserva (`NO_VENDIBLE`) y el bot lo devuelve a su caja (salvo que NSYS ya le dé ese grado o se repare tras el descuento: «sin destino») |
 
 ### 2.5 La lectura del Simulador (`LecturaSimulador`, cada 5 minutos, desde la 0.9.51)
 
