@@ -111,6 +111,8 @@ Traducción de las comprobaciones de hoy. Garantiza D7 para técnicos y superté
 | `hasAnyRole('TECNICO','SUPERTECNICO','ADMIN')` | `hasAnyRole('TECNICO','LOGISTICA')` | Igual |
 | `hasRole('ADMIN')` | sin cambios | Igual |
 
+- **Resultado de la revisión:** de las 7 rutas `SUPERTECNICO`/`TECNICO`, seis son trabajo propio y se quedan en `TECNICO`. `POST /reparaciones/completa` pasa a `hasAnyRole('TECNICO','LOGISTICA')`: con asignación es trabajo propio (se exige TECNICO antes de leer nada); sin asignación es una corrección de gestión (se exige LOGISTICA).
+- **Las listas de técnicos** (`TecnicoDAO`) filtran por el rol TECNICO en `Usuario_Rol`. Antes filtraban por `Usuario.ROL`, que dejaba fuera a un ADMIN + TECNICO.
 - **Excepción a revisar ruta por ruta:** en las rutas `SUPERTECNICO`/`TECNICO` que no son trabajo propio del técnico (no comprueban la propiedad con `PropiedadAsignacion`), se decide si van con `hasAnyRole('TECNICO','LOGISTICA')`. Lo decisivo es si alguien que solo tiene LOGISTICA necesita esa ruta para gestionar. Cada caso queda anotado en el plan.
 - **Comprobaciones dentro del código** (`getRol()`):
 
@@ -144,7 +146,7 @@ Traducción de las comprobaciones de hoy. Garantiza D7 para técnicos y superté
 
 ### 5.5 API de usuarios (solo ADMIN)
 
-Sustituye a `/api/usuarios/tecnicos/**`. La web es la única que la usa y se despliega con el servidor.
+Sustituye a `/api/usuarios/tecnicos/**`, que **sigue funcionando hasta que la web cambie de pantalla** (en la misma versión). Mientras tanto, esas rutas escriben en el modelo nuevo: el alta deja nombre y roles (técnico → TECNICO; supertécnico → TECNICO + LOGISTICA), y activar o desactivar mantienen `Usuario.ACTIVO` junto con `Tecnico.ACTIVO`.
 
 | Ruta | Qué hace | Errores |
 |---|---|---|
@@ -183,7 +185,16 @@ Sustituye a `/api/usuarios/tecnicos/**`. La web es la única que la usa y se des
 | Estadísticas, Clientes | ✓ | ✓ | ✓ |
 | Gestión › Usuarios, Logs | | | ✓ |
 
-El menú es la unión de las columnas de los roles efectivos. **Pantalla de entrada:** con LOGISTICA, Asignaciones; si no, con TECNICO, Pendientes.
+El menú es la unión de las columnas de los roles efectivos.
+
+**Pantalla de entrada del taller, la misma que hoy:**
+- con ADMIN, Historial;
+- si no, con LOGISTICA, Asignaciones;
+- si no, con TECNICO, Pendientes.
+
+*(Corregido al implementar: el admin entra hoy en Historial, no en Asignaciones.)*
+
+**Lo que el admin gana a la vista** (D5), además de las acciones de gestión: el contador de Asignaciones y la campana de solicitudes y alertas de stock. Su menú de una pieza en Stock es la suma: Pedir, Editar stock y Activar/Desactivar (de LOGISTICA) más Ajustar mínimo (suyo).
 
 ### 6.3 Gestión › Usuarios
 
