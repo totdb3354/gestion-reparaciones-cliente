@@ -46,7 +46,9 @@
 | W4 Gestión › Usuarios | Hecho | Web `8eac5bc`; servidor `tiene-historial` |
 | W5 401 de roles cambiados | Hecho | Web `acf815c` (motivo «permisos»); servidor `d19178c` (pruebas del filtro) |
 | W6 versión 1.3.0 | Hecho | Web `57c1c7d` (package.json y CHANGELOG); el servidor va en el merge y el tag |
-| C1, D1–D3 | Pendiente | — |
+| C1 documentación | Hecho | Raíz `0e03f5a` (módulo, índice, arquitectura); servidor `95edde3`, `417996a` (autorización, esquema); privado: tabla generada del código arriba de `Apuntes/servidor-autorizacion-endpoints.md`, MER con `Usuario_Rol` (copia `.bak-roles-1.3.0`), `Apuntes/novedades/NOVEDADES-v1.3.0.md`. Plan maestro y hoja de ruta: se marcan al pasar a producción |
+| Extra | Hecho | Servidor `3a610c1`: el código nuevo de usuarios va en el paquete `administracion` (módulo objetivo) |
+| D1–D3 | Pendiente | — |
 
 ### Cambios aprobados durante la implementación (mandan sobre lo escrito en las tareas)
 
