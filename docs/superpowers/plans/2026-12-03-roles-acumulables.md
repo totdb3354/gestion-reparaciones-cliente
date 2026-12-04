@@ -53,8 +53,10 @@
   «último admin» y «quitarse admin a uno mismo» (`ReglasRoles`: `validarAlta`, `comprobarCambio(antes, despues,
   pendientes)`, `comprobarQueNoEsAdmin`).
 - **D3 (04/12):** sin atajo «Supertécnico» en la pantalla; en la tabla, una etiqueta por rol (Técnico, Logística).
-- Las rutas `/api/usuarios/tecnicos/**` siguen vivas y escriben en el modelo nuevo hasta W4, que las retira junto
-  con la pantalla de Técnicos.
+- Las rutas `/api/usuarios/tecnicos/**` siguen vivas y escriben en el modelo nuevo. La web deja de usarlas en W4; **se
+  retiran del servidor en la limpieza 1.3.x (D4)**, junto con `Usuario.ROL`: quitarlas arrastra ~40 pruebas y no estorban.
+- W4 añade `GET /api/usuarios/{idUsu}/tiene-historial` (servidor), para avisar antes de borrar como hacía la pantalla de
+  Técnicos (con historial solo informa; sin él, confirma).
 
 ---
 
@@ -625,4 +627,4 @@ Claude no entra por SSH en las VMs: prepara los bloques y el usuario los ejecuta
 
 ### Task D4: limpieza posterior (1.3.x, otra versión)
 
-- [ ] Cuando la 1.3.0 lleve unos días estable: quitar `Usuario.ROL`, el claim `rol` y la traducción de tokens y sesiones antiguas. Va en su propio diseño corto.
+- [ ] Cuando la 1.3.0 lleve unos días estable: quitar `Usuario.ROL`, el claim `rol` y la traducción de tokens y sesiones antiguas, y las rutas `/api/usuarios/tecnicos/**` (alta, listado, activar/desactivar, eliminar, tiene-reparaciones) con sus pruebas y su parte del contrato. Va en su propio diseño corto.
