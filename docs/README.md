@@ -11,6 +11,8 @@ privadas del equipo.
    ajustes y qué mirar cuando algo falla.
    - [modulos/pedidos.md](modulos/pedidos.md): Teléfonos › Pedidos (ShippyPro, libros de Amazon, Simulador, reserva de IMEI y el
      bot de stock).
+   - [modulos/usuarios-y-roles.md](modulos/usuarios-y-roles.md): roles que se suman (Técnico, Logística, Admin) y Gestión ›
+     Usuarios (1.3.0).
 3. **Contratos del servidor** (`gestion-reparaciones-servidor/docs/`): `api_contract.md` (rutas y DTO), `schema.md` (tablas),
    `deployment.md` (variables de entorno y despliegue genérico) y `autorizacion_endpoints.md`.
 
