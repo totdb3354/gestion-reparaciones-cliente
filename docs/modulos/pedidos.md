@@ -220,7 +220,7 @@ móvil del cliente del ajuste (`PEDIDOS_SIMULADOR_CLIENTE`):
 | Un IMEI que ya tiene otra línea | No se pone: En revisión «Simulador: IMEI repetido» |
 | Se cambia o se vacía después de cerrada | El ERP corrige el IMEI o reabre la línea |
 | La fila desaparece | Se cierra en la **segunda** lectura seguida sin ella («Ya no está en el Simulador») |
-| En la M, «cancel…», «anul…» o «no …» (desde la 1.3.0) | Como si la fila desapareciera, sea lo que sea la L: la pendiente se cierra en la **segunda** lectura («Ya no está en el Simulador») y suelta su reserva; a la cerrada se le quita el IMEI y el bot lo devuelve si lo había descontado él. El OK u otro texto en la M no cambian nada |
+| En la M, algo que empiece por «cancel» (desde la 1.3.0) | Como si la fila desapareciera, sea lo que sea la L y aunque tenga una marca puesta a mano: la pendiente se cierra en la **segunda** lectura («Ya no está en el Simulador») y suelta su reserva; a la cerrada se le quita el IMEI y el bot lo devuelve si lo había descontado él. El OK, «NO», «anulado» u otro texto en la M no cambian nada. El log dice si se encontró la columna |
 
 En la pantalla, el selector **«Pedidos | Simulador (n)»** cambia de vista. n son las líneas pendientes sin IMEI, sin contar las
 canceladas ni las que están en revisión. Es la misma tabla y el mismo panel, pero **de solo lectura**: la celda no se abre y las

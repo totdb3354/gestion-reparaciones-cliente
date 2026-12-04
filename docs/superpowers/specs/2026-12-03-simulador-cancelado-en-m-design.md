@@ -24,9 +24,10 @@ cuando la borren, y al borrarla no pasa nada más.
 de línea ni espacios repetidos en la cabecera (se compara con los espacios en blanco juntados en uno). Si la columna no está, todo
 sigue como hoy y no sale ningún aviso.
 
-**Qué es cancelación en la M:** lo mismo que ya vale en la L (`SincroSimulador.esCancelacion`): empieza por «cancel» o por «anul», o
-su primera palabra es «no», sin distinguir mayúsculas ni tildes. «OK», vacía o cualquier otro texto: la M no dice nada y la línea
-se trata como hoy.
+**Qué es cancelación en la M:** solo lo que **empieza por «cancel»** (cancelado, cancelada…), sin distinguir mayúsculas ni tildes
+(`SincroSimulador.esCancelacionEnM`). Es lo que escribe el script de B2B. «OK», vacía o cualquier otro texto: la M no dice nada y la
+línea se trata como hoy. **«NO», «No procede» o «anulado» no cuentan en la M**, aunque sí en la L. Lo decidió Imad el 04/12, tras
+la revisión final: la M es «Rectifica a factura (si procede)», y un «NO» ahí quiere decir «no hay que rectificar la factura».
 
 **Una línea con la M cancelada se ignora al comparar, sea lo que sea su L** (vacía, texto, cancelación o IMEI). Su pedido sigue
 contando como presente en la hoja: si ese pedido tiene más líneas, se emparejan como siempre; si todas sus líneas están canceladas
@@ -58,6 +59,13 @@ nuevo para esto.
 - No cambian la web, el bot ni la regla de devoluciones. Solo cambia qué líneas cuentan como presentes en la hoja.
 
 ## Límites conocidos
+
+- **Lo que ya está escrito en la hoja.** El script de B2B ya escribía «cancelado» en la M antes de esta versión. Al desplegar, todas
+  esas líneas dentro de lo leído se aplican de golpe en la segunda lectura. Hay que contarlas antes, en el guion de producción.
+- **Una marca puesta a mano no frena la M.** Una fila con una marca manual también se cierra si su M está cancelada, igual que al
+  borrar la línea. La cancelación por la L, en cambio, respeta esas marcas.
+- **Si la cabecera de la M no coincide** (renombrada, con otra tilde…), la M no se lee y no sale ningún aviso. El log del servidor
+  dice, al arrancar y cada vez que cambia, si la columna se encontró.
 
 - **Pedido con dos líneas del mismo SKU.** Las líneas se identifican por pedido, SKU y orden entre las de ese pedido y SKU. Si se
   cancela en la M una de dos líneas pendientes con el mismo SKU, puede cerrarse la fila del ERP de la otra. El resultado es el
