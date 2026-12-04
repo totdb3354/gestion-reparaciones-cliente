@@ -1,6 +1,6 @@
 # Grado ID: solo con ID — plan de implementación
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Que a un pedido que pide grado ID solo se le reserve (o acepte) un ID, que un ID solo vaya a un pedido de ID, y que lo que no cumpla la regla se suelte y salga en rojo (validable).
 
@@ -26,7 +26,7 @@
 
 ### Task 0: Worktrees
 
-- [ ] **Step 1: Crear los worktrees** (Bash):
+- [x] **Step 1: Crear los worktrees** (Bash):
 
 ```bash
 cd /c/Users/dev/Documents/ProgramaReparaciones/gestion-reparaciones-servidor && git fetch -q && git worktree add -b dev_grado_id ../../wt/servidor-grado-id main
@@ -35,8 +35,8 @@ cd /c/Users/dev/Documents/ProgramaReparaciones/gestion-reparaciones-web && git f
 
 Expected: `Preparing worktree (new branch 'dev_grado_id')` dos veces.
 
-- [ ] **Step 2: Dependencias de la web** (PowerShell): `Set-Location "C:\Users\dev\Documents\wt\web-grado-id"; npm ci`
-- [ ] **Step 3: Línea base** — servidor (Bash): `cd /c/Users/dev/Documents/wt/servidor-grado-id && mvn -q test`; web (PowerShell): `npx vitest run`. Expected: verde (salvo el preexistente de la web). Si algo más falla, parar y avisar.
+- [x] **Step 2: Dependencias de la web** (PowerShell): `Set-Location "C:\Users\dev\Documents\wt\web-grado-id"; npm ci`
+- [x] **Step 3: Línea base** — servidor (Bash): `cd /c/Users/dev/Documents/wt/servidor-grado-id && mvn -q test`; web (PowerShell): `npx vitest run`. Expected: verde (salvo el preexistente de la web). Si algo más falla, parar y avisar.
 
 ---
 
@@ -51,7 +51,7 @@ Expected: `Preparing worktree (new branch 'dev_grado_id')` dos veces.
 **Interfaces:**
 - Produces: `static boolean GradoId.es(String grado)` (paquete `pedidos`, package-private); `static final String GradoId.ID = "ID"`; `public boolean Aceptacion.pideId()`.
 
-- [ ] **Step 1: Tests que fallan** en `RepartoTest`.
+- [x] **Step 1: Tests que fallan** en `RepartoTest`.
 
 Cambiar `idNunca` (hoy espera null para un ID en un pedido de ID) por:
 
@@ -96,9 +96,9 @@ Y añadir, detrás de `idEnDevolucionOSinCajaNoSeReserva`:
     }
 ```
 
-- [ ] **Step 2: Ver que fallan:** `cd /c/Users/dev/Documents/wt/servidor-grado-id && mvn -q test -Dtest=RepartoTest`. Expected: FAIL en las tres (esperado 1, era null; y los n/a dan 4/7).
+- [x] **Step 2: Ver que fallan:** `cd /c/Users/dev/Documents/wt/servidor-grado-id && mvn -q test -Dtest=RepartoTest`. Expected: FAIL en las tres (esperado 1, era null; y los n/a dan 4/7).
 
-- [ ] **Step 3: Implementación.**
+- [x] **Step 3: Implementación.**
 
 `GradoId.java`:
 
@@ -149,8 +149,8 @@ final class GradoId {
 
 Y en el javadoc de `puestoWeb` (línea ~170), añadir al final: «Un pedido que pide ID (04/12): solo el puesto 1 con un ID; ningún otro.»
 
-- [ ] **Step 4: Ver que pasan:** `mvn -q test -Dtest=RepartoTest`. Expected: PASS.
-- [ ] **Step 5: Commit** (servidor):
+- [x] **Step 4: Ver que pasan:** `mvn -q test -Dtest=RepartoTest`. Expected: PASS.
+- [x] **Step 5: Commit** (servidor):
 
 ```bash
 git add src/main/java/com/reparaciones/servidor/pedidos/GradoId.java src/main/java/com/reparaciones/servidor/pedidos/Aceptacion.java src/main/java/com/reparaciones/servidor/pedidos/Reparto.java src/test/java/com/reparaciones/servidor/pedidos/RepartoTest.java
@@ -171,7 +171,7 @@ git commit -m "feat(pedidos): a un pedido de ID solo se le reserva un ID; si no 
 - Consumes: `GradoId.es(String)`, `Aceptacion.pideId()` (Task 1).
 - Produces: `EstadoUnidad.Resultado("NO_CUADRA", "GRADO_ID", sim, false, false, dato)` con `dato` = el grado del móvil tal cual («A100», «ID»), o «n/a» si NSYS no le da grado. `AvisoImei.MOTIVOS_SKU` contiene `"GRADO_ID"`.
 
-- [ ] **Step 1: Tests que fallan.**
+- [x] **Step 1: Tests que fallan.**
 
 `EstadoUnidadTest`: en `losCasosDeLaSpecEnSuOrden`, cambiar la aserción del ID en la web por:
 
@@ -220,9 +220,9 @@ y añadir:
 
 `AvisoImeiTest.losMotivosDeSkuNuevosSeValidan`: añadir `"GRADO_ID"` a la lista. `ValidacionControllerTest.validarCadaMotivoDeSkuLlamaAlDaoConElImeiVistoElMotivoElUsuarioYLaHora`: añadir `"GRADO_ID"` al array.
 
-- [ ] **Step 2: Ver que fallan:** `mvn -q test -Dtest='EstadoUnidadTest,RecomendadorTest,AvisoImeiTest,ValidacionControllerTest'`. Expected: FAIL (NECESITA_TALLER en vez de GRADO_ID; el recomendador propone A y n/a; GRADO_ID no es de SKU; 409).
+- [x] **Step 2: Ver que fallan:** `mvn -q test -Dtest='EstadoUnidadTest,RecomendadorTest,AvisoImeiTest,ValidacionControllerTest'`. Expected: FAIL (NECESITA_TALLER en vez de GRADO_ID; el recomendador propone A y n/a; GRADO_ID no es de SKU; 409).
 
-- [ ] **Step 3: Implementación.**
+- [x] **Step 3: Implementación.**
 
 `EstadoUnidad.comparar`, justo después del `return` de `GRADO_NO_VENDIBLE`:
 
@@ -241,8 +241,8 @@ y añadir:
 
 Comentarios de `CambioImei`, `FilaVista` y `FilasController`: en la enumeración «… GRADO_NO_VENDIBLE o SKU_DESCONOCIDO», poner «… GRADO_NO_VENDIBLE, GRADO_ID o SKU_DESCONOCIDO».
 
-- [ ] **Step 4: Ver que pasan:** el mismo comando. Expected: PASS. Después `mvn -q test` entero (otros tests que comparen avisos de un ID en la web pueden necesitar el motivo nuevo: adaptarlos a `GRADO_ID` y anotarlo en el informe).
-- [ ] **Step 5: Commit:**
+- [x] **Step 4: Ver que pasan:** el mismo comando. Expected: PASS. Después `mvn -q test` entero (otros tests que comparen avisos de un ID en la web pueden necesitar el motivo nuevo: adaptarlos a `GRADO_ID` y anotarlo en el informe).
+- [x] **Step 5: Commit:**
 
 ```bash
 git add src/main/java/com/reparaciones/servidor/pedidos/EstadoUnidad.java src/main/java/com/reparaciones/servidor/pedidos/AvisoImei.java src/main/java/com/reparaciones/servidor/pedidos/CambioImei.java src/main/java/com/reparaciones/servidor/pedidos/FilaVista.java src/main/java/com/reparaciones/servidor/pedidos/FilasController.java src/test/java/com/reparaciones/servidor/pedidos/EstadoUnidadTest.java src/test/java/com/reparaciones/servidor/pedidos/RecomendadorTest.java src/test/java/com/reparaciones/servidor/pedidos/AvisoImeiTest.java src/test/java/com/reparaciones/servidor/pedidos/ValidacionControllerTest.java
@@ -261,7 +261,7 @@ git commit -m "feat(pedidos): GRADO_ID en rojo y validable; la lista de propuest
 - Consumes: `GradoId.es`, `Aceptacion.pideId` (Task 1).
 - Produces: `static String Reservas.motivoParaSoltar(FilaPedido f, MovilNsys movil, Function<MovilNsys, LoQueVale.Valor> vale, boolean puesto, boolean alBot, boolean simuladorAlBot, Boolean pideId)`; las sobrecargas de 5 y 6 argumentos siguen y pasan `pideId = null`.
 
-- [ ] **Step 1: Tests que fallan.**
+- [x] **Step 1: Tests que fallan.**
 
 `ReservasTest` (junto a `enStockConUnGradoQueNoSeVendeSeSueltaComoNoVendible`):
 
@@ -322,9 +322,9 @@ git commit -m "feat(pedidos): GRADO_ID en rojo y validable; la lista de propuest
     }
 ```
 
-- [ ] **Step 2: Ver que fallan:** `mvn -q test -Dtest='ReservasTest,ReglaDevolucionesTest'`. Expected: FAIL las tres primeras de `ReservasTest` (no se suelta); `conUnSkuQue…` y la de `ReglaDevolucionesTest` ya pasan (documentan lo que no debe cambiar).
+- [x] **Step 2: Ver que fallan:** `mvn -q test -Dtest='ReservasTest,ReglaDevolucionesTest'`. Expected: FAIL las tres primeras de `ReservasTest` (no se suelta); `conUnSkuQue…` y la de `ReglaDevolucionesTest` ya pasan (documentan lo que no debe cambiar).
 
-- [ ] **Step 3: Implementación** en `Reservas`.
+- [x] **Step 3: Implementación** en `Reservas`.
 
 En `pasada`, paso 2, dentro de `if (!conReserva.isEmpty()) {`, antes del `for (FilaPedido f : conReserva)` que calcula el motivo:
 
@@ -386,8 +386,8 @@ Javadoc de `NO_VENDIBLE`: añadir «04/12: también un ID que no va con su pedid
 
 Imports que pueden faltar en `Reservas`: `java.util.LinkedHashSet` (ya se usa), `java.util.Set` (ya se usa).
 
-- [ ] **Step 4: Ver que pasan:** `mvn -q test -Dtest='ReservasTest,ReglaDevolucionesTest'` y después `mvn -q test`. Expected: PASS.
-- [ ] **Step 5: Commit:**
+- [x] **Step 4: Ver que pasan:** `mvn -q test -Dtest='ReservasTest,ReglaDevolucionesTest'` y después `mvn -q test`. Expected: PASS.
+- [x] **Step 5: Commit:**
 
 ```bash
 git add src/main/java/com/reparaciones/servidor/pedidos/Reservas.java src/test/java/com/reparaciones/servidor/pedidos/ReservasTest.java src/test/java/com/reparaciones/servidor/bot/ReglaDevolucionesTest.java
@@ -406,7 +406,7 @@ git commit -m "feat(pedidos): se suelta la reserva de un ID que no va con su ped
 **Interfaces:**
 - Consumes: el servidor manda `motivo: 'GRADO_ID'` con `detalle.dato` = grado del móvil (Task 2).
 
-- [ ] **Step 1: Tests que fallan.**
+- [x] **Step 1: Tests que fallan.**
 
 `filas.test.ts`, en el `it.each` de `partesAviso`, dos filas más:
 
@@ -429,9 +429,9 @@ y un caso nuevo dentro de `describe('partesAviso'…)`:
 
 `PedidosValidar.test.tsx`, en «puedeValidar solo con los … motivos de SKU»: añadir `'GRADO_ID'` al primer array.
 
-- [ ] **Step 2: Ver que fallan** (PowerShell): `Set-Location "C:\Users\dev\Documents\wt\web-grado-id"; npx vitest run src/modules/telefonos/pedidos/filas.test.ts src/modules/telefonos/pedidos/PedidosValidar.test.tsx`. Expected: FAIL («revisar» en vez del texto; tono naranja; puedeValidar false).
+- [x] **Step 2: Ver que fallan** (PowerShell): `Set-Location "C:\Users\dev\Documents\wt\web-grado-id"; npx vitest run src/modules/telefonos/pedidos/filas.test.ts src/modules/telefonos/pedidos/PedidosValidar.test.tsx`. Expected: FAIL («revisar» en vez del texto; tono naranja; puedeValidar false).
 
-- [ ] **Step 3: Implementación** en `filas.ts`.
+- [x] **Step 3: Implementación** en `filas.ts`.
 
 ```ts
 /** Los motivos «otro móvil o no se vende» (0.9.46.2) y «ID solo con ID» (04/12): en rojo; el resto de lo que no cuadra lo arregla el
@@ -462,8 +462,8 @@ export const MOTIVOS_SKU = ['MODELO', 'CAPACIDAD', 'COLOR', 'GRADO', 'COLOR_O_GR
 
 `AyudaPedidos.tsx:50`: en la lista de ejemplos del rojo, tras «no se vende: F», añadir «pedido de ID: es A». La línea queda: `IMEI en rojo: es otro móvil o no se puede vender («modelo: 14», «capacidad: 256GB», «no se vende: F», «pedido de ID: es A», «no está en NSYS», «en otro pedido»). Cuenta en «no cuadran».`
 
-- [ ] **Step 4: Ver que pasan:** el mismo comando y después `npx vitest run src/modules/telefonos`. Expected: PASS (si un test de la ayuda compara la línea entera, actualizarlo con el texto de arriba).
-- [ ] **Step 5: Commit** (web):
+- [x] **Step 4: Ver que pasan:** el mismo comando y después `npx vitest run src/modules/telefonos`. Expected: PASS (si un test de la ayuda compara la línea entera, actualizarlo con el texto de arriba).
+- [x] **Step 5: Commit** (web):
 
 ```bash
 git add src/modules/telefonos/pedidos/filas.ts src/modules/telefonos/pedidos/AyudaPedidos.tsx src/modules/telefonos/pedidos/filas.test.ts src/modules/telefonos/pedidos/PedidosValidar.test.tsx
@@ -478,10 +478,10 @@ git commit -m "feat(pedidos): aviso GRADO_ID en rojo y validable (ID solo con ID
 
 **Files:** `gestion-reparaciones-web/package.json`, `package-lock.json`, `CHANGELOG.md`; raíz `docs/modulos/pedidos.md` (en el worktree `docs-grado-id`) y este plan.
 
-- [ ] **Step 1: Número.** Mirar la versión de `main` de la web: `git -C /c/Users/dev/Documents/ProgramaReparaciones/gestion-reparaciones-web show main:package.json | grep '"version"'`. Si es **1.3.0**, esta es **1.3.1**; si es **1.2.1**, esta es **1.2.2**. (Llamémosla V.)
-- [ ] **Step 2:** PowerShell en `web-grado-id`: `npm version V --no-git-tag-version`.
-- [ ] **Step 3: CHANGELOG** (web), entrada nueva arriba: `## [V] - 2026-12-04 — Grado ID: solo con ID`, con tres puntos: a un pedido de ID solo se le reserva un ID (si no hay, en blanco; nunca un n/a ni otro grado); la reserva de un ID que no va con su pedido se suelta y el bot lo devuelve a su caja; aviso rojo «pedido de ID: es A» / «es ID: el pedido no es de ID», validable, y la lista de propuestos solo ofrece lo que corresponde.
-- [ ] **Step 4: `docs/modulos/pedidos.md`** (raíz, worktree `docs-grado-id`): un párrafo «Grado ID» en la parte de reservas (la regla en dos frases) y una fila en la tabla de versiones encima de la de 1.2.1 (o de la 1.3.0): `| V | Grado ID solo con ID: a un pedido de ID solo un ID (si no, en blanco); se suelta la reserva de un ID que no va con su pedido (NO_VENDIBLE, el bot lo devuelve); aviso rojo GRADO_ID, validable |`. Sin datos de la empresa.
-- [ ] **Step 5: Comprobación completa:** servidor `mvn -q test` (Bash); web `npm run check` (PowerShell). Solo puede fallar el preexistente conocido.
-- [ ] **Step 6: Commits:** web `chore: version V (grado ID solo con ID)`; raíz `docs: V, grado ID solo con ID` (con este plan marcado).
-- [ ] **Step 7: Parar.** Merge, push, tags, gitlinks y preprod los confirma el usuario. En preprod (guion aparte): un pedido de ID de prueba con un SKU `…ID` real, con un ID en stock y sin él; y un reservado al que se le cambia el grado a ID.
+- [x] **Step 1: Número.** Mirar la versión de `main` de la web: `git -C /c/Users/dev/Documents/ProgramaReparaciones/gestion-reparaciones-web show main:package.json | grep '"version"'`. Si es **1.3.0**, esta es **1.3.1**; si es **1.2.1**, esta es **1.2.2**. (Llamémosla V.)
+- [x] **Step 2:** PowerShell en `web-grado-id`: `npm version V --no-git-tag-version`.
+- [x] **Step 3: CHANGELOG** (web), entrada nueva arriba: `## [V] - 2026-12-04 — Grado ID: solo con ID`, con tres puntos: a un pedido de ID solo se le reserva un ID (si no hay, en blanco; nunca un n/a ni otro grado); la reserva de un ID que no va con su pedido se suelta y el bot lo devuelve a su caja; aviso rojo «pedido de ID: es A» / «es ID: el pedido no es de ID», validable, y la lista de propuestos solo ofrece lo que corresponde.
+- [x] **Step 4: `docs/modulos/pedidos.md`** (raíz, worktree `docs-grado-id`): un párrafo «Grado ID» en la parte de reservas (la regla en dos frases) y una fila en la tabla de versiones encima de la de 1.2.1 (o de la 1.3.0): `| V | Grado ID solo con ID: a un pedido de ID solo un ID (si no, en blanco); se suelta la reserva de un ID que no va con su pedido (NO_VENDIBLE, el bot lo devuelve); aviso rojo GRADO_ID, validable |`. Sin datos de la empresa.
+- [x] **Step 5: Comprobación completa:** servidor `mvn -q test` (Bash); web `npm run check` (PowerShell). Solo puede fallar el preexistente conocido.
+- [x] **Step 6: Commits:** web `chore: version V (grado ID solo con ID)`; raíz `docs: V, grado ID solo con ID` (con este plan marcado).
+- [x] **Step 7: Parar.** Merge, push, tags, gitlinks y preprod los confirma el usuario. En preprod (guion aparte): un pedido de ID de prueba con un SKU `…ID` real, con un ID en stock y sin él; y un reservado al que se le cambia el grado a ID.

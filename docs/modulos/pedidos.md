@@ -154,6 +154,13 @@ pasado a «Pedidos realizados». La fila busca otro móvil en la misma pasada. S
 caja de su grado. Un reservado en
 stock, sin bot, también se suelta así (antes, `NO_DISPONIBLE`). Con ese grado, el reparto no lo vuelve a reservar.
 
+**Grado ID: solo con ID (desde la 1.2.2).** Un pedido web que pide grado ID (alguno de los productos que acepta su SKU es ID) solo
+reserva un móvil de grado ID, del mismo color y formato, en el puesto 1; si no hay, la fila queda en blanco («sin stock»), nunca con un
+n/a ni con otro grado. Y un móvil de grado ID solo va a un pedido que pide ID (Amazon, nunca): si un reservado pasa a ID en un pedido que
+no lo pide, o deja de serlo en uno que sí, la reserva se suelta con `NO_VENDIBLE` y el bot lo devuelve a su caja. La celda sale en rojo
+con el aviso `GRADO_ID` («pedido de ID: es A», «es ID: el pedido no es de ID»), se puede validar con «Validar SKU» y la lista de
+recomendados solo ofrece lo que corresponde.
+
 **Stock de teléfonos: «Ver reservados» (desde la 1.1.0).** Ayuda visual: un interruptor y una píldora «N reservados» enseñan los
 móviles reservados por una fila, cada uno con «RESERVADO · cliente · pedido» (Amazon: «Amazon» y el pedido, si está asociado).
 **Los reservados no cuentan como stock**: los totales no cambian. «Ver también lo que no cuenta como stock» ya no los enseña, para no
@@ -194,6 +201,7 @@ va al bot como las demás: el móvil pasa a «Pedidos realizados» y la reserva 
 | 0.9.52 | Tabla 4.2 nueva (C y B de cualquier color, N/A para cualquier grado y N/A de otro color) y `PEDIDOS_SIMULADOR_AL_BOT` |
 | 0.9.53 | La fila de una venta deshecha (el cliente devolvió el móvil) deja de ocuparlo: se puede volver a reservar (§5) |
 | 1.0.1 | `/api/pedidos/vendidos` con `canal` (el plugin de la web) ya no trae los reservados; el bot sigue recibiéndolos |
+| 1.2.2 | Grado ID solo con ID: a un pedido de ID solo un ID (si no, en blanco); se suelta la reserva de un ID que no va con su pedido (NO_VENDIBLE, el bot lo devuelve); aviso rojo GRADO_ID, validable |
 | 1.2.1 | Stock: sin la píldora «N reservados»; el número de «Ver reservados» es el del modelo, capacidad y filtros que se ven |
 | 1.2.0 | Pedidos y Simulador ocultan las filas «Ya no está» (interruptor «Ver las que ya no están», al buscar salen); la etiqueta «RESERVADO» y «Ver reservados» solo para los reservados ya en «Pedidos realizados»; RESERVADO con el color de su aviso |
 | 1.1.0 | El reservado enseña las ayudas de un IMEI picado; «Ver reservados» en Stock de teléfonos; F, FD o RMA sueltan la reserva (`NO_VENDIBLE`) y el bot lo devuelve a su caja (salvo que NSYS ya le dé ese grado o se repare tras el descuento: «sin destino») |
