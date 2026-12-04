@@ -1,6 +1,6 @@
 # Grado ID: solo con ID
 
-Fecha: 04/12/2026 · Rama de desarrollo: `dev_grado_id` (servidor, web y raíz).
+Fecha: 04/12/2026 · Ramas: `dev_grado_id` en servidor y web; `docs_grado_id` en la raíz.
 Decidido con Imad el 04/12, a raíz del IMEI 354768889075556 (grado ID, reservado para un pedido de Amazon).
 
 ## Por qué
@@ -71,9 +71,9 @@ nada que salga `NO_CUADRA`, deja de proponer n/a y otros grados a un pedido de I
 **Se puede validar** con «Validar SKU», como `GRADO_NO_VENDIBLE` (decidido con Imad el 04/12): por si alguna vez se decide a propósito
 dar otro móvil a un cliente de ID (p. ej., sin ningún ID en stock). La validación vale solo para ese IMEI, como siempre.
 
-- Servidor: `GRADO_ID` entra en `AvisoImei.MOTIVOS_SKU` (si no, «Validar SKU» da 409) y en el texto del libro de ventas
-  (`ComprobadorLibro.detalle`: «pedido de ID: es A» / «es ID: el pedido no es de ID»). Se actualizan los comentarios que enumeran
-  los motivos de SKU (`CambioImei`, `FilaVista`, `FilasController`).
+- Servidor: `GRADO_ID` entra en `AvisoImei.MOTIVOS_SKU` (si no, «Validar SKU» da 409). Se actualizan los comentarios que enumeran
+  los motivos de SKU (`CambioImei`, `FilaVista`, `FilasController`). El libro de ventas (`ComprobadorLibro`) solo mira Amazon, donde
+  `GRADO_ID` no sale nunca (un ID en Amazon es `GRADO_NO_VENDIBLE` y ningún SKU de Amazon pide ID): no se toca.
 - Web (`filas.ts`): `GRADO_ID` entra en `MOTIVOS_ROJOS` y en `MOTIVOS_SKU`, con sus textos corto y largo. La etiqueta RESERVADO de
   Stock de teléfonos usa el mismo aviso: sale roja sin más cambios.
 
@@ -99,7 +99,7 @@ dar otro móvil a un cliente de ID (p. ej., sin ningún ID en stock). La validac
 - `RecomendadorTest`: un pedido de ID solo propone ID; uno web sin ID no propone ID.
 - `DevolucionesTest` / `ReglaDevolucionesTest`: una salida `NO_VENDIBLE` de un ID se devuelve a su caja (no «sin destino»).
 
-- `FilasControllerTest` (o el de validar): validar una fila con `GRADO_ID` → OK (no 409); la celda queda validada para ese IMEI.
+- `ValidacionControllerTest`: validar una fila con `GRADO_ID` → OK (no 409); la celda queda validada para ese IMEI.
 
 **Web:** `filas.test.ts`: `GRADO_ID` en rojo, con sus textos, y con «Validar SKU».
 
