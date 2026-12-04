@@ -26,7 +26,7 @@
 | D4 | **Solo quien tiene TECNICO recibe trabajo** (asignaciones, pulidos, glass) y cuenta en carga, capacidad, predicción de glass y estadísticas del taller |
 | D5 | **ADMIN incluye LOGISTICA** (y COMERCIAL cuando exista), pero **no TECNICO**. El admin deja de estar en solo lectura en el taller y en compras |
 | D6 | El ADMIN asigna los roles desde **Gestión › Usuarios** (sustituye a «Técnicos») |
-| D9 | **El rol ADMIN no se gestiona desde la aplicación** (04/12), como hasta ahora, que no se creaba desde ella. Ni se da ni se quita, y a un admin no se le desactiva ni se le elimina desde la pantalla; se hace a mano con el procedimiento documentado. Puede haber varios admins (uno solo no: si falta, nadie podría restablecer contraseñas). A un admin sí se le puede añadir o quitar TECNICO |
+| D9 | **Los administradores no se gestionan desde la aplicación** (04/12), como hasta ahora, que ni se creaban ni salían en la lista. No aparecen en Gestión › Usuarios, el rol ADMIN no se da desde ella y sobre un admin no se cambia nada (roles, activo, borrado); se hace a mano con el procedimiento documentado. Puede haber varios admins (uno solo no: si falta, nadie podría restablecer contraseñas) |
 | D7 | Para los usuarios de hoy, el menú y lo que pueden hacer **no cambian**, salvo el admin (D5) |
 | D8 | Una sola versión (1.3.0), con vuelta atrás a la 1.2.1 sin tocar la base de datos |
 
@@ -151,9 +151,9 @@ Sustituye a `/api/usuarios/tecnicos/**`, que **sigue funcionando hasta que la we
 
 | Ruta | Qué hace | Errores |
 |---|---|---|
-| `GET /api/usuarios` | Todos: idUsu, nombre, nombreUsuario, roles marcados, activo, idTec, esGlass, esEstadistica | — |
+| `GET /api/usuarios` | Todos salvo los administradores (D9): idUsu, nombre, nombreUsuario, roles marcados, activo, idTec, esGlass, esEstadistica | — |
 | `POST /api/usuarios` | Alta: nombre, nombreUsuario y roles. Crea la ficha `Tecnico` si lleva TECNICO. Devuelve la contraseña temporal, como hoy, y admite reintento con clave | 422 si no hay roles, lleva ADMIN, hay roles desconocidos o algún campo no es válido; 409 si el usuario o el nombre ya existen |
-| `PUT /api/usuarios/{idUsu}/roles` | Cambia los roles marcados. Sube `VERSION_ROLES`, ajusta la ficha `Tecnico` (crearla o reactivarla al dar TECNICO, desactivarla al quitarlo), rellena `ROL` y anota `CAMBIAR_ROLES` en Logs con el antes y el después | 409 si da o quita ADMIN, o si quita TECNICO a quien tiene trabajo pendiente (el mensaje dice cuánto); 422 si no hay roles; 404 si no existe |
+| `PUT /api/usuarios/{idUsu}/roles` | Cambia los roles marcados. Sube `VERSION_ROLES`, ajusta la ficha `Tecnico` (crearla o reactivarla al dar TECNICO, desactivarla al quitarlo), rellena `ROL` y anota `CAMBIAR_ROLES` en Logs con el antes y el después | 409 si es un admin, si da ADMIN o si quita TECNICO a quien tiene trabajo pendiente (el mensaje dice cuánto); 422 si no hay roles; 404 si no existe |
 | `PATCH /api/usuarios/{idUsu}/activar` y `/desactivar` | `Usuario.ACTIVO` y, si tiene TECNICO, también `Tecnico.ACTIVO` | 409 si es un admin |
 | `DELETE /api/usuarios/{idUsu}` | Como hoy: solo si no tiene historial | 409 si es un admin o si tiene historial |
 | `POST /api/usuarios/{idUsu}/password-temporal` | Sin cambios | — |
@@ -202,18 +202,17 @@ El menú es la unión de las columnas de los roles efectivos.
 `/gestion/usuarios`. `/gestion/tecnicos` redirige allí.
 
 - **Tabla:**
-  - columnas: Nombre · Usuario · Roles (una etiqueta por rol: Técnico, Logística, Admin; con Admin, la Logística incluida no se repite) · Estado;
+  - sin los administradores (D9), como la lista de Técnicos de hoy;
+  - columnas: Nombre · Usuario · Roles (una etiqueta por rol: Técnico, Logística) · Estado;
   - acciones: Cambiar roles, Activar/Desactivar, Restablecer contraseña y Eliminar, con los iconos de hoy;
-  - en un admin, Activar/Desactivar y Eliminar salen desactivados (D9);
   - glass y estadísticas no están en esta pantalla, como hoy (viven en Asignaciones).
 - **Alta:**
   - Nombre y Usuario, con dos casillas: Técnico y Logística. Sin Admin (D9) y sin atajo Supertécnico (D3).
   - Hace falta al menos un rol.
 - **Cambiar roles:**
   - diálogo con las mismas dos casillas y el resumen «Antes → Después»;
-  - en un admin, «Admin» sale fijo («se gestiona fuera de la aplicación») y se le puede añadir o quitar Técnico;
   - los 409 del servidor se enseñan con su mensaje.
-- **Prototipo:** antes de programar la pantalla, un prototipo HTML interactivo probado con Playwright (`specs/assets/2026-12-03-usuarios-roles-prototipo.html`).
+- **Prototipo:** `specs/assets/2026-12-03-usuarios-roles-prototipo.html`, probado con Playwright y **aprobado el 04/12**.
 
 ## 7. Pruebas
 
@@ -227,7 +226,7 @@ El menú es la unión de las columnas de los roles efectivos.
    - equivalencia hacia `ROL` (§3.2);
    - token nuevo y antiguo;
    - `VERSION_ROLES` → 401 con su mensaje;
-   - las reglas del 409 (trabajo pendiente; ADMIN ni se da ni se quita; a un admin no se le desactiva ni elimina);
+   - las reglas del 409 (trabajo pendiente; ADMIN no se da; sobre un admin no se cambia nada) y la lista sin admins;
    - invariante de `Tecnico.ACTIVO`;
    - `PoliticaPassword`;
    - las `Roles*Test` que ya hay, adaptadas.

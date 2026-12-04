@@ -34,6 +34,28 @@
   - web: `npm` en su copia.
 - Las pruebas `@SpringBootTest` existentes apuntan a `jdbc:mariadb://localhost:3306/reparaciones` con `initialization-fail-timeout=-1`. No necesitan la base de datos levantada si mockean los DAO.
 
+## Estado (04/12/2026)
+
+| Tarea | Estado | Commit / nota |
+|---|---|---|
+| A1–A6 servidor | Hecho | `9a6043d`, `b93b513`, `4e2d6fa`. Equivalencia: el ADMIN gana 94 rutas, nada más cambia |
+| A7 API de usuarios | Hecho | `ef7b3ce`…`fd96030`. Cambió respecto a lo escrito abajo: ver «Cambios aprobados» |
+| A8 versión del servidor | No aplica | El servidor no lleva el número en ficheros: va en el merge y el tag |
+| W1–W2 web | Hecho | `32824c2` y siguiente. El admin entra en Historial, como hoy |
+| W3 prototipo | Hecho, **aprobado 04/12** | Raíz `4308006` y siguiente |
+| W4–W6, C1, D1–D3 | Pendiente | — |
+
+### Cambios aprobados durante la implementación (mandan sobre lo escrito en las tareas)
+
+- **D9 (04/12):** los administradores no se gestionan desde la aplicación. `GET /api/usuarios` no los devuelve;
+  `POST` con ADMIN → 422 «El rol de administrador no se da desde la aplicación.»; roles, activar, desactivar o
+  eliminar sobre un admin → 409 «Un administrador se gestiona fuera de la aplicación.». Sustituye a las reglas de
+  «último admin» y «quitarse admin a uno mismo» (`ReglasRoles`: `validarAlta`, `comprobarCambio(antes, despues,
+  pendientes)`, `comprobarQueNoEsAdmin`).
+- **D3 (04/12):** sin atajo «Supertécnico» en la pantalla; en la tabla, una etiqueta por rol (Técnico, Logística).
+- Las rutas `/api/usuarios/tecnicos/**` siguen vivas y escriben en el modelo nuevo hasta W4, que las retira junto
+  con la pantalla de Técnicos.
+
 ---
 
 ## Mapa de ficheros
@@ -492,49 +514,54 @@ export function rolesDesdeAntiguo(rol: string): Rol[]   // TECNICO→[TECNICO]; 
 - [ ] **Step 6:** `npm run check` → lint, typecheck y pruebas en verde.
 - [ ] **Step 7:** commit `feat(roles): menú y permisos de la web por roles que se suman`.
 
-### Task W3: prototipo de Gestión › Usuarios
+### Task W3: prototipo de Gestión › Usuarios — HECHO (aprobado 04/12)
 
-**Files:**
-- Create (raíz): `docs/superpowers/specs/assets/2026-12-03-usuarios-roles-prototipo.html`
-- Create (raíz, fuera de git o en `docs/superpowers/specs/assets/`): una prueba Playwright del prototipo
-
-- [ ] **Step 1:** HTML autónomo, con el estilo de la web (azul marino, tablas y diálogos como los de Gestión). Contenido:
-  - tabla con 5 usuarios ficticios de cada combinación (nombres genéricos: «Técnico 1», «Logística 1»…) y etiquetas de rol, donde TECNICO + LOGISTICA sale como «Supertécnico»;
-  - formulario de alta con casillas, el botón «Supertécnico» y ADMIN ⇒ LOGISTICA bloqueada;
-  - diálogo «Cambiar roles» con «Antes → Después»;
-  - el aviso de 409 simulado al quitar TECNICO a «Técnico 1», que tiene 3 trabajos pendientes.
-- [ ] **Step 2:** prueba Playwright:
-  - marcar ADMIN marca y bloquea LOGISTICA;
-  - «Supertécnico» marca las dos casillas;
-  - sin roles, el botón Crear está desactivado;
-  - el diálogo enseña el antes y el después;
-  - el 409 se enseña.
-  
-  Ejecutarla y que pase.
-- [ ] **Step 3:** commit (raíz) `docs(roles): prototipo de Gestión › Usuarios`.
+`docs/superpowers/specs/assets/2026-12-03-usuarios-roles-prototipo.html` (raíz). Prueba Playwright de 12 comprobaciones
+(guion en el scratchpad de la sesión: dos casillas, sin atajo, alta, Antes → Después, 409 de trabajo pendiente, sin
+admins en la lista, sin errores de consola).
 
 ### Task W4: página Gestión › Usuarios
 
 **Files:**
-- Create: `src/modules/gestion/usuarios/UsuariosPage.tsx`, `api.ts`, `CambiarRolesDialog.tsx`, `CasillasRoles.tsx`, `etiquetasRoles.ts` y sus `*.test.tsx`
-- Modify: `src/modules/gestion/rutas.tsx` (`/gestion/usuarios` y redirección desde `/gestion/tecnicos`), `src/app/shell/navegacion.ts` (enlace «Usuarios»), `src/app/router.tsx`
-- Delete: `src/modules/gestion/tecnicos/` (cuando la nueva página cubra todo: alta, activar/desactivar, eliminar, restablecer contraseña, glass y estadísticas, con sus pruebas pasadas a la nueva)
+- Create: `src/modules/gestion/usuarios/UsuariosPage.tsx`, `api.ts`, `columnas.tsx`, `CambiarRolesDialog.tsx`,
+  `CasillasRoles.tsx`, `etiquetasRoles.tsx` y sus pruebas (`UsuariosPage.test.tsx`, `CambiarRolesDialog.test.tsx`)
+- Modify: `src/modules/gestion/rutas.tsx` (`/gestion/usuarios`; `/gestion/tecnicos` redirige), `src/app/shell/navegacion.ts`
+  (enlace «Usuarios» en vez de «Técnicos»), `src/app/router.tsx`, `src/modules/gestion/api.ts` (consulta de la lista)
+- Delete: `src/modules/gestion/tecnicos/` (con sus pruebas, pasadas a la nueva página lo que siga valiendo) y quitar su
+  excepción en `src/shared/session/sinSupertecnico.test.ts`
+- Servidor (`wt/servidor-roles-acumulables`): quitar las rutas `/api/usuarios/tecnicos` (alta, listado,
+  activar/desactivar, eliminar, tiene-reparaciones) que la web ya no usa, sus pruebas y su parte en
+  `OpenApiContractTest`; regenerar `api/openapi.json` y `schema.d.ts` en la web (`cp ../servidor-roles-acumulables/target/openapi.json api/ && npm run api:types:offline`)
 
-**Consumes:** las rutas de A7.
+**Consumes:** `GET/POST /api/usuarios`, `PUT /api/usuarios/{idUsu}/roles`, `PATCH .../activar|desactivar`,
+`DELETE /api/usuarios/{idUsu}`, `POST /api/usuarios/{idUsu}/password-temporal`.
 
-- [ ] **Step 1: pruebas que fallan** (Vitest + MSW, como `TecnicosPage.test.tsx`):
-  - lista con etiquetas, donde «Supertécnico» sale si tiene TECNICO + LOGISTICA;
-  - alta con roles que manda `{nombre, nombreUsuario, roles}` y enseña la contraseña temporal;
-  - ADMIN marca y bloquea LOGISTICA (en el alta y en el diálogo);
-  - sin roles no deja enviar;
-  - el diálogo «Cambiar roles» manda `PUT` y enseña el mensaje del 409;
-  - activar y desactivar por `idUsu`;
-  - glass y estadísticas solo en las filas con TECNICO;
-  - `/gestion/tecnicos` redirige.
+**Comportamiento (el del prototipo aprobado):**
+- Misma estructura que la pantalla de Técnicos: cabecera, alta arriba, tabla «Usuarios registrados» debajo,
+  `DataTable` con `altoFila={35}`, sin ordenación.
+- Alta: campos Nombre y Usuario (avisos de duplicado en vivo como hoy), casillas **Técnico** y **Logística**
+  (`CasillasRoles`, controlado: `{ valor: ('TECNICO'|'LOGISTICA')[], onCambio }`), botón «Registrar usuario»
+  desactivado sin roles; clave de reintento y cerrojo de envío como hoy; diálogo de contraseña temporal.
+- Tabla: Nombre · Usuario · Roles (etiquetas de color, una por rol) · Estado · acciones (✎ Cambiar roles, candado,
+  papelera, llave), con los iconos de hoy. Sin administradores (ya no los manda el servidor).
+- «Cambiar roles»: diálogo con las dos casillas, resumen «Antes → Después», «Guardar» desactivado sin roles o sin
+  cambios; el mensaje del 409 sale dentro del diálogo y no se cierra.
+- Activar/desactivar y eliminar con sus confirmaciones de hoy (textos con el nombre de la persona); el 409 de
+  historial con su mensaje.
+
+- [ ] **Step 1: pruebas que fallan** (Vitest + MSW, patrón de `TecnicosPage.test.tsx`): lista con etiquetas; alta que
+  manda `{ nombre, nombreUsuario, roles }` y enseña la contraseña; sin roles no se envía; «Cambiar roles» manda `PUT`
+  con los roles y enseña el 409 dentro del diálogo; activar/desactivar por `idUsu`; eliminar con su confirmación;
+  `/gestion/tecnicos` redirige a `/gestion/usuarios`; el menú de Gestión dice «Usuarios».
 - [ ] **Step 2:** `npx vitest run src/modules/gestion` → FALLA.
-- [ ] **Step 3:** implementar, reutilizando lo que tenga `TecnicosPage`: el cerrojo de envío, las claves de idempotencia, el diálogo de la contraseña temporal y `useAlerta`. `CasillasRoles` es un componente controlado: `{ valor: Rol[], onCambio, deshabilitado? }`, con la regla de ADMIN dentro.
-- [ ] **Step 4:** `npm run check` → en verde.
-- [ ] **Step 5:** commit `feat(usuarios): Gestión › Usuarios con roles que se suman`.
+- [ ] **Step 3:** implementar reutilizando de `TecnicosPage` el cerrojo de envío, las claves de idempotencia,
+  `DialogoPasswordTemporal`, `ConfirmDialog`, `useAlerta` y `mensajeInline`.
+- [ ] **Step 4:** quitar `modules/gestion/tecnicos/` y su excepción en `sinSupertecnico.test.ts`; quitar las rutas
+  antiguas del servidor y regenerar tipos.
+- [ ] **Step 5:** `npm run check` (web) y `mvn test` (servidor) → en verde (salvo el fallo que ya trae `main` en
+  `PedidosFiltros`).
+- [ ] **Step 6:** commits `feat(usuarios): Gestión › Usuarios con roles que se suman` (web) y
+  `refactor(usuarios): fuera las rutas de /api/usuarios/tecnicos` (servidor).
 
 ### Task W5: 401 de permisos cambiados
 

@@ -105,7 +105,7 @@
     <li>Alta: sin roles el botón no deja. Solo hay Técnico y Logística: con las dos, es lo que antes era supertécnico.</li>
     <li>Pulsa ✎ (Cambiar roles) en «Técnico 1» y quita Técnico: tiene 3 trabajos sin terminar.</li>
     <li>Cambia roles a «Logística 1»: el resumen «Antes → Después».</li>
-    <li>En un admin: «Admin» sale fijo (se gestiona fuera de la aplicación); sí se le puede añadir Técnico. El candado y la papelera no se pueden usar.</li>
+    <li>Los administradores no salen en la lista: se gestionan fuera de la aplicación.</li>
   </ol>
 </div>
 
@@ -148,7 +148,6 @@
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="tRoles">
     <h3 id="tRoles">Cambiar roles</h3>
     <p class="sub" id="subRoles"></p>
-    <div class="admin-fijo" id="adminFijo"><span class="et ADMIN">Admin</span> se gestiona fuera de la aplicación</div>
     <div class="casillas" id="casDlg" role="group" aria-label="Roles"></div>
     <div class="antes-despues" aria-label="Resumen del cambio">
       <b>Antes</b><span id="antes"></span>
@@ -191,8 +190,6 @@
 // En la pantalla solo se marcan Técnico y Logística: ADMIN se gestiona fuera de la aplicación (04/12).
 const ROLES = [['TECNICO', 'Técnico'], ['LOGISTICA', 'Logística']]
 const usuarios = [
-  { id: 1, nombre: 'Admin 1', usuario: 'admin', roles: ['ADMIN'], activo: true, pendientes: 0 },
-  { id: 6, nombre: 'Admin 2', usuario: 'admin2', roles: ['ADMIN'], activo: true, pendientes: 0 },
   { id: 2, nombre: 'Supertécnico 1', usuario: 'super1', roles: ['TECNICO', 'LOGISTICA'], activo: true, pendientes: 1 },
   { id: 3, nombre: 'Técnico 1', usuario: 'tec1', roles: ['TECNICO'], activo: true, pendientes: 3 },
   { id: 4, nombre: 'Técnico 2', usuario: 'tec2', roles: ['TECNICO'], activo: false, pendientes: 0 },
@@ -296,7 +293,6 @@ let enEdicion = null, rolesDlg = []
 const finales = () => [...(esAdmin(enEdicion) ? ['ADMIN'] : []), ...rolesDlg]
 function pintarDlg() {
   pintarCasillas($('casDlg'), rolesDlg, (v) => { rolesDlg = v; $('aviso409').classList.remove('on'); pintarDlg() })
-  $('adminFijo').classList.toggle('on', esAdmin(enEdicion))
   $('antes').innerHTML = textoRoles(enEdicion.roles)
   $('despues').innerHTML = textoRoles(finales())
   const igual = finales().join() === enEdicion.roles.join()
