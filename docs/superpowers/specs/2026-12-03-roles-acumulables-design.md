@@ -1,9 +1,13 @@
-# Roles que se suman (1.3.0) — diseño
+# Roles que se suman (1.4.0) — diseño
+
+
+> **Renumerada el 04/12/2026: 1.3.0 → 1.4.0.** La 1.3.0 (Simulador, «cancelado» en la columna M) y la 1.3.1 (grado ID) las
+> publicó otra sesión ese mismo día. La versión a la que se vuelve atrás es la 1.3.1 (o la que esté en producción al desplegar).
 
 | | |
 |---|---|
 | **Fecha** | 03/12/2026 |
-| **Versión** | 1.3.0 (web y servidor) |
+| **Versión** | 1.4.0 (web y servidor) |
 | **Estado** | Aprobado en brainstorming. Pendiente de revisión del documento |
 | **Contexto** | Fase 0 de la integración de la app externa de marketing y comercial en el ERP (hoja de ruta privada). Resuelve el rol LOGISTICA pendiente y «cambiar el rol de un usuario» |
 
@@ -28,7 +32,7 @@
 | D6 | El ADMIN asigna los roles desde **Gestión › Usuarios** (sustituye a «Técnicos») |
 | D9 | **Los administradores no se gestionan desde la aplicación** (04/12), como hasta ahora, que ni se creaban ni salían en la lista. No aparecen en Gestión › Usuarios, el rol ADMIN no se da desde ella y sobre un admin no se cambia nada (roles, activo, borrado); se hace a mano con el procedimiento documentado. Puede haber varios admins (uno solo no: si falta, nadie podría restablecer contraseñas) |
 | D7 | Para los usuarios de hoy, el menú y lo que pueden hacer **no cambian**, salvo el admin (D5) |
-| D8 | Una sola versión (1.3.0), con vuelta atrás a la 1.2.1 sin tocar la base de datos |
+| D8 | Una sola versión (1.4.0), con vuelta atrás a la 1.3.1 sin tocar la base de datos |
 
 ## 3. Modelo de datos
 
@@ -63,7 +67,7 @@ erDiagram
 - **`Usuario.ACTIVO`:** si la persona puede entrar. Al migrar se copia de `Tecnico.ACTIVO`; quien no tiene ficha queda a 1.
 - **`Usuario.VERSION_ROLES`** (INT, por defecto 0): sube con cada cambio de roles. Sirve para cerrar las sesiones con roles antiguos (§5.4).
 - **`Tecnico`:** se queda con lo del taller. **Invariante:** `Tecnico.ACTIVO = 1` ⇔ `Usuario.ACTIVO = 1` y la persona tiene TECNICO. Así las listas de técnicos asignables, la carga y la glass, que leen `Tecnico.ACTIVO`, no cambian.
-- **`Usuario.ROL` (antiguo):** se sigue rellenando con su equivalente para poder volver a la 1.2.1 (§8). Se borra en una 1.3.x posterior.
+- **`Usuario.ROL` (antiguo):** se sigue rellenando con su equivalente para poder volver a la 1.3.1 (§8). Se borra en una 1.3.x posterior.
 
 ### 3.1 Migración (`sql/migracion-roles-acumulables.sql`)
 
@@ -89,7 +93,7 @@ erDiagram
 |---|---|
 | contiene ADMIN | `ADMIN` |
 | TECNICO + LOGISTICA | `SUPERTECNICO` |
-| solo LOGISTICA | `SUPERTECNICO` (en la 1.2.1, sin ficha de técnico, no recibe trabajo ni ve «Pendientes») |
+| solo LOGISTICA | `SUPERTECNICO` (en la 1.3.1, sin ficha de técnico, no recibe trabajo ni ve «Pendientes») |
 | solo TECNICO | `TECNICO` |
 
 ## 4. Roles efectivos
@@ -131,7 +135,7 @@ Traducción de las comprobaciones de hoy. Garantiza D7 para técnicos y superté
 ### 5.2 Token
 
 - **Claims nuevos:** `roles` (lista de efectivos) y `vr` (`VERSION_ROLES`).
-- **Se mantiene** `rol` con la equivalencia de §3.2, para que un token nuevo valga en la 1.2.1 si hay que volver atrás.
+- **Se mantiene** `rol` con la equivalencia de §3.2, para que un token nuevo valga en la 1.3.1 si hay que volver atrás.
 - **Token antiguo** (sin `roles`): se traduce desde `rol` con la tabla de §3.1 y su `vr` cuenta como 0. Nadie tiene que volver a entrar al desplegar.
 
 ### 5.3 Inicio de sesión
@@ -166,7 +170,7 @@ Sustituye a `/api/usuarios/tecnicos/**`, que **sigue funcionando hasta que la we
 ### 6.1 Sesión
 
 - `Sesion` pasa de `rol` a `roles: string[]`, más `nombre`.
-- Una sesión guardada de la 1.2.1 (sin `roles`) se traduce al leerla, con la tabla de §3.1.
+- Una sesión guardada de la 1.3.1 (sin `roles`) se traduce al leerla, con la tabla de §3.1.
 - Funciones: `tiene(sesion, rol)`. `esAdmin`, `esSuperTecnico` y `esAdminOSuperTecnico` se quitan, y cada uso se traduce:
   - lo que era «es supertécnico» en gestión → `tiene(LOGISTICA)`;
   - lo de «Pendientes» y trabajo propio → `tiene(TECNICO)`;
@@ -243,8 +247,8 @@ El menú es la unión de las columnas de los roles efectivos.
 - **Producción:** `backup-erp.sh` → script → despliegue.
   - La migración solo añade y el corte es de segundos, así que se puede hacer en horario.
   - Después se comprueba la lista de usuarios con sus roles y una entrada de cada tipo.
-- **Vuelta atrás a la 1.2.1:** volver a desplegar sus imágenes. Lee `ROL`, que sigue al día, ignora lo nuevo y acepta los tokens de la 1.3.0 por su `rol`.
-  - Único repaso manual: las personas **sin ficha de técnico desactivadas con la 1.3.0**, porque la 1.2.1 las dejaría entrar. El procedimiento trae la consulta que las lista.
+- **Vuelta atrás a la 1.3.1:** volver a desplegar sus imágenes. Lee `ROL`, que sigue al día, ignora lo nuevo y acepta los tokens de la 1.4.0 por su `rol`.
+  - Único repaso manual: las personas **sin ficha de técnico desactivadas con la 1.4.0**, porque la 1.3.1 las dejaría entrar. El procedimiento trae la consulta que las lista.
 - **Más adelante (1.3.x):** borrar `Usuario.ROL` y el claim `rol`.
 
 ## 9. Fuera de alcance

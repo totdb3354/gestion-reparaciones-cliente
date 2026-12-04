@@ -1,4 +1,8 @@
-# Roles que se suman (1.3.0) — plan de implementación
+# Roles que se suman (1.4.0) — plan de implementación
+
+
+> **Renumerada el 04/12/2026: 1.3.0 → 1.4.0.** La 1.3.0 (Simulador, «cancelado» en la columna M) y la 1.3.1 (grado ID) las
+> publicó otra sesión ese mismo día. La versión a la que se vuelve atrás es la 1.3.1 (o la que esté en producción al desplegar).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -16,7 +20,7 @@
 
 ## Global Constraints
 
-- Versión **1.3.0** en web (`package.json`) y servidor (`pom.xml`). Tres números, nunca cuatro.
+- Versión **1.4.0** en web (`package.json`) y servidor (`pom.xml`). Tres números, nunca cuatro.
 - Roles del servidor: exactamente `TECNICO`, `LOGISTICA` y `ADMIN`. **No** se añade `COMERCIAL` en esta versión.
 - `ADMIN` ⇒ también `LOGISTICA` en los efectivos. **Nunca** ⇒ `TECNICO`.
 - Para técnicos y supertécnicos de hoy no cambia ni un permiso. El admin gana exactamente las rutas que hoy son solo `SUPERTECNICO` (lista cerrada en la prueba de equivalencia).
@@ -45,8 +49,8 @@
 | W3 prototipo | Hecho, **aprobado 04/12** | Raíz `4308006` y siguiente |
 | W4 Gestión › Usuarios | Hecho | Web `8eac5bc`; servidor `tiene-historial` |
 | W5 401 de roles cambiados | Hecho | Web `acf815c` (motivo «permisos»); servidor `d19178c` (pruebas del filtro) |
-| W6 versión 1.3.0 | Hecho | Web `57c1c7d` (package.json y CHANGELOG); el servidor va en el merge y el tag |
-| C1 documentación | Hecho | Raíz `0e03f5a` (módulo, índice, arquitectura); servidor `95edde3`, `417996a` (autorización, esquema); privado: tabla generada del código arriba de `Apuntes/servidor-autorizacion-endpoints.md`, MER con `Usuario_Rol` (copia `.bak-roles-1.3.0`), `Apuntes/novedades/NOVEDADES-v1.3.0.md`. Plan maestro y hoja de ruta: se marcan al pasar a producción |
+| W6 versión 1.4.0 | Hecho | Web `57c1c7d` (package.json y CHANGELOG); el servidor va en el merge y el tag |
+| C1 documentación | Hecho | Raíz `0e03f5a` (módulo, índice, arquitectura); servidor `95edde3`, `417996a` (autorización, esquema); privado: tabla generada del código arriba de `Apuntes/servidor-autorizacion-endpoints.md`, MER con `Usuario_Rol` (copia `.bak-roles-1.4.0`), `Apuntes/novedades/NOVEDADES-v1.4.0.md`. Plan maestro y hoja de ruta: se marcan al pasar a producción |
 | Extra | Hecho | Servidor `3a610c1`: el código nuevo de usuarios va en el paquete `administracion` (módulo objetivo) |
 | D1–D3 | Pendiente | — |
 
@@ -84,7 +88,7 @@
 | `usuarios/` (nuevo paquete) | `UsuariosController`, `UsuariosDAO`, `ReglasRoles` (puro), DTO |
 | `controller/UsuarioController.java` | se quedan solo `password-temporal` y lo de la ficha de técnico; el alta y los listados pasan a `usuarios/` |
 | `sql/migracion-roles-acumulables.sql` (nuevo), `sql/crear_bd.sql` | esquema |
-| `src/test/resources/autorizacion-1.2.1.txt` (nuevo) | instantánea de las `@PreAuthorize` de `main` |
+| `src/test/resources/autorizacion-1.3.1.txt` (nuevo) | instantánea de las `@PreAuthorize` de `main` |
 
 **Web** (`src/`):
 
@@ -187,7 +191,7 @@ import java.util.EnumSet;
 import java.util.Set;
 
 /** Reglas de los roles que se suman. Único sitio que sabe que ADMIN incluye LOGISTICA (y nunca TECNICO) y cómo se
- *  traduce el rol único de antes (columna Usuario.ROL y claim «rol» de los tokens de la 1.2.1). Puro. */
+ *  traduce el rol único de antes (columna Usuario.ROL y claim «rol» de los tokens de la 1.3.1). Puro. */
 public final class RolesEfectivos {
 
     private RolesEfectivos() {}
@@ -198,7 +202,7 @@ public final class RolesEfectivos {
         return Collections.unmodifiableSet(r);
     }
 
-    /** Roles marcados equivalentes al rol único de la 1.2.1. */
+    /** Roles marcados equivalentes al rol único de la 1.3.1. */
     public static Set<Rol> desdeAntiguo(String rol) {
         if (rol == null) throw new IllegalArgumentException("Rol antiguo nulo");
         return switch (rol) {
@@ -209,7 +213,7 @@ public final class RolesEfectivos {
         };
     }
 
-    /** Valor de la columna Usuario.ROL (y del claim «rol») para poder volver a la 1.2.1. */
+    /** Valor de la columna Usuario.ROL (y del claim «rol») para poder volver a la 1.3.1. */
     public static String haciaAntiguo(Set<Rol> marcados) {
         if (marcados.isEmpty()) throw new IllegalArgumentException("Sin roles");
         if (marcados.contains(Rol.ADMIN)) return "ADMIN";
@@ -243,7 +247,7 @@ public final class RolesEfectivos {
 - [ ] **Step 1:** escribir `sql/migracion-roles-acumulables.sql`. Se puede volver a ejecutar:
 
 ```sql
--- 1.3.0 Roles que se suman (spec 2026-12-03). Solo añade: la 1.2.1 sigue funcionando sobre esta base (lee Usuario.ROL).
+-- 1.4.0 Roles que se suman (spec 2026-12-03). Solo añade: la 1.3.1 sigue funcionando sobre esta base (lee Usuario.ROL).
 -- Antes: backup. Ejecutar entero; se puede volver a ejecutar.
 
 ALTER TABLE Usuario
@@ -352,10 +356,10 @@ SELECT u.ID_USU, u.NOMBRE_USUARIO FROM Usuario u JOIN Tecnico t ON t.ID_TEC = u.
 ### Task A5: instantánea y prueba de equivalencia de autorización
 
 **Files:**
-- Create: `src/test/resources/autorizacion-1.2.1.txt`
+- Create: `src/test/resources/autorizacion-1.3.1.txt`
 - Create: `src/test/java/com/reparaciones/servidor/security/EquivalenciaAutorizacionTest.java`
 
-- [ ] **Step 1: generar la instantánea desde el código de `main` (1.2.1),** antes de tocar ninguna `@PreAuthorize`. Un fichero con una línea por método de controlador anotado, `Clase#metodo(TiposParametros)<TAB>expresión`, ordenado. Se genera con una prueba temporal, que no se commitea, ejecutada con `mvn -q test -Dtest=GenerarInstantanea`. Esa prueba:
+- [ ] **Step 1: generar la instantánea desde el código de `main` (1.3.1),** antes de tocar ninguna `@PreAuthorize`. Un fichero con una línea por método de controlador anotado, `Clase#metodo(TiposParametros)<TAB>expresión`, ordenado. Se genera con una prueba temporal, que no se commitea, ejecutada con `mvn -q test -Dtest=GenerarInstantanea`. Esa prueba:
   - recorre con `ClassPathScanningCandidateComponentProvider` los `@RestController` de `com.reparaciones.servidor`;
   - lee la `@PreAuthorize` del método o, si no la tiene, la de la clase;
   - escribe el fichero.
@@ -373,7 +377,7 @@ SELECT u.ID_USU, u.NOMBRE_USUARIO FROM Usuario u JOIN Tecnico t ON t.ID_TEC = u.
   - Cualquier otra diferencia falla y lista los métodos.
   - Además, una prueba falla si alguna expresión actual contiene `SUPERTECNICO`.
 - [ ] **Step 3:** ejecutar → falla por las `SUPERTECNICO` que aún quedan (se traducen en A6).
-- [ ] **Step 4:** commit `test(roles): instantánea de la autorización de la 1.2.1 y prueba de equivalencia`.
+- [ ] **Step 4:** commit `test(roles): instantánea de la autorización de la 1.3.1 y prueba de equivalencia`.
 
 ### Task A6: traducir las comprobaciones de rol
 
@@ -396,7 +400,7 @@ SELECT u.ID_USU, u.NOMBRE_USUARIO FROM Usuario u JOIN Tecnico t ON t.ID_TEC = u.
   - `ComponenteController:47`: `principal.tiene(Rol.LOGISTICA)`.
   - `PoliticaPassword.umbral(String rol)`: cambiar la firma a `umbral(boolean esAdmin)`. Los llamantes pasan `principal.tiene(Rol.ADMIN)`; en el alta de usuarios, si los roles nuevos contienen ADMIN. Adaptar `PoliticaPasswordTest`.
 - [ ] **Step 4: prueba «sin SUPERTECNICO»** (dentro de `EquivalenciaAutorizacionTest`): recorre `src/main/java` y falla si encuentra el literal `"SUPERTECNICO"` fuera de `RolesEfectivos.java`.
-- [ ] **Step 5:** `mvn -q test` completo. Las pruebas `Roles*Test` y de controladores que esperaban **403 para el admin** en rutas de supertécnico ahora ven 2xx: actualizar **solo esas** aserciones (comentario: «1.3.0: ADMIN incluye LOGISTICA»). Si una prueba de técnico o supertécnico cambia de resultado, es un fallo de traducción: arreglar la anotación, no la prueba.
+- [ ] **Step 5:** `mvn -q test` completo. Las pruebas `Roles*Test` y de controladores que esperaban **403 para el admin** en rutas de supertécnico ahora ven 2xx: actualizar **solo esas** aserciones (comentario: «1.4.0: ADMIN incluye LOGISTICA»). Si una prueba de técnico o supertécnico cambia de resultado, es un fallo de traducción: arreglar la anotación, no la prueba.
 - [ ] **Step 6:** `mvn -q test` → todo en verde, también `OpenApiContractTest` y la equivalencia.
 - [ ] **Step 7:** commit `feat(roles): comprobaciones de rol con TECNICO y LOGISTICA; el admin gana lo de logística`.
 
@@ -455,7 +459,7 @@ SELECT u.ID_USU, u.NOMBRE_USUARIO FROM Usuario u JOIN Tecnico t ON t.ID_TEC = u.
 
 ### Task A8: versión del servidor
 
-- [ ] `pom.xml` `<version>1.3.0</version>` (y donde el servidor exponga su versión, si lo hace). `mvn -q test` en verde. Commit `chore: versión 1.3.0 del servidor`.
+- [ ] `pom.xml` `<version>1.4.0</version>` (y donde el servidor exponga su versión, si lo hace). `mvn -q test` en verde. Commit `chore: versión 1.4.0 del servidor`.
 
 ---
 
@@ -478,7 +482,7 @@ export function rolesDesdeAntiguo(rol: string): Rol[]   // TECNICO→[TECNICO]; 
 - [ ] **Step 1: pruebas que fallan** (`roles.test.ts` y `storage.test.ts`):
   - `tiene` (null → false);
   - `rolesDesdeAntiguo`;
-  - `leerSesion` de una sesión guardada sin `roles` (1.2.1) → `roles` traducidos y `nombre = nombreUsuario`;
+  - `leerSesion` de una sesión guardada sin `roles` (1.3.1) → `roles` traducidos y `nombre = nombreUsuario`;
   - una sesión con `roles` se conserva tal cual.
 - [ ] **Step 2:** `npx vitest run src/shared/session` → FALLA.
 - [ ] **Step 3: implementar.**
@@ -497,7 +501,7 @@ export function rolesDesdeAntiguo(rol: string): Rol[]   // TECNICO→[TECNICO]; 
 - la entrada por rol tras el login;
 - las pantallas con `soloLectura`.
 
-- [ ] **Step 1: reglas de traducción** (comentario «1.3.0» donde cambie el sentido):
+- [ ] **Step 1: reglas de traducción** (comentario «1.4.0» donde cambie el sentido):
 
   | Antes | Después |
   |---|---|
@@ -514,7 +518,7 @@ export function rolesDesdeAntiguo(rol: string): Rol[]   // TECNICO→[TECNICO]; 
 - [ ] **Step 2:** `npm run typecheck` sin errores.
 - [ ] **Step 3: pruebas.**
   - Las de la web que montan sesiones `{ rol: 'SUPERTECNICO' }` siguen valiendo, porque `leerSesion` y los helpers de prueba traducen. Si algún helper construye `Sesion` a mano, añadirle `roles: rolesDesdeAntiguo(rol)`.
-  - Las pruebas que esperan **que el admin no vea una acción** cambian a que sí la ve (comentario «1.3.0: ADMIN incluye LOGISTICA»). `src/modules/taller/asignaciones/admin.test.tsx` es una de ellas: **ojo**, en la copia principal de `main` ese fichero tiene un cambio sin commitear de otra sesión. Aquí se trabaja sobre la rama, sin tocar esa copia.
+  - Las pruebas que esperan **que el admin no vea una acción** cambian a que sí la ve (comentario «1.4.0: ADMIN incluye LOGISTICA»). `src/modules/taller/asignaciones/admin.test.tsx` es una de ellas: **ojo**, en la copia principal de `main` ese fichero tiene un cambio sin commitear de otra sesión. Aquí se trabaja sobre la rama, sin tocar esa copia.
   - Ninguna prueba de técnico o supertécnico debe cambiar de resultado.
 - [ ] **Step 4:** prueba nueva `app/shell/navegacion.test.ts`: menú y entrada para TECNICO, TECNICO + LOGISTICA, solo LOGISTICA, ADMIN y ADMIN + TECNICO, según la tabla del spec §6.2.
 - [ ] **Step 5:** prueba «sin SUPERTECNICO» (`src/shared/session/sinSupertecnico.test.ts`): recorre `src/**/*.{ts,tsx}` (salvo `*.test.*` y `roles.ts`) y falla si encuentra `'SUPERTECNICO'` o `"SUPERTECNICO"`.
@@ -579,12 +583,12 @@ admins en la lista, sin errores de consola).
 - [ ] **Step 3:** implementar y que la pantalla de entrada enseñe el texto recibido.
 - [ ] **Step 4:** commit `feat(sesion): aviso al cambiar los roles de alguien con la sesión abierta`.
 
-### Task W6: versión 1.3.0 de la web
+### Task W6: versión 1.4.0 de la web
 
-- [ ] `package.json` y `package-lock.json` (raíz del paquete) a `1.3.0`, y donde la web enseñe su número.
-- [ ] `CHANGELOG.md` de la web y del servidor: sección `[1.3.0] - fecha`.
+- [ ] `package.json` y `package-lock.json` (raíz del paquete) a `1.4.0`, y donde la web enseñe su número.
+- [ ] `CHANGELOG.md` de la web y del servidor: sección `[1.4.0] - fecha`.
 - [ ] `npm run check` y `npm run build` en verde.
-- [ ] Commit `chore: versión 1.3.0`.
+- [ ] Commit `chore: versión 1.4.0`.
 
 ---
 
@@ -595,7 +599,7 @@ admins en la lista, sin errores de consola).
 - [ ] `docs/modulos/usuarios-y-roles.md` (raíz, **genérico**): roles, tabla de menú, reglas (ADMIN ⊇ LOGISTICA, quién recibe trabajo), diagrama Mermaid del modelo y del cambio de roles en caliente. Añadirlo a `docs/README.md`.
 - [ ] `Apuntes/servidor-autorizacion-endpoints.md` (privado): rehacer la tabla con los roles nuevos.
 - [ ] MER `Apuntes/diagramas-empresa/erp/Tabla BBDD(Corregido).drawio`: `Usuario_Rol` y las columnas nuevas.
-- [ ] `Apuntes/novedades/NOVEDADES-v1.3.0.md` (lenguaje de usuario).
+- [ ] `Apuntes/novedades/NOVEDADES-v1.4.0.md` (lenguaje de usuario).
 - [ ] `Apuntes/plan-futuro.md` §10 y `Apuntes/integracion-foneai/hoja-de-ruta.md` §8: marcar la fase 0 al desplegar en producción.
 - [ ] Commit (raíz) `docs(roles): documento del módulo de usuarios y roles`.
 
@@ -611,7 +615,7 @@ Claude no entra por SSH en las VMs: prepara los bloques y el usuario los ejecuta
 
 ### Task D2: preproducción
 
-- [ ] Bloque: backup → `mysql < sql/migracion-roles-acumulables.sql` (mirar las tres comprobaciones) → build y despliegue del servidor y de la web (en primer plano) → versión 1.3.0 visible.
+- [ ] Bloque: backup → `mysql < sql/migracion-roles-acumulables.sql` (mirar las tres comprobaciones) → build y despliegue del servidor y de la web (en primer plano) → versión 1.4.0 visible.
 - [ ] Punta a punta con datos sintéticos por API (`~/.env.e2e`):
   - crear usuarios `e2e-tec`, `e2e-log`, `e2e-tec-log`, `e2e-admin-tec`;
   - con Playwright, entrar con cada uno y comprobar el menú, la pantalla de entrada y una acción permitida y otra prohibida por rol;
@@ -623,13 +627,13 @@ Claude no entra por SSH en las VMs: prepara los bloques y el usuario los ejecuta
 
 - [ ] Bloque: `hostname` + `/usr/local/sbin/backup-erp.sh` → migración (comprobaciones: 0 sin rol; la consulta (c) sin filas o decidida) → despliegue. En horario, porque solo añade y el corte es de segundos.
 - [ ] Comprobar la lista de usuarios con sus roles en Gestión › Usuarios y una entrada de un técnico, un supertécnico y un admin.
-- [ ] Vuelta atrás si hiciera falta: volver a desplegar la 1.2.1, sin tocar la base de datos, y repasar con
+- [ ] Vuelta atrás si hiciera falta: volver a desplegar la 1.3.1, sin tocar la base de datos, y repasar con
   ```sql
   SELECT ID_USU, NOMBRE_USUARIO FROM Usuario WHERE ACTIVO = 0 AND ID_TEC IS NULL;
   ```
-  (personas sin ficha desactivadas con la 1.3.0: la 1.2.1 las dejaría entrar).
-- [ ] Tags `v1.3.0` en web y servidor tras el OK.
+  (personas sin ficha desactivadas con la 1.4.0: la 1.3.1 las dejaría entrar).
+- [ ] Tags `v1.4.0` en web y servidor tras el OK.
 
 ### Task D4: limpieza posterior (1.3.x, otra versión)
 
-- [ ] Cuando la 1.3.0 lleve unos días estable: quitar `Usuario.ROL`, el claim `rol` y la traducción de tokens y sesiones antiguas, y las rutas `/api/usuarios/tecnicos/**` (alta, listado, activar/desactivar, eliminar, tiene-reparaciones) con sus pruebas y su parte del contrato. Va en su propio diseño corto.
+- [ ] Cuando la 1.4.0 lleve unos días estable: quitar `Usuario.ROL`, el claim `rol` y la traducción de tokens y sesiones antiguas, y las rutas `/api/usuarios/tecnicos/**` (alta, listado, activar/desactivar, eliminar, tiene-reparaciones) con sus pruebas y su parte del contrato. Va en su propio diseño corto.

@@ -1,7 +1,7 @@
 # Módulo «Usuarios y roles» (Gestión › Usuarios)
 
-Desde la versión **1.3.0** cada persona tiene **varios roles, que se suman**: lo que puede hacer es la suma de lo que da
-cada uno. Este documento cuenta el módulo tal como está en la 1.3.0. El porqué de cada decisión está en el spec
+Desde la versión **1.4.0** cada persona tiene **varios roles, que se suman**: lo que puede hacer es la suma de lo que da
+cada uno. Este documento cuenta el módulo tal como está en la 1.4.0. El porqué de cada decisión está en el spec
 `superpowers/specs/2026-12-03-roles-acumulables-design.md`.
 
 Los nombres de este documento son de ejemplo («Técnico 1», «Logística 1»).
@@ -73,7 +73,7 @@ erDiagram
 - `Usuario.NOMBRE` y `Usuario.ACTIVO` son de la persona: puede entrar si `ACTIVO = 1`.
 - La ficha `Tecnico` es lo del taller. Invariante: `Tecnico.ACTIVO = 1` si y solo si la persona está activa y tiene TÉCNICO.
   Quitar TÉCNICO desactiva la ficha y conserva su historial.
-- `Usuario.ROL` (el rol único de antes) se mantiene al día solo para poder volver a la 1.2.1, con su equivalente (con ADMIN
+- `Usuario.ROL` (el rol único de antes) se mantiene al día solo para poder volver a la 1.3.1, con su equivalente (con ADMIN
   → `ADMIN`; con LOGÍSTICA → `SUPERTECNICO`; si no → `TECNICO`). Se quitará en una 1.3.x.
 
 ## 3. Cómo se decide cada petición
@@ -97,7 +97,7 @@ sequenceDiagram
 ```
 
 - El token lleva los roles **efectivos** (`roles`), la versión de los roles (`vr`) y el rol único antiguo (`rol`, para
-  volver atrás). Un token de la 1.2.1 (solo `rol`) se traduce: nadie tiene que volver a entrar al desplegar.
+  volver atrás). Un token de la 1.3.1 (solo `rol`) se traduce: nadie tiene que volver a entrar al desplegar.
 - Cambiar los roles de alguien sube `VERSION_ROLES`. En su siguiente acción la web lo devuelve al login con «Tus permisos
   han cambiado; vuelve a entrar.».
 - La web decide qué enseñar con `tiene(sesion, rol)`; el servidor vuelve a comprobarlo siempre.
@@ -139,7 +139,7 @@ Todo queda en Logs: `CREAR_USUARIO`, `CAMBIAR_ROLES` (antes y después), `ACTIVA
 
 ## 6. Pruebas
 
-- `EquivalenciaAutorizacionTest`: compara todas las `@PreAuthorize` con las de la 1.2.1. Para técnicos y supertécnicos
+- `EquivalenciaAutorizacionTest`: compara todas las `@PreAuthorize` con las de la 1.3.1. Para técnicos y supertécnicos
   nada cambia; el ADMIN gana lo que era solo del supertécnico. Falla también si alguna comprobación nombra a SUPERTECNICO.
 - `RolesEfectivosTest`, `JwtAuthFilterEstadoTest`, `EstadoUsuarioServiceTest`: roles efectivos, token nuevo y antiguo,
   versión de los roles.
