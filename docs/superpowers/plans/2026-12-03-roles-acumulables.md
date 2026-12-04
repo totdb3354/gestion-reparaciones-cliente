@@ -43,7 +43,10 @@
 | A8 versión del servidor | No aplica | El servidor no lleva el número en ficheros: va en el merge y el tag |
 | W1–W2 web | Hecho | `32824c2` y siguiente. El admin entra en Historial, como hoy |
 | W3 prototipo | Hecho, **aprobado 04/12** | Raíz `4308006` y siguiente |
-| W4–W6, C1, D1–D3 | Pendiente | — |
+| W4 Gestión › Usuarios | Hecho | Web `8eac5bc`; servidor `tiene-historial` |
+| W5 401 de roles cambiados | Hecho | Web `acf815c` (motivo «permisos»); servidor `d19178c` (pruebas del filtro) |
+| W6 versión 1.3.0 | Hecho | Web `57c1c7d` (package.json y CHANGELOG); el servidor va en el merge y el tag |
+| C1, D1–D3 | Pendiente | — |
 
 ### Cambios aprobados durante la implementación (mandan sobre lo escrito en las tareas)
 
