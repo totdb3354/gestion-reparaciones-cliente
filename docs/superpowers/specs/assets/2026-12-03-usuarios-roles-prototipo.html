@@ -51,10 +51,9 @@
   .casillas { display: inline-flex; align-items: center; gap: 14px; }
   .casillas .rol { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: #22314f; cursor: pointer; user-select: none; }
   .casillas .rol input { width: 16px; height: 16px; accent-color: var(--navy); cursor: pointer; }
-  .casillas .rol.bloq { color: var(--gris); cursor: default; }
-  .casillas .rol .nota { font-size: 10px; font-weight: 600; color: var(--adm); background: var(--adm-bg); border-radius: 999px; padding: 1px 7px; }
-  .btn-atajo { height: 30px; border: 1px dashed var(--sup); background: #fff; color: var(--sup); border-radius: 999px; padding: 0 12px; font-weight: 700; font-size: 12px; cursor: pointer; }
-  .btn-atajo:hover { background: var(--sup-bg); }
+  .admin-fijo { display: none; align-items: center; gap: 8px; font-size: 12px; color: var(--azul-gris); }
+  .admin-fijo.on { display: flex; }
+  .acc button:disabled { opacity: .3; cursor: not-allowed; background: transparent; }
   .btn-pri { height: 38px; border: 0; background: var(--navy); color: var(--crema); border-radius: 24px; padding: 0 24px; font-weight: 700; font-size: 13px; cursor: pointer; }
   .btn-pri:disabled { opacity: .45; cursor: not-allowed; }
   .btn-sec { height: 34px; border: 1px solid #b8c2d3; background: #fff; border-radius: 8px; padding: 0 14px; font-weight: 600; color: #22314f; cursor: pointer; }
@@ -71,7 +70,6 @@
   .et.TECNICO { background: var(--tec-bg); color: var(--tec); }
   .et.LOGISTICA { background: var(--log-bg); color: var(--log); }
   .et.ADMIN { background: var(--adm-bg); color: var(--adm); }
-  .et.SUPER { background: var(--sup-bg); color: var(--sup); }
   .estado { font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
   .estado.si { background: #d8f0dc; color: #2f7d3b; } .estado.no { background: #f1f3f6; color: var(--gris); }
   .acc { display: flex; gap: 4px; justify-content: center; }
@@ -99,23 +97,15 @@
 <body>
 <div class="proto">
   <span class="t">PROTOTIPO 1.3.0 · Gestión › Usuarios</span>
-  <label>Entrar como
-    <select id="quien" aria-label="Entrar como">
-      <option value="1">Admin 1 (admin)</option>
-      <option value="6">Admin 2 (admin)</option>
-    </select>
-  </label>
   <button class="guia" type="button" id="btnGuia">Qué probar</button>
 </div>
 <div class="guia-panel" id="guia">
   <h4>Qué probar</h4>
   <ol>
-    <li>Alta: sin roles el botón no deja; marca <b>Admin</b> y verás Logística marcada y bloqueada.</li>
-    <li>Botón <b>Supertécnico</b>: marca Técnico + Logística de una vez.</li>
+    <li>Alta: sin roles el botón no deja. Solo hay Técnico y Logística: con las dos, es lo que antes era supertécnico.</li>
     <li>Pulsa ✎ (Cambiar roles) en «Técnico 1» y quita Técnico: tiene 3 trabajos sin terminar.</li>
     <li>Cambia roles a «Logística 1»: el resumen «Antes → Después».</li>
-    <li>Entrando como Admin 1, quítate Admin o desactívate: no se deja.</li>
-    <li>Desactiva a «Admin 2» y luego intenta quitarle Admin a «Admin 1» entrando como «Admin 2»… (está desactivado: elige «Admin 1»).</li>
+    <li>En un admin: «Admin» sale fijo (se gestiona fuera de la aplicación); sí se le puede añadir Técnico. El candado y la papelera no se pueden usar.</li>
   </ol>
 </div>
 
@@ -139,7 +129,6 @@
       <div class="fila-alta">
         <p class="err" role="alert" id="errAlta"></p>
         <div class="casillas" id="casAlta" role="group" aria-label="Roles del nuevo usuario"></div>
-        <button class="btn-atajo" type="button" id="atajoAlta" title="Marca Técnico + Logística">Supertécnico</button>
         <button class="btn-pri" type="button" id="btnAlta" disabled>Registrar usuario</button>
       </div>
       <hr>
@@ -159,8 +148,8 @@
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="tRoles">
     <h3 id="tRoles">Cambiar roles</h3>
     <p class="sub" id="subRoles"></p>
+    <div class="admin-fijo" id="adminFijo"><span class="et ADMIN">Admin</span> se gestiona fuera de la aplicación</div>
     <div class="casillas" id="casDlg" role="group" aria-label="Roles"></div>
-    <div><button class="btn-atajo" type="button" id="atajoDlg">Supertécnico</button></div>
     <div class="antes-despues" aria-label="Resumen del cambio">
       <b>Antes</b><span id="antes"></span>
       <b>Después</b><span id="despues"></span>
@@ -199,7 +188,8 @@
 
 <script>
 'use strict'
-const ROLES = [['TECNICO', 'Técnico'], ['LOGISTICA', 'Logística'], ['ADMIN', 'Admin']]
+// En la pantalla solo se marcan Técnico y Logística: ADMIN se gestiona fuera de la aplicación (04/12).
+const ROLES = [['TECNICO', 'Técnico'], ['LOGISTICA', 'Logística']]
 const usuarios = [
   { id: 1, nombre: 'Admin 1', usuario: 'admin', roles: ['ADMIN'], activo: true, pendientes: 0 },
   { id: 6, nombre: 'Admin 2', usuario: 'admin2', roles: ['ADMIN'], activo: true, pendientes: 0 },
@@ -211,32 +201,25 @@ const usuarios = [
 let siguienteId = 7
 let seleccionada = null
 const $ = (id) => document.getElementById(id)
-const quien = () => Number($('quien').value)
 
-/** Etiquetas de la tabla: TECNICO + LOGISTICA (sin ADMIN) sale como «Supertécnico»; con ADMIN, la LOGISTICA va incluida. */
+/** Etiquetas de la tabla: una por rol. Con ADMIN, la LOGISTICA va incluida y no se repite. */
 function etiquetas(roles) {
   const r = new Set(roles)
   const out = []
   if (r.has('ADMIN')) out.push(['ADMIN', 'Admin'])
-  if (r.has('TECNICO') && r.has('LOGISTICA') && !r.has('ADMIN')) out.push(['SUPER', 'Supertécnico'])
-  else {
-    if (r.has('TECNICO')) out.push(['TECNICO', 'Técnico'])
-    if (r.has('LOGISTICA') && !r.has('ADMIN')) out.push(['LOGISTICA', 'Logística'])
-  }
+  if (r.has('TECNICO')) out.push(['TECNICO', 'Técnico'])
+  if (r.has('LOGISTICA') && !r.has('ADMIN')) out.push(['LOGISTICA', 'Logística'])
   return out.map(([c, t]) => `<span class="et ${c}">${t}</span>`).join('')
 }
 const textoRoles = (roles) => roles.length ? etiquetas(roles) : '<i style="color:var(--gris)">sin roles</i>'
 
-/** Casillas controladas: con ADMIN, LOGISTICA marcada y bloqueada («incluida en Admin»). */
+/** Casillas controladas de Técnico y Logística. */
 function pintarCasillas(cont, valor, onCambio) {
   cont.innerHTML = ''
-  const admin = valor.includes('ADMIN')
   for (const [rol, texto] of ROLES) {
-    const bloq = rol === 'LOGISTICA' && admin
     const l = document.createElement('label')
-    l.className = 'rol' + (bloq ? ' bloq' : '')
-    l.innerHTML = `<input type="checkbox" ${valor.includes(rol) || bloq ? 'checked' : ''} ${bloq ? 'disabled' : ''} aria-label="${texto}"> ${texto}`
-      + (bloq ? ' <span class="nota">incluida en Admin</span>' : '')
+    l.className = 'rol'
+    l.innerHTML = `<input type="checkbox" ${valor.includes(rol) ? 'checked' : ''} aria-label="${texto}"> ${texto}`
     l.querySelector('input').addEventListener('change', (e) => {
       const s = new Set(valor)
       if (e.target.checked) s.add(rol); else s.delete(rol)
@@ -245,8 +228,6 @@ function pintarCasillas(cont, valor, onCambio) {
     cont.appendChild(l)
   }
 }
-/** Lo que se guarda: con ADMIN no se guarda LOGISTICA (va incluida). */
-const normalizar = (roles) => roles.includes('ADMIN') ? roles.filter((r) => r !== 'LOGISTICA') : roles
 
 // ── alta ─────────────────────────────────────────────────────────────────────
 let rolesAlta = []
@@ -262,12 +243,11 @@ function pintarAlta() {
 }
 $('fNombre').addEventListener('input', pintarAlta)
 $('fUsuario').addEventListener('input', pintarAlta)
-$('atajoAlta').addEventListener('click', () => { rolesAlta = ['TECNICO', 'LOGISTICA', ...rolesAlta.filter((r) => r === 'ADMIN')]; pintarAlta() })
 $('btnAlta').addEventListener('click', () => {
   const nombre = $('fNombre').value.trim(), usuario = $('fUsuario').value.trim()
   if (!nombre || !usuario) { $('errAlta').textContent = 'Todos los campos son obligatorios.'; return }
   $('errAlta').textContent = ''
-  usuarios.push({ id: siguienteId++, nombre, usuario, roles: normalizar(rolesAlta), activo: true, pendientes: 0 })
+  usuarios.push({ id: siguienteId++, nombre, usuario, roles: [...rolesAlta], activo: true, pendientes: 0 })
   $('subPwd').textContent = `Contraseña temporal de «${nombre}»:`
   $('pwd').textContent = 'Kq7-' + Math.random().toString(36).slice(2, 8)
   $('veloPwd').classList.add('on')
@@ -286,8 +266,8 @@ function pintarTabla() {
       + `<td><span class="estado ${u.activo ? 'si' : 'no'}">${u.activo ? 'Activo' : 'Inactivo'}</span></td>`
       + `<td><div class="acc">`
       + `<button type="button" aria-label="Cambiar roles de ${u.nombre}" title="Cambiar roles">✎</button>`
-      + `<button type="button" aria-label="${u.activo ? 'Desactivar' : 'Activar'} a ${u.nombre}" title="${u.activo ? 'Desactivar' : 'Activar'}">${u.activo ? '🔓' : '🔒'}</button>`
-      + `<button type="button" aria-label="Eliminar a ${u.nombre}" title="Eliminar">🗑</button>`
+      + `<button type="button" aria-label="${u.activo ? 'Desactivar' : 'Activar'} a ${u.nombre}" ${esAdmin(u) ? 'disabled' : ''} title="${esAdmin(u) ? FIJO : u.activo ? 'Desactivar' : 'Activar'}">${u.activo ? '🔓' : '🔒'}</button>`
+      + `<button type="button" aria-label="Eliminar a ${u.nombre}" ${esAdmin(u) ? 'disabled' : ''} title="${esAdmin(u) ? FIJO : 'Eliminar'}">🗑</button>`
       + `<button type="button" aria-label="Restablecer contraseña de ${u.nombre}" title="Restablecer contraseña">🔑</button>`
       + `</div></td>`
     tr.addEventListener('click', () => { seleccionada = u.id; pintarTabla() })
@@ -301,37 +281,37 @@ function pintarTabla() {
 }
 
 // Reglas del servidor (ReglasRoles), simuladas aquí.
-const adminsActivosSalvo = (id) => usuarios.filter((u) => u.id !== id && u.activo && u.roles.includes('ADMIN')).length
+const esAdmin = (u) => u.roles.includes('ADMIN')
+const FIJO = 'Un administrador no se desactiva ni se elimina desde la aplicación.'
 function reglaCambio(u, despues) {
   if (u.roles.includes('TECNICO') && !despues.includes('TECNICO') && u.pendientes > 0)
     return u.pendientes === 1 ? 'Tiene 1 trabajo sin terminar: reasígnalo antes de quitarle Técnico.'
       : `Tiene ${u.pendientes} trabajos sin terminar: reasígnalos antes de quitarle Técnico.`
-  const quitaAdmin = u.roles.includes('ADMIN') && !despues.includes('ADMIN')
-  if (quitaAdmin && u.id === quien()) return 'No puedes quitarte el rol de administrador a ti mismo.'
-  if (quitaAdmin && u.activo && adminsActivosSalvo(u.id) === 0) return 'Tiene que quedar al menos un administrador activo.'
   return null
 }
 
 // ── cambiar roles ────────────────────────────────────────────────────────────
 let enEdicion = null, rolesDlg = []
+/** Lo que se guardaría: ADMIN se conserva tal cual (no se toca desde aquí) más lo marcado. */
+const finales = () => [...(esAdmin(enEdicion) ? ['ADMIN'] : []), ...rolesDlg]
 function pintarDlg() {
   pintarCasillas($('casDlg'), rolesDlg, (v) => { rolesDlg = v; $('aviso409').classList.remove('on'); pintarDlg() })
+  $('adminFijo').classList.toggle('on', esAdmin(enEdicion))
   $('antes').innerHTML = textoRoles(enEdicion.roles)
-  $('despues').innerHTML = textoRoles(normalizar(rolesDlg))
-  const igual = normalizar(rolesDlg).join() === enEdicion.roles.join()
-  $('guardarRoles').disabled = rolesDlg.length === 0 || igual
-  $('guardarRoles').title = rolesDlg.length === 0 ? 'Elige al menos un rol.' : ''
+  $('despues').innerHTML = textoRoles(finales())
+  const igual = finales().join() === enEdicion.roles.join()
+  $('guardarRoles').disabled = finales().length === 0 || igual
+  $('guardarRoles').title = finales().length === 0 ? 'Elige al menos un rol.' : ''
 }
 function abrirRoles(u) {
-  enEdicion = u; rolesDlg = [...u.roles]
+  enEdicion = u; rolesDlg = u.roles.filter((r) => r !== 'ADMIN')
   $('subRoles').textContent = `${u.nombre} · ${u.usuario}`
   $('aviso409').classList.remove('on')
   pintarDlg(); $('veloRoles').classList.add('on')
 }
-$('atajoDlg').addEventListener('click', () => { rolesDlg = ['TECNICO', 'LOGISTICA', ...rolesDlg.filter((r) => r === 'ADMIN')]; $('aviso409').classList.remove('on'); pintarDlg() })
 $('cancelarRoles').addEventListener('click', () => $('veloRoles').classList.remove('on'))
 $('guardarRoles').addEventListener('click', () => {
-  const despues = normalizar(rolesDlg)
+  const despues = finales()
   const error = reglaCambio(enEdicion, despues)
   if (error) { $('aviso409').textContent = error; $('aviso409').classList.add('on'); return }
   enEdicion.roles = despues
@@ -346,14 +326,11 @@ function confirmar(titulo, sub, accion, fn) {
 }
 function confirmarDesactivar(u) {
   confirmar('Desactivar usuario', `«${u.nombre}» no podrá entrar hasta que lo actives.`, 'Desactivar', () => {
-    if (u.id === quien()) return 'No puedes desactivar tu propia cuenta.'
-    if (u.roles.includes('ADMIN') && adminsActivosSalvo(u.id) === 0) return 'Tiene que quedar al menos un administrador activo.'
     u.activo = false
   })
 }
 function confirmarEliminar(u) {
   confirmar('Eliminar usuario', `¿Eliminar a «${u.nombre}»? Solo se puede si no tiene historial.`, 'Eliminar', () => {
-    if (u.id === quien()) return 'No puedes eliminar tu propia cuenta.'
     if (u.id === 2 || u.id === 3) return `"${u.nombre}" tiene reparaciones asociadas.`
     usuarios.splice(usuarios.indexOf(u), 1)
   })
@@ -365,7 +342,6 @@ $('aceptarConf').addEventListener('click', () => {
   $('veloConf').classList.remove('on'); pintarTabla()
 })
 
-$('quien').addEventListener('change', () => { $('hola').firstChild.textContent = 'Hola, ' + (quien() === 1 ? 'admin' : 'admin2') + ' ' })
 $('btnGuia').addEventListener('click', () => $('guia').classList.toggle('on'))
 pintarAlta(); pintarTabla()
 </script>
