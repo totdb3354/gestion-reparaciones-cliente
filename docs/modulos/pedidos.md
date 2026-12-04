@@ -154,12 +154,15 @@ pasado a «Pedidos realizados». La fila busca otro móvil en la misma pasada. S
 caja de su grado. Un reservado en
 stock, sin bot, también se suelta así (antes, `NO_DISPONIBLE`). Con ese grado, el reparto no lo vuelve a reservar.
 
-**Grado ID: solo con ID (desde la 1.2.2).** Un pedido web que pide grado ID (alguno de los productos que acepta su SKU es ID) solo
+**Grado ID: solo con ID (desde la 1.3.1).** Un pedido web que pide grado ID (alguno de los productos que acepta su SKU es ID) solo
 reserva un móvil de grado ID, del mismo color y formato, en el puesto 1; si no hay, la fila queda en blanco («sin stock»), nunca con un
 n/a ni con otro grado. Y un móvil de grado ID solo va a un pedido que pide ID (Amazon, nunca): si un reservado pasa a ID en un pedido que
 no lo pide, o deja de serlo en uno que sí, la reserva se suelta con `NO_VENDIBLE` y el bot lo devuelve a su caja. La celda sale en rojo
-con el aviso `GRADO_ID` («pedido de ID: es A», «es ID: el pedido no es de ID»), se puede validar con «Validar SKU» y la lista de
-recomendados solo ofrece lo que corresponde.
+con el aviso `GRADO_ID` («pedido de ID: es A», «es ID: el pedido no es de ID»; validada, «grado ID: no va con el pedido»), se puede
+validar con «Validar SKU» y la lista de recomendados solo ofrece lo que corresponde. Dos excepciones: si el móvil pasó a ID con un
+trabajo del taller asignado después del descuento del bot, la regla de devoluciones lo deja «sin destino» («reparado después») y lo
+recoloca una persona; y un reservado de un pedido de ID que pasa a MsID se mantiene (sigue siendo ID; el reparto nunca elige un Ms, y
+quien mire la fila decide).
 
 **Stock de teléfonos: «Ver reservados» (desde la 1.1.0).** Ayuda visual: un interruptor y una píldora «N reservados» enseñan los
 móviles reservados por una fila, cada uno con «RESERVADO · cliente · pedido» (Amazon: «Amazon» y el pedido, si está asociado).
@@ -187,6 +190,7 @@ va al bot como las demás: el móvil pasa a «Pedidos realizados» y la reserva 
 - Si en la L se teclea el mismo IMEI, el bot ya no lo mueve, porque ya está ahí.
 - Si se teclea otro IMEI, la reserva queda sustituida y el bot devuelve el reservado.
 - Si la línea se borra de la hoja, la reserva se suelta como «Cancelado» y el bot la devuelve.
+- Si en la M («Rectifica a factura (si procede)») pone «cancelado», es como si la línea se hubiera borrado (desde la 1.3.0).
 - Si se apaga la lectura del Simulador, sus reservas se sueltan (`SIMULADOR_APAGADO`) y el bot devuelve las que había descontado.
 
 | Versión | Cambio |
@@ -201,7 +205,8 @@ va al bot como las demás: el móvil pasa a «Pedidos realizados» y la reserva 
 | 0.9.52 | Tabla 4.2 nueva (C y B de cualquier color, N/A para cualquier grado y N/A de otro color) y `PEDIDOS_SIMULADOR_AL_BOT` |
 | 0.9.53 | La fila de una venta deshecha (el cliente devolvió el móvil) deja de ocuparlo: se puede volver a reservar (§5) |
 | 1.0.1 | `/api/pedidos/vendidos` con `canal` (el plugin de la web) ya no trae los reservados; el bot sigue recibiéndolos |
-| 1.2.2 | Grado ID solo con ID: a un pedido de ID solo un ID (si no, en blanco); se suelta la reserva de un ID que no va con su pedido (NO_VENDIBLE, el bot lo devuelve); aviso rojo GRADO_ID, validable |
+| 1.3.1 | Grado ID solo con ID: a un pedido de ID solo un ID (si no, en blanco); se suelta la reserva de un ID que no va con su pedido (NO_VENDIBLE, el bot lo devuelve); aviso rojo GRADO_ID, validable |
+| 1.3.0 | Simulador: «cancelado» en la columna M (lo escribe el script de B2B cuando el cliente quita un móvil) cuenta como si la línea no estuviera; la cabecera de la hoja se busca con los espacios y saltos de línea juntados |
 | 1.2.1 | Stock: sin la píldora «N reservados»; el número de «Ver reservados» es el del modelo, capacidad y filtros que se ven |
 | 1.2.0 | Pedidos y Simulador ocultan las filas «Ya no está» (interruptor «Ver las que ya no están», al buscar salen); la etiqueta «RESERVADO» y «Ver reservados» solo para los reservados ya en «Pedidos realizados»; RESERVADO con el color de su aviso |
 | 1.1.0 | El reservado enseña las ayudas de un IMEI picado; «Ver reservados» en Stock de teléfonos; F, FD o RMA sueltan la reserva (`NO_VENDIBLE`) y el bot lo devuelve a su caja (salvo que NSYS ya le dé ese grado o se repare tras el descuento: «sin destino») |
@@ -226,6 +231,7 @@ móvil del cliente del ajuste (`PEDIDOS_SIMULADOR_CLIENTE`):
 | Un IMEI que ya tiene otra línea | No se pone: En revisión «Simulador: IMEI repetido» |
 | Se cambia o se vacía después de cerrada | El ERP corrige el IMEI o reabre la línea |
 | La fila desaparece | Se cierra en la **segunda** lectura seguida sin ella («Ya no está en el Simulador») |
+| En la M, algo que empiece por «cancel» (desde la 1.3.0) | Como si la fila desapareciera, sea lo que sea la L y aunque tenga una marca puesta a mano: la pendiente se cierra en la **segunda** lectura («Ya no está en el Simulador») y suelta su reserva; a la cerrada se le quita el IMEI y el bot lo devuelve si lo había descontado él. El OK, «NO», «anulado» u otro texto en la M no cambian nada. El log dice si se encontró la columna |
 
 En la pantalla, el selector **«Pedidos | Simulador (n)»** cambia de vista. n son las líneas pendientes sin IMEI, sin contar las
 canceladas ni las que están en revisión. Es la misma tabla y el mismo panel, pero **de solo lectura**: la celda no se abre y las
