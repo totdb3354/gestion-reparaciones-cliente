@@ -1,7 +1,7 @@
 # Módulo «Stock de teléfonos» (Teléfonos › Stock de teléfonos)
 
 Pantalla que enseña los móviles que hay en el almacén, agrupados por modelo. Este documento la cuenta tal como está en la
-**1.5.0**, que añade el selector de SIM (física / eSIM). Los datos de ejemplo son inventados.
+**1.5.1**: la 1.5.0 añade el selector de SIM (física / eSIM) y la 1.5.1 lo enseña en todos los modelos. Los datos de ejemplo son inventados.
 
 ## 1. Qué es y de dónde salen los datos
 
@@ -65,8 +65,9 @@ de `delModelo`, así que los reservados cuentan aunque el interruptor esté apag
 Detrás de las pestañas de capacidad sale la etiqueta **SIM** con tres botones: **Todas · Física · eSIM**, cada uno con su número.
 El botón eSIM tiene su propio color para no confundirlo con una capacidad.
 
-- **Cuándo sale**: solo si el modelo tiene móviles de los dos tipos entre todos los que llegan al stock (cuenten o no). Un modelo
-  solo de SIM física, o solo eSIM, no lo enseña.
+- **Cuándo sale**: siempre, en todos los modelos (desde la 1.5.1). En un modelo solo de SIM física, o solo eSIM, el otro botón
+  sale con 0, en gris y sin poder pulsarse, como una capacidad sin stock. En la 1.5.0 solo salía con los dos tipos; se cambió
+  para que el selector esté siempre en el mismo sitio y se vea de un vistazo que un modelo no tiene de un tipo.
 - **Qué hace**: con Física o eSIM elegido, todo lo de debajo lo sigue: la tabla color × grado, los filtros, el contador, la
   tabla de móviles y el número de «Ver reservados».
 - **Qué no cambia**: la marca gris **eSIM** de cada fila, la columna lateral y el buscador de modelos.
@@ -92,7 +93,7 @@ número de «Todas».
 | Cambiar de capacidad del **mismo** modelo | Se queda si esa SIM tiene algo en la capacidad nueva; si no, vuelve a **Todas** | Se borran |
 | Cambiar de SIM | — | Se quedan |
 | «← Volver» desde el detalle de un IMEI | Se queda | Se quedan |
-| La SIM elegida deja de tener sentido tras recargar (el modelo ya no tiene los dos tipos) | Vale como **Todas** | — |
+| La SIM elegida se queda sin nada tras recargar (el modelo ya no tiene de ese tipo) | Vale como **Todas** | — |
 
 Una pastilla de capacidad de la columna lateral no sigue la SIM (sus números son de todas). Si se pulsa una capacidad en la que la
 SIM elegida no tiene nada, gana la capacidad y la SIM vuelve a «Todas».
@@ -131,6 +132,8 @@ La SIM **no** forma parte de la clave de los filtros: por eso cambiar de SIM no 
 ## Historia
 
 - Spec de la 1.5.0: [2026-12-09-stock-selector-sim-design.md](../superpowers/specs/2026-12-09-stock-selector-sim-design.md)
+  (con la nota de la 1.5.1: el selector sale siempre).
+- 1.5.1 (09/12): pedida por Imad al ver la 1.5.0 en preprod; la 1.5.0 no llegó a producción sola.
 - Plan: [2026-12-09-stock-selector-sim.md](../superpowers/plans/2026-12-09-stock-selector-sim.md)
 - Prototipo (opción A elegida; la B y la C, descartadas):
   [2026-12-09-stock-selector-sim-prototipo.html](../superpowers/specs/assets/2026-12-09-stock-selector-sim-prototipo.html)
