@@ -630,13 +630,15 @@ Claude no entra por SSH en las VMs: prepara los bloques y el usuario los ejecuta
   funcionando sobre la base migrada):
   ```sql
   SELECT u.ID_USU, u.NOMBRE_USUARIO, u.ROL AS antes,
-         (SELECT GROUP_CONCAT(r.ROL ORDER BY r.ROL) FROM Usuario_Rol r WHERE r.ID_USU = u.ID_USU) AS despues
+         (SELECT GROUP_CONCAT(CAST(r.ROL AS CHAR) ORDER BY CAST(r.ROL AS CHAR)) FROM Usuario_Rol r WHERE r.ID_USU = u.ID_USU) AS despues
     FROM Usuario u
-   WHERE COALESCE((SELECT GROUP_CONCAT(r.ROL ORDER BY r.ROL) FROM Usuario_Rol r WHERE r.ID_USU = u.ID_USU), '') <>
+   WHERE COALESCE((SELECT GROUP_CONCAT(CAST(r.ROL AS CHAR) ORDER BY CAST(r.ROL AS CHAR)) FROM Usuario_Rol r WHERE r.ID_USU = u.ID_USU), '') <>
          CASE u.ROL WHEN 'TECNICO' THEN 'TECNICO' WHEN 'SUPERTECNICO' THEN 'LOGISTICA,TECNICO' WHEN 'ADMIN' THEN 'ADMIN' END
       OR u.ACTIVO <> COALESCE((SELECT t.ACTIVO FROM Tecnico t WHERE t.ID_TEC = u.ID_TEC), 1);
   ```
   (también comprueba que quien podía entrar sigue pudiendo y quien no, tampoco).
+  Ojo: `ROL` es un ENUM y MariaDB lo ordena por su posición (TECNICO, LOGISTICA, ADMIN), no alfabéticamente: por eso el
+  `CAST(... AS CHAR)`. Sin él, los supertécnicos salían como diferencia falsa («TECNICO,LOGISTICA»; visto en preprod el 09/12).
 - [ ] Bloque: `hostname` + `/usr/local/sbin/backup-erp.sh` → migración (comprobaciones: 0 sin rol; la consulta (c) sin filas o decidida) → despliegue. En horario, porque solo añade y el corte es de segundos.
 - [ ] Comprobar la lista de usuarios con sus roles en Gestión › Usuarios y una entrada de un técnico, un supertécnico y un admin.
 - [ ] Vuelta atrás si hiciera falta: volver a desplegar la 1.3.1, sin tocar la base de datos, y repasar con
