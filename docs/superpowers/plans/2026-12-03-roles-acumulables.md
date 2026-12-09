@@ -625,6 +625,18 @@ Claude no entra por SSH en las VMs: prepara los bloques y el usuario los ejecuta
 
 ### Task D3: producción
 
+- [ ] **Equivalencia persona por persona (Imad, 09/12: «no deben cambiar los roles»).** Justo después de la migración y
+  ANTES del build, esta consulta tiene que salir **vacía**; si sale alguna fila, PARAR (no desplegar; la 1.3.1 sigue
+  funcionando sobre la base migrada):
+  ```sql
+  SELECT u.ID_USU, u.NOMBRE_USUARIO, u.ROL AS antes,
+         (SELECT GROUP_CONCAT(r.ROL ORDER BY r.ROL) FROM Usuario_Rol r WHERE r.ID_USU = u.ID_USU) AS despues
+    FROM Usuario u
+   WHERE COALESCE((SELECT GROUP_CONCAT(r.ROL ORDER BY r.ROL) FROM Usuario_Rol r WHERE r.ID_USU = u.ID_USU), '') <>
+         CASE u.ROL WHEN 'TECNICO' THEN 'TECNICO' WHEN 'SUPERTECNICO' THEN 'LOGISTICA,TECNICO' WHEN 'ADMIN' THEN 'ADMIN' END
+      OR u.ACTIVO <> COALESCE((SELECT t.ACTIVO FROM Tecnico t WHERE t.ID_TEC = u.ID_TEC), 1);
+  ```
+  (también comprueba que quien podía entrar sigue pudiendo y quien no, tampoco).
 - [ ] Bloque: `hostname` + `/usr/local/sbin/backup-erp.sh` → migración (comprobaciones: 0 sin rol; la consulta (c) sin filas o decidida) → despliegue. En horario, porque solo añade y el corte es de segundos.
 - [ ] Comprobar la lista de usuarios con sus roles en Gestión › Usuarios y una entrada de un técnico, un supertécnico y un admin.
 - [ ] Vuelta atrás si hiciera falta: volver a desplegar la 1.3.1, sin tocar la base de datos, y repasar con
