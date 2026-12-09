@@ -8,17 +8,19 @@ Pantalla que enseña los móviles que hay en el almacén, agrupados por modelo. 
 La pantalla tiene tres vistas, arriba a la izquierda:
 
 - **Móviles**: la vista principal. Un modelo, sus capacidades, sus colores y grados, y la tabla de móviles (§3).
-- **Por pasar a NSYS**: lo que el taller ha cambiado (color, grado) y todavía no está en NSYS, para que alguien lo pase a mano.
+- **Por pasar a NSYS**: lo que el taller ha cambiado o lo que falta en NSYS (altas, caja, color, grado, móviles sin grado), más
+  las filas descartadas e ignoradas, para que alguien lo pase a mano.
 - **Qué revisar**: los modelos-color en los que ningún móvil tiene grado, y los que pueden subir de B a A. Sirve para decidir qué
   revisar primero.
 
-Los datos llegan de una sola petición, `GET /api/stock-telefonos`. El servidor junta tres fuentes:
+Las vistas «Móviles» y «Qué revisar» salen de una misma petición, `GET /api/stock-telefonos`. El servidor junta tres fuentes:
 
 - el **espejo de NSYS** (los móviles y la caja en la que está cada uno);
 - los **trabajos del taller** (quién lo tiene y qué se le ha cambiado);
 - las **reservas de Pedidos** (móviles apartados para un pedido).
 
-Las vistas «Por pasar a NSYS» y «Qué revisar» salen de esos mismos móviles, sin otra petición. Aquí solo se cuenta «Móviles».
+«Qué revisar» se calcula en la web con esa lista (`listaRevisar` y `listaSubir`). «Por pasar a NSYS» tiene su propia petición,
+`GET /api/stock-telefonos/por-pasar/tarjetas` (`usePorPasarTarjetas`). Aquí solo se cuenta «Móviles».
 
 ## 2. Qué cuenta como stock
 
@@ -35,10 +37,11 @@ Dos interruptores dejan **ver** más, sin cambiar lo que cuenta:
 
 De izquierda a derecha y de arriba abajo:
 
-1. **Columna lateral**: un modelo por fila, con su total en stock, sus capacidades y el reparto listos / taller / revisión. Tiene
-   buscador.
-2. **Cabecera del modelo**: las **pestañas de capacidad** y, desde la 1.5.0, el **selector de SIM**.
-3. **SKU y filtros**: el buscador de SKU, los filtros (color, grado, batería, ubicación, técnico) y la tabla color × grado.
+1. **Columna lateral**: un modelo por fila, con su total en stock, sus capacidades y el reparto listos / taller / revisión. Arriba
+   tiene el buscador «Buscar modelo o SKU».
+2. **Cabecera del modelo**: las **pestañas de capacidad** y, desde la 1.5.0, el **selector de SIM**. Si hay un SKU elegido, sale
+   su pastilla (el buscador de SKU está en la columna lateral, no aquí).
+3. **Filtros**: color, grado, batería, ubicación, técnico y la tabla color × grado.
 4. **Tabla de móviles**, con el contador «N móviles».
 
 ```mermaid
@@ -53,6 +56,9 @@ flowchart LR
   F --> T[Tabla de móviles]
   D --> R[Número de «Ver reservados»]
 ```
+
+Nota: el número de «Ver reservados» se cuenta con todos los móviles del modelo de la misma capacidad, SIM, SKU y filtros. No sale
+de `delModelo`, así que los reservados cuentan aunque el interruptor esté apagado.
 
 ### 3.1 El selector de SIM (1.5.0)
 
@@ -83,10 +89,16 @@ número de «Todas».
 | Acción | SIM elegida | Filtros (color, grado…) y SKU |
 |---|---|---|
 | Abrir **otro** modelo (columna, buscador, o una pastilla de capacidad de otro modelo) | Vuelve a **Todas** (salvo un SKU del buscador que la elija) | Se borran |
-| Cambiar de capacidad del **mismo** modelo | Se queda | Se borran |
+| Cambiar de capacidad del **mismo** modelo | Se queda si esa SIM tiene algo en la capacidad nueva; si no, vuelve a **Todas** | Se borran |
 | Cambiar de SIM | — | Se quedan |
 | «← Volver» desde el detalle de un IMEI | Se queda | Se quedan |
 | La SIM elegida deja de tener sentido tras recargar (el modelo ya no tiene los dos tipos) | Vale como **Todas** | — |
+
+Una pastilla de capacidad de la columna lateral no sigue la SIM (sus números son de todas). Si se pulsa una capacidad en la que la
+SIM elegida no tiene nada, gana la capacidad y la SIM vuelve a «Todas».
+
+Un filtro de color o grado que se queda al cambiar de SIM puede dejar la tabla vacía si esa SIM no tiene nada con él. «Quitar
+filtros» lo enseña y lo quita.
 
 Si tras recargar la capacidad elegida se queda sin nada con la SIM elegida, la capacidad también vale como «Todas».
 

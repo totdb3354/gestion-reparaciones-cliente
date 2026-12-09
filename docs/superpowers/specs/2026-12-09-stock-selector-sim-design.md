@@ -58,7 +58,7 @@ reservados» (`nReservados`, que también filtra por SIM).
 | Acción | SIM elegida | Filtros de color/grado/… y SKU |
 |---|---|---|
 | Abrir **otro** modelo (columna, buscador o una pastilla de capacidad de otro modelo en la columna) | Vuelve a **Todas** (salvo un SKU del buscador que la elija) | Se borran (como hoy) |
-| Cambiar de capacidad del **mismo** modelo (pestaña de la cabecera o pastilla de su fila en la columna) | **Se queda** | Se borran (como hoy) |
+| Cambiar de capacidad del **mismo** modelo (pestaña de la cabecera o pastilla de su fila en la columna) | **Se queda** si esa SIM tiene algo en la capacidad nueva; si no, vuelve a **Todas** (revisión final, 09/12) | Se borran (como hoy) |
 | Cambiar de SIM | — | **Se quedan** |
 | «← Volver» desde el detalle de un IMEI | Se queda (vive en el store) | Se quedan (como hoy) |
 | La SIM elegida deja de tener sentido (el modelo ya no tiene de los dos tipos tras recargar) | Vale como **Todas** | — |
