@@ -4,6 +4,10 @@ Fecha: 09/12/2026 · Versión: **1.5.0** (reservada en `Apuntes/versiones.md`) �
 Decidido con Imad el 09/12. Prototipo: [assets/2026-12-09-stock-selector-sim-prototipo.html](assets/2026-12-09-stock-selector-sim-prototipo.html)
 (opción **A**; la B y la C se descartaron).
 
+> **1.5.1 (09/12, decidido con Imad al verla en preprod):** el selector **sale siempre**, en todos los modelos. En uno de un solo
+> tipo, la otra opción sale con 0, en gris y sin poder pulsarse (misma regla que una capacidad sin stock). `pestanasSim` da `null`
+> solo sin móviles. Lo que esta spec dice de «solo sale con los dos tipos» vale para la 1.5.0 y queda sustituido por esto.
+
 ## Por qué
 
 En «Stock de teléfonos» un modelo junta los móviles de SIM física y los eSIM: la columna lateral, las pestañas de capacidad y la
