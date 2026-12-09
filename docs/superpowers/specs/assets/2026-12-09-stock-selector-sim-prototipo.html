@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock de teléfonos · SIM física / eSIM (prototipo)</title>
+<style>
+  :root {
+    --navy: #071a3a; --fondo: #dfe3ea; --tinta: #14213d; --gris: #6b7a90; --borde: #e3e7ee;
+    --listos: #3f9f55; --listos-bg: #d8f0dc; --listos-tx: #2f7d3b;
+    --taller: #3b82f6; --taller-bg: #dbe8ff; --taller-tx: #1d4ed8;
+    --rev: #f0a020;
+    --esim: #0e7490; --esim-bg: #e0f4f8; --esim-brd: #8fd0dd;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; font-size: 13px; color: var(--tinta); background: var(--fondo);
+         height: 100vh; overflow: hidden; display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+  button { font-family: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+  .proto { min-height: 36px; flex: none; background: #3b0764; color: #fff; display: flex; align-items: center; gap: 8px; padding: 4px 12px; font-size: 12px; flex-wrap: wrap; }
+  .proto .t { font-weight: 700; margin-right: 6px; }
+  .proto .grupo-b { display: inline-flex; border: 1px solid #7c3aed; border-radius: 6px; overflow: hidden; }
+  .proto .grupo-b button { background: #5b21b6; color: #fff; border: 0; border-right: 1px solid #7c3aed; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+  .proto .grupo-b button:last-child { border-right: 0; }
+  .proto .grupo-b button.on { background: #fff; color: #3b0764; font-weight: 700; }
+  .proto .guia { margin-left: auto; background: #5b21b6; border: 1px solid #7c3aed; color: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+
+  header { height: 56px; flex: none; background: var(--navy); color: #fff; display: flex; align-items: center; padding: 0 20px; gap: 14px; }
+  header .logo { width: 26px; height: 26px; border: 3px solid #fff; border-radius: 50% 50% 50% 0; }
+  header .app { font-weight: 700; } header .app span { font-weight: 400; }
+  header .usu { margin-left: auto; display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  header .usu i { width: 28px; height: 28px; border-radius: 50%; background: #fff; display: inline-block; }
+  .cuerpo { flex: 1; display: flex; min-height: 0; }
+  nav { width: 196px; flex: none; background: #fff; padding: 12px 8px; overflow: hidden; }
+  nav .sec { font-size: 11px; font-weight: 700; color: #3c4a63; letter-spacing: .04em; margin: 12px 10px 6px; }
+  nav .it { padding: 8px 12px; border-radius: 10px; font-weight: 600; color: #22314f; }
+  nav .it.on { background: var(--navy); color: #fff; }
+
+  main { flex: 1; min-width: 0; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .titulo { display: flex; align-items: center; gap: 12px; }
+  .titulo h1 { margin: 0; font-size: 22px; color: #1f3b66; }
+  .pild { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #e8ecf3; color: #2b3f63; font-weight: 600; font-size: 12px; white-space: nowrap; }
+  .nsys { padding: 4px 12px; border-radius: 999px; background: #e3f5e6; color: var(--listos-tx); border: 1px solid #9fd8aa; font-size: 12px; font-weight: 600; }
+  .vistas { margin-left: auto; display: inline-flex; border: 1px solid #cdd4df; border-radius: 8px; overflow: hidden; }
+  .vistas span { padding: 4px 14px; font-size: 12px; font-weight: 600; background: #fff; color: #1f3b66; border-right: 1px solid #cdd4df; }
+  .vistas span:last-child { border-right: 0; } .vistas span.on { background: var(--navy); color: #fff; }
+  .fila2 { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .buscar { width: 270px; height: 36px; border: 1px solid #cdd4df; border-radius: 8px; padding: 0 12px; font-size: 13px; background: #fff; }
+  .btn-sec { height: 36px; border: 1px solid #b8c2d3; background: #fff; border-radius: 8px; padding: 0 12px; font-weight: 600; color: #22314f; cursor: pointer; white-space: nowrap; }
+
+  .paneles { flex: 1; display: flex; gap: 12px; min-height: 0; }
+  .card { background: #fff; border-radius: 10px; }
+  .principal { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; padding: 12px 14px; gap: 8px; }
+
+  .izq { width: 270px; flex: none; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .izq .cabz { padding: 8px; border-bottom: 1px solid var(--borde); }
+  .izq .cabz input { width: 100%; height: 32px; border: 1px solid #cdd4df; border-radius: 6px; padding: 0 10px; font-size: 12.5px; }
+  .izq .lista { overflow-y: auto; flex: 1; }
+  .fm { position: relative; padding: 7px 12px 10px; border-bottom: 1px solid var(--borde); cursor: pointer; }
+  .fm.on { background: #eef3ff; }
+  .fm .cab { display: flex; align-items: baseline; gap: 6px; }
+  .fm .cab .nm { font-weight: 700; } .fm .cab .tt { margin-left: auto; font-weight: 700; font-size: 15px; color: var(--navy); }
+  .caps { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+  .cap { border: 1px solid #d3d9e3; background: #f5f7fa; border-radius: 6px; padding: 1px 6px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+  .cap span { color: var(--gris); margin-left: 3px; }
+  .cap.esim { border-color: var(--esim-brd); background: var(--esim-bg); color: var(--esim); }
+  .cap.esim span { color: var(--esim); }
+  .tag-esim { font-size: 10.5px; font-weight: 700; color: var(--esim); background: var(--esim-bg); border: 1px solid var(--esim-brd); border-radius: 6px; padding: 0 5px; }
+  .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; display: flex; background: #eef1f5; }
+  .bar i { display: block; height: 100%; } .bar .l { background: var(--listos); } .bar .t { background: var(--taller); } .bar .rv { background: var(--rev); }
+
+  .cabm { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .cabm h2 { margin: 0; font-size: 16px; color: var(--navy); }
+  .seg { display: inline-flex; overflow: hidden; border: 1px solid #cdd4df; border-radius: 8px; }
+  .seg button { border: 0; border-right: 1px solid #cdd4df; background: #fff; padding: 4px 12px; font-size: 12px; font-weight: 600; color: #1f3b66; cursor: pointer; white-space: nowrap; }
+  .seg button:last-child { border-right: 0; }
+  .seg button:hover { background: #eef3ff; }
+  .seg button.on { background: var(--navy); color: #fff; }
+  .seg button span { color: var(--gris); margin-left: 4px; } .seg button.on span { color: #c9d3e6; }
+  .seg button:disabled { color: #a9b2c0; cursor: default; background: #fff; }
+  .seg button.es { color: var(--esim); } .seg button.es.on { background: var(--esim); color: #fff; } .seg button.es.on span { color: #c8eef5; }
+  .seg button.es:disabled { color: #a9b2c0; }
+  .etq-seg { font-size: 11px; font-weight: 700; color: var(--gris); letter-spacing: .03em; margin-right: -4px; }
+
+  .tabla { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--borde); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { position: sticky; top: 0; background: #f3f5f9; text-align: left; font-size: 11.5px; color: #3c4a63; padding: 7px 10px; border-bottom: 1px solid var(--borde); white-space: nowrap; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--borde); vertical-align: middle; white-space: nowrap; }
+  .mono { font-family: Consolas, "Courier New", monospace; font-size: 11.5px; }
+  .imei { color: var(--navy); cursor: pointer; } .imei:hover { text-decoration: underline; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1px solid #c7ced9; margin-right: 6px; vertical-align: -1px; }
+  .g { display: inline-block; min-width: 26px; text-align: center; border-radius: 6px; padding: 0 6px; font-weight: 700; font-size: 11.5px; }
+  .gA { background: #d8f0dc; color: #2f7d3b; } .gB { background: #dbe8ff; color: #1d4ed8; } .gC { background: #fdebc8; color: #a15c07; }
+  .marca { margin-left: 4px; display: inline-block; border-radius: 4px; border: 1px solid #c7ced9; padding: 0 4px; font-size: 10px; font-weight: 700; color: var(--gris); vertical-align: 1px; }
+  .marca.esim { border-color: var(--esim-brd); color: var(--esim); background: var(--esim-bg); }
+  .ubi { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 600; background: #eef1f5; color: #2b3f63; }
+  .ubi.listos { background: var(--listos-bg); color: var(--listos-tx); } .ubi.taller { background: var(--taller-bg); color: var(--taller-tx); }
+  .quien { color: #3c4a63; }
+  .pie { font-size: 11.5px; color: var(--gris); margin: 0; }
+  .vacio { padding: 18px; text-align: center; color: var(--gris); }
+
+  .guia-p { position: fixed; right: 14px; top: 44px; z-index: 30; width: 400px; background: #fff; border: 2px solid #7c3aed; border-radius: 10px; padding: 12px 14px; box-shadow: 0 8px 30px rgba(0,0,0,.25); display: none; font-size: 12.5px; }
+  .guia-p h3 { margin: 0 0 6px; font-size: 14px; color: #3b0764; } .guia-p ol { margin: 0; padding-left: 18px; } .guia-p li { margin-bottom: 5px; }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #14213d; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 12.5px; display: none; z-index: 40; }
+</style>
+</head>
+<body>
+<div class="proto" role="region" aria-label="Controles del prototipo">
+  <span class="t">PROTOTIPO · SIM física / eSIM</span>
+  <div class="grupo-b" id="opcion">
+    <button type="button" data-op="A" data-choice="A-selector-aparte" class="on">A · Selector aparte</button>
+    <button type="button" data-op="B" data-choice="B-dentro-pestanas">B · Dentro de las pestañas</button>
+    <button type="button" data-op="C" data-choice="C-columna-lateral">C · Separar en la columna</button>
+  </div>
+  <span id="marcaCol" style="display:inline-flex;align-items:center;gap:6px">Marca eSIM en la columna:
+    <span class="grupo-b" id="marca">
+      <button type="button" data-m="si" class="on">Sí</button>
+      <button type="button" data-m="no">No</button>
+    </span>
+  </span>
+  <button type="button" class="guia" id="btnGuia">Qué probar</button>
+</div>
+<div class="guia-p" id="guia">
+  <h3>Qué probar</h3>
+  <ol>
+    <li><b>A · Selector aparte</b>: al lado de las capacidades sale <b>SIM: Todas · Física · eSIM</b>, cada una con su número. Se combinan: elige 128 GB y luego eSIM, y los números de cada grupo se ajustan al otro.</li>
+    <li>En A, el <b>iPhone 13</b> no tiene eSIM: el selector no sale.</li>
+    <li>En A, «Marca eSIM en la columna» añade un «eSIM n» en la fila del modelo de la columna lateral. Pruébalo con Sí y con No.</li>
+    <li><b>B · Dentro de las pestañas</b>: cada capacidad se parte en física y eSIM (solo las que existen).</li>
+    <li><b>C · Separar en la columna</b>: «iPhone 14» e «iPhone 14 eSIM» son dos modelos, cada uno con sus capacidades.</li>
+    <li>En todas, la fila sigue llevando la marca <span class="marca esim">eSIM</span> al lado del grado.</li>
+  </ol>
+</div>
+<header><div class="logo"></div><div class="app">ERP <span>· Gestión</span></div><div class="usu">Imad <i></i></div></header>
+<div class="cuerpo">
+  <nav>
+    <div class="sec">TALLER</div><div class="it">Asignaciones</div><div class="it">Reparaciones</div>
+    <div class="sec">TELÉFONOS</div><div class="it on">Stock de teléfonos</div><div class="it">Pedidos</div>
+    <div class="sec">ALMACÉN</div><div class="it">Stock de piezas</div><div class="it">Pedidos a proveedor</div>
+  </nav>
+  <main>
+    <div class="titulo">
+      <h1>Stock de teléfonos</h1>
+      <span class="pild" id="pEnStock"></span>
+      <span class="nsys">NSYS · hace 4 min</span>
+      <div class="vistas"><span class="on">Móviles</span><span>Por pasar a NSYS (3)</span><span>Qué revisar (7)</span></div>
+    </div>
+    <div class="fila2">
+      <input class="buscar" placeholder="Buscar IMEI…">
+      <button type="button" class="btn-sec">Pegar varios IMEIs</button>
+    </div>
+    <div class="paneles">
+      <aside class="card izq">
+        <div class="cabz"><input placeholder="Buscar modelo o SKU…"></div>
+        <div class="lista" id="lista"></div>
+      </aside>
+      <section class="card principal">
+        <div class="cabm" id="cabm"></div>
+        <div class="tabla">
+          <table aria-label="Tabla de móviles">
+            <thead><tr><th>IMEI</th><th id="thCap">Cap.</th><th>Color</th><th>Grado</th><th>SKU</th><th>Ubicación</th><th>Quién lo tiene</th><th>Días</th></tr></thead>
+            <tbody id="tb"></tbody>
+          </table>
+        </div>
+        <p class="pie">Datos inventados. «eSIM» sale de NSYS (el modelo lo dice); el resto, SIM física.</p>
+      </section>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// Datos inventados (repo público).
+let n = 0
+const imei = () => '35' + String(1000000000000 + (n++) * 7919).slice(-13)
+const mk = (mod, cap, esim, color, grado, ubi, quien, dias, bat) => ({ mod, cap, esim, color, grado, ubi, quien, dias, bat, imei: imei() })
+const L = 'Listos', LV = 'Listo para vender'
+const M = [
+  // iPhone 14: mezcla
+  mk('iPhone 14', 128, false, 'Medianoche', 'A', L, LV, 3), mk('iPhone 14', 128, false, 'Azul', 'A', L, LV, 5),
+  mk('iPhone 14', 128, false, 'Morado', 'B', 'Caja 2', 'Taller · Carlos (pantalla)', 2), mk('iPhone 14', 128, false, 'Medianoche', 'B', L, LV, 9),
+  mk('iPhone 14', 128, true, 'Azul', 'A', L, LV, 4), mk('iPhone 14', 128, true, 'Blanco estrella', 'B', 'Caja 5', 'En caja, sin asignar', 12),
+  mk('iPhone 14', 256, false, 'Rojo', 'A', L, LV, 1, true), mk('iPhone 14', 256, false, 'Medianoche', 'C', 'Caja 3', 'Taller · Lucía (batería)', 6),
+  mk('iPhone 14', 256, true, 'Morado', 'A', L, LV, 8), mk('iPhone 14', 256, true, 'Azul', 'B', L, LV, 15),
+  mk('iPhone 14', 512, true, 'Medianoche', 'A', L, LV, 20),
+  // iPhone 15 Pro: mezcla
+  mk('iPhone 15 Pro', 128, false, 'Titanio natural', 'A', L, LV, 2), mk('iPhone 15 Pro', 128, false, 'Titanio negro', 'B', L, LV, 7),
+  mk('iPhone 15 Pro', 128, true, 'Titanio azul', 'A', L, LV, 3), mk('iPhone 15 Pro', 128, true, 'Titanio natural', 'A', 'Caja 1', 'Taller · Carlos (tapa)', 4),
+  mk('iPhone 15 Pro', 128, true, 'Titanio blanco', 'B', L, LV, 10),
+  mk('iPhone 15 Pro', 256, false, 'Titanio negro', 'A', L, LV, 5, true), mk('iPhone 15 Pro', 256, true, 'Titanio azul', 'B', L, LV, 9),
+  mk('iPhone 15 Pro', 256, true, 'Titanio natural', 'C', 'Caja 4', 'En caja, sin asignar', 18),
+  // iPhone 14 Pro: casi todo física
+  mk('iPhone 14 Pro', 128, false, 'Morado oscuro', 'A', L, LV, 5, true), mk('iPhone 14 Pro', 128, false, 'Negro espacial', 'B', 'Caja 1', 'En caja, sin asignar', 8),
+  mk('iPhone 14 Pro', 256, true, 'Oro', 'A', L, LV, 2),
+  // iPhone 13: solo física
+  mk('iPhone 13', 128, false, 'Medianoche', 'A', L, LV, 3), mk('iPhone 13', 128, false, 'Azul', 'A', L, LV, 6),
+  mk('iPhone 13', 128, false, 'Blanco estrella', 'B', 'Caja 4', 'Taller · Carlos (pantalla)', 2), mk('iPhone 13', 256, false, 'Rojo', 'B', L, LV, 9),
+]
+const COLOR = { 'Medianoche': '#1f2937', 'Azul': '#3b6fd8', 'Blanco estrella': '#f3f0e6', 'Morado': '#b9a7d6', 'Rojo': '#c62828',
+  'Titanio natural': '#bfb6a8', 'Titanio negro': '#3a3a3c', 'Titanio azul': '#3d4a5c', 'Titanio blanco': '#ecebe6',
+  'Morado oscuro': '#4b3b5e', 'Negro espacial': '#2b2b2b', 'Oro': '#e7cf9a' }
+const ORDEN = ['iPhone 15 Pro', 'iPhone 14 Pro', 'iPhone 14', 'iPhone 13']
+
+const s = { op: 'A', marca: true, modelo: 'iPhone 14', cap: null, sim: null /* null | 'fisica' | 'esim' */ }
+const esSim = (m, sim) => sim === null || (sim === 'esim') === m.esim
+const capT = (c) => (c >= 1024 ? c / 1024 + ' TB' : c + ' GB')
+const caps = (xs) => [...new Set(xs.map((m) => m.cap))].sort((a, b) => a - b)
+
+// Las «filas» de la columna lateral. En C, un modelo con eSIM se parte en dos (física primero).
+function modelosLista() {
+  const out = []
+  for (const mod of ORDEN) {
+    const de = M.filter((m) => m.mod === mod)
+    if (s.op === 'C') {
+      const f = de.filter((m) => !m.esim), e = de.filter((m) => m.esim)
+      if (f.length) out.push({ clave: mod, nombre: mod, moviles: f })
+      if (e.length) out.push({ clave: mod + ' eSIM', nombre: mod + ' eSIM', moviles: e })
+    } else out.push({ clave: mod, nombre: mod, moviles: de })
+  }
+  return out
+}
+
+function render() {
+  document.getElementById('pEnStock').textContent = `${M.length} móviles en stock`
+  document.getElementById('marcaCol').style.display = s.op === 'A' ? 'inline-flex' : 'none'
+  const lista = modelosLista()
+  if (!lista.some((x) => x.clave === s.modelo)) s.modelo = lista[0].clave
+
+  // Columna lateral
+  const el = document.getElementById('lista'); el.innerHTML = ''
+  for (const x of lista) {
+    const de = x.moviles
+    const l = de.filter((m) => m.ubi === 'Listos').length, t = de.filter((m) => m.quien.startsWith('Taller')).length, rv = de.length - l - t
+    const nE = de.filter((m) => m.esim).length
+    const tagE = s.op === 'A' && s.marca && nE ? `<span class="tag-esim" title="${nE} de ellos son eSIM">eSIM ${nE}</span>` : ''
+    const nombre = s.op === 'C' && x.nombre.endsWith(' eSIM')
+      ? `${x.nombre.slice(0, -5)} <span class="tag-esim">eSIM</span>` : x.nombre
+    const d = document.createElement('div')
+    d.className = 'fm' + (x.clave === s.modelo ? ' on' : '')
+    d.innerHTML = `<div class="cab"><span class="nm">${nombre}</span>${tagE}<span class="tt">${de.length}</span></div>
+      <div class="caps">${caps(de).map((c) => `<span class="cap">${c >= 1024 ? capT(c) : c}<span>${de.filter((m) => m.cap === c).length}</span></span>`).join('')}</div>
+      <div class="bar"><i class="l" style="width:${l / de.length * 100}%"></i><i class="t" style="width:${t / de.length * 100}%"></i><i class="rv" style="width:${rv / de.length * 100}%"></i></div>`
+    d.onclick = () => { s.modelo = x.clave; s.cap = null; s.sim = null; render() }
+    el.appendChild(d)
+  }
+
+  // Cabecera del modelo
+  const actual = lista.find((x) => x.clave === s.modelo)
+  const de = actual.moviles
+  const cab = document.getElementById('cabm'); cab.innerHTML = ''
+  const h2 = document.createElement('h2')
+  h2.innerHTML = s.op === 'C' && actual.nombre.endsWith(' eSIM') ? `${actual.nombre.slice(0, -5)} <span class="tag-esim" style="font-size:12px">eSIM</span>` : actual.nombre
+  cab.appendChild(h2)
+  const grupo = (aria, cls) => { const g = document.createElement('div'); g.className = 'seg'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', aria); cab.appendChild(g); return g }
+  const boton = (g, html, on, n, fn, extra = '') => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = (on ? 'on ' : '') + extra
+    b.disabled = n === 0 && !on; b.setAttribute('aria-pressed', on); b.innerHTML = `${html}<span>${n}</span>`; b.onclick = fn; g.appendChild(b)
+  }
+
+  if (s.op === 'A') {
+    const g = grupo('Capacidad')
+    const deSim = de.filter((m) => esSim(m, s.sim))
+    boton(g, 'Todas', s.cap === null, deSim.length, () => { s.cap = null; render() })
+    for (const c of caps(de)) boton(g, capT(c), s.cap === c, deSim.filter((m) => m.cap === c).length, () => { s.cap = c; render() })
+    const hayE = de.some((m) => m.esim), hayF = de.some((m) => !m.esim)
+    if (hayE && hayF) {
+      const lab = document.createElement('span'); lab.className = 'etq-seg'; lab.textContent = 'SIM'; cab.appendChild(lab)
+      const g2 = grupo('Tipo de SIM')
+      const deCap = de.filter((m) => s.cap === null || m.cap === s.cap)
+      boton(g2, 'Todas', s.sim === null, deCap.length, () => { s.sim = null; render() })
+      boton(g2, 'Física', s.sim === 'fisica', deCap.filter((m) => !m.esim).length, () => { s.sim = 'fisica'; render() })
+      boton(g2, 'eSIM', s.sim === 'esim', deCap.filter((m) => m.esim).length, () => { s.sim = 'esim'; render() }, 'es')
+    }
+  } else if (s.op === 'B') {
+    const g = grupo('Capacidad')
+    boton(g, 'Todas', s.cap === null, de.length, () => { s.cap = null; s.sim = null; render() })
+    for (const c of caps(de)) {
+      for (const e of [false, true]) {
+        const k = de.filter((m) => m.cap === c && m.esim === e).length
+        if (!k) continue
+        const sim = e ? 'esim' : 'fisica'
+        boton(g, capT(c) + (e ? ' eSIM' : ''), s.cap === c && s.sim === sim, k, () => { s.cap = c; s.sim = sim; render() }, e ? 'es' : '')
+      }
+    }
+  } else {
+    const g = grupo('Capacidad')
+    boton(g, 'Todas', s.cap === null, de.length, () => { s.cap = null; render() })
+    for (const c of caps(de)) boton(g, capT(c), s.cap === c, de.filter((m) => m.cap === c).length, () => { s.cap = c; render() })
+  }
+
+  const filas = de.filter((m) => (s.cap === null || m.cap === s.cap) && (s.op === 'C' || esSim(m, s.sim))).sort((a, b) => a.dias - b.dias)
+  const p = document.createElement('span'); p.className = 'pild'; p.textContent = `${filas.length} ${filas.length === 1 ? 'móvil' : 'móviles'}`; cab.appendChild(p)
+
+  // Tabla
+  document.getElementById('thCap').style.display = s.cap === null ? '' : 'none'
+  const tb = document.getElementById('tb'); tb.innerHTML = ''
+  if (!filas.length) tb.innerHTML = '<tr><td colspan="8" class="vacio">Ningún móvil con estos filtros</td></tr>'
+  for (const m of filas) {
+    const tr = document.createElement('tr')
+    const ubiCls = m.ubi === 'Listos' ? 'listos' : m.quien.startsWith('Taller') ? 'taller' : ''
+    const sku = `${m.mod.replace('iPhone ', 'IP').replace(' Pro', 'P')}-${m.cap}${m.esim ? '-E' : ''}-${m.color.slice(0, 2).toUpperCase()}-${m.grado}`
+    tr.innerHTML = `<td><span class="mono imei">${m.imei}</span></td>
+      ${s.cap === null ? `<td>${m.cap}</td>` : ''}
+      <td><span class="dot" style="background:${COLOR[m.color] ?? '#ccc'}"></span>${m.color}</td>
+      <td><span class="g g${m.grado}">${m.grado}</span>${m.bat ? '<span class="marca" style="color:#3f9f55;border-color:#3f9f55">100</span>' : ''}${m.esim ? '<span class="marca esim">eSIM</span>' : ''}</td>
+      <td class="mono">${sku}</td>
+      <td><span class="ubi ${ubiCls}">${m.ubi}</span></td>
+      <td class="quien">${m.quien}</td>
+      <td>${m.dias}</td>`
+    tr.querySelector('.imei').onclick = () => toast(`Abriría el detalle de ${m.imei}`)
+    tb.appendChild(tr)
+  }
+}
+
+function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => (el.style.display = 'none'), 2200) }
+document.querySelectorAll('#opcion button').forEach((b) => (b.onclick = () => {
+  const antes = s.modelo
+  s.op = b.dataset.op; s.cap = null; s.sim = null
+  s.modelo = antes.replace(/ eSIM$/, '')
+  document.querySelectorAll('#opcion button').forEach((x) => x.classList.toggle('on', x === b)); render()
+}))
+document.querySelectorAll('#marca button').forEach((b) => (b.onclick = () => {
+  s.marca = b.dataset.m === 'si'
+  document.querySelectorAll('#marca button').forEach((x) => x.classList.toggle('on', x === b)); render()
+}))
+document.getElementById('btnGuia').onclick = () => { const g = document.getElementById('guia'); g.style.display = g.style.display === 'block' ? 'none' : 'block' }
+render()
+</script>
+</body>
+</html>
