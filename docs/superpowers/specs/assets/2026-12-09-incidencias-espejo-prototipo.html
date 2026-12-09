@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Posventa › Incidencias · espejo de solo lectura (prototipo 1.6.0)</title>
+<style>
+  :root {
+    --navy: #071a3a; --fondo: #dfe3ea; --fondo-gestion: #f4f6fa; --tinta: #14213d; --gris: #6b7a90; --borde: #e3e7ee;
+    --azul-medio: #1f3b66; --azul-gris: #5b6b85; --error: #c62828; --crema: #fdf6e3;
+    --rojo-bg: #fdecea; --ambar: #a15c07; --ambar-bg: #fdebc8; --verde: #2f7d3b; --verde-bg: #d8f0dc;
+    --azul: #1d4ed8; --azul-bg: #dbe8ff; --lila: #5b21b6; --lila-bg: #ede4ff; --teal: #0f766e; --teal-bg: #d5f3ef;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; font-size: 13px; color: var(--tinta); background: var(--fondo);
+         height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+  button { font-family: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+  .proto { min-height: 36px; flex: none; background: #3b0764; color: #fff; display: flex; align-items: center; gap: 14px; padding: 4px 12px; font-size: 12px; flex-wrap: wrap; }
+  .proto .t { font-weight: 700; }
+  .proto label { display: inline-flex; align-items: center; gap: 6px; }
+  .proto select { font-family: inherit; font-size: 12px; border-radius: 6px; border: 1px solid #7c3aed; padding: 2px 6px; }
+  .proto .guia { margin-left: auto; background: #5b21b6; border: 1px solid #7c3aed; color: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  .guia-panel { position: fixed; right: 16px; top: 46px; width: 400px; background: #fff; border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.2);
+                padding: 14px 16px; font-size: 12px; display: none; z-index: 40; }
+  .guia-panel.on { display: block; }
+  .guia-panel h4 { margin: 0 0 6px; } .guia-panel ol { margin: 0; padding-left: 18px; } .guia-panel li { margin: 4px 0; }
+
+  header { height: 56px; flex: none; background: var(--navy); color: #fff; display: flex; align-items: center; padding: 0 20px; gap: 14px; }
+  header .logo { width: 26px; height: 26px; border: 3px solid #fff; border-radius: 50% 50% 50% 0; }
+  header .app { font-weight: 700; } header .app span { font-weight: 400; }
+  header .usu { margin-left: auto; display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  header .usu i { width: 28px; height: 28px; border-radius: 50%; background: #fff; display: inline-block; }
+  .cuerpo { flex: 1; display: flex; min-height: 0; }
+  nav { width: 196px; flex: none; background: #fff; padding: 12px 8px; overflow: auto; }
+  nav .sec { font-size: 11px; font-weight: 700; color: #3c4a63; letter-spacing: .04em; margin: 12px 10px 6px; }
+  nav .it { padding: 8px 12px; border-radius: 10px; font-weight: 600; color: #22314f; display: flex; align-items: center; cursor: pointer; }
+  nav .it.on { background: var(--navy); color: #fff; }
+  nav .it .cnt { margin-left: auto; background: var(--error); color: #fff; border-radius: 999px; font-size: 10px; font-weight: 700; padding: 1px 7px; }
+  nav .it.apagado { color: #a6b0c0; cursor: default; }
+
+  main { flex: 1; min-width: 0; background: var(--fondo-gestion); overflow: auto; }
+  .franja { margin: 0; padding: 8px 48px; font-size: 12px; font-weight: 600; display: flex; gap: 10px; align-items: center; border-bottom: 1px solid var(--borde); }
+  .franja.ok { background: #eaf1fb; color: var(--azul-medio); }
+  .franja.ambar { background: var(--ambar-bg); color: var(--ambar); }
+  .franja.rojo { background: var(--rojo-bg); color: var(--error); }
+  .franja button { margin-left: auto; border: 1px solid currentColor; background: transparent; border-radius: 8px; padding: 3px 10px; font-weight: 600; cursor: pointer; font-size: 12px; color: inherit; }
+  .cab { display: flex; flex-direction: column; gap: 14px; padding: 22px 48px 10px; }
+  .tit { display: flex; align-items: center; gap: 14px; }
+  .tit .logo2 { width: 46px; height: 46px; border-radius: 12px; background: var(--navy); }
+  .tit h1 { margin: 0; font-size: 18px; color: var(--azul-medio); }
+  .tit p { margin: 2px 0 0; font-size: 12px; color: var(--azul-gris); }
+  .pestanas { display: flex; gap: 4px; border-bottom: 1px solid #cdd4df; }
+  .pestanas button { border: 0; background: transparent; padding: 8px 14px; font-weight: 600; color: var(--azul-gris); cursor: pointer; border-bottom: 3px solid transparent; display: flex; gap: 6px; align-items: center; }
+  .pestanas button.on { color: var(--navy); border-bottom-color: var(--navy); }
+  .pestanas .cnt { background: var(--error); color: #fff; border-radius: 999px; font-size: 10px; font-weight: 700; padding: 1px 7px; }
+  .pestanas .n { color: var(--gris); font-weight: 400; }
+  .barra { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .barra input[type=search] { height: 34px; width: 360px; border: 1px solid #cdd4df; border-radius: 8px; padding: 0 12px; font-size: 13px; background: #fff; }
+  .chip { height: 30px; border: 1px solid #cdd4df; background: #fff; border-radius: 999px; padding: 0 12px; font-size: 12px; font-weight: 600; cursor: pointer; color: #22314f; }
+  .chip.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .selector { display: inline-flex; border: 1px solid #cdd4df; border-radius: 8px; overflow: hidden; background: #fff; }
+  .selector button { border: 0; background: transparent; padding: 6px 12px; font-weight: 600; cursor: pointer; font-size: 12px; color: var(--azul-gris); }
+  .selector button.on { background: var(--navy); color: #fff; }
+  .hay-mas { font-size: 12px; color: var(--azul-gris); }
+  .hay-mas a { color: var(--azul); cursor: pointer; text-decoration: underline; }
+
+  .lista { padding: 8px 48px 40px; display: flex; flex-direction: column; gap: 14px; }
+  .lista h2 { margin: 6px 0 0; font-size: 13px; color: var(--azul-medio); display: flex; gap: 8px; align-items: center; }
+  .lista h2 .n { color: var(--gris); font-weight: 400; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; }
+  th { text-align: left; font-size: 12px; color: #fff; background: var(--navy); padding: 8px 10px; font-weight: 600; white-space: nowrap; }
+  td { padding: 7px 10px; border-top: 1px solid var(--borde); vertical-align: top; }
+  tbody tr { cursor: pointer; } tbody tr:hover td { background: #f6f8fb; } tr.sel td { background: #eef3fb; }
+  .sub { font-size: 11px; color: var(--azul-gris); }
+  .num { font-weight: 700; font-family: Consolas, monospace; }
+  .rojo { color: var(--error); font-weight: 700; }
+  .vacio { padding: 24px; text-align: center; color: var(--gris); background: #fff; border-radius: 10px; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; margin: 0 3px 3px 0; white-space: nowrap; background: #eef1f6; color: #3c4a63; }
+  .pill.toca { background: var(--azul-bg); color: var(--azul); } .pill.cli { background: var(--ambar-bg); color: var(--ambar); } .pill.pie { background: var(--lila-bg); color: var(--lila); }
+  .pill.erp { background: var(--teal-bg); color: var(--teal); } .pill.ext { background: var(--lila-bg); color: var(--lila); } .pill.txt { background: var(--rojo-bg); color: var(--error); }
+  .pill.inc { background: var(--rojo-bg); color: var(--error); cursor: pointer; }
+  .pill.aviso { background: var(--rojo-bg); color: var(--error); }
+  .estado { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .e-abierta { background: #eef1f6; color: #3c4a63; } .e-llegada { background: var(--azul-bg); color: var(--azul); }
+  .e-reparacion, .e-pieza { background: var(--lila-bg); color: var(--lila); } .e-cliente { background: var(--ambar-bg); color: var(--ambar); }
+  .e-devolver { background: var(--teal-bg); color: var(--teal); } .e-enviada, .e-cerrada { background: var(--verde-bg); color: var(--verde); }
+  .reco { display: flex; gap: 3px; align-items: center; }
+  .reco span { width: 16px; height: 6px; border-radius: 3px; background: #dfe3ea; }
+  .reco span.h { background: var(--navy); } .reco span.c { background: #8fb0e8; }
+  .solo-lectura { font-size: 11px; color: var(--gris); font-style: italic; white-space: nowrap; }
+
+  .tablero { display: grid; grid-template-columns: repeat(7, minmax(170px, 1fr)); gap: 10px; align-items: start; }
+  .col { background: #e9edf3; border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 8px; min-height: 120px; }
+  .col h3 { margin: 0 2px 2px; font-size: 12px; color: var(--azul-medio); display: flex; justify-content: space-between; }
+  .tarj { background: #fff; border-radius: 8px; padding: 8px 10px; border-left: 4px solid transparent; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+  .tarj.tarde { border-left-color: var(--error); }
+  .tarj:hover { box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+
+  /* ficha */
+  .velo { position: fixed; inset: 0; background: rgba(7, 26, 58, .30); display: none; z-index: 20; }
+  .velo.on { display: block; }
+  .ficha { position: fixed; top: 92px; right: 0; bottom: 0; width: 520px; background: #fff; box-shadow: -10px 0 40px rgba(0,0,0,.18); z-index: 21;
+           display: none; flex-direction: column; }
+  .ficha.on { display: flex; }
+  .ficha.grande { left: 60px; right: 60px; top: 110px; bottom: 30px; width: auto; border-radius: 14px; }
+  .ficha-cab { padding: 14px 20px; border-bottom: 1px solid var(--borde); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .ficha-cab h3 { margin: 0; font-size: 17px; color: var(--azul-medio); font-family: Consolas, monospace; }
+  .ficha-cab .der { margin-left: auto; display: flex; gap: 6px; }
+  .btn-sec { height: 30px; border: 1px solid #b8c2d3; background: #fff; border-radius: 8px; padding: 0 12px; font-weight: 600; color: #22314f; cursor: pointer; font-size: 12px; }
+  .ficha-cuerpo { flex: 1; overflow: auto; padding: 14px 20px 30px; display: grid; grid-template-columns: 1fr; gap: 16px; }
+  .ficha.grande .ficha-cuerpo { grid-template-columns: 1fr 1fr 1fr; }
+  .bloque { background: #f8fafc; border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .bloque h4 { margin: 0; font-size: 12px; color: var(--azul-medio); display: flex; gap: 6px; align-items: center; }
+  .bloque .dl { display: grid; grid-template-columns: 110px 1fr; gap: 3px 10px; font-size: 12px; }
+  .bloque .dl b { color: var(--azul-gris); font-weight: 600; }
+  .colf { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .trabaja { background: #eef1f6; color: var(--azul-gris); border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+  .pasos { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+  .pasos div { display: flex; gap: 8px; align-items: center; } .pasos i { width: 10px; height: 10px; border-radius: 50%; background: #dfe3ea; flex: none; }
+  .pasos .h i { background: var(--navy); } .pasos .c i { background: #8fb0e8; } .pasos .f { margin-left: auto; color: var(--azul-gris); }
+  .hist details { font-size: 12px; } .hist summary { cursor: pointer; font-weight: 600; color: var(--azul-medio); }
+  .hist .mom { margin: 6px 0 0; padding-left: 10px; border-left: 2px solid #cdd4df; }
+  .hist .mom .q { color: var(--azul-gris); font-size: 11px; }
+  .notas-pop { position: absolute; top: 52px; right: 20px; width: 340px; background: #fff; border: 1px solid #cdd4df; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.15);
+               padding: 10px 12px; display: none; z-index: 2; font-size: 12px; }
+  .notas-pop.on { display: block; }
+  .notas-pop .nota { border-top: 1px solid var(--borde); padding: 6px 0; } .notas-pop .nota:first-of-type { border-top: 0; }
+  .mini { font-size: 12px; display: flex; flex-direction: column; gap: 4px; }
+  .mini .l { display: flex; gap: 8px; align-items: baseline; } .mini .l .d { margin-left: auto; color: var(--azul-gris); font-size: 11px; white-space: nowrap; }
+  a.enl { color: var(--azul); cursor: pointer; text-decoration: underline; }
+  .gris { color: var(--gris); }
+
+  /* comprobación */
+  .comp { position: fixed; top: 92px; right: 0; bottom: 0; width: 520px; background: #fff; box-shadow: -10px 0 40px rgba(0,0,0,.18); z-index: 21; display: none; flex-direction: column; }
+  .comp.on { display: flex; }
+  .comp .cuerpo-c { flex: 1; overflow: auto; padding: 14px 20px 30px; display: flex; flex-direction: column; gap: 14px; }
+  .comp table th { background: #e9edf3; color: var(--azul-medio); }
+  .r-OK { color: var(--verde); font-weight: 700; } .r-RECHAZADO { color: var(--error); font-weight: 700; }
+
+  .imeis { padding: 22px 48px; display: flex; flex-direction: column; gap: 12px; }
+  .prohibido { margin: 60px auto; max-width: 420px; text-align: center; color: var(--azul-gris); background: #fff; border-radius: 12px; padding: 24px; }
+</style>
+</head>
+<body>
+<div class="proto">
+  <span class="t">PROTOTIPO 1.6.0 · Posventa › Incidencias (etapa 1: espejo de solo lectura)</span>
+  <label>Entras como <select id="selRol"><option value="LOGISTICA">Logística</option><option value="ADMIN">Admin</option><option value="TECNICO">Técnico</option></select></label>
+  <label>Espejo <select id="selEspejo">
+    <option value="ok">Al día (copia de esta noche)</option>
+    <option value="tarde">La copia de hoy no ha llegado</option>
+    <option value="rechazada">La última copia se rechazó</option>
+    <option value="prueba">App externa en modo prueba</option>
+  </select></label>
+  <button class="guia" type="button" id="btnGuia">Qué probar</button>
+</div>
+<div class="guia-panel" id="guia">
+  <h4>Qué probar</h4>
+  <ol>
+    <li>«Por hacer» abre en «Me toca», con las secciones de la app externa. Cambia a «Esperando» y «Todo».</li>
+    <li>Los días en rojo son avisos (mismos umbrales que la app externa). El número rojo del menú y de la pestaña es su cuenta.</li>
+    <li>Abre <b>R2051</b>: reemplazo, con «De dónde viene este móvil» y el técnico del ERP. Pulsa «Ver en grande».</li>
+    <li>Abre <b>R2047</b>: está en la caja C0042 con otras dos; el cliente tiene otras abiertas.</li>
+    <li>Abre <b>R2039</b>: el IMEI ya vino dos veces (una del Excel antiguo) y el técnico no se pudo emparejar (texto en rojo).</li>
+    <li>Abre <b>R2044</b>: la repara un taller externo.</li>
+    <li>No hay botones de acción: arriba de la ficha dice que se trabaja en la app externa.</li>
+    <li>Busca «1234» o «Ejemplo»: busca en todas las pestañas y dice «Hay más en…».</li>
+    <li>Pulsa «Comprobación» en la franja: última importación, por estado y lo que no se pudo traducir.</li>
+    <li>Cambia «Espejo» arriba: copia que no llega, copia rechazada, modo prueba.</li>
+    <li>En el menú, «IMEIs» (Reparaciones): los IMEI con incidencia abierta llevan su marca.</li>
+    <li>Entra como Técnico: no ve Posventa.</li>
+  </ol>
+</div>
+
+<header>
+  <span class="logo"></span><span class="app">FoneStore <span>· Gestión de reparaciones</span></span>
+  <span class="usu" id="hola">Hola, logística <i></i></span>
+</header>
+<div class="cuerpo">
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
+<div class="velo" id="velo"></div>
+<aside class="ficha" id="ficha" aria-label="Ficha de la incidencia"></aside>
+<aside class="comp" id="comp" aria-label="Comprobación del espejo"></aside>
+
+<script>
+// ── Datos inventados (repos públicos: nada real) ───────────────────────────────────────────────────────────────
+const HOY = new Date('2026-12-10T09:30:00');
+const ESTADOS = [
+  ['abierta', 'Abierta'], ['llegada', 'Ha llegado'], ['reparacion', 'En reparación'], ['pieza', 'Esperando pieza'],
+  ['cliente', 'Esperando al cliente'], ['devolver', 'Lista para devolver'], ['enviada', 'Enviada de vuelta'], ['cerrada', 'Cerrada'],
+];
+const TXT_ESTADO = Object.fromEntries(ESTADOS);
+const FINALES = new Set(['enviada', 'cerrada']);
+const SOL = { reparado: 'Reparado', reemplazado: 'Reemplazado', sin_fallo: 'Sin fallo', abono: 'Abono / reembolso',
+  rechazada: 'Rechazada (plazo / manipulado)', devuelto: 'Devuelto sin reparar', no_nuestro: 'No es nuestro', stock: 'Metido a stock' };
+const MOT = { bat: 'Batería', lcd: 'Pantalla', cam: 'Cámara', sonido: 'Sonido', reinicia: 'Se reinicia', botones: 'Botones', red: 'Red / cobertura',
+  estetico: 'Estético', placa: 'Placa', FACE: 'Face ID', ESIM: 'eSIM', Bloqueado: 'Bloqueado', software: 'Software', no_enciende: 'No enciende',
+  carga: 'No carga', otro: 'Otro', pieza: 'Pieza', rotura: 'Rotura' };
+const AVISO_TXT = { web: 'Web', telefono: 'Llamada', whatsapp: 'WhatsApp', simulador: 'Simulador', importada: 'Del Excel' };
+const UMBRAL = { abierta: 7, llegada: 2, reparacion: 3, pieza: 10, cliente: 5, devolver: 2 };
+const TXT_UMBRAL = { abierta: 'esperando el móvil', llegada: 'sin revisar', reparacion: 'en reparación', pieza: 'esperando una pieza',
+  cliente: 'esperando al cliente', devolver: 'sin enviarse' };
+
+const d = (s) => new Date(s);
+const I = [];
+function inc(o) { I.push(Object.assign({ motivos: [], encontrado: [], tecnicos: [], notas: [], hist: [], llegaCon: [], atascada: false, archivo: false }, o)); }
+
+inc({ id: 2051, num: 'R2051', caja: 'C0045', creada: '2026-11-20T10:12', aviso: 'web', cliente: 'Móviles Ejemplo SL', pedidosCli: 14, pedido: 'Web 88123',
+  compra: '2026-06-02', sku: 'i13128MedianocheA', modelo: 'iPhone 13 128 GB Medianoche', imei: '356700000012345', imeiNuevo: '356700000098765',
+  motivos: ['bat', 'reinicia'], motivoTxt: 'Se apaga solo con 30 % de batería y se reinicia al usar la cámara.', estado: 'devolver', desde: '2026-12-09T12:40',
+  comoLlega: 'recogida_pedida', recogidaNum: 'GLS 5544001', llegada: '2026-11-24T09:05', llegadaQuien: 'Logística 1', llegaCon: ['caja'],
+  reparador: { tipo: 'erp', nombre: 'Técnico A' }, tecnicos: [{ tipo: 'erp', nombre: 'Técnico A' }], solucion: 'reemplazado', encontrado: ['placa', 'bat'],
+  web: { caso: 7781, envio: 'E9921' }, doc: 'NIF B00000000', tel: '600 000 001', email: 'compras@ejemplo.test', dir: 'Calle Falsa 1, 28000 Madrid',
+  notas: [{ t: '2026-11-25T11:02', quien: 'Técnico A', txt: 'La placa tiene humedad. Propongo reemplazo.' }, { t: '2026-12-09T12:41', quien: 'Logística 1', txt: 'Reemplazo preparado, sale mañana.' }],
+  hist: [['2026-11-20T10:12', 'Web', 'Creada', '', ''], ['2026-11-21T09:30', 'Logística 1', 'Cómo llega', 'Recogida por pedir', 'Recogida pedida (GLS 5544001)'],
+    ['2026-11-24T09:05', 'Logística 1', 'Estado', 'Abierta', 'Ha llegado'], ['2026-11-24T10:10', 'Logística 1', 'Estado', 'Ha llegado', 'En reparación'],
+    ['2026-11-24T10:10', 'Logística 1', 'Quién la repara', '', 'Técnico A'], ['2026-12-09T12:40', 'Técnico A', 'Solución', '', 'Reemplazado (IMEI nuevo …8765)'],
+    ['2026-12-09T12:40', 'Técnico A', 'Estado', 'En reparación', 'Lista para devolver']] });
+inc({ id: 2047, num: 'R2047', caja: 'C0042', creada: '2026-12-02T16:20', aviso: 'telefono', cliente: 'Tienda Demo Norte', pedidosCli: 6, pedido: 'Sim 40011',
+  compra: '2026-10-15', sku: 'i14128AzulA', modelo: 'iPhone 14 128 GB Azul', imei: '356711100023456', motivos: ['lcd'], motivoTxt: 'Rayas verdes en la pantalla.',
+  estado: 'llegada', desde: '2026-12-05T10:00', comoLlega: 'cliente', llegada: '2026-12-05T10:00', llegadaQuien: 'Logística 2', llegaCon: ['caja', 'complementos'],
+  hist: [['2026-12-02T16:20', 'Logística 2', 'Creada', '', ''], ['2026-12-05T10:00', 'Logística 2', 'Estado', 'Abierta', 'Ha llegado']] });
+inc({ id: 2048, num: 'R2048', caja: 'C0042', creada: '2026-12-02T16:20', aviso: 'telefono', cliente: 'Tienda Demo Norte', pedidosCli: 6, pedido: 'Sim 40011',
+  compra: '2026-10-15', sku: 'i13128BlancoA', modelo: 'iPhone 13 128 GB Blanco', imei: '356711100034567', motivos: ['cam'], motivoTxt: 'La cámara trasera no enfoca.',
+  estado: 'reparacion', desde: '2026-12-08T09:00', comoLlega: 'cliente', llegada: '2026-12-05T10:00', llegadaQuien: 'Logística 2',
+  reparador: { tipo: 'erp', nombre: 'Técnico B' }, tecnicos: [{ tipo: 'erp', nombre: 'Técnico B' }], encontrado: ['cam'],
+  hist: [['2026-12-02T16:20', 'Logística 2', 'Creada', '', ''], ['2026-12-05T10:00', 'Logística 2', 'Estado', 'Abierta', 'Ha llegado'], ['2026-12-08T09:00', 'Logística 2', 'Quién la repara', '', 'Técnico B']] });
+inc({ id: 2049, num: 'R2049', caja: 'C0042', creada: '2026-12-02T16:20', aviso: 'telefono', cliente: 'Tienda Demo Norte', pedidosCli: 6, pedido: 'Sim 40012',
+  compra: '2026-11-01', sku: 'i12P256GrafitoB', modelo: 'iPhone 12 Pro 256 GB Grafito', imei: '356711100045678', motivos: ['carga'], motivoTxt: 'No carga con cable.',
+  estado: 'cliente', desde: '2026-12-03T12:00', comoLlega: 'cliente', llegada: '2026-12-02T18:00', llegadaQuien: 'Logística 2', presupuesto: 45, acepta: null,
+  reparador: { tipo: 'erp', nombre: 'Técnico B' }, tecnicos: [{ tipo: 'erp', nombre: 'Técnico B' }], encontrado: ['rotura'],
+  notas: [{ t: '2026-12-03T12:01', quien: 'Logística 2', txt: 'Conector roto por golpe: fuera de garantía, presupuesto enviado.' }],
+  hist: [['2026-12-02T16:20', 'Logística 2', 'Creada', '', ''], ['2026-12-03T12:00', 'Logística 2', 'Presupuesto', '', '45 €']] });
+inc({ id: 2044, num: 'R2044', caja: 'C0040', creada: '2026-11-25T11:00', aviso: 'whatsapp', cliente: 'Electrónica Prueba CB', pedidosCli: 3, pedido: 'Web 87990',
+  compra: '2026-08-20', sku: 'i15128NegroA', modelo: 'iPhone 15 128 GB Negro', imei: '356722200056789', motivos: ['FACE'], motivoTxt: 'Face ID no funciona.',
+  estado: 'pieza', desde: '2026-11-27T09:00', comoLlega: 'cliente', llegada: '2026-11-26T09:00', llegadaQuien: 'Logística 1',
+  reparador: { tipo: 'ext', nombre: 'Taller externo 1' }, tecnicos: [{ tipo: 'erp', nombre: 'Técnico A' }, { tipo: 'ext', nombre: 'Taller externo 1' }], encontrado: ['FACE'],
+  hist: [['2026-11-25T11:00', 'Bot', 'Creada', '', ''], ['2026-11-27T09:00', 'Logística 1', 'Estado', 'En reparación', 'Esperando pieza']] });
+inc({ id: 2039, num: 'R2039', caja: 'C0038', creada: '2026-11-28T09:40', aviso: 'simulador', cliente: 'Comercial Ficticia SA', pedidosCli: 22, pedido: 'Sim 39870',
+  compra: '2025-10-01', sku: 'i11128RojoB', modelo: 'iPhone 11 128 GB Rojo', imei: '356733300067890', motivos: ['sonido'], motivoTxt: 'No se oye en llamadas.',
+  estado: 'reparacion', desde: '2026-12-04T10:00', comoLlega: 'cliente', llegada: '2026-12-01T10:00', llegadaQuien: 'Becario',
+  reparador: { tipo: 'txt', nombre: 'Técnico Z' }, tecnicos: [{ tipo: 'txt', nombre: 'Técnico Z' }],
+  hist: [['2026-11-28T09:40', 'Logística 1', 'Creada', '', ''], ['2026-12-04T10:00', 'Becario', 'Quién la repara', '', 'Técnico Z']] });
+inc({ id: 2052, num: 'R2052', caja: 'C0046', creada: '2026-12-08T17:00', aviso: 'web', cliente: 'Móviles Ejemplo SL', pedidosCli: 14, pedido: 'Web 88400',
+  compra: '2026-09-10', sku: 'i14P256MoradoA', modelo: 'iPhone 14 Pro 256 GB Morado', imei: '356744400078901', motivos: ['ESIM'], motivoTxt: 'No deja añadir la eSIM.',
+  estado: 'abierta', desde: '2026-12-08T17:00', comoLlega: 'recogida_pendiente', web: { caso: 7802, envio: 'E9930' },
+  hist: [['2026-12-08T17:00', 'Web', 'Creada', '', '']] });
+inc({ id: 2053, num: 'R2053', caja: 'C0047', creada: '2026-12-09T10:00', aviso: 'telefono', cliente: 'Tienda Demo Sur', pedidosCli: 2, pedido: 'PROF',
+  compra: '', sku: '', modelo: 'iPhone 12 64 GB', imei: '356755500089012', motivos: ['no_enciende'], motivoTxt: 'No enciende.',
+  estado: 'abierta', desde: '2026-12-09T10:00', comoLlega: 'cliente', hist: [['2026-12-09T10:00', 'Logística 2', 'Creada', '', '']] });
+inc({ id: 2030, num: 'R2030', caja: 'C0031', creada: '2026-11-18T09:00', aviso: 'telefono', cliente: 'Electrónica Prueba CB', pedidosCli: 3, pedido: 'Sim 39001',
+  compra: '2026-04-11', sku: 'i13128VerdeA', modelo: 'iPhone 13 128 GB Verde', imei: '356766600090123', motivos: ['lcd'], motivoTxt: 'Pantalla con manchas.',
+  estado: 'abierta', desde: '2026-11-18T09:00', comoLlega: 'recogida_pedida', recogidaNum: 'GLS 5543900', hist: [['2026-11-18T09:00', 'Logística 1', 'Creada', '', '']] });
+inc({ id: 2041, num: 'R2041', caja: 'C0039', creada: '2026-11-26T12:00', aviso: 'web', cliente: 'Comercial Ficticia SA', pedidosCli: 22, pedido: 'Web 87950',
+  compra: '2026-07-07', sku: 'i14128MedianocheA', modelo: 'iPhone 14 128 GB Medianoche', imei: '356777700001234', motivos: ['bat'], motivoTxt: 'La batería dura muy poco.',
+  estado: 'devolver', desde: '2026-12-06T10:00', comoLlega: 'cliente', llegada: '2026-11-28T10:00', llegadaQuien: 'Logística 1', solucion: 'reparado',
+  reparador: { tipo: 'erp', nombre: 'Técnico A' }, tecnicos: [{ tipo: 'erp', nombre: 'Técnico A' }], encontrado: ['bat'], web: { caso: 7760, envio: 'E9901' },
+  hist: [['2026-11-26T12:00', 'Web', 'Creada', '', ''], ['2026-12-06T10:00', 'Técnico A', 'Solución', '', 'Reparado']] });
+inc({ id: 2042, num: 'R2042', caja: 'C0039', creada: '2026-11-26T12:00', aviso: 'web', cliente: 'Comercial Ficticia SA', pedidosCli: 22, pedido: 'Web 87950',
+  compra: '2026-07-07', sku: 'i13128AzulA', modelo: 'iPhone 13 128 GB Azul', imei: '356777700002345', motivos: ['botones'], motivoTxt: 'El botón de volumen no va.',
+  estado: 'devolver', desde: '2026-12-09T15:00', comoLlega: 'cliente', llegada: '2026-11-28T10:00', llegadaQuien: 'Logística 1', solucion: 'sin_fallo',
+  reparador: { tipo: 'erp', nombre: 'Técnico B' }, tecnicos: [{ tipo: 'erp', nombre: 'Técnico B' }], web: { caso: 7761, envio: 'E9901' },
+  hist: [['2026-11-26T12:00', 'Web', 'Creada', '', ''], ['2026-12-09T15:00', 'Técnico B', 'Solución', '', 'Sin fallo']] });
+inc({ id: 1990, num: 'R1990', caja: 'C0020', creada: '2026-10-30T09:00', aviso: 'importada', cliente: 'Tienda Demo Norte', pedidosCli: 6, pedido: 'Sim 38001',
+  compra: '2026-05-01', sku: 'i12128NegroB', modelo: 'iPhone 12 128 GB Negro', imei: '356788800012345', motivos: ['red'], motivoTxt: 'Sin cobertura.',
+  estado: 'reparacion', desde: '2026-10-30T09:00', atascada: true, excel: { k: 'reparando T. C', tecnicos: 'Técnico C', check: 'OK', recepcion: '31/10/2026' },
+  hist: [['2026-11-19T08:00', 'Excel', 'importada', '', 'datos del 19/11']] });
+inc({ id: 2010, num: 'R2010', caja: 'C0025', creada: '2026-11-05T10:00', aviso: 'telefono', cliente: 'Comercial Ficticia SA', pedidosCli: 22, pedido: 'Sim 38500',
+  compra: '2026-02-01', sku: 'i11128RojoB', modelo: 'iPhone 11 128 GB Rojo', imei: '356733300067890', motivos: ['sonido'], motivoTxt: 'Altavoz bajo.',
+  estado: 'enviada', desde: '2026-11-15T10:00', comoLlega: 'cliente', llegada: '2026-11-07T10:00', llegadaQuien: 'Logística 1', solucion: 'reparado',
+  reparador: { tipo: 'erp', nombre: 'Técnico A' }, tecnicos: [{ tipo: 'erp', nombre: 'Técnico A' }], vuelta: { transportista: 'GLS', seguimiento: '61342300001', fecha: '2026-11-15' },
+  hist: [['2026-11-05T10:00', 'Logística 1', 'Creada', '', ''], ['2026-11-15T10:00', 'Logística 1', 'Estado', 'Lista para devolver', 'Enviada de vuelta']] });
+inc({ id: 1620, num: 'R1620', caja: 'C0001', creada: '2025-03-04T10:00', aviso: 'importada', cliente: 'Comercial Ficticia SA', pedidosCli: 22, pedido: 'Sim 21000',
+  compra: '2025-01-15', sku: 'i11128RojoB', modelo: 'iPhone 11 128 GB Rojo', imei: '356733300067890', motivos: ['bat'], motivoTxt: 'Batería.',
+  estado: 'cerrada', desde: '2025-03-20T10:00', solucion: 'reparado', archivo: true, hist: [] });
+inc({ id: 2000, num: 'R2000', caja: 'C0022', creada: '2026-11-01T10:00', aviso: 'web', cliente: 'Móviles Ejemplo SL', pedidosCli: 14, pedido: 'Web 87001',
+  compra: '2026-03-01', sku: 'i13128MedianocheA', modelo: 'iPhone 13 128 GB Medianoche', imei: '356700000099999', imeiNuevo: '356700000012345',
+  motivos: ['placa'], motivoTxt: 'Se queda en la manzana.', estado: 'enviada', desde: '2026-11-10T10:00', solucion: 'reemplazado', comoLlega: 'cliente',
+  llegada: '2026-11-04T10:00', llegadaQuien: 'Logística 1', reparador: { tipo: 'erp', nombre: 'Técnico B' }, tecnicos: [{ tipo: 'erp', nombre: 'Técnico B' }],
+  vuelta: { transportista: 'GLS', seguimiento: '61342300002', fecha: '2026-11-10' }, hist: [['2026-11-01T10:00', 'Web', 'Creada', '', '']] });
+inc({ id: 2020, num: 'R2020', caja: 'C0028', creada: '2026-11-10T10:00', aviso: 'whatsapp', cliente: 'Tienda Demo Sur', pedidosCli: 2, pedido: 'Sim 38900',
+  compra: '2024-09-01', sku: 'i11128BlancoC', modelo: 'iPhone 11 128 GB Blanco', imei: '356799900023456', motivos: ['estetico'], motivoTxt: 'Rayado.',
+  estado: 'cerrada', desde: '2026-11-12T10:00', solucion: 'rechazada', solMotivo: 'Fuera de plazo', cierre: '', comoLlega: 'cliente',
+  hist: [['2026-11-10T10:00', 'Bot', 'Creada', '', '']] });
+inc({ id: 2025, num: 'R2025', caja: 'C0029', creada: '2026-11-12T10:00', aviso: 'telefono', cliente: 'Electrónica Prueba CB', pedidosCli: 3, pedido: 'Sim 38950',
+  compra: '2026-06-01', sku: 'i13128NegroA', modelo: 'iPhone 13 128 GB Negro', imei: '356711122233344', motivos: ['otro'], motivoTxt: 'El cliente se equivocó de móvil.',
+  estado: 'cerrada', desde: '2026-11-13T10:00', cierre: 'El cliente lo encontró en su almacén', comoLlega: 'cliente',
+  hist: [['2026-11-12T10:00', 'Logística 2', 'Creada', '', ''], ['2026-11-13T10:00', 'Logística 2', 'Estado', 'Abierta', 'Cerrada']] });
+
+const enLista = I.filter((x) => !x.archivo);
+
+// ── Reglas (las de la app externa) ──────────────────────────────────────────────────────────────────────────────────────
+function dias(desde) { return Math.floor((HOY - d(desde)) / 86400000); }
+function aviso(x) {
+  if (x.atascada || FINALES.has(x.estado)) return null;
+  const n = dias(x.desde);
+  if (x.estado === 'abierta' && x.comoLlega === 'recogida_pendiente') return n > 1 ? `Lleva ${n} días sin pedir la recogida` : null;
+  const u = UMBRAL[x.estado];
+  return u != null && n > u ? `Lleva ${n} días ${TXT_UMBRAL[x.estado]}` : null;
+}
+function quienToca(x) {
+  if (x.atascada) return 'toca';
+  if (x.estado === 'abierta') return x.comoLlega === 'recogida_pendiente' ? 'toca' : 'espera';
+  if (x.estado === 'cliente') return 'cliente';
+  if (x.estado === 'pieza') return 'pieza';
+  return FINALES.has(x.estado) ? null : 'toca';
+}
+function garantia(x) { if (!x.compra) return null; const c = d(x.compra); c.setFullYear(c.getFullYear() + 1); return d(x.creada) <= c; }
+function yaVino(x) { return I.filter((o) => o.id !== x.id && (o.imei === x.imei || o.imeiNuevo === x.imei)); }
+function origen(x) { const r = []; let cur = x; for (let i = 0; i < 6; i++) { const p = I.find((o) => o.imeiNuevo === cur.imei && o.id !== cur.id); if (!p) break; r.push(p); cur = p; } return r; }
+const fmt = (s, h) => { if (!s) return '—'; const t = d(s); const f = t.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: h === 'a' ? 'numeric' : undefined });
+  return h === true ? f + ' ' + t.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : f; };
+const cuentaAvisos = () => enLista.filter(aviso).length;
+const norm = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+// ── Estado de la pantalla ───────────────────────────────────────────────────────────────────────────────────────
+const S = { rol: 'LOGISTICA', vista: 'inc', pestana: 'hacer', sub: 'toca', q: '', chips: new Set(), abierta: null, grande: false, espejo: 'ok' };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function pintarNav() {
+  const logi = S.rol !== 'TECNICO';
+  const it = (txt, vista, extra = '') => `<div class="it${S.vista === vista ? ' on' : ''}" data-vista="${vista}">${txt}${extra}</div>`;
+  $('nav').innerHTML = `<div class="sec">REPARACIONES</div>${logi ? it('Asignaciones', 'x1') : ''}${!logi ? it('Pendientes', 'x0') : ''}${it('Historial', 'x2')}${it('IMEIs', 'imeis')}
+    ${logi ? `<div class="sec">STOCK</div>${it('Stock actual', 'x3')}${it('Compras', 'x4')}<div class="sec">TELÉFONOS</div>${it('Stock de teléfonos', 'x5')}${it('Pedidos', 'x6')}
+    <div class="sec">POSVENTA</div>${it('Incidencias', 'inc', `<span class="cnt">${cuentaAvisos()}</span>`)}` : ''}
+    ${S.rol === 'ADMIN' ? `<div class="sec">GESTIÓN</div>${it('Usuarios', 'x7')}${it('Logs', 'x8')}` : ''}`;
+  $('nav').querySelectorAll('.it').forEach((e) => e.onclick = () => { const v = e.dataset.vista; if (v === 'inc' || v === 'imeis') { S.vista = v; cerrarTodo(); pintar(); } });
+  $('hola').firstChild.textContent = 'Hola, ' + ({ LOGISTICA: 'logística', ADMIN: 'admin', TECNICO: 'técnico' }[S.rol]) + ' ';
+}
+
+function franja() {
+  const f = { ok: ['ok', 'Copia de solo lectura de la app externa · datos del 10/12 a las 02:00 · Las incidencias se siguen trabajando en la app externa.'],
+    tarde: ['ambar', 'La copia de hoy no ha llegado: lo que ves es del 09/12 a las 02:00 · Las incidencias se siguen trabajando en la app externa.'],
+    rechazada: ['rojo', 'La copia del 10/12 no se aplicó (trae 1.204 incidencias frente a 2.143: se trata como incompleta). Lo que ves es del 09/12 a las 02:00.'],
+    prueba: ['ambar', 'Copia del 10/12 a las 02:00 · Ojo: La app externa está en modo prueba (números PR…) · Las incidencias se siguen trabajando en la app externa.'] }[S.espejo];
+  return `<div class="franja ${f[0]}" role="status"><span>${f[1]}</span><button type="button" id="btnComp">Comprobación</button></div>`;
+}
+
+function filtrar(lista) {
+  let r = lista;
+  if (S.chips.has('web')) r = r.filter((x) => x.pedido.startsWith('Web'));
+  if (S.chips.has('sim')) r = r.filter((x) => x.pedido.startsWith('Sim'));
+  if (S.chips.has('fuera')) r = r.filter((x) => garantia(x) === false);
+  if (S.q.trim()) {
+    const q = norm(S.q.trim());
+    if (/^p?r\d+$/i.test(S.q.trim())) r = r.filter((x) => norm(x.num) === q || norm(x.num).startsWith(q + '-'));
+    else r = r.filter((x) => [x.num, x.cliente, x.pedido, x.caja, x.modelo, x.imei, x.imeiNuevo, x.motivoTxt].some((v) => norm(v).includes(q)));
+  }
+  return r;
+}
+function dePestana(p) {
+  const L = enLista;
+  if (p === 'hacer') return L.filter((x) => !FINALES.has(x.estado));
+  if (p === 'abiertas') return L.filter((x) => !FINALES.has(x.estado));
+  if (p === 'tablero') return L.filter((x) => !x.atascada && (x.estado !== 'cerrada') && (x.estado !== 'enviada' || dias(x.desde) <= 30));
+  return L.filter((x) => FINALES.has(x.estado));
+}
+
+function recorrido(x) {
+  const i = ['abierta', 'llegada', 'reparacion', 'pieza', 'cliente', 'devolver', 'enviada', 'cerrada'].indexOf(x.estado);
+  const pasos = [true, x.comoLlega === 'recogida_pedida' || i >= 1, i >= 1, !!x.solucion || x.estado === 'cerrada', FINALES.has(x.estado)];
+  return `<span class="reco" title="Abierta · En camino · Ha llegado · Solución · De vuelta">${pasos.map((h) => `<span class="${h ? 'h' : ''}"></span>`).join('')}</span>`;
+}
+function marca(x) {
+  const q = quienToca(x);
+  return q === 'toca' ? '<span class="pill toca">Te toca</span>' : q === 'cliente' ? '<span class="pill cli">Cliente</span>' : q === 'pieza' ? '<span class="pill pie">Pieza</span>' : '';
+}
+function fila(x) {
+  const av = aviso(x); const n = dias(FINALES.has(x.estado) ? x.desde : x.creada);
+  return `<tr data-id="${x.id}" class="${S.abierta === x.id ? 'sel' : ''}">
+    <td><div class="num">${x.num}</div><div class="sub">${x.caja}</div></td>
+    <td>${fmt(x.creada)}<div class="sub">${AVISO_TXT[x.aviso]}</div></td>
+    <td>${esc(x.cliente)}<div class="sub">${x.pedidosCli} pedidos</div></td>
+    <td>${esc(x.modelo)}<div class="sub">…${x.imei.slice(-4)} · ${esc(x.pedido)}</div></td>
+    <td>${x.motivos.map((m) => `<span class="pill">${MOT[m] || m}</span>`).join('')}<div class="sub">${esc(x.motivoTxt)}</div></td>
+    <td><span class="estado e-${x.estado}">${TXT_ESTADO[x.estado]}</span>${x.atascada ? ' <span class="pill aviso">Sin revisar</span>' : ''}<div style="margin-top:4px">${recorrido(x)}</div></td>
+    <td class="${av ? 'rojo' : ''}" title="${esc(av || '')}">${FINALES.has(x.estado) ? 'Tardó ' : ''}${n} d${av ? `<div class="sub rojo">${esc(av)}</div>` : ''}</td>
+    <td>${marca(x)}<div class="solo-lectura">se trabaja en la app externa</div></td></tr>`;
+}
+const CAB = '<thead><tr><th>Nº</th><th>Entró</th><th>Cliente</th><th>Equipo</th><th>Qué le pasa</th><th>Recorrido</th><th>Abierta</th><th></th></tr></thead>';
+const tabla = (l) => l.length ? `<table>${CAB}<tbody>${l.map(fila).join('')}</tbody></table>` : '<div class="vacio">Nada por aquí.</div>';
+
+function vistaHacer(l) {
+  if (S.sub === 'toca') l = l.filter((x) => quienToca(x) === 'toca');
+  if (S.sub === 'espera') l = l.filter((x) => ['espera', 'cliente', 'pieza'].includes(quienToca(x)));
+  const asc = (a, b) => d(a.desde) - d(b.desde);
+  const sec = [['Revisar lo atascado', (x) => x.atascada], ['Recogidas por pedir', (x) => !x.atascada && x.estado === 'abierta' && x.comoLlega === 'recogida_pendiente'],
+    ['Esperando el móvil', (x) => !x.atascada && x.estado === 'abierta' && x.comoLlega !== 'recogida_pendiente'], ['Ha llegado', (x) => !x.atascada && x.estado === 'llegada'],
+    ['Esperando al cliente', (x) => !x.atascada && x.estado === 'cliente'], ['En reparación', (x) => !x.atascada && ['reparacion', 'pieza'].includes(x.estado)],
+    ['Lista para devolver', (x) => !x.atascada && x.estado === 'devolver']];
+  const partes = sec.map(([t, f]) => { const s = l.filter(f).sort(asc); return s.length ? `<h2>${t} <span class="n">${s.length}</span></h2>${tabla(s)}` : ''; }).join('');
+  return partes || '<div class="vacio">Nada por aquí.</div>';
+}
+function vistaTablero(l) {
+  const cols = ['abierta', 'llegada', 'reparacion', 'pieza', 'cliente', 'devolver', 'enviada'];
+  return `<div class="tablero">${cols.map((c) => { const s = l.filter((x) => x.estado === c);
+    return `<div class="col"><h3>${TXT_ESTADO[c]} <span class="gris">${s.length}</span></h3>${s.map((x) => { const av = aviso(x);
+      return `<div class="tarj${av ? ' tarde' : ''}" data-id="${x.id}" title="${esc(av || '')}"><span class="num">${x.num}</span><span>${esc(x.modelo)}</span><span class="sub">${esc(x.cliente)}</span>
+      <span class="sub ${av ? 'rojo' : ''}">${dias(x.desde)} d en este paso</span>${marca(x)}</div>`; }).join('')}</div>`; }).join('')}</div>
+    <p class="sub">En la etapa 1 las tarjetas no se arrastran: se abre la ficha para mirar.</p>`;
+}
+
+function pintarIncidencias() {
+  const avisos = cuentaAvisos();
+  const P = [['hacer', 'Por hacer'], ['abiertas', 'Abiertas'], ['tablero', 'Tablero'], ['finalizadas', 'Finalizadas']];
+  let l = filtrar(dePestana(S.pestana));
+  let cuerpo;
+  if (S.pestana === 'hacer') cuerpo = vistaHacer(l);
+  else if (S.pestana === 'tablero') cuerpo = vistaTablero(l);
+  else { l = l.sort((a, b) => S.pestana === 'abiertas' ? d(b.creada) - d(a.creada) : d(b.desde) - d(a.desde)); cuerpo = tabla(l); }
+  let mas = '';
+  if (S.q.trim()) {
+    const otras = P.filter(([p]) => p !== S.pestana && p !== 'tablero').map(([p, t]) => [p, t, filtrar(dePestana(p)).length]).filter(([, , n]) => n > 0);
+    if (otras.length) mas = `<span class="hay-mas">Hay más en ${otras.map(([p, t, n]) => `<a data-p="${p}">${t} (${n})</a>`).join(', ')}</span>`;
+  }
+  $('main').innerHTML = `${franja()}<section class="cab">
+      <div class="tit"><span class="logo2"></span><div><h1>Incidencias</h1><p>Incidencias de los revendedores · copia de la app externa, solo lectura</p></div></div>
+      <div class="pestanas" role="tablist">${P.map(([p, t]) => `<button role="tab" class="${S.pestana === p ? 'on' : ''}" data-p="${p}">${t}${p === 'hacer' && avisos ? ` <span class="cnt">${avisos}</span>` : ''}${p !== 'hacer' && p !== 'tablero' ? ` <span class="n">${filtrar(dePestana(p)).length}</span>` : ''}</button>`).join('')}</div>
+      <div class="barra">
+        ${S.pestana === 'hacer' ? `<span class="selector">${[['toca', 'Me toca'], ['espera', 'Esperando'], ['todo', 'Todo']].map(([k, t]) => `<button data-sub="${k}" class="${S.sub === k ? 'on' : ''}">${t}</button>`).join('')}</span>` : ''}
+        <input type="search" id="q" placeholder="Buscar por número, cliente, pedido o IMEI" value="${esc(S.q)}">
+        ${[['web', 'Comprado en la web'], ['sim', 'En el Simulador'], ['fuera', 'Fuera de garantía']].map(([k, t]) => `<button class="chip${S.chips.has(k) ? ' on' : ''}" data-chip="${k}">${t}</button>`).join('')}
+        ${mas}
+      </div></section>
+    <section class="lista">${cuerpo}</section>`;
+  $('main').querySelectorAll('[data-p]').forEach((e) => e.onclick = () => { S.pestana = e.dataset.p; pintar(); });
+  $('main').querySelectorAll('[data-sub]').forEach((e) => e.onclick = () => { S.sub = e.dataset.sub; pintar(); });
+  $('main').querySelectorAll('[data-chip]').forEach((e) => e.onclick = () => { const k = e.dataset.chip; S.chips.has(k) ? S.chips.delete(k) : S.chips.add(k); pintar(); });
+  $('main').querySelectorAll('[data-id]').forEach((e) => e.onclick = () => abrir(+e.dataset.id));
+  const q = $('q'); q.oninput = () => { S.q = q.value; const p = q.selectionStart; pintar(); const n = $('q'); n.focus(); n.setSelectionRange(p, p); };
+  $('btnComp').onclick = abrirComp;
+}
+
+// ── Ficha ───────────────────────────────────────────────────────────────────────────────────────────────────────
+const NSYS = { '356700000098765': 'STOCK · Caja 12 · A', '356744400078901': 'VENDIDO 08/09/2026', '356711100023456': 'VENDIDO 15/10/2026' };
+const TALLER = { '356733300067890': [['A20251102_3', 'Altavoz', 'Técnico A', '2025-11-02']], '356700000012345': [['A20261124_8', 'Diagnóstico placa', 'Técnico A', '2026-11-24']] };
+function tec(t) { if (!t) return '—'; const c = { erp: ['erp', 'técnico del ERP'], ext: ['ext', 'taller externo'], txt: ['txt', 'sin emparejar'] }[t.tipo];
+  return `${esc(t.nombre)} <span class="pill ${c[0]}" title="${c[1]}">${c[1]}</span>`; }
+function abrir(id) { S.abierta = id; $('velo').classList.add('on'); $('comp').classList.remove('on'); pintarFicha(); pintar(); }
+function pintarFicha() {
+  const x = I.find((o) => o.id === S.abierta); if (!x) return;
+  const f = $('ficha'); f.classList.add('on'); f.classList.toggle('grande', S.grande);
+  const av = aviso(x); const g = garantia(x); const vino = yaVino(x); const org = origen(x);
+  const misma = enLista.filter((o) => o.caja === x.caja && o.id !== x.id);
+  const otras = enLista.filter((o) => o.id !== x.id && norm(o.cliente) === norm(x.cliente) && !FINALES.has(o.estado));
+  const avisosInc = [g === false ? 'Fuera de garantía' : null, (!x.pedido || x.pedido === 'PROF') ? 'Sin venta' : null, vino.length ? `Ya vino ${vino.length} ${vino.length === 1 ? 'vez' : 'veces'}` : null, x.atascada ? 'Sin revisar' : null].filter(Boolean);
+  const grupos = {}; x.hist.forEach(([t, q, c, a, dd]) => { const k = t + '|' + q; (grupos[k] ||= []).push([c, a, dd]); });
+  const histHtml = Object.entries(grupos).map(([k, cs]) => { const [t, q] = k.split('|');
+    return `<div class="mom"><div class="q">${fmt(t, true)} · ${esc(q)}</div>${cs.map(([c, a, dd]) => c === 'Creada' ? 'La crea.' : c === 'importada' ? `Importada del Excel (${esc(dd)}).` : `${esc(c)}: ${a ? esc(a) + ' → ' : ''}<b>${esc(dd)}</b>`).join('<br>')}</div>`; }).join('');
+  const paso = (t, hecho, fch) => `<div class="${hecho ? 'h' : ''}"><i></i>${t}<span class="f">${fch ? fmt(fch) : ''}</span></div>`;
+  f.innerHTML = `<div class="ficha-cab" style="position:relative">
+      <h3>${x.num}</h3><span class="estado e-${x.estado}">${TXT_ESTADO[x.estado]}</span>${av ? `<span class="pill aviso">${esc(av)}</span>` : ''}${avisosInc.map((a) => `<span class="pill aviso">${a}</span>`).join('')}
+      <span class="der"><button class="btn-sec" id="btnNotas">Notas (${x.notas.length})</button><button class="btn-sec" id="btnGrande">${S.grande ? 'Ver en panel' : 'Ver en grande'}</button><button class="btn-sec" id="btnCerrar" aria-label="Cerrar">✕</button></span>
+      <div class="notas-pop" id="notas">${x.notas.length ? x.notas.map((n) => `<div class="nota"><div class="sub">${fmt(n.t, true)} · ${esc(n.quien)}</div>${esc(n.txt)}</div>`).join('') : '<span class="gris">Sin notas.</span>'}</div>
+    </div>
+    <div class="ficha-cuerpo">
+      <div class="colf">
+        <div class="trabaja">Copia de solo lectura. Esta incidencia se trabaja en la app externa (datos del 10/12 a las 02:00).</div>
+        <div class="bloque"><h4>Datos</h4><div class="dl">
+          <b>Cliente</b><span>${esc(x.cliente)}</span><b>Pedido</b><span>${esc(x.pedido) || '—'}</span><b>Compra</b><span>${fmt(x.compra, 'a')}${g === false ? ' <span class="rojo">fuera de garantía</span>' : ''}</span>
+          <b>Equipo</b><span>${esc(x.modelo)}<div class="sub">${esc(x.sku)}</div></span><b>IMEI</b><span style="font-family:Consolas,monospace">${x.imei}</span>
+          ${x.imeiNuevo ? `<b>IMEI nuevo</b><span style="font-family:Consolas,monospace">${x.imeiNuevo}</span>` : ''}<b>Caja</b><span>${x.caja}</span><b>Cómo avisó</b><span>${AVISO_TXT[x.aviso]}${x.web ? ` · caso web ${x.web.caso} (envío ${x.web.envio})` : ''}</span>
+          ${x.doc ? `<b>Documento</b><span>${esc(x.doc)}</span>` : ''}${x.tel ? `<b>Teléfono</b><span>${esc(x.tel)}</span>` : ''}${x.email ? `<b>Email</b><span>${esc(x.email)}</span>` : ''}${x.dir ? `<b>Dirección</b><span>${esc(x.dir)}</span>` : ''}
+        </div></div>
+        <div class="bloque"><h4>Lo que dice el cliente</h4><div>${x.motivos.map((m) => `<span class="pill">${MOT[m] || m}</span>`).join('')}</div><div>${esc(x.motivoTxt)}</div>
+          ${x.web ? '<div class="sub">Fotos del cliente: 2 (se verán en la etapa 2)</div>' : ''}</div>
+        <div class="bloque"><h4>Historial de este IMEI</h4>${vino.length ? `<div class="mini">${vino.map((o) => `<div class="l"><a class="enl" data-ir="${o.id}">${o.num}</a>${o.archivo ? '<span class="pill">Excel antiguo</span>' : ''}<span>${esc(o.motivoTxt)}</span><span class="d">${fmt(o.creada, 'a')} · ${TXT_ESTADO[o.estado]}${o.solucion ? ' · ' + SOL[o.solucion] : ''}</span></div>`).join('')}</div>` : '<span class="gris">Es la primera vez.</span>'}</div>
+      </div>
+      <div class="colf">
+        <div class="bloque"><h4>En qué punto está</h4><div class="dl">
+          <b>Estado</b><span>${TXT_ESTADO[x.estado]} desde ${fmt(x.desde, true)}</span>
+          <b>Cómo llega</b><span>${({ cliente: 'Lo envía el cliente', recogida_pendiente: 'Recogida por pedir', recogida_pedida: 'Recogida pedida' })[x.comoLlega] || '—'}${x.recogidaNum ? ' · ' + esc(x.recogidaNum) : ''}</span>
+          <b>Llegada</b><span>${x.llegada ? `${fmt(x.llegada, true)} · ${esc(x.llegadaQuien)}${x.llegaCon.length ? ' · trae ' + x.llegaCon.join(' y ') : ''}` : '—'}</span>
+          <b>La repara</b><span>${tec(x.reparador)}</span>
+          ${x.tecnicos.length > 1 ? `<b>Antes</b><span>${x.tecnicos.slice(0, -1).map(tec).join('<br>')}</span>` : ''}
+          ${x.presupuesto ? `<b>Presupuesto</b><span>${x.presupuesto} € · ${x.acepta == null ? 'sin respuesta' : x.acepta ? 'acepta' : 'no acepta'}</span>` : ''}
+          <b>Solución</b><span>${x.solucion ? SOL[x.solucion] + (x.solMotivo ? ' · ' + esc(x.solMotivo) : '') : '—'}</span>
+          ${x.vuelta ? `<b>Vuelta</b><span>${x.vuelta.transportista} ${x.vuelta.seguimiento} · ${fmt(x.vuelta.fecha)}</span>` : ''}
+          ${x.cierre ? `<b>Cierre</b><span>${esc(x.cierre)}</span>` : ''}
+        </div></div>
+        <div class="bloque"><h4>Lo que hemos encontrado</h4><div>${x.encontrado.length ? x.encontrado.map((m) => `<span class="pill">${MOT[m] || m}</span>`).join('') : '<span class="gris">Nada apuntado.</span>'}</div></div>
+        <div class="bloque"><h4>Lo que sabe el ERP de este IMEI</h4><div class="mini">
+          <div class="l"><b>NSYS</b><span>${NSYS[x.imei] || '<span class="gris">no está en el stock de NSYS</span>'}</span></div>
+          ${x.imeiNuevo ? `<div class="l"><b>NSYS (nuevo)</b><span>${NSYS[x.imeiNuevo] || '<span class="gris">no está en NSYS</span>'}</span></div>` : ''}
+          <div class="l"><b>Ventas</b><span>${x.pedido && x.pedido !== 'PROF' ? `${esc(x.pedido)} · ${fmt(x.compra, 'a')}` : '<span class="gris">el ERP no conoce su venta</span>'}</span></div>
+          <div class="l"><b>Taller</b><span>${(TALLER[x.imei] || []).map(([r, q, t, f]) => `<a class="enl">${r}</a> ${q} · ${t} · ${fmt(f, 'a')}`).join('<br>') || '<span class="gris">sin reparaciones en el taller</span>'}</span></div>
+        </div></div>
+      </div>
+      <div class="colf">
+        <div class="bloque"><h4>El recorrido</h4><div class="pasos">
+          ${paso('Abierta', true, x.creada)}${paso('En camino', x.comoLlega === 'recogida_pedida' || !!x.llegada)}${paso('Ha llegado', !!x.llegada, x.llegada)}
+          ${paso('Solución', !!x.solucion || x.estado === 'cerrada', x.solucion ? x.desde : null)}${paso(x.estado === 'cerrada' ? 'Cerrada' : 'De vuelta', FINALES.has(x.estado), x.vuelta ? x.vuelta.fecha : (x.estado === 'cerrada' ? x.desde : null))}</div></div>
+        ${misma.length ? `<div class="bloque"><h4>En la misma caja (${x.caja})</h4><div class="mini">${misma.map((o) => `<div class="l"><a class="enl" data-ir="${o.id}">${o.num}</a><span>${esc(o.modelo)}</span><span class="d">${TXT_ESTADO[o.estado]}</span></div>`).join('')}</div></div>` : ''}
+        ${otras.length ? `<div class="bloque"><h4>Otras abiertas de este cliente</h4><div class="mini">${otras.map((o) => `<div class="l"><a class="enl" data-ir="${o.id}">${o.num}</a><span>${esc(o.modelo)}</span><span class="d">${TXT_ESTADO[o.estado]}</span></div>`).join('')}</div></div>` : ''}
+        ${org.length ? `<div class="bloque"><h4>De dónde viene este móvil</h4><div class="mini">${org.map((o) => `<div class="l">Reemplazo del IMEI …${o.imei.slice(-4)} en <a class="enl" data-ir="${o.id}">${o.num}</a><span class="d">${fmt(o.desde, 'a')}</span></div>`).join('')}</div></div>` : ''}
+        ${x.excel ? `<div class="bloque"><h4>Del Excel</h4><div class="dl"><b>Estado</b><span>${esc(x.excel.k)}</span><b>Técnicos</b><span>${esc(x.excel.tecnicos)}</span><b>Check IMEI</b><span>${esc(x.excel.check)}</span><b>Recepción</b><span>${esc(x.excel.recepcion)}</span></div></div>` : ''}
+        <div class="bloque hist"><details><summary>Historial (${x.hist.length} cambios)</summary>${histHtml || '<span class="gris">Sin cambios apuntados.</span>'}</details></div>
+      </div>
+    </div>`;
+  $('btnCerrar').onclick = cerrarTodo;
+  $('btnGrande').onclick = () => { S.grande = !S.grande; pintarFicha(); };
+  $('btnNotas').onclick = () => $('notas').classList.toggle('on');
+  f.querySelectorAll('[data-ir]').forEach((e) => e.onclick = () => abrir(+e.dataset.ir));
+}
+function cerrarTodo() { S.abierta = null; $('ficha').classList.remove('on'); $('comp').classList.remove('on'); $('velo').classList.remove('on'); if (S.vista === 'inc') pintar(); }
+
+// ── Comprobación del espejo ─────────────────────────────────────────────────────────────────────────────────────
+function abrirComp() {
+  $('ficha').classList.remove('on'); S.abierta = null; $('velo').classList.add('on');
+  const c = $('comp'); c.classList.add('on');
+  const imps = [['incidencias-2026-12-10.db', '10/12 02:31', S.espejo === 'rechazada' ? 'RECHAZADO' : 'OK', S.espejo === 'rechazada' ? '1.204' : '2.143', S.espejo === 'rechazada' ? 'Trae 1.204 incidencias frente a 2.143 de la anterior: se trata como incompleta' : ''],
+    ['incidencias-2026-12-09.db', '09/12 02:30', 'OK', '2.143', ''], ['incidencias-2026-12-08.db', '08/12 02:31', 'OK', '2.139', ''], ['incidencias-2026-12-07.db', '07/12 02:30', 'OK', '2.136', '']];
+  if (S.espejo === 'tarde') imps.shift();
+  const por = [['Abierta', 61], ['Ha llegado', 9], ['En reparación', 23], ['Esperando pieza', 4], ['Esperando al cliente', 6], ['Lista para devolver', 11], ['Enviada de vuelta', 1210], ['Cerrada', 802], ['Atascadas (dentro de las de arriba)', 17], ['Archivo antiguo (no salen en las pestañas)', 17]];
+  c.innerHTML = `<div class="ficha-cab"><h3 style="font-family:inherit">Comprobación del espejo</h3><span class="der"><button class="btn-sec" id="cCerrar" aria-label="Cerrar">✕</button></span></div>
+    <div class="cuerpo-c">
+      ${S.espejo === 'tarde' ? '<div class="franja ambar" style="border-radius:8px">La copia de hoy no ha llegado (a las 9:00 aún no estaba en Drive). ¿Estuvo apagado el PC de la app externa?</div>' : ''}
+      ${S.espejo === 'prueba' ? '<div class="franja ambar" style="border-radius:8px">La app externa está en modo prueba: sus números nuevos son PR…</div>' : ''}
+      <div class="bloque"><h4>Últimas importaciones</h4><table><thead><tr><th>Copia</th><th>Cuándo</th><th>Resultado</th><th>Incidencias</th></tr></thead><tbody>
+        ${imps.map(([f, t, r, n, m]) => `<tr><td>${f}${m ? `<div class="sub rojo">${m}</div>` : ''}</td><td>${t}</td><td class="r-${r}">${r === 'OK' ? 'Aplicada' : 'Rechazada'}</td><td>${n}</td></tr>`).join('')}</tbody></table></div>
+      <div class="bloque"><h4>Por estado (última aplicada)</h4><p class="sub" style="margin:0">Compáralo con la app externa: lo que ves aquí es lo de las 02:00.</p><table><tbody>${por.map(([e, n]) => `<tr><td>${e}</td><td style="text-align:right">${n.toLocaleString('es-ES')}</td></tr>`).join('')}</tbody></table></div>
+      <div class="bloque"><h4>Lo que no se pudo traducir (4)</h4><div class="mini">
+        <div class="l"><span class="pill txt">técnico</span>«Técnico Z» no casa con ningún técnico del ERP ni taller externo (3 incidencias)</div>
+        <div class="l"><span class="pill txt">persona</span>«Becario» no casa con ningún usuario del ERP (12 cambios del historial)</div>
+        <div class="l"><span class="pill txt">IMEI</span><a class="enl" data-ir="1990">R1990</a>: «35678880001234S» no son solo cifras</div>
+        <div class="l"><span class="pill txt">motivo</span>«humedad» no está en el catálogo de motivos (2 incidencias): entra como añadido</div>
+      </div></div>
+      <p class="sub">Las firmas automáticas de la app externa («Web», «Bot», «Excel») no son personas: salen tal cual.</p>
+    </div>`;
+  $('cCerrar').onclick = cerrarTodo;
+  c.querySelectorAll('[data-ir]').forEach((e) => e.onclick = () => abrir(+e.dataset.ir));
+}
+
+// ── IMEIs (para ver la marca) ───────────────────────────────────────────────────────────────────────────────────
+function pintarImeis() {
+  const filas = [['356711100023456', 'iPhone 14 128 GB Azul', 'A20261205_2', 'Técnico B'], ['356744400078901', 'iPhone 14 Pro 256 GB Morado', '—', '—'],
+    ['356701234567890', 'iPhone 13 128 GB Rosa', 'A20261209_4', 'Técnico A'], ['356733300067890', 'iPhone 11 128 GB Rojo', 'A20251102_3', 'Técnico A'], ['356702222222222', 'iPhone 12 64 GB Negro', 'A20261208_1', 'Técnico C']];
+  const abiertaDe = (imei) => enLista.find((x) => !FINALES.has(x.estado) && (x.imei === imei || x.imeiNuevo === imei));
+  const logi = S.rol !== 'TECNICO';
+  $('main').innerHTML = `<section class="imeis"><div class="tit"><span class="logo2"></span><div><h1>IMEIs</h1><p>Pantalla que ya existe (Reparaciones › IMEIs): solo se añade la marca</p></div></div>
+    <table><thead><tr><th>IMEI</th><th>Modelo</th><th>Última reparación</th><th>Técnico</th><th></th></tr></thead><tbody>
+    ${filas.map(([i, m, r, t]) => { const x = abiertaDe(i); return `<tr><td style="font-family:Consolas,monospace">${i}</td><td>${m}</td><td>${r}</td><td>${t}</td>
+      <td>${x && logi ? `<span class="pill inc" data-ir="${x.id}" title="Incidencia abierta: ${TXT_ESTADO[x.estado]}">Incidencia ${x.num}</span>` : ''}</td></tr>`; }).join('')}
+    </tbody></table><p class="sub">${logi ? 'La marca sale a Logística y al admin; al pulsarla se abre la ficha de la incidencia.' : 'Un técnico no ve la marca: Incidencias es de Logística.'}</p></section>`;
+  $('main').querySelectorAll('[data-ir]').forEach((e) => e.onclick = () => { S.vista = 'inc'; abrir(+e.dataset.ir); });
+}
+
+function pintar() {
+  pintarNav();
+  if (S.vista === 'imeis') return pintarImeis();
+  if (S.rol === 'TECNICO') { $('main').innerHTML = '<div class="prohibido"><b>No tienes acceso a Incidencias.</b><br>Es de Logística. Si crees que deberías, pídeselo al administrador.</div>'; return; }
+  pintarIncidencias();
+}
+$('selRol').onchange = (e) => { S.rol = e.target.value; cerrarTodo(); pintar(); };
+$('selEspejo').onchange = (e) => { S.espejo = e.target.value; pintar(); if ($('comp').classList.contains('on')) abrirComp(); };
+$('btnGuia').onclick = () => $('guia').classList.toggle('on');
+$('velo').onclick = cerrarTodo;
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarTodo(); });
+pintar();
+</script>
+</body>
+</html>
