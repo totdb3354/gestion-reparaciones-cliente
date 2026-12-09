@@ -276,7 +276,9 @@ Todas las rutas llevan `@PreAuthorize("hasRole('LOGISTICA')")`, que el ADMIN cum
 
 **Ajustes nuevos.** Van en el entorno del servidor, no en el código:
 - `incidencias.espejo.activo`;
-- `incidencias.espejo.carpeta`, el id de la carpeta de Drive.
+- `incidencias.espejo.carpeta`, el id de la carpeta de Drive;
+- `incidencias.espejo.firmas`, las firmas automáticas de la app externa que no son personas (por defecto `Web,Excel`; en
+  producción se añade la del bot).
 
 La cuenta de servicio es la de NSYS.
 
