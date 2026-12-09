@@ -64,7 +64,8 @@ flowchart LR
 - **Web** (`gestion-reparaciones-web`): React + TypeScript + TanStack Query. Se compila a ficheros estáticos que sirve nginx.
   Los tipos de la API salen del contrato OpenAPI del servidor.
 - **Servidor** (`gestion-reparaciones-servidor`): Spring Boot 3, JdbcTemplate sobre MariaDB. Las personas entran con usuario y
-  contraseña (JWT) y roles (TÉCNICO, SUPERTÉCNICO, ADMIN); las máquinas (bot, plugin, libros) entran con una clave propia por
+  contraseña (JWT) y roles que se suman (TÉCNICO, LOGÍSTICA, ADMIN; desde la 1.4.0, ver
+  [modulos/usuarios-y-roles.md](modulos/usuarios-y-roles.md)); las máquinas (bot, plugin, libros) entran con una clave propia por
   ruta (`X-API-Key`; una clave de una ruta no vale en otra). Avisos en directo por SSE
   (`/api/eventos`).
 - **Base de datos**: MariaDB en su volumen; copia diaria con restauración probada (ver la guía privada de operación).
@@ -108,7 +109,7 @@ pantallas y los menús de cada departamento no cambian.
 | `compras` | Pedidos de piezas, proveedores, «otros», lotes de teléfonos | `modules/almacen/pedidos`, `modules/almacen/proveedores` | capas antiguas |
 | `ventas` | Pedidos de teléfonos por canal y Simulador; más adelante, presupuestos, albaranes y facturación | `modules/telefonos/pedidos` | `pedidos/`, `bot/` |
 | `crm` | Clientes | `modules/gestion/clientes` | capas antiguas |
-| `administracion` | Usuarios, técnicos, roles, parámetros, registros | `modules/gestion` | capas antiguas |
+| `administracion` | Usuarios, técnicos, roles, parámetros, registros | `modules/gestion` | `administracion/` (Gestión › Usuarios, 1.4.0) y capas antiguas |
 | `comun` | Seguridad, configuración, avisos en directo, idempotencia, utilidades | `shared/` | `security/`, `config/`, `avisos/`, `idempotencia/`, `util/` |
 
 Reglas de la estructura objetivo:

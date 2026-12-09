@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestión › Usuarios · roles que se suman (prototipo 1.4.0)</title>
+<style>
+  :root {
+    --navy: #071a3a; --fondo: #dfe3ea; --fondo-gestion: #f4f6fa; --tinta: #14213d; --gris: #6b7a90; --borde: #e3e7ee;
+    --azul-medio: #1f3b66; --azul-gris: #5b6b85; --error: #c62828; --crema: #fdf6e3;
+    --tec: #1d4ed8; --tec-bg: #dbe8ff; --log: #a15c07; --log-bg: #fdebc8; --adm: #5b21b6; --adm-bg: #ede4ff;
+    --sup: #0f766e; --sup-bg: #d5f3ef;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; font-size: 13px; color: var(--tinta); background: var(--fondo);
+         height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+  button { font-family: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+  .proto { min-height: 36px; flex: none; background: #3b0764; color: #fff; display: flex; align-items: center; gap: 10px; padding: 4px 12px; font-size: 12px; }
+  .proto .t { font-weight: 700; }
+  .proto label { display: inline-flex; align-items: center; gap: 6px; }
+  .proto select { font-family: inherit; font-size: 12px; border-radius: 6px; border: 1px solid #7c3aed; padding: 2px 6px; }
+  .proto .guia { margin-left: auto; background: #5b21b6; border: 1px solid #7c3aed; color: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+
+  header { height: 56px; flex: none; background: var(--navy); color: #fff; display: flex; align-items: center; padding: 0 20px; gap: 14px; }
+  header .logo { width: 26px; height: 26px; border: 3px solid #fff; border-radius: 50% 50% 50% 0; }
+  header .app { font-weight: 700; } header .app span { font-weight: 400; }
+  header .usu { margin-left: auto; display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  header .usu i { width: 28px; height: 28px; border-radius: 50%; background: #fff; display: inline-block; }
+  .cuerpo { flex: 1; display: flex; min-height: 0; }
+  nav { width: 196px; flex: none; background: #fff; padding: 12px 8px; overflow: hidden; }
+  nav .sec { font-size: 11px; font-weight: 700; color: #3c4a63; letter-spacing: .04em; margin: 12px 10px 6px; }
+  nav .it { padding: 8px 12px; border-radius: 10px; font-weight: 600; color: #22314f; }
+  nav .it.on { background: var(--navy); color: #fff; }
+
+  main { flex: 1; min-width: 0; background: var(--fondo-gestion); overflow: auto; }
+  .cab { display: flex; flex-direction: column; gap: 16px; padding: 28px 48px 20px; }
+  .tit { display: flex; align-items: center; gap: 14px; }
+  .tit .logo2 { width: 46px; height: 46px; border-radius: 12px; background: var(--navy); }
+  .tit h1 { margin: 0; font-size: 18px; color: var(--azul-medio); }
+  .tit p { margin: 2px 0 0; font-size: 12px; color: var(--azul-gris); }
+  .campos { display: flex; gap: 12px; }
+  .campo { flex: 1; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .campo label { font-size: 11px; font-weight: 700; color: var(--azul-gris); }
+  .campo input { height: 36px; border: 1px solid #cdd4df; border-radius: 8px; padding: 0 12px; font-size: 13px; background: #fff; }
+  .campo .dup { font-size: 10px; color: var(--error); min-height: 12px; }
+  .fila-alta { display: flex; align-items: center; gap: 12px; }
+  .fila-alta .err { flex: 1; min-height: 16px; font-size: 11px; color: var(--error); }
+
+  .casillas { display: inline-flex; align-items: center; gap: 14px; }
+  .casillas .rol { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: #22314f; cursor: pointer; user-select: none; }
+  .casillas .rol input { width: 16px; height: 16px; accent-color: var(--navy); cursor: pointer; }
+  .admin-fijo { display: none; align-items: center; gap: 8px; font-size: 12px; color: var(--azul-gris); }
+  .admin-fijo.on { display: flex; }
+  .acc button:disabled { opacity: .3; cursor: not-allowed; background: transparent; }
+  .btn-pri { height: 38px; border: 0; background: var(--navy); color: var(--crema); border-radius: 24px; padding: 0 24px; font-weight: 700; font-size: 13px; cursor: pointer; }
+  .btn-pri:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-sec { height: 34px; border: 1px solid #b8c2d3; background: #fff; border-radius: 8px; padding: 0 14px; font-weight: 600; color: #22314f; cursor: pointer; }
+  hr { border: 0; border-top: 1px solid #cdd4df; margin: 0; }
+
+  .lista { padding: 16px 48px 40px; display: flex; flex-direction: column; gap: 10px; }
+  .lista h2 { margin: 0; font-size: 13px; color: var(--azul-medio); }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; }
+  th { text-align: left; font-size: 12px; color: #fff; background: var(--navy); padding: 9px 12px; font-weight: 600; }
+  td { padding: 0 12px; height: 35px; border-top: 1px solid var(--borde); }
+  tr.sel td { background: #eef3fb; }
+  tbody tr { cursor: pointer; }
+  .et { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; margin-right: 4px; white-space: nowrap; }
+  .et.TECNICO { background: var(--tec-bg); color: var(--tec); }
+  .et.LOGISTICA { background: var(--log-bg); color: var(--log); }
+  .et.ADMIN { background: var(--adm-bg); color: var(--adm); }
+  .estado { font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+  .estado.si { background: #d8f0dc; color: #2f7d3b; } .estado.no { background: #f1f3f6; color: var(--gris); }
+  .acc { display: flex; gap: 4px; justify-content: center; }
+  .acc button { width: 30px; height: 28px; border: 0; background: transparent; border-radius: 6px; cursor: pointer; font-size: 15px; }
+  .acc button:hover { background: #eef1f6; }
+
+  .velo { position: fixed; inset: 0; background: rgba(7, 26, 58, .35); display: none; align-items: center; justify-content: center; z-index: 10; }
+  .velo.on { display: flex; }
+  .dlg { width: 440px; background: #fff; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.25); padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; }
+  .dlg h3 { margin: 0; font-size: 16px; color: var(--azul-medio); }
+  .dlg .sub { margin: -8px 0 0; color: var(--azul-gris); font-size: 12px; }
+  .dlg .botones { display: flex; justify-content: flex-end; gap: 10px; }
+  .antes-despues { display: grid; grid-template-columns: 70px 1fr; gap: 6px 10px; align-items: center; background: #f6f8fb; border-radius: 10px; padding: 10px 12px; }
+  .antes-despues b { font-size: 11px; color: var(--azul-gris); }
+  .aviso409 { background: #fdecea; color: var(--error); border-radius: 8px; padding: 8px 10px; font-size: 12px; font-weight: 600; display: none; }
+  .aviso409.on { display: block; }
+  .pwd { font-family: Consolas, monospace; font-size: 18px; letter-spacing: .06em; background: #f6f8fb; border-radius: 8px; padding: 10px; text-align: center; }
+
+  .guia-panel { position: fixed; right: 16px; top: 46px; width: 360px; background: #fff; border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.2);
+                padding: 14px 16px; font-size: 12px; display: none; z-index: 20; }
+  .guia-panel.on { display: block; }
+  .guia-panel h4 { margin: 0 0 6px; } .guia-panel ol { margin: 0; padding-left: 18px; } .guia-panel li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="proto">
+  <span class="t">PROTOTIPO 1.4.0 · Gestión › Usuarios</span>
+  <button class="guia" type="button" id="btnGuia">Qué probar</button>
+</div>
+<div class="guia-panel" id="guia">
+  <h4>Qué probar</h4>
+  <ol>
+    <li>Alta: sin roles el botón no deja. Solo hay Técnico y Logística: con las dos, es lo que antes era supertécnico.</li>
+    <li>Pulsa ✎ (Cambiar roles) en «Técnico 1» y quita Técnico: tiene 3 trabajos sin terminar.</li>
+    <li>Cambia roles a «Logística 1»: el resumen «Antes → Después».</li>
+    <li>Los administradores no salen en la lista: se gestionan fuera de la aplicación.</li>
+  </ol>
+</div>
+
+<header>
+  <span class="logo"></span><span class="app">FoneStore <span>· Gestión de reparaciones</span></span>
+  <span class="usu" id="hola">Hola, admin <i></i></span>
+</header>
+<div class="cuerpo">
+  <nav>
+    <div class="sec">REPARACIONES</div><div class="it">Asignaciones</div><div class="it">Historial</div><div class="it">IMEIs</div>
+    <div class="sec">STOCK</div><div class="it">Stock actual</div><div class="it">Compras</div><div class="it">Proveedores</div>
+    <div class="sec">GESTIÓN</div><div class="it on">Usuarios</div><div class="it">Logs</div>
+  </nav>
+  <main>
+    <section class="cab">
+      <div class="tit"><span class="logo2"></span><div><h1>Gestión de usuarios</h1><p>Registra accesos al sistema y decide qué puede hacer cada persona</p></div></div>
+      <div class="campos">
+        <div class="campo"><label for="fNombre">Nombre</label><input id="fNombre" placeholder="Nombre y apellido"><span class="dup" id="dupNombre"></span></div>
+        <div class="campo"><label for="fUsuario">Usuario</label><input id="fUsuario" placeholder="Nombre de usuario" autocomplete="off"><span class="dup" id="dupUsuario"></span></div>
+      </div>
+      <div class="fila-alta">
+        <p class="err" role="alert" id="errAlta"></p>
+        <div class="casillas" id="casAlta" role="group" aria-label="Roles del nuevo usuario"></div>
+        <button class="btn-pri" type="button" id="btnAlta" disabled>Registrar usuario</button>
+      </div>
+      <hr>
+    </section>
+    <section class="lista">
+      <h2>Usuarios registrados</h2>
+      <table aria-label="Usuarios registrados">
+        <thead><tr><th>Nombre</th><th>Usuario</th><th>Roles</th><th>Estado</th><th style="text-align:center">Acciones</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </section>
+  </main>
+</div>
+
+<!-- Cambiar roles -->
+<div class="velo" id="veloRoles">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="tRoles">
+    <h3 id="tRoles">Cambiar roles</h3>
+    <p class="sub" id="subRoles"></p>
+    <div class="casillas" id="casDlg" role="group" aria-label="Roles"></div>
+    <div class="antes-despues" aria-label="Resumen del cambio">
+      <b>Antes</b><span id="antes"></span>
+      <b>Después</b><span id="despues"></span>
+    </div>
+    <div class="aviso409" role="alert" id="aviso409"></div>
+    <div class="botones">
+      <button class="btn-sec" type="button" id="cancelarRoles">Cancelar</button>
+      <button class="btn-pri" type="button" id="guardarRoles">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirmar -->
+<div class="velo" id="veloConf">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="tConf">
+    <h3 id="tConf"></h3>
+    <p class="sub" id="subConf"></p>
+    <div class="aviso409" role="alert" id="aviso409b"></div>
+    <div class="botones">
+      <button class="btn-sec" type="button" id="cancelarConf">Cancelar</button>
+      <button class="btn-pri" type="button" id="aceptarConf"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Contraseña temporal -->
+<div class="velo" id="veloPwd">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="tPwd">
+    <h3 id="tPwd">Usuario creado</h3>
+    <p class="sub" id="subPwd"></p>
+    <div class="pwd" id="pwd"></div>
+    <p class="sub">Se enseña una sola vez. Tendrá que cambiarla al entrar.</p>
+    <div class="botones"><button class="btn-pri" type="button" id="cerrarPwd">Cerrar</button></div>
+  </div>
+</div>
+
+<script>
+'use strict'
+// En la pantalla solo se marcan Técnico y Logística: ADMIN se gestiona fuera de la aplicación (04/12).
+const ROLES = [['TECNICO', 'Técnico'], ['LOGISTICA', 'Logística']]
+const usuarios = [
+  { id: 2, nombre: 'Supertécnico 1', usuario: 'super1', roles: ['TECNICO', 'LOGISTICA'], activo: true, pendientes: 1 },
+  { id: 3, nombre: 'Técnico 1', usuario: 'tec1', roles: ['TECNICO'], activo: true, pendientes: 3 },
+  { id: 4, nombre: 'Técnico 2', usuario: 'tec2', roles: ['TECNICO'], activo: false, pendientes: 0 },
+  { id: 5, nombre: 'Logística 1', usuario: 'log1', roles: ['LOGISTICA'], activo: true, pendientes: 0 },
+]
+let siguienteId = 7
+let seleccionada = null
+const $ = (id) => document.getElementById(id)
+
+/** Etiquetas de la tabla: una por rol. Con ADMIN, la LOGISTICA va incluida y no se repite. */
+function etiquetas(roles) {
+  const r = new Set(roles)
+  const out = []
+  if (r.has('ADMIN')) out.push(['ADMIN', 'Admin'])
+  if (r.has('TECNICO')) out.push(['TECNICO', 'Técnico'])
+  if (r.has('LOGISTICA') && !r.has('ADMIN')) out.push(['LOGISTICA', 'Logística'])
+  return out.map(([c, t]) => `<span class="et ${c}">${t}</span>`).join('')
+}
+const textoRoles = (roles) => roles.length ? etiquetas(roles) : '<i style="color:var(--gris)">sin roles</i>'
+
+/** Casillas controladas de Técnico y Logística. */
+function pintarCasillas(cont, valor, onCambio) {
+  cont.innerHTML = ''
+  for (const [rol, texto] of ROLES) {
+    const l = document.createElement('label')
+    l.className = 'rol'
+    l.innerHTML = `<input type="checkbox" ${valor.includes(rol) ? 'checked' : ''} aria-label="${texto}"> ${texto}`
+    l.querySelector('input').addEventListener('change', (e) => {
+      const s = new Set(valor)
+      if (e.target.checked) s.add(rol); else s.delete(rol)
+      onCambio(ROLES.map(([r]) => r).filter((r) => s.has(r)))
+    })
+    cont.appendChild(l)
+  }
+}
+
+// ── alta ─────────────────────────────────────────────────────────────────────
+let rolesAlta = []
+function pintarAlta() {
+  pintarCasillas($('casAlta'), rolesAlta, (v) => { rolesAlta = v; pintarAlta() })
+  const nombre = $('fNombre').value.trim(), usuario = $('fUsuario').value.trim()
+  const dupN = usuarios.some((u) => u.nombre.toLowerCase() === nombre.toLowerCase()) && nombre !== ''
+  const dupU = usuarios.some((u) => u.usuario.toLowerCase() === usuario.toLowerCase()) && usuario !== ''
+  $('dupNombre').textContent = dupN ? 'Ya existe una persona con ese nombre.' : ''
+  $('dupUsuario').textContent = dupU ? 'Ese nombre de usuario ya existe.' : ''
+  $('btnAlta').disabled = dupN || dupU || rolesAlta.length === 0
+  $('btnAlta').title = rolesAlta.length === 0 ? 'Elige al menos un rol.' : ''
+}
+$('fNombre').addEventListener('input', pintarAlta)
+$('fUsuario').addEventListener('input', pintarAlta)
+$('btnAlta').addEventListener('click', () => {
+  const nombre = $('fNombre').value.trim(), usuario = $('fUsuario').value.trim()
+  if (!nombre || !usuario) { $('errAlta').textContent = 'Todos los campos son obligatorios.'; return }
+  $('errAlta').textContent = ''
+  usuarios.push({ id: siguienteId++, nombre, usuario, roles: [...rolesAlta], activo: true, pendientes: 0 })
+  $('subPwd').textContent = `Contraseña temporal de «${nombre}»:`
+  $('pwd').textContent = 'Kq7-' + Math.random().toString(36).slice(2, 8)
+  $('veloPwd').classList.add('on')
+  $('fNombre').value = ''; $('fUsuario').value = ''; rolesAlta = []
+  pintarAlta(); pintarTabla()
+})
+$('cerrarPwd').addEventListener('click', () => $('veloPwd').classList.remove('on'))
+
+// ── tabla ────────────────────────────────────────────────────────────────────
+function pintarTabla() {
+  const tb = $('tbody'); tb.innerHTML = ''
+  for (const u of [...usuarios].sort((a, b) => a.nombre.localeCompare(b.nombre))) {
+    const tr = document.createElement('tr')
+    if (u.id === seleccionada) tr.className = 'sel'
+    tr.innerHTML = `<td>${u.nombre}</td><td>${u.usuario}</td><td>${textoRoles(u.roles)}</td>`
+      + `<td><span class="estado ${u.activo ? 'si' : 'no'}">${u.activo ? 'Activo' : 'Inactivo'}</span></td>`
+      + `<td><div class="acc">`
+      + `<button type="button" aria-label="Cambiar roles de ${u.nombre}" title="Cambiar roles">✎</button>`
+      + `<button type="button" aria-label="${u.activo ? 'Desactivar' : 'Activar'} a ${u.nombre}" ${esAdmin(u) ? 'disabled' : ''} title="${esAdmin(u) ? FIJO : u.activo ? 'Desactivar' : 'Activar'}">${u.activo ? '🔓' : '🔒'}</button>`
+      + `<button type="button" aria-label="Eliminar a ${u.nombre}" ${esAdmin(u) ? 'disabled' : ''} title="${esAdmin(u) ? FIJO : 'Eliminar'}">🗑</button>`
+      + `<button type="button" aria-label="Restablecer contraseña de ${u.nombre}" title="Restablecer contraseña">🔑</button>`
+      + `</div></td>`
+    tr.addEventListener('click', () => { seleccionada = u.id; pintarTabla() })
+    const [bRoles, bActivo, bBorrar, bClave] = tr.querySelectorAll('button')
+    bRoles.addEventListener('click', (e) => { e.stopPropagation(); abrirRoles(u) })
+    bActivo.addEventListener('click', (e) => { e.stopPropagation(); u.activo ? confirmarDesactivar(u) : (u.activo = true, pintarTabla()) })
+    bBorrar.addEventListener('click', (e) => { e.stopPropagation(); confirmarEliminar(u) })
+    bClave.addEventListener('click', (e) => { e.stopPropagation(); $('subPwd').textContent = `Nueva contraseña temporal de «${u.nombre}»:`; $('pwd').textContent = 'Zt4-' + Math.random().toString(36).slice(2, 8); $('tPwd').textContent = 'Contraseña restablecida'; $('veloPwd').classList.add('on') })
+    tb.appendChild(tr)
+  }
+}
+
+// Reglas del servidor (ReglasRoles), simuladas aquí.
+const esAdmin = (u) => u.roles.includes('ADMIN')
+const FIJO = 'Un administrador no se desactiva ni se elimina desde la aplicación.'
+function reglaCambio(u, despues) {
+  if (u.roles.includes('TECNICO') && !despues.includes('TECNICO') && u.pendientes > 0)
+    return u.pendientes === 1 ? 'Tiene 1 trabajo sin terminar: reasígnalo antes de quitarle Técnico.'
+      : `Tiene ${u.pendientes} trabajos sin terminar: reasígnalos antes de quitarle Técnico.`
+  return null
+}
+
+// ── cambiar roles ────────────────────────────────────────────────────────────
+let enEdicion = null, rolesDlg = []
+/** Lo que se guardaría: ADMIN se conserva tal cual (no se toca desde aquí) más lo marcado. */
+const finales = () => [...(esAdmin(enEdicion) ? ['ADMIN'] : []), ...rolesDlg]
+function pintarDlg() {
+  pintarCasillas($('casDlg'), rolesDlg, (v) => { rolesDlg = v; $('aviso409').classList.remove('on'); pintarDlg() })
+  $('antes').innerHTML = textoRoles(enEdicion.roles)
+  $('despues').innerHTML = textoRoles(finales())
+  const igual = finales().join() === enEdicion.roles.join()
+  $('guardarRoles').disabled = finales().length === 0 || igual
+  $('guardarRoles').title = finales().length === 0 ? 'Elige al menos un rol.' : ''
+}
+function abrirRoles(u) {
+  enEdicion = u; rolesDlg = u.roles.filter((r) => r !== 'ADMIN')
+  $('subRoles').textContent = `${u.nombre} · ${u.usuario}`
+  $('aviso409').classList.remove('on')
+  pintarDlg(); $('veloRoles').classList.add('on')
+}
+$('cancelarRoles').addEventListener('click', () => $('veloRoles').classList.remove('on'))
+$('guardarRoles').addEventListener('click', () => {
+  const despues = finales()
+  const error = reglaCambio(enEdicion, despues)
+  if (error) { $('aviso409').textContent = error; $('aviso409').classList.add('on'); return }
+  enEdicion.roles = despues
+  $('veloRoles').classList.remove('on'); pintarTabla()
+})
+
+// ── confirmaciones (desactivar, eliminar) ────────────────────────────────────
+let alAceptar = null
+function confirmar(titulo, sub, accion, fn) {
+  $('tConf').textContent = titulo; $('subConf').textContent = sub; $('aceptarConf').textContent = accion
+  $('aviso409b').classList.remove('on'); alAceptar = fn; $('veloConf').classList.add('on')
+}
+function confirmarDesactivar(u) {
+  confirmar('Desactivar usuario', `«${u.nombre}» no podrá entrar hasta que lo actives.`, 'Desactivar', () => {
+    u.activo = false
+  })
+}
+function confirmarEliminar(u) {
+  confirmar('Eliminar usuario', `¿Eliminar a «${u.nombre}»? Solo se puede si no tiene historial.`, 'Eliminar', () => {
+    if (u.id === 2 || u.id === 3) return `"${u.nombre}" tiene reparaciones asociadas.`
+    usuarios.splice(usuarios.indexOf(u), 1)
+  })
+}
+$('cancelarConf').addEventListener('click', () => $('veloConf').classList.remove('on'))
+$('aceptarConf').addEventListener('click', () => {
+  const error = alAceptar()
+  if (error) { $('aviso409b').textContent = error; $('aviso409b').classList.add('on'); return }
+  $('veloConf').classList.remove('on'); pintarTabla()
+})
+
+$('btnGuia').addEventListener('click', () => $('guia').classList.toggle('on'))
+pintarAlta(); pintarTabla()
+</script>
+</body>
+</html>
