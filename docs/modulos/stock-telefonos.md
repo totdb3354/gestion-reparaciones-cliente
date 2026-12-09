@@ -103,11 +103,47 @@ filtros» lo enseña y lo quita.
 
 Si tras recargar la capacidad elegida se queda sin nada con la SIM elegida, la capacidad también vale como «Todas».
 
+Cómo se decide en cada momento lo que se ve (`StockTelefonosPage`). Lo elegido se guarda tal cual en el store; lo que vale se
+recalcula en cada pintado, en este orden, para que una SIM o una capacidad que se quedan sin nada (por recargar, por cambiar de
+modelo o por un interruptor) no dejen la tabla vacía:
+
+```mermaid
+flowchart TD
+  A[Modelo abierto<br/>elegido o el primero de la columna] --> B{¿Es el modelo elegido?}
+  B -- no --> T1[SIM = Todas<br/>capacidad = Todas]
+  B -- sí --> S{¿La SIM elegida tiene algo<br/>en el modelo, con todas las capacidades?}
+  S -- no --> S0[SIM = Todas]
+  S -- sí --> S1[SIM = la elegida]
+  S0 --> P[Pestañas de capacidad<br/>contadas con esa SIM]
+  S1 --> P
+  P --> C{¿La capacidad elegida está encendida<br/>en esas pestañas?}
+  C -- no --> C0[capacidad = Todas]
+  C -- sí --> C1[capacidad = la elegida]
+  C0 --> Q[Selector de SIM<br/>contado con esa capacidad]
+  C1 --> Q
+  T1 --> Q
+  Q --> D[delModelo: capacidad + SIM + SKU]
+```
+
+Al **pulsar** una capacidad (pestaña o pastilla de la columna) la SIM se decide antes de guardar: se queda solo si esa SIM tiene
+algo en la capacidad nueva (`abrirModelo`, `simSirve`). Así la capacidad pulsada siempre gana y nunca se abre una combinación vacía.
+
 ### 3.4 Buscador de SKU
 
 Al elegir un SKU, el buscador abre su modelo y su capacidad si todos los móviles de ese SKU son de una. Con la SIM pasa igual: si
 todos son del **mismo tipo** y el modelo tiene de los dos, abre con ese tipo (`eSIM` o `Física`); si están mezclados, con «Todas».
 Abrir un modelo escribiendo su nombre exacto lo abre con SIM «Todas».
+
+### 3.5 Decisiones de diseño (1.5.0-1.5.1)
+
+| Decisión | Alternativas | Por qué |
+|---|---|---|
+| Selector propio «SIM» al lado de las pestañas de capacidad, combinable con ellas | Pestañas mezcladas («128 GB · eSIM»); un filtro más en la fila de filtros | Se lee igual que la capacidad, que ya se conoce; no multiplica las pestañas; está a la vista sin abrir filtros. Las tres se probaron en un prototipo |
+| Sin marca «eSIM n» en la columna lateral | Marca por modelo | Recarga la columna; el número sale en el selector al abrir el modelo |
+| La SIM **no** entra en la clave de los filtros | Filtros por modelo + capacidad + SIM | Cambiar de SIM es mirar el mismo stock de otra forma: borrar los filtros obligaría a ponerlos otra vez |
+| Las capacidades salen siempre de todos los móviles del modelo; con una SIM, las que no tienen nada se apagan | Que desaparezcan | Que la fila de pestañas no cambie de forma al cambiar de SIM |
+| **1.5.1:** el selector sale siempre; la opción sin móviles, a 0 y apagada | Solo con los dos tipos (1.5.0) | El selector está siempre en el mismo sitio, y «eSIM 0» también es información: se ve de un vistazo que un modelo no tiene de un tipo |
+| Solo web | Calcular los números en el servidor | El servidor ya mandaba `esEsim` en cada móvil; los números se cuentan con la lista que la página ya tiene |
 
 ## 4. Dónde está el código
 
@@ -129,11 +165,33 @@ La SIM **no** forma parte de la clave de los filtros: por eso cambiar de SIM no 
 - Partir por SIM en «Qué revisar» (ya separa físico y eSIM por modelo-color) o en «Por pasar a NSYS».
 - Un selector de SIM en Pedidos.
 
+## 6. Qué mirar cuando algo no cuadra
+
+| Síntoma | Qué mirar |
+|---|---|
+| Un móvil sale como físico y es eSIM (o al revés) | El tipo viene de NSYS: columna `ES_ESIM` de `Nsys_movil` en el espejo, que el servidor manda como `esEsim`. La web no lo deduce; hay que corregirlo en el origen |
+| El número de Física o eSIM no coincide con una consulta a la base | La pantalla cuenta solo lo que **cuenta como stock**: el servidor quita de `STOCK` los de grado F, FD o RMA (`EstadoMovil.conGrado`, también con el grado que ha puesto el taller). Una consulta por `ESTADO = 'STOCK'` sale algo más alta |
+| Física + eSIM no suman «Todas» | No puede pasar: los tres salen de la misma lista con el mismo filtro de capacidad (`pestanasSim`). Si pasa, es un error de la web |
+| La tabla sale vacía con una SIM elegida | Un filtro de color o grado que se quedó al cambiar de SIM; «Quitar filtros» lo enseña |
+| Al volver de un IMEI la SIM no es la de antes | La SIM vive en el store del módulo (`estado.ts`), como la capacidad: si se recarga la página entera se pierde, como el resto de lo elegido |
+
+## 7. Pruebas
+
+- **Unitarias** (`modelo.test.ts`, `buscador.test.ts`): `pasaSim`, los números y lo apagado de `pestanasCapacidad` y
+  `pestanasSim` (también un modelo de un solo tipo), y la SIM que elige el buscador de SKU.
+- **De pantalla** (`StockTelefonosPage.test.tsx`, describe «1.5.0: selector SIM física / eSIM»): que sale siempre, que filtra la
+  tabla y los números, las reglas de §3.3 y la vuelta desde el detalle de un IMEI.
+- **E2E de solo lectura** (`tests/e2e/selector-sim.spec.ts`, solo contra preproducción): recorre la columna con los datos reales
+  del espejo; comprueba que el selector sale en todos los modelos, que en uno de un solo tipo la otra opción está a 0 y apagada, y
+  en uno mixto que Física + eSIM = «Todas», que eSIM filtra la tabla y que se mantiene al elegir una capacidad. No apunta ningún
+  modelo ni IMEI en el código.
+
 ## Historia
 
 - Spec de la 1.5.0: [2026-12-09-stock-selector-sim-design.md](../superpowers/specs/2026-12-09-stock-selector-sim-design.md)
   (con la nota de la 1.5.1: el selector sale siempre).
-- 1.5.1 (09/12): pedida por Imad al ver la 1.5.0 en preprod; la 1.5.0 no llegó a producción sola.
+- 1.5.1 (09/12): cambio pedido al revisar la 1.5.0 en preproducción; la 1.5.0 no llegó a producción sola (las dos
+  entraron juntas el 09/12).
 - Plan: [2026-12-09-stock-selector-sim.md](../superpowers/plans/2026-12-09-stock-selector-sim.md)
 - Prototipo (opción A elegida; la B y la C, descartadas):
   [2026-12-09-stock-selector-sim-prototipo.html](../superpowers/specs/assets/2026-12-09-stock-selector-sim-prototipo.html)
