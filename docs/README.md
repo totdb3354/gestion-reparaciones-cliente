@@ -13,6 +13,8 @@ privadas del equipo.
      bot de stock).
    - [modulos/stock-telefonos.md](modulos/stock-telefonos.md): Teléfonos › Stock de teléfonos (vista de móviles por modelo,
      capacidad y SIM, «Por pasar a NSYS» y «Qué revisar»).
+   - [modulos/usuarios-y-roles.md](modulos/usuarios-y-roles.md): roles que se suman (Técnico, Logística, Admin) y Gestión ›
+     Usuarios (1.4.0).
 3. **Contratos del servidor** (`gestion-reparaciones-servidor/docs/`): `api_contract.md` (rutas y DTO), `schema.md` (tablas),
    `deployment.md` (variables de entorno y despliegue genérico) y `autorizacion_endpoints.md`.
 
