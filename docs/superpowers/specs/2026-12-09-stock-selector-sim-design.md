@@ -42,7 +42,10 @@ está.
 - Los números del **selector de SIM** cuentan solo los móviles de la capacidad elegida.
 - Los dos cuentan como hoy las pestañas: solo lo que **cuenta como stock** (`cuentaComoStock`).
 - Un botón (de capacidad o de SIM) está **apagado** si no tiene nada que enseñar con lo otro elegido: misma regla que
-  `pestanasCapacidad` (activo si tiene stock o algún móvil que se ve con los interruptores como estén). «Todas» nunca se apaga.
+  `pestanasCapacidad` (activo si tiene stock o algún móvil que se ve con los interruptores como estén), también «Todas». Las
+  pestañas de capacidad no desaparecen al elegir una SIM: las que se quedan sin nada salen apagadas.
+- Si tras recargar la capacidad elegida se queda sin nada con la SIM elegida, la capacidad vale como «Todas» (como hoy cuando una
+  pestaña se apaga).
 
 ### Lo que filtra
 
