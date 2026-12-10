@@ -108,6 +108,29 @@ Al final de cada lectura de ShippyPro (cada 5 minutos), en tres pasos:
    un móvil puesto o reservado en otra fila, ni lo que una reserva soltada «seguramente salió» (fuera 30 días). Con un trabajo del
    taller abierto, el móvil solo vale si es exactamente el SKU del pedido.
 
+**Picar a mano un IMEI reservado en otra fila (desde la 1.5.2).** La persona manda. Si se pone en la fila B, desde la celda, un IMEI
+que la fila A tiene reservado, la reserva de A se suelta **en el mismo momento**, sin esperar a la pasada: «Reserva quitada» con el
+motivo `PUESTO_EN_OTRA` y el usuario que picó. Antes de la 1.5.2 lo hacía la pasada (hasta 5 minutos después) y, mientras tanto, A
+salía en rojo («en otra fila»). Solo se sueltan así las filas A vivas, sin marca y sin IMEI, y solo si B está viva y sin cancelar;
+las demás las suelta la pasada con su motivo. A no recibe otro móvil al momento: se lo da la pasada siguiente. El bot no devuelve el
+móvil a su caja (sale en el pedido de B). Los IMEI que llegan por la hoja del Simulador o el libro de Amazon siguen esperando a la
+pasada.
+
+```mermaid
+sequenceDiagram
+    actor P as Persona
+    participant C as FilasController
+    participant D as FilasDAO
+    participant R as Pasada (cada 5 min)
+    P->>C: PUT /filas/B/imei (X)
+    C->>D: ponerImei(B, X) — transacción 1
+    D-->>C: PUESTO
+    C->>D: soltarReservasPorPuesto(B, X, usuario) — transacción 2
+    D-->>C: A: RESERVA_QUITADA · PUESTO_EN_OTRA
+    C-->>P: fila B (la web recarga la lista: A ya sin reserva)
+    R->>D: reparte: A recibe otro móvil o «sin stock»
+```
+
 **Orden del reparto** (el «Puesto N» del historial). Amazon (tabla 4.1 del spec):
 
 | Puesto | Móvil |
