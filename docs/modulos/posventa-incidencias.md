@@ -222,7 +222,7 @@ una carpeta de Drive de pruebas. Con datos reales no hace falta probar en prepro
 | La franja dice que falta la copia de hoy | Que la app externa haya dejado el fichero en Drive; el espejo enseña la última buena |
 | Copia rechazada | El motivo en «Comprobación»: forma de la base cambiada, copia vacía o por debajo del 90 % |
 | Copia con error (franja roja) | El motivo en «Comprobación» y los logs: Drive o la base de datos; se reintenta sola en la pasada siguiente |
-| Rechazada por el freno del 90 % y la bajada es real (p. ej. se archivaron incidencias) | Operación del administrador (guion privado): si la bajada es real, se aplica a mano borrando la fila `RECHAZADO` de esa copia en `Incidencia_importacion` para que la siguiente pasada la reintente; el freno compara con la última `OK`, así que, si sigue rechazándola, hay que bajar el freno en una versión |
+| Rechazada por el freno del 90 % y la bajada es real (p. ej. se archivaron incidencias) | Operación del administrador (guion privado): si la bajada es real, el freno compara con el `TOTAL` de la última importación `OK`, así que hay que hacer dos cosas en `Incidencia_importacion`: poner en esa última fila `OK` un `TOTAL` igual al de la copia nueva (o menor) y borrar la fila `RECHAZADO` de la copia nueva. La siguiente pasada (como mucho 30 min) la vuelve a leer y la aplica |
 | Un técnico sale «sin emparejar» | Corregir el nombre en el ERP o añadir el taller externo; en la siguiente importación casa |
 | Nadie importa nada | `incidencias.espejo.activo`, la carpeta compartida con la cuenta de servicio y los logs |
 | Un técnico entra por la URL | Ve «No tienes acceso» (la API le da 403) |
