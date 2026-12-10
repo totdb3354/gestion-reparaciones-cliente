@@ -1949,4 +1949,19 @@ class IncidenciasAutorizacionTest {
 
 ## Estado
 
-(Se rellena al ejecutar.)
+Tareas 0-18 hechas.
+
+- **Servidor:** rama `dev_incidencias_espejo`, cabeza `ae322a6`.
+- **Web:** rama `dev_incidencias_espejo`, cabeza `fd2d58b`.
+- **Raíz (docs):** rama `docs_incidencias_espejo`, módulo `docs/modulos/posventa-incidencias.md`.
+
+Desviaciones respecto al diseño:
+- La API envía las fechas en UTC, como el resto del ERP (el espejo guarda hora de Madrid; se convierte en la frontera de la API),
+  y el tablero toma «días en este paso» del campo del servidor `diasEnPaso`.
+- Las claves ajenas del espejo a `Tecnico` y `Reparador_externo` son `ON DELETE SET NULL`: borrar un técnico nunca lo bloquea el
+  espejo y se conserva el nombre original como texto.
+- La marca «Incidencia R…» va en su propia línea bajo el IMEI en Reparaciones › IMEIs (junto al IMEI en Stock de teléfonos).
+- El traductor nunca para la importación (notas sin texto se saltan, historial sin campo «(sin campo)», estado ausente «abierta»,
+  valores mal tipados como «dato»). Toda importación acaba en OK, RECHAZADO o ERROR; RECHAZADO no se reintenta y ERROR sí.
+
+Pendiente: lo de «Después del plan» (revisión, subida de ramas, preprod, merge, producción).

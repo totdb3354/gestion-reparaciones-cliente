@@ -68,6 +68,8 @@ flowchart LR
   [modulos/usuarios-y-roles.md](modulos/usuarios-y-roles.md)); las máquinas (bot, plugin, libros) entran con una clave propia por
   ruta (`X-API-Key`; una clave de una ruta no vale en otra). Avisos en directo por SSE
   (`/api/eventos`).
+- **Posventa › Incidencias** (1.6.0): espejo de solo lectura de las incidencias de revendedores, importado cada noche desde una
+  copia en Drive (ver [modulos/posventa-incidencias.md](modulos/posventa-incidencias.md)).
 - **Base de datos**: MariaDB en su volumen; copia diaria con restauración probada (ver la guía privada de operación).
 - **Cliente JavaFX** (`gestion-reparaciones-cliente`): retirado en el corte a la web (10/2026). Se conserva como histórico.
 
