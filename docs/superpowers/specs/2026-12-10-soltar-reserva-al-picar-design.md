@@ -78,4 +78,6 @@ Queda «esperando teléfono». La **siguiente pasada** le reserva otro (o la apu
 - **Preprod, con datos reales** (sin integración no se da por buena): esperar a que la pasada reserve un móvil a una fila A, picar
   ese IMEI en otra fila B y ver que A queda sin reserva **al instante**, con el apunte «RESERVA_QUITADA — PUESTO_EN_OTRA» y el
   usuario, que la siguiente pasada le reserva otro, y que el móvil **no** sale en la lista de devoluciones del bot. Después,
-  deshacer (quitar el IMEI de B).
+  deshacer (quitar el IMEI de B). Y un caso en contra: picar el reservado en una fila B **cancelada** y ver que A **no** se suelta
+  al momento (lo hará la pasada, como antes). Es la única prueba real de la consulta: los tests del servidor simulan la base de
+  datos.
