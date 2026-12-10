@@ -73,6 +73,13 @@ incidencia entra igual y el caso se apunta en «Lo que no se pudo traducir».
   queda el texto y sale en la «Comprobación» con cuántas incidencias lo usan. Las **firmas automáticas** no son personas: se
   guardan tal cual y no se avisan.
 - Las claves de motivo añadidas en la app externa entran en `Motivo_incidencia` como `ANADIDO`.
+- **Un dato más largo que su columna se recorta**, no rompe la importación: cada texto se corta al largo de su columna (número
+  20, cliente 200, pedido 60, IMEI 40, etc.) y el caso sale en la «Comprobación» como «dato» con el texto «<campo>: recortado»
+  (una línea por campo, con cuántas incidencias y una de ejemplo). `NUMERO` es la clave única: si al recortar dos números
+  quedaran iguales, la segunda lleva un sufijo («~2», «~3»…) y se apunta «numero: repetido al recortar», para que la
+  transacción no falle por una clave duplicada.
+- **«Lo que no se pudo traducir» se acota**: se guardan las primeras 50 entradas de cada tipo (las más repetidas primero) y,
+  si hay más, una última «… y N más» con el recuento sumado del resto; así el total cuadra y lo guardado no crece sin límite.
 
 **Aplicar.** En una sola transacción se borra el espejo y se inserta todo (unas 2.100 incidencias y decenas de miles de filas
 de historial, un trabajo de segundos). Quien esté leyendo ve el espejo de antes o el de después, nunca uno a medias.
@@ -139,8 +146,8 @@ umbral. Las atascadas, las finales (`enviada`, `cerrada`) y las del archivo no a
 | Esperando pieza | «Pieza» |
 | Cualquier otro estado no final | «Te toca» |
 
-**Avisos de la ficha:** «Fuera de garantía» (compra de más de 12 meses el día en que se creó), «Sin venta» (pedido vacío o
-`PROF`), «Ya vino N veces» (otras incidencias del mismo IMEI, también como IMEI nuevo y las del archivo) y «Sin revisar»
+**Avisos de la ficha:** «Fuera de garantía» (compra de más de 12 meses el día en que se creó), «Sin venta» (pedido en blanco o
+`PROF`, sin distinguir mayúsculas ni espacios), «Ya vino N veces» (otras incidencias del mismo IMEI, también como IMEI nuevo y las del archivo) y «Sin revisar»
 (atascada).
 
 **Relaciones de la ficha:** de dónde viene el móvil (hasta 6 reemplazos hacia atrás, por `IMEI_NUEVO`), la misma caja y otras
@@ -187,7 +194,7 @@ Van en el entorno del servidor, no en el código.
 |---|---|
 | `incidencias.espejo.activo` | Enciende la tarea de importación |
 | `incidencias.espejo.carpeta` | Carpeta de Drive con las copias, compartida en lectura con la cuenta de servicio |
-| `incidencias.espejo.firmas` | Firmas automáticas de la app externa que no son personas. Por defecto `Web,Excel`; en producción se añade la del bot |
+| `incidencias.espejo.firmas` | Firmas automáticas de la app externa que no son personas. Por defecto `Web,Excel`; en producción se añaden las demás firmas automáticas que use la app externa |
 
 **Migración:** `sql/migracion-incidencias-espejo.sql` solo añade las tablas y las 22 claves de `Motivo_incidencia`, y se puede
 repetir sin daño. `sql/crear_bd.sql` se actualiza a la par.
@@ -197,16 +204,25 @@ una carpeta de Drive de pruebas. Con datos reales no hace falta probar en prepro
 
 ## 8. Cómo comprobar que cuadra
 
-- **Franja del espejo** (arriba de la pantalla): de cuándo son los datos, si falta la copia de hoy (desde las 9:00), si la última
-  fue rechazada y si la base de origen está en modo prueba.
+- **Franja del espejo** (arriba de la pantalla): de cuándo son los datos, si falta la copia de hoy (desde las 9:00; un `ERROR`
+  de hoy no la oculta, solo cuentan `OK` y `RECHAZADO`) y si la base de origen está en modo prueba. Variantes:
+  - al día: «Copia de solo lectura de la app externa · datos del DD/MM a las HH:MM …» (verde);
+  - falta la copia de hoy: «La copia de hoy no ha llegado: lo que ves es del …» (ámbar);
+  - **rechazada** (roja): «La copia del DD/MM no se aplicó (motivo). Lo que ves es del DD/MM a las HH:MM.»;
+  - **con error** (roja): «La copia del DD/MM no se pudo aplicar (motivo). Lo que ves es del DD/MM a las HH:MM.»;
+  - **sin datos todavía** (ámbar): «Aún no hay datos del espejo: la primera copia llegará esta noche.»; y, con el ajuste
+    apagado y sin datos, «El espejo de incidencias no está activo en este entorno.»;
+  - el aviso del modo prueba se suma a cualquiera de ellas.
 - **Recuadro «Comprobación»**: las últimas importaciones (con el motivo si se rechazaron), el **recuento por estado** para
-  comparar con la app externa, y **«Lo que no se pudo traducir»** (técnicos sin emparejar con su recuento, datos raros).
+  comparar con la app externa, y **«Lo que no se pudo traducir»** (técnicos sin emparejar con su recuento, datos raros y datos recortados; con tope de 50 por tipo). El ejemplo es el número de la incidencia y enlaza con su ficha si está en la lista.
 - Primeros días tras desplegar, Logística compara el recuento por estado y unas cuantas fichas con la app externa.
 
 | Síntoma | Qué mirar |
 |---|---|
 | La franja dice que falta la copia de hoy | Que la app externa haya dejado el fichero en Drive; el espejo enseña la última buena |
 | Copia rechazada | El motivo en «Comprobación»: forma de la base cambiada, copia vacía o por debajo del 90 % |
+| Copia con error (franja roja) | El motivo en «Comprobación» y los logs: Drive o la base de datos; se reintenta sola en la pasada siguiente |
+| Rechazada por el freno del 90 % y la bajada es real (p. ej. se archivaron incidencias) | Operación del administrador (guion privado): si la bajada es real, se aplica a mano borrando la fila `RECHAZADO` de esa copia en `Incidencia_importacion` para que la siguiente pasada la reintente; el freno compara con la última `OK`, así que, si sigue rechazándola, hay que bajar el freno en una versión |
 | Un técnico sale «sin emparejar» | Corregir el nombre en el ERP o añadir el taller externo; en la siguiente importación casa |
 | Nadie importa nada | `incidencias.espejo.activo`, la carpeta compartida con la cuenta de servicio y los logs |
 | Un técnico entra por la URL | Ve «No tienes acceso» (la API le da 403) |
@@ -235,9 +251,9 @@ El porqué completo está en el [spec](../superpowers/specs/2026-12-09-incidenci
 ## 11. Pruebas
 
 - **Importador** con copias SQLite que generan las propias pruebas (nunca la real): una incidencia en cada estado, reemplazos en
-  cadena, técnicos que casan y no, firmas, datos raros, los tres frenos, el `ERROR` de Drive, la copia más reciente y la
+  cadena, técnicos que casan y no, firmas, datos raros, los tres frenos, el `ERROR` de Drive (y de una librería nativa que no carga), los recortes, el tope de «no traducido», la copia más reciente y la
   importación al arrancar.
 - **Reglas:** cada umbral en su borde (N y N+1 días), a quién le toca, garantía, «ya vino», origen y misma caja.
 - **Autorización:** las rutas entran en la prueba de equivalencia de la 1.4.0; LOGÍSTICA y ADMIN pueden, TÉCNICO recibe 403.
-- **Web:** pestañas, selector, filtros, búsqueda, tablero, ficha, franja en sus cuatro estados, «Comprobación», marcas y menú
+- **Web:** pestañas, selector, filtros, búsqueda, tablero, ficha, franja en todas sus variantes, «Comprobación», marcas y menú
   según los roles.

@@ -600,7 +600,7 @@ admins en la lista, sin errores de consola).
 - [ ] `Apuntes/servidor-autorizacion-endpoints.md` (privado): rehacer la tabla con los roles nuevos.
 - [ ] MER `Apuntes/diagramas-empresa/erp/Tabla BBDD(Corregido).drawio`: `Usuario_Rol` y las columnas nuevas.
 - [ ] `Apuntes/novedades/NOVEDADES-v1.4.0.md` (lenguaje de usuario).
-- [ ] `Apuntes/plan-futuro.md` §10 y `Apuntes/integracion-foneai/hoja-de-ruta.md` §8: marcar la fase 0 al desplegar en producción.
+- [ ] `Apuntes/plan-futuro.md` §10 y Apuntes (hoja de ruta privada) §8: marcar la fase 0 al desplegar en producción.
 - [ ] Commit (raíz) `docs(roles): documento del módulo de usuarios y roles`.
 
 ---
@@ -625,7 +625,7 @@ Claude no entra por SSH en las VMs: prepara los bloques y el usuario los ejecuta
 
 ### Task D3: producción
 
-- [ ] **Equivalencia persona por persona (Imad, 09/12: «no deben cambiar los roles»).** Justo después de la migración y
+- [ ] **Equivalencia persona por persona (el usuario, 09/12: «no deben cambiar los roles»).** Justo después de la migración y
   ANTES del build, esta consulta tiene que salir **vacía**; si sale alguna fila, PARAR (no desplegar; la 1.3.1 sigue
   funcionando sobre la base migrada):
   ```sql

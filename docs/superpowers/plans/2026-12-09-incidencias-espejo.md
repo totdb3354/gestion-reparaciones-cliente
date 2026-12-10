@@ -1927,7 +1927,7 @@ class IncidenciasAutorizacionTest {
 
 ---
 
-## Después del plan (fuera de las tareas, con el OK de Imad)
+## Después del plan (fuera de las tareas, con el OK del usuario)
 
 1. **Revisión de código** de las dos ramas.
 2. **Subir las ramas** y apuntarse el turno de preprod en `Apuntes/versiones.md`.
