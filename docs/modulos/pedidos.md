@@ -353,7 +353,14 @@ stateDiagram-v2
 ```
 
 **Celda del IMEI (desde la 0.9.45):** el IMEI y, al lado, en corto, todo lo que pasa con él, separado por «·» (orden: SIM,
-modelo o capacidad, N/A, MS y el resto). Al pasar el ratón, una frase larga por pieza con el SKU del móvil.
+modelo o capacidad, N/A, MS y el resto). Al pasar el ratón, una frase larga por pieza con el SKU del móvil. Detrás de todo, en
+gris, la **caja** de NSYS del móvil (picado o reservado): desde la 1.5.4 sale siempre, también con aviso o validada; antes solo
+salía sin ningún aviso. Si falta sitio se recorta antes la caja que el aviso. Igual en la vista del Simulador.
+
+La celda enseña **un solo motivo**; si hay varios, sale el primero en este orden: no está en NSYS → en otro pedido → modelo →
+capacidad → no se vende → grado ID → C sin reparar → color / grado / «otro color o grado». Un móvil de otro color que además es C
+sin reparar enseña «grado: C». El color que se compara es el que vale (el del taller si lo corrigió; si no, el de NSYS). Una fila
+validada ya no enseña el motivo de SKU.
 
 | Pieza | Color del texto | Fondo de la celda | Cuenta en «no cuadran» |
 |---|---|---|---|
