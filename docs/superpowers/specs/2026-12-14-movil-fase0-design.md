@@ -1,6 +1,7 @@
 # Móvil, fase 0: la base común para usar la web en el móvil
 
-Fecha: 14/12/2026 · Versión: **1.7.0** (reservada en `Apuntes/versiones.md`; la 1.6.0 es de las incidencias de FoneAI) ·
+Fecha: 14/12/2026 · Versión: **1.6.0** (reservada en `Apuntes/versiones.md`; Imad decide el 14/12 que va antes que las incidencias de FoneAI,
+que pasan a la 1.7.0) ·
 Ramas: `dev_movil_fase0` en la web; `docs_movil_fase0` en la raíz. Decidido con Imad el 14/12 (enfoque **C**).
 Prototipo: pendiente, en `assets/2026-12-14-movil-fase0-prototipo.html` cuando esté aprobado.
 
@@ -26,7 +27,7 @@ La condición de Imad: **la vista de ordenador, que ya funciona, no se puede toc
 
 ## Fases
 
-- **Fase 0 (esta, 1.7.0):** menú y barra superior, ventanas y paneles flotantes, más la prueba visual de escritorio. Al
+- **Fase 0 (esta, 1.6.0):** menú y barra superior, ventanas y paneles flotantes, más la prueba visual de escritorio. Al
   terminarla, el ERP ya se puede usar en el móvil: se entra, se navega por todo y las ventanas caben. Las tablas se desplazan
   de lado dentro de su caja.
 - **Fases siguientes:** una pantalla por versión, empezando por la que más se use. En cada una: su barra de filtros, sus anchos
@@ -115,7 +116,7 @@ nuevo se añaden pruebas de abrir, cerrar al navegar y grupos plegados compartid
 2. **Antes de tocar código:** generar la referencia de escritorio con `main` (1.5.x).
 3. Rama `dev_movil_fase0` en la web, `npm run check` en verde, prueba visual de escritorio a 0 y pruebas del móvil en verde.
 4. Preproducción con turno en `Apuntes/versiones.md`; se prueba con un móvil de verdad y con datos reales.
-5. Producción. Sube el número de la web a 1.7.0.
+5. Producción. Sube el número de la web a 1.6.0.
 
 ## Regla de trabajo para las próximas versiones (decidida con Imad el 14/12)
 
