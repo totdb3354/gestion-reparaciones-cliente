@@ -1,8 +1,8 @@
 # Móvil, fase 0: la base común para usar la web en el móvil
 
-Fecha: 14/12/2026 · Versión: **1.6.0** (reservada en `Apuntes/versiones.md`; Imad decide el 14/12 dársela a esta; las incidencias de FoneAI
+Fecha: 14/12/2026 · Versión: **1.6.0** (reservada en `Apuntes/versiones.md`; decidido el 14/12 dársela a esta; las incidencias de FoneAI
 se quedan sin número hasta que vayan a salir) ·
-Ramas: `dev_movil_fase0` en la web; `docs_movil_fase0` en la raíz. Decidido con Imad el 14/12 (enfoque **C**).
+Ramas: `dev_movil_fase0` en la web; `docs_movil_fase0` en la raíz. Decidido el 14/12 (enfoque **C**).
 Prototipo **aprobado el 14/12**: [assets/2026-12-14-movil-fase0-prototipo.html](assets/2026-12-14-movil-fase0-prototipo.html).
 En el móvil, las ventanas se desplazan enteras (los botones quedan al final, apilados); botones fijos abajo, si hacen falta,
 irán en la fase de cada pantalla. El aviso breve puede tapar unos segundos el panel de carga, como hoy en el ordenador.
@@ -17,7 +17,7 @@ Todo el mundo puede acabar usando el ERP desde el móvil. La web es React + Tail
 - la columna lateral (`SubNav`, 200 px) se come media pantalla;
 - las tablas son anchas (`TablaFilas` de Pedidos tiene `min-w-[925px]`).
 
-La condición de Imad: **la vista de ordenador, que ya funciona, no se puede tocar de ninguna manera**. Y se hace **poco a poco**.
+La condición: **la vista de ordenador, que ya funciona, no se puede tocar de ninguna manera**. Y se hace **poco a poco**.
 
 ## Opciones que se miraron
 
@@ -44,7 +44,7 @@ Todo lo nuevo va con el prefijo **`max-md:`** de Tailwind 4, que solo se aplica 
 ordenadores del taller, también los de menos resolución, están siempre por encima. Las clases de escritorio que ya existen
 **no se tocan**, solo se añaden otras, así que el CSS de escritorio no cambia.
 
-**Decisión (Imad, 14/12): la vista del móvil depende del ANCHO (< 768 px), no del aparato.** Una ventana de escritorio a media
+**Decisión (14/12): la vista del móvil depende del ANCHO (< 768 px), no del aparato.** Una ventana de escritorio a media
 pantalla o con mucho zoom también recibe la vista del móvil. Se ofreció «solo pantalla estrecha y táctil» y no se eligió. En el
 JavaScript la frontera es una sola (`src/shared/lib/movil.ts`, `(width < 48rem)`, la misma que `max-md`).
 
@@ -122,7 +122,7 @@ En **`tests/local/movil-base.spec.ts`**, a **390 × 844**, con la API falsa:
 - una ventana abierta ocupa la pantalla entera (su caja mide lo mismo que la ventana del navegador);
 - en las pantallas principales, la página no se desborda de lado (`document.documentElement.scrollWidth <= innerWidth`); las
   tablas sí pueden desplazarse dentro de su caja;
-- con una ventana abierta, el panel de carga (abierto y minimizado) queda por debajo y no tapa sus botones; la pastilla no se
+- con una ventana abierta, el panel de carga (abierto y minimizado) queda por debajo de la ventana (en el centro del panel manda la ventana); la pastilla no se
   arrastra ni guarda posición;
 - la barra superior cabe con el aviso «NSYS sin datos»;
 - el panel de carga (abierto y minimizado) y el de notificaciones caben dentro de la pantalla. El rastro del IMEI y el aviso
@@ -154,7 +154,7 @@ nuevo se añaden pruebas de abrir, cerrar al navegar y grupos plegados compartid
 4. Preproducción con turno en `Apuntes/versiones.md`; se prueba con un móvil de verdad y con datos reales.
 5. Producción. Sube el número de la web a 1.6.0.
 
-## Regla de trabajo para las próximas versiones (decidida con Imad el 14/12)
+## Regla de trabajo para las próximas versiones (decidida el 14/12)
 
 1. **Lo común ya vale:** lo que use los componentes comunes (menú, diálogos) ya sirve en el móvil sin trabajo extra.
 2. **Pantallas aún no adaptadas:** no hace falta su versión móvil, pero **no se puede empeorar**: nada de anchos fijos nuevos

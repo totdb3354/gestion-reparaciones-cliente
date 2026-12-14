@@ -22,7 +22,7 @@ flowchart TD
 | Decisión | Por qué |
 |---|---|
 | Frontera en 768 px (`md` de Tailwind) | Los ordenadores del taller, también los de menos resolución, están por encima |
-| La vista del móvil depende del **ancho** (< 768 px), no del aparato (Imad, 14/12) | Una ventana de escritorio a media pantalla o con zoom alto también recibe la vista del móvil. «Solo pantalla estrecha y táctil» se ofreció y no se eligió |
+| La vista del móvil depende del **ancho** (< 768 px), no del aparato (decisión del 14/12) | Una ventana de escritorio a media pantalla o con zoom alto también recibe la vista del móvil. «Solo pantalla estrecha y táctil» se ofreció y no se eligió |
 | Solo clases `max-md:` y elementos `md:hidden` | El CSS del escritorio no se toca: no puede cambiar |
 | Enfoque C: clases para lo común y vistas propias solo para las tablas pesadas | Sin duplicar código salvo donde una tabla no se puede usar en el móvil |
 | El menú reutiliza `GrupoLateral` de la columna | Lo que cambie en la columna cambia en el menú |
