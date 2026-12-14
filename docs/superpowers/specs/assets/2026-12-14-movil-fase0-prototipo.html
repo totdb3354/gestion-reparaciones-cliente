@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · Móvil, fase 0 (1.6.0)</title>
+<style>
+  :root{
+    --azul-noche:#001232; --azul-noche-hover:#0A2040; --azul-medio:#2C3B54; --azul-gris:#586376; --crema:#F6F6F6;
+    --superficie:#FFFFFF; --fondo-vista:#DDE1E7; --borde-input:#D4D8DE; --pill-borde:#C8CDD5; --pill-bg:#F0F2F5;
+    --fila-sep:#C2C8D0; --texto-sub:#8A94A6; --seleccion-suave:#EAF1FF; --banner-bg:#F6C453; --banner-text:#5A4500;
+    --tipo-rep-bg:#E3F2FD; --tipo-rep-text:#1565C0; --tipo-glass-bg:#E0F2F1; --tipo-glass-text:#00796B;
+    --recibido-bg:#E8F5E9; --recibido-text:#2E7D32; --carga-pista:#E4E7EC;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,'Segoe UI',sans-serif;background:#eceef2;color:#1d2433}
+  .pagina{display:grid;grid-template-columns:minmax(300px,420px) auto;gap:36px;padding:28px 36px;align-items:start;justify-content:center}
+  .guia h1{font-size:20px;margin:0 0 4px;color:var(--azul-noche)}
+  .guia .sub{color:var(--azul-gris);font-size:13px;margin:0 0 18px}
+  .guia h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--azul-gris);margin:22px 0 8px}
+  .guia ol,.guia ul{margin:0;padding-left:20px;font-size:13.5px;line-height:1.55}
+  .guia li{margin-bottom:6px}
+  .guia code{background:#fff;border:1px solid var(--borde-input);border-radius:4px;padding:0 4px;font-size:12px}
+  .nota{background:#fff;border-left:3px solid var(--azul-medio);padding:10px 12px;font-size:13px;border-radius:4px;margin-top:14px}
+  .controles{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .controles button{font:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--pill-borde);background:#fff;color:var(--azul-medio);border-radius:16px;padding:5px 12px;cursor:pointer}
+  .controles button[aria-pressed="true"]{background:var(--azul-noche);color:var(--crema);border-color:var(--azul-noche)}
+  .registro{margin-top:10px;font-size:12px;color:var(--azul-gris);background:#fff;border:1px solid var(--borde-input);border-radius:6px;padding:8px 10px;max-height:150px;overflow:auto}
+  .registro div{padding:2px 0;border-bottom:1px dashed #eee}
+
+  /* ===== Marco del móvil ===== */
+  .marco{width:414px;padding:12px;border-radius:44px;background:#11151c;box-shadow:0 18px 40px rgba(0,0,0,.25)}
+  .marco .etiqueta{color:#9aa3b2;text-align:center;font-size:11px;margin-top:8px}
+  .movil{position:relative;width:390px;height:844px;border-radius:32px;overflow:hidden;background:var(--fondo-vista);display:flex;flex-direction:column}
+  .estado{height:28px;background:var(--azul-noche);color:#cfd6e2;font-size:11px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;flex-shrink:0}
+
+  /* ===== Barra superior (TopBar) en el móvil ===== */
+  .topbar{height:64px;background:var(--azul-noche);display:flex;align-items:center;gap:6px;padding:0 12px;flex-shrink:0}
+  .icobtn{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:8px;border:0;background:transparent;color:var(--crema);cursor:pointer}
+  .icobtn:hover{background:rgba(255,255,255,.08)}
+  .logo{height:32px;padding:0 8px;border-radius:6px;border:1px dashed rgba(246,246,246,.45);color:var(--crema);font-size:10px;font-weight:700;display:flex;align-items:center;letter-spacing:.08em}
+  .fsgr{font-size:13px;font-weight:700;color:var(--crema)}
+  .flex1{flex:1}
+  .nsys{font-size:10.5px;font-weight:800;color:var(--banner-text);background:var(--banner-bg);border-radius:12px;padding:3px 8px}
+  .campana{position:relative}
+  .campana .num{position:absolute;top:4px;right:3px;background:#E53935;color:#fff;font-size:9px;font-weight:800;border-radius:8px;padding:0 4px;line-height:14px}
+  .avatar{width:32px;height:32px;border-radius:50%;background:#3D5070;color:var(--crema);font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;border:0;cursor:pointer}
+
+  /* ===== Contenido de la pantalla (sin adaptar en la fase 0) ===== */
+  .contenido{flex:1;overflow-y:auto;overflow-x:hidden;padding:14px 12px 80px}
+  .titulo-vista{font-size:18px;font-weight:800;color:var(--azul-noche);margin:2px 0 10px}
+  .filtros{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
+  .filtros>*{flex-shrink:0}
+  .campo{height:32px;border:1px solid var(--borde-input);background:#fff;border-radius:6px;padding:0 10px;font-size:12px;display:flex;align-items:center;color:var(--azul-gris);min-width:150px}
+  .pildora{height:32px;border:1px solid var(--pill-borde);background:var(--pill-bg);border-radius:16px;padding:0 12px;font-size:12px;font-weight:700;color:var(--azul-medio);display:flex;align-items:center}
+  .boton{height:32px;border:0;background:var(--azul-noche);color:var(--crema);border-radius:6px;padding:0 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+  .caja-tabla{background:#fff;border-radius:8px;border:1px solid var(--fila-sep);overflow-x:auto}
+  table{border-collapse:collapse;min-width:760px;width:100%;font-size:12.5px}
+  th{background:var(--azul-noche);color:var(--crema);text-align:left;font-size:11.5px;padding:8px 10px;white-space:nowrap}
+  td{padding:8px 10px;border-bottom:1px solid var(--fila-sep);white-space:nowrap}
+  tr:hover td{background:var(--seleccion-suave)}
+  .badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700}
+  .b-rep{background:var(--tipo-rep-bg);color:var(--tipo-rep-text)} .b-glass{background:var(--tipo-glass-bg);color:var(--tipo-glass-text)} .b-ok{background:var(--recibido-bg);color:var(--recibido-text)}
+  .pista{font-size:11px;color:var(--texto-sub);margin:6px 2px 0;display:flex;align-items:center;gap:6px}
+
+  /* ===== Panel lateral (☰) ===== */
+  .velo{position:absolute;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .18s;z-index:40}
+  .velo.abierto{opacity:1;pointer-events:auto}
+  .cajon{position:absolute;top:0;bottom:0;left:0;width:280px;max-width:85%;background:var(--superficie);z-index:41;transform:translateX(-100%);transition:transform .2s ease-out;display:flex;flex-direction:column;box-shadow:6px 0 24px rgba(0,18,50,.25)}
+  .cajon.abierto{transform:none}
+  .cajon-cab{height:64px;background:var(--azul-noche);display:flex;align-items:flex-end;justify-content:space-between;padding:0 8px 12px 16px;color:var(--crema)}
+  .cajon-cab .quien{font-size:12px;line-height:1.35}.cajon-cab .quien b{font-size:14px}
+  .cajon-lista{flex:1;overflow-y:auto;padding:8px 18px 16px 8px}
+  .grupo-cab{display:flex;width:100%;align-items:center;gap:6px;border:0;background:none;cursor:pointer;border-radius:8px;padding:6px 10px 6px 16px;margin-top:8px;font:inherit;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--azul-gris)}
+  .grupo-cab:hover{background:rgba(44,59,84,.05);color:var(--azul-medio)}
+  .grupo-cab svg{margin-left:auto;transition:transform .15s}
+  .grupo-cab[aria-expanded="false"] svg{transform:rotate(-90deg)}
+  .grupo-cab .suma{background:#E53935;color:#fff;border-radius:8px;padding:0 5px;font-size:10px;letter-spacing:0}
+  .enlace{display:flex;width:100%;align-items:center;gap:10px;border:0;background:none;cursor:pointer;border-radius:24px;padding:11px 16px;font:inherit;font-size:13.5px;font-weight:700;color:var(--azul-medio);text-align:left}
+  .enlace:hover{background:rgba(44,59,84,.08)}
+  .enlace.activo{background:var(--azul-noche);color:#FAFAFA}
+  .enlace .num{margin-left:auto;background:#E53935;color:#fff;border-radius:10px;padding:0 7px;font-size:11px}
+  .enlace.activo .num{background:#fff;color:var(--azul-noche)}
+
+  /* ===== Ventana (DialogContent) a pantalla completa ===== */
+  .ventana{position:absolute;inset:0;z-index:50;background:var(--superficie);display:none;flex-direction:column;overflow-y:auto}
+  .ventana.abierta{display:flex}
+  .ventana-cab{display:flex;align-items:center;gap:8px;padding:16px 8px 12px 18px;border-bottom:1px solid var(--fila-sep)}
+  .ventana-cab h3{margin:0;font-size:17px;color:var(--azul-noche);flex:1}
+  .ventana-cab .icobtn{color:var(--azul-medio)}
+  .ventana-cuerpo{padding:16px 18px}
+  .ventana-cuerpo label{display:block;font-size:12px;font-weight:700;color:var(--azul-medio);margin:12px 0 4px}
+  .ventana-cuerpo .input{height:40px;border:1px solid var(--borde-input);background:#F3F3F3;border-radius:6px;padding:0 12px;font-size:14px;display:flex;align-items:center;color:#333}
+  .ventana-cuerpo .area{height:110px;align-items:flex-start;padding-top:10px}
+  .ventana-pie{display:flex;flex-direction:column-reverse;gap:8px;padding:4px 18px 24px}
+  .ventana-pie button{height:38px;border-radius:8px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+  .b-sec{background:#fff;border:1px solid var(--pill-borde);color:var(--azul-medio)} .b-pri{background:var(--azul-noche);border:0;color:var(--crema)}
+
+  /* ===== Panel de carga y aviso breve ===== */
+  .mini-carga{position:absolute;right:8px;bottom:8px;z-index:30;display:flex;align-items:center;gap:8px;background:var(--azul-noche);color:#fff;border:0;border-radius:20px;padding:7px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+  .mini-carga i{display:inline-block;width:4px;border-radius:2px;background:#8AC7AF}
+  .panel-carga{position:absolute;left:8px;right:8px;bottom:8px;z-index:30;background:#fff;border:1px solid var(--pill-borde);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.2);display:none}
+  .panel-carga.abierto{display:block}
+  .panel-carga .cab{display:flex;align-items:center;gap:8px;padding:8px 6px 8px 12px;border-bottom:1px solid var(--carga-pista)}
+  .panel-carga h4{margin:0;font-size:13px;color:var(--azul-medio);flex:1}
+  .panel-carga .icobtn{color:var(--azul-medio);width:32px;height:32px}
+  .fila-tec{display:grid;grid-template-columns:90px 1fr 40px;align-items:center;gap:8px;padding:7px 12px;font-size:12px}
+  .barra{height:8px;border-radius:4px;background:var(--carga-pista);overflow:hidden}.barra span{display:block;height:100%;border-radius:4px}
+  .aviso{position:absolute;left:8px;right:8px;bottom:62px;z-index:60;background:var(--azul-noche);color:var(--crema);border-radius:10px;padding:12px 14px;font-size:13px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.3);transform:translateY(20px);opacity:0;transition:.2s;pointer-events:none}
+  .aviso.visible{transform:none;opacity:1}
+
+  /* ===== Comparación con escritorio ===== */
+  .escritorio{margin-top:18px;background:#fff;border:1px solid var(--borde-input);border-radius:8px;padding:10px}
+  .escritorio .mini{display:flex;height:120px;border-radius:4px;overflow:hidden;border:1px solid var(--fila-sep)}
+  .escritorio .mini .col{width:52px;background:#fff;border-right:1px solid var(--fila-sep);padding:6px 4px;display:flex;flex-direction:column;gap:5px}
+  .escritorio .mini .col i{display:block;height:9px;border-radius:5px;background:var(--pill-bg)}
+  .escritorio .mini .col i.a{background:var(--azul-noche)}
+  .escritorio .mini .main{flex:1;background:var(--fondo-vista);padding:6px}
+  .escritorio .mini .main i{display:block;height:8px;margin-bottom:5px;border-radius:3px;background:#fff}
+  .escritorio .mini .top{height:14px;background:var(--azul-noche)}
+  .ok{color:var(--recibido-text);font-weight:700}
+  svg{flex-shrink:0}
+</style>
+</head>
+<body>
+<div class="pagina">
+  <section class="guia">
+    <h1>Móvil, fase 0 · prototipo</h1>
+    <p class="sub">Versión 1.6.0 · por debajo de 768 px de ancho. Datos inventados.</p>
+
+    <h2>Qué probar (en el móvil de la derecha)</h2>
+    <ol>
+      <li><b>☰</b> arriba a la izquierda: se abre el menú con los mismos grupos de la columna lateral. Pliega y despliega un grupo; plegado, enseña la suma de sus números.</li>
+      <li>Toca otra pantalla en el menú: navega y el menú <b>se cierra solo</b>. También se cierra tocando fuera o con la ✕.</li>
+      <li><b>+ Nueva reparación</b> (al final de los filtros, desliza a la derecha): la ventana ocupa la pantalla entera y <b>se desplaza entera</b>; los botones quedan al final, uno debajo de otro (eso ya lo hace hoy la web por debajo de 640 px). Botones fijos abajo, si hacen falta, irán por ventana en fases siguientes.</li>
+      <li>La tabla <b>se desplaza de lado dentro de su caja</b>; la página no. Los filtros también se desplazan de lado (se adaptan en las fases siguientes).</li>
+      <li><b>Carga</b> (abajo a la derecha): el panel de carga se abre anclado abajo, a todo el ancho; no se arrastra.</li>
+      <li><b>Guardar</b> en la ventana: el aviso breve sale abajo, al ancho de la pantalla. Si el panel de carga está abierto, el aviso lo tapa unos segundos (igual que hoy en el ordenador).</li>
+    </ol>
+
+    <h2>Rol</h2>
+    <div class="controles" role="group" aria-label="Rol">
+      <button type="button" data-rol="ADMIN" aria-pressed="true">Admin</button>
+      <button type="button" data-rol="SUPERTECNICO" aria-pressed="false">Supertécnico</button>
+      <button type="button" data-rol="TECNICO" aria-pressed="false">Técnico</button>
+    </div>
+
+    <h2>Lo que hiciste</h2>
+    <div class="registro" id="registro"><div>Prototipo cargado.</div></div>
+
+    <div class="escritorio">
+      <div style="font-size:12.5px;font-weight:700;color:var(--azul-medio);margin-bottom:6px">En el ordenador (≥ 768 px): <span class="ok">no cambia nada</span></div>
+      <div class="mini"><div class="col"><i></i><i class="a"></i><i></i><i></i><i></i><i></i></div><div class="main"><div class="top"></div><i></i><i></i><i></i><i></i></div></div>
+      <div style="font-size:12px;color:var(--azul-gris);margin-top:6px">Columna lateral, ventanas centradas y panel de carga arrastrable, como hoy. Lo garantiza la prueba visual (0 píxeles de diferencia a 1280, 1366 y 1920 px).</div>
+    </div>
+
+    <div class="nota"><b>Fuera de la fase 0:</b> las barras de filtros, las tablas como tarjetas y los anchos fijos de cada pantalla. Van en las fases siguientes, una pantalla por versión.</div>
+  </section>
+
+  <div>
+    <div class="marco">
+      <div class="movil" id="movil">
+        <div class="estado"><span>9:41</span><span>●●● 5G ▮</span></div>
+
+        <header class="topbar">
+          <button class="icobtn" id="hamburguesa" aria-label="Abrir el menú" aria-expanded="false">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <span class="logo">LOGO</span>
+          <span class="fsgr">FSGR:</span>
+          <span class="flex1"></span>
+          <span class="nsys" id="nsys" title="NSYS sin datos">NSYS</span>
+          <button class="icobtn campana" aria-label="Notificaciones">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            <span class="num">3</span>
+          </button>
+          <button class="avatar" aria-label="Usuario">AD</button>
+        </header>
+
+        <main class="contenido" id="contenido"></main>
+
+        <button class="mini-carga" id="miniCarga" aria-label="Abrir el panel de carga">Carga
+          <span style="display:flex;align-items:flex-end;gap:2px;height:14px"><i style="height:14px"></i><i style="height:9px;background:#F1E356"></i><i style="height:5px"></i><i style="height:11px;background:#E57373"></i></span>
+        </button>
+        <section class="panel-carga" id="panelCarga" aria-label="Carga de técnicos">
+          <div class="cab"><h4>Carga de técnicos</h4>
+            <button class="icobtn" id="minimizar" aria-label="Minimizar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>
+            </button>
+          </div>
+          <div class="fila-tec"><span>Técnico A</span><div class="barra"><span style="width:92%;background:#E57373"></span></div><b>92%</b></div>
+          <div class="fila-tec"><span>Técnico B</span><div class="barra"><span style="width:64%;background:#F1E356"></span></div><b>64%</b></div>
+          <div class="fila-tec"><span>Técnico C</span><div class="barra"><span style="width:40%;background:#8AC7AF"></span></div><b>40%</b></div>
+          <div class="fila-tec" style="padding-bottom:12px"><span>Técnico D</span><div class="barra"><span style="width:18%;background:#8AC7AF"></span></div><b>18%</b></div>
+        </section>
+
+        <div class="velo" id="velo"></div>
+        <nav class="cajon" id="cajon" aria-label="Menú">
+          <div class="cajon-cab">
+            <div class="quien"><b>Menú</b></div>
+            <button class="icobtn" id="cerrarCajon" aria-label="Cerrar el menú">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <div class="cajon-lista" id="cajonLista"></div>
+        </nav>
+
+        <div class="ventana" id="ventana" role="dialog" aria-modal="true" aria-labelledby="tituloVentana">
+          <div class="ventana-cab">
+            <h3 id="tituloVentana">Nueva reparación</h3>
+            <button class="icobtn" id="cerrarVentana" aria-label="Cerrar">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <div class="ventana-cuerpo">
+            <label>IMEI</label><div class="input">350000000000017</div>
+            <label>Modelo</label><div class="input">iPhone 13 128 GB Azul</div>
+            <label>Tipo</label><div class="input">Reparación</div>
+            <label>Componente</label><div class="input">Pantalla</div>
+            <label>Técnico</label><div class="input">Técnico B</div>
+            <label>Cliente</label><div class="input">Cliente de ejemplo S.L.</div>
+            <label>Observaciones</label><div class="input area">No enciende tras caída. Revisar también la batería.</div>
+            <label>Urgente</label><div class="input">No</div>
+          </div>
+          <div class="ventana-pie">
+            <button class="b-sec" id="cancelar">Cancelar</button>
+            <button class="b-pri" id="guardar">Guardar</button>
+          </div>
+        </div>
+
+        <div class="aviso" id="aviso" role="status">Reparación guardada (IMEI 350000000000017)</div>
+      </div>
+      <div class="etiqueta">390 × 844 · móvil</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const ICON = {
+  rep:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  hist:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  movil:'<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
+  lista:'<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/>',
+  caja:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+  carro:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2 2h3l2.7 12.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/>',
+  edif:'<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v8h4M18 9h2a2 2 0 0 1 2 2v11h-4M10 6h4M10 10h4M10 14h4M10 18h4"/>',
+  graf:'<path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/>',
+  gente:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  usu:'<circle cx="18" cy="15" r="3"/><circle cx="9" cy="7" r="4"/><path d="M10 15H6a4 4 0 0 0-4 4v2"/>',
+  logs:'<path d="M15 12h-5M15 8h-5M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/>',
+};
+const svg = (k,s=18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
+const chev = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>';
+
+function grupos(rol){
+  const rep = [];
+  if (rol!=='TECNICO') rep.push({id:'asig',label:'Asignaciones',ico:'lista',num:4});
+  if (rol!=='ADMIN') rep.push({id:'pend',label:'Pendientes',ico:'rep',num:7});
+  rep.push({id:'hist',label:'Historial',ico:'hist'},{id:'imeis',label:'IMEIs',ico:'movil'});
+  const g = [{id:'reparaciones',titulo:'Reparaciones',enlaces:rep}];
+  const st = [{id:'stock',label:'Stock actual',ico:'caja'}];
+  if (rol!=='TECNICO') st.push({id:'compras',label:'Compras',ico:'carro'},{id:'prov',label:'Proveedores',ico:'edif'});
+  g.push({id:'stock',titulo:'Stock',enlaces:st});
+  if (rol!=='TECNICO') g.push({id:'telefonos',titulo:'Teléfonos',enlaces:[{id:'stel',label:'Stock de teléfonos',ico:'movil'},{id:'pedidos',label:'Pedidos',ico:'lista'}]});
+  g.push({id:'estadisticas',titulo:'Estadísticas',enlaces:[{id:'rend',label:'Rendimiento',ico:'graf'}]});
+  g.push({id:'clientes',titulo:'Clientes',enlaces:[{id:'cli',label:'Listado',ico:'gente'}]});
+  if (rol==='ADMIN') g.push({id:'gestion',titulo:'Gestión',enlaces:[{id:'usu',label:'Usuarios',ico:'usu'},{id:'logs',label:'Logs',ico:'logs'}]});
+  return g;
+}
+
+const estado = { rol:'ADMIN', vista:'hist', plegados:new Set(['estadisticas']) };
+const $ = (id) => document.getElementById(id);
+const log = (t) => { const d=document.createElement('div'); d.textContent=new Date().toLocaleTimeString('es-ES')+' · '+t; $('registro').prepend(d); };
+
+function pintarCajon(){
+  const gs = grupos(estado.rol);
+  $('cajonLista').innerHTML = gs.map((g,i)=>{
+    const pleg = estado.plegados.has(g.id);
+    const suma = g.enlaces.reduce((a,e)=>a+(e.num||0),0);
+    return `<div>
+      <button class="grupo-cab" data-grupo="${g.id}" aria-expanded="${!pleg}" style="${i===0?'margin-top:0':''}">${g.titulo}${pleg&&suma?`<span class="suma">${suma}</span>`:''}${chev}</button>
+      ${pleg?'':g.enlaces.map(e=>`<button class="enlace${e.id===estado.vista?' activo':''}" data-vista="${e.id}">${svg(e.ico)}${e.label}${e.num?`<span class="num">${e.num}</span>`:''}</button>`).join('')}
+    </div>`;
+  }).join('');
+}
+
+const nombres = {asig:'Asignaciones',pend:'Pendientes',hist:'Historial',imeis:'IMEIs',stock:'Stock actual',compras:'Compras',prov:'Proveedores',stel:'Stock de teléfonos',pedidos:'Pedidos',rend:'Rendimiento',cli:'Clientes · Listado',usu:'Usuarios',logs:'Logs'};
+const filasHist = [
+  ['14/12 10:42','350000000000017','iPhone 13 128 Azul','rep','Pantalla','Técnico B','ok'],
+  ['14/12 10:15','350000000000025','iPhone 14 256 Negro','glass','Cristal','Técnico A','ok'],
+  ['14/12 09:58','350000000000033','iPhone 12 64 Blanco','rep','Batería','Técnico C','ok'],
+  ['13/12 18:20','350000000000041','iPhone 15 128 Rosa','rep','Cámara','Técnico D','ok'],
+  ['13/12 17:02','350000000000058','iPhone 13 mini 128','glass','Cristal','Técnico A','ok'],
+  ['13/12 16:40','350000000000066','iPhone 11 64 Rojo','rep','Altavoz','Técnico B','ok'],
+  ['13/12 12:11','350000000000074','iPhone 14 Pro 128','rep','Face ID','Técnico C','ok'],
+  ['13/12 11:05','350000000000082','iPhone 12 Pro 256','glass','Cristal','Técnico D','ok'],
+  ['12/12 19:30','350000000000090','iPhone 13 256 Verde','rep','Pantalla','Técnico A','ok'],
+  ['12/12 18:12','350000000000108','iPhone SE 2022 64','rep','Batería','Técnico B','ok'],
+];
+function pintarVista(){
+  const n = nombres[estado.vista];
+  $('contenido').innerHTML = `
+    <div class="titulo-vista">${n}</div>
+    <div class="filtros">
+      <div class="campo">Buscar IMEI o modelo…</div>
+      <div class="pildora">Últimos 7 días</div>
+      <div class="pildora">Técnico: todos</div>
+      <div class="pildora">Tipo: todos</div>
+      <button class="boton" id="nueva">+ Nueva reparación</button>
+    </div>
+    <div class="caja-tabla" id="cajaTabla"><table>
+      <thead><tr><th>Fecha</th><th>IMEI</th><th>Modelo</th><th>Tipo</th><th>Componente</th><th>Técnico</th><th>Estado</th></tr></thead>
+      <tbody>${filasHist.map(f=>`<tr><td>${f[0]}</td><td>${f[1]}</td><td>${f[2]}</td><td><span class="badge ${f[3]==='rep'?'b-rep':'b-glass'}">${f[3]==='rep'?'Reparación':'Glass'}</span></td><td>${f[4]}</td><td>${f[5]}</td><td><span class="badge b-ok">Reparado</span></td></tr>`).join('')}</tbody>
+    </table></div>
+    <div class="pista">↔ La tabla se desliza de lado dentro de su caja (fase 0). ${estado.vista!=='hist'?'Contenido de ejemplo: el mismo para todas las pantallas.':''}</div>`;
+  $('nueva').onclick = abrirVentana;
+  $('cajaTabla').addEventListener('scroll', unaVez(()=>log('Tabla desplazada de lado (la página no se mueve)')));
+}
+function unaVez(f){ let hecho=false; return ()=>{ if(!hecho){hecho=true;f();} }; }
+
+function abrirCajon(){ pintarCajon(); $('cajon').classList.add('abierto'); $('velo').classList.add('abierto'); $('hamburguesa').setAttribute('aria-expanded','true'); log('☰ Menú abierto'); }
+function cerrarCajon(motivo){ if(!$('cajon').classList.contains('abierto')) return; $('cajon').classList.remove('abierto'); $('velo').classList.remove('abierto'); $('hamburguesa').setAttribute('aria-expanded','false'); log('Menú cerrado ('+motivo+')'); }
+function abrirVentana(){ $('ventana').classList.add('abierta'); log('Ventana «Nueva reparación» abierta a pantalla completa'); }
+function cerrarVentana(m){ $('ventana').classList.remove('abierta'); log('Ventana cerrada ('+m+')'); }
+
+$('hamburguesa').onclick = abrirCajon;
+$('velo').onclick = () => cerrarCajon('tocar fuera');
+$('cerrarCajon').onclick = () => cerrarCajon('✕');
+$('cajonLista').onclick = (ev) => {
+  const g = ev.target.closest('[data-grupo]'), e = ev.target.closest('[data-vista]');
+  if (g){ const id=g.dataset.grupo; estado.plegados.has(id)?estado.plegados.delete(id):estado.plegados.add(id); pintarCajon(); log('Grupo «'+g.textContent.trim().replace(/\d+$/,'')+'» '+(estado.plegados.has(id)?'plegado':'desplegado')); }
+  if (e){ estado.vista=e.dataset.vista; pintarVista(); $('contenido').scrollTop=0; cerrarCajon('navegar a «'+nombres[estado.vista]+'»'); }
+};
+document.addEventListener('keydown', (ev)=>{ if(ev.key==='Escape'){ if($('ventana').classList.contains('abierta')) cerrarVentana('Escape'); else cerrarCajon('Escape'); }});
+$('cerrarVentana').onclick = () => cerrarVentana('✕');
+$('cancelar').onclick = () => cerrarVentana('Cancelar');
+$('guardar').onclick = () => { cerrarVentana('Guardar'); const a=$('aviso'); a.classList.add('visible'); log('Aviso breve al ancho de la pantalla'); setTimeout(()=>a.classList.remove('visible'),2600); };
+$('miniCarga').onclick = () => { $('miniCarga').style.display='none'; $('panelCarga').classList.add('abierto'); log('Panel de carga abierto, anclado abajo a todo el ancho'); };
+$('minimizar').onclick = () => { $('panelCarga').classList.remove('abierto'); $('miniCarga').style.display=''; log('Panel de carga minimizado'); };
+
+document.querySelectorAll('[data-rol]').forEach(b=>b.onclick=()=>{
+  estado.rol=b.dataset.rol;
+  document.querySelectorAll('[data-rol]').forEach(x=>x.setAttribute('aria-pressed', String(x===b)));
+  const nombre={ADMIN:['admin_demo','Admin','AD'],SUPERTECNICO:['super_demo','Supertécnico','SU'],TECNICO:['tecnico_demo','Técnico','TE']}[estado.rol];
+  document.querySelector('.avatar').textContent=nombre[2];
+  const tec = estado.rol==='TECNICO';
+  $('miniCarga').style.display = tec ? 'none' : ''; $('panelCarga').classList.remove('abierto'); $('nsys').style.display = tec ? 'none' : '';
+  const ids = grupos(estado.rol).flatMap(g=>g.enlaces.map(e=>e.id)); if(!ids.includes(estado.vista)) { estado.vista='hist'; pintarVista(); }
+  pintarCajon(); log('Rol: '+nombre[1]);
+});
+
+pintarVista();
+</script>
+</body>
+</html>

@@ -3,7 +3,9 @@
 Fecha: 14/12/2026 · Versión: **1.6.0** (reservada en `Apuntes/versiones.md`; Imad decide el 14/12 dársela a esta; las incidencias de FoneAI
 se quedan sin número hasta que vayan a salir) ·
 Ramas: `dev_movil_fase0` en la web; `docs_movil_fase0` en la raíz. Decidido con Imad el 14/12 (enfoque **C**).
-Prototipo: pendiente, en `assets/2026-12-14-movil-fase0-prototipo.html` cuando esté aprobado.
+Prototipo **aprobado el 14/12**: [assets/2026-12-14-movil-fase0-prototipo.html](assets/2026-12-14-movil-fase0-prototipo.html).
+En el móvil, las ventanas se desplazan enteras (los botones quedan al final, apilados); botones fijos abajo, si hacen falta,
+irán en la fase de cada pantalla. El aviso breve puede tapar unos segundos el panel de carga, como hoy en el ordenador.
 
 ## Por qué
 
@@ -111,8 +113,7 @@ nuevo se añaden pruebas de abrir, cerrar al navegar y grupos plegados compartid
 
 ## Cómo se trabaja (proceso)
 
-1. Prototipo HTML con capturas del menú, la barra y una ventana en el móvil (datos inventados). Imad lo aprueba y se copia a
-   `docs/superpowers/specs/assets/`.
+1. ~~Prototipo HTML~~ hecho y aprobado (14/12), en `docs/superpowers/specs/assets/`.
 2. **Antes de tocar código:** generar la referencia de escritorio con `main` (1.5.x).
 3. Rama `dev_movil_fase0` en la web, `npm run check` en verde, prueba visual de escritorio a 0 y pruebas del móvil en verde.
 4. Preproducción con turno en `Apuntes/versiones.md`; se prueba con un móvil de verdad y con datos reales.
