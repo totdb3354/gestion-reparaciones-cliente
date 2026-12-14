@@ -92,7 +92,7 @@ de reservar uno que salió: el reparto solo coge móviles en `STOCK` (`Reparto`,
   `CANCELADA`. **No cambia.**
 - **Webs** (Particulares, Distribuidores, BackiPhone): no hay libro; el IMEI lo pica una persona. Con el tope, una fila web enviada
   sin picar suelta el reservado a los 2 días laborables y el bot lo devuelve. Si de verdad salió el reservado sin picarlo, quedaría en
-  stock un móvil que no está (ver «Pendientes de Imad»).
+  stock un móvil que no está. Se acepta porque en las webs siempre se pica antes de enviar (decisión 1 de Imad).
 - **Reabrir** una fila (`SQL_REABRIR` borra el envío): vuelve a ser viva y se le aplican las reglas de siempre.
 - **Vuelta atrás a la 1.5.2**: la 1.5.2 soltaría en su primera pasada las reservas que estuvieran esperando, como `ENVIADA_SIN_IMEI`
   (lo de hoy). No rompe nada.
