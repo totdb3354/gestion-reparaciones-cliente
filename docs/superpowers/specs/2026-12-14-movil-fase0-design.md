@@ -80,21 +80,29 @@ mismo elemento sin tener que quitarlo. Solo hace falta `!` (`max-md:!left-2`) do
 | Barra minimizada del panel de carga | Posición puesta por JS | Abajo a la derecha, con 8 px de margen |
 | Rastro del IMEI (`PanelRastro`, `min-w-[380px]`) | Lateral derecho | A todo el ancho (`max-md:w-full max-md:min-w-0`) |
 | Aviso breve (`AvisoBreve`, `min-w-[320px]`) | Abajo centrado | `max-md:min-w-0`, con el ancho de la pantalla menos el margen |
-| Menús de la barra (usuario, campana) | Desplegables | Si en el prototipo se salen de la pantalla: `max-md:w-[calc(100vw-1rem)]` |
+| Panel de notificaciones (`PanelNotificaciones`, 480 px) | Posición puesta por JS (`style`) bajo la campana | `max-md:!left-2 !right-2 !w-auto`, con menos relleno |
+| Saludo «Hola, …» del menú de usuario | Al lado del icono | Solo el icono (`max-md:sr-only`: el lector de pantalla lo sigue leyendo) |
+
+### Contenido de las pantallas aún no adaptadas
+
+`<main>` lleva `max-md:overflow-x-auto`: en el móvil, lo que no cabe se desplaza de lado dentro de `main`, y la barra superior
+no se mueve. Así la página entera nunca se desborda.
 
 ## La garantía para el ordenador: prueba visual de escritorio
 
 - Prueba nueva **`tests/local/escritorio-intacto.spec.ts`**, con la API falsa por `page.route` que ya usan las pruebas locales
   (datos inventados).
-- Saca capturas a **1280, 1366 y 1920 px** de ancho de: la barra con la columna abierta y plegada; una pantalla con tabla de
-  cada grupo (Reparaciones, Stock, Teléfonos › Pedidos, Clientes, Gestión) con el rol admin; una ventana abierta; el panel de
-  carga abierto y minimizado; el aviso breve.
+- Saca capturas a **1280, 1366 y 1920 px** de ancho (42 en total) de: 10 pantallas con el rol admin (Historial, Asignaciones,
+  IMEIs, Stock actual, Compras, Stock de teléfonos, Pedidos, Clientes, Usuarios, Logs) con la columna abierta; la columna plegada;
+  una ventana abierta; el panel de carga abierto y minimizado; el panel de notificaciones.
 - Las capturas de referencia se generan con **la versión anterior** (un worktree de `main` antes del cambio, con
   `--update-snapshots`), y la rama tiene que dar **0 píxeles de diferencia** (`maxDiffPixels: 0`). Mismo PC y mismo Chromium,
   así que la comparación es exacta.
-- Las imágenes **no se suben al repositorio** (es público): van a una carpeta fuera del repo, por variable de entorno, como ya
-  hace `CAPTURAS` en `pedidos-imei-celda.spec.ts`. Un guion `scripts/escritorio-referencia.mjs` (o los pasos en el README de
-  la prueba) dice cómo regenerar la referencia desde un tag.
+- Las imágenes **no se suben al repositorio** (es público): van a la carpeta de la variable `ESCRITORIO_REF`, fuera del repo
+  (`snapshotPathTemplate` en `playwright.local.config.ts`). La cabecera de la prueba dice cómo sacar la referencia desde un tag.
+- La API falsa responde 404 a todo salvo la carga de técnicos: cada pantalla pinta su barra, columna, filtros y cabeceras con su
+  estado vacío o de error, siempre igual. Reloj fijo. El texto de la versión va tapado (`mask`), porque cambia en cada entrega.
+- El aviso breve no entra en la prueba visual (sale y se va solo); sus clases del móvil no cambian el escritorio.
 - Si cambia un solo píxel en el ordenador, la versión **no se publica** hasta entender por qué.
 
 ## Pruebas del móvil
@@ -106,7 +114,8 @@ En **`tests/local/movil-base.spec.ts`**, a **390 × 844**, con la API falsa:
 - una ventana abierta ocupa la pantalla entera (su caja mide lo mismo que la ventana del navegador);
 - en las pantallas principales, la página no se desborda de lado (`document.documentElement.scrollWidth <= innerWidth`); las
   tablas sí pueden desplazarse dentro de su caja;
-- el panel de carga y el aviso breve caben dentro de la pantalla.
+- el panel de carga (abierto y minimizado) y el de notificaciones caben dentro de la pantalla. El rastro del IMEI y el aviso
+  breve necesitan datos de una pantalla para salir: se comprueban a mano en preproducción, con un móvil.
 
 Además, las pruebas unitarias de `TopBar` y `SubNav` que ya existen tienen que seguir pasando sin cambios. Para el panel
 nuevo se añaden pruebas de abrir, cerrar al navegar y grupos plegados compartidos.
