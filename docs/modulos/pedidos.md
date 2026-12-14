@@ -133,7 +133,10 @@ sequenceDiagram
 
 **Un pedido que sale sin IMEI espera al IMEI picado (desde la 1.5.3).** Lo que sale es lo que se pica, a mano o con el libro de
 ventas de Amazon. Si una fila con reserva sale con envío **sin IMEI**, la reserva no se quita: espera hasta **2 días laborables**
-desde el envío, a la misma hora, contando los festivos del calendario. Mientras espera, el móvil no se reserva a otra fila.
+desde lo último entre el envío y el cierre de la fila, a la misma hora, contando los festivos del calendario. Si ese día no es
+laborable, cuenta desde el siguiente laborable a las 00:00: sábado 01:00 → miércoles 00:00. Mientras espera, el móvil no se reserva a
+otra fila. Con «falta por enviar» la fila no ha salido y la reserva espera sin tope. «Cancelar móvil» con la etiqueta impresa sigue
+siendo `CON_ETIQUETA`.
 
 - Si se pica el reservado, queda **confirmado**.
 - Si se pica otro, queda **sustituido** y el bot devuelve el reservado a su caja.

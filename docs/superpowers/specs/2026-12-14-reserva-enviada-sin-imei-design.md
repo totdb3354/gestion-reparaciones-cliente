@@ -38,6 +38,8 @@ Para una fila **cerrada con envío** (`CERRADA_EN` y `ENVIO_FECHA` no nulos), **
 | El reservado está picado en **otra** fila (`puesto`) | Suelta: `PUESTO_EN_OTRA` (como hoy con una fila viva). Salió en ese otro pedido |
 | Sin picar y **dentro del tope** | **Nada**: la reserva sigue. El móvil queda apartado (no se reparte a otra fila) |
 | Sin picar y **pasado el tope** | Suelta con el motivo nuevo **`SIN_PICAR`**: el reservado no salió; el bot lo devuelve a su caja |
+| Con **«falta por enviar»** (`FALTA_ENVIAR_EN`) | **Nada, sin tope**: la fila no ha salido; es una venta en curso, como en `SQL_POR_BUSCAR` y en las devoluciones del bot. Solo `PUESTO_EN_OTRA` la suelta |
+| **«Cancelar móvil» con la etiqueta impresa** | `CON_ETIQUETA`, como en cualquier fila: el móvil pudo salir con ella; no se devuelve |
 
 Cuando el libro o una persona pone el IMEI en esa fila, la pasada siguiente lo resuelve con lo que ya existe (paso 1,
 `FilasDAO.resolverReservaPuesta`; desde la celda, `ponerImei` lo hace al momento con el usuario):
@@ -51,6 +53,11 @@ protecciones de las devoluciones (`ReglaDevoluciones`) deciden si de verdad se m
 descuento, no está vendiéndose en otra fila y su caja cuenta como stock).
 
 ### 2. El tope
+
+**Revisión del 14/12:** el tope cuenta desde lo **último** entre `ENVIO_FECHA` y `CERRADA_EN`, porque ShippyPro puede marcar el
+envío días tarde con su fecha de entonces. Si ese día no es laborable (fin de semana o festivo), cuenta desde el siguiente laborable a las
+00:00: sábado 01:00 → miércoles 00:00; viernes 23:00 → martes 23:00. Así siempre hay dos días laborables enteros y un envío posterior
+nunca tiene el tope antes. En el borde exacto (ahora = tope) se suelta.
 
 **2 días laborables** desde el envío, a la misma hora: `CalendarioLaboral.sumarLaborables(ENVIO_FECHA.toLocalDate(), 2, festivos)` a la
 hora de `ENVIO_FECHA`. Lunes 15:25 → miércoles 15:25; viernes 15:25 → martes 15:25; con un festivo en medio, un día más. Pasado ese
@@ -129,6 +136,20 @@ Es idempotente (no repite un IMEI con apunte de limpieza). Se pasa **otra vez a 
 despliegue. La `FECHA` del despliegue (y no la del picado) garantiza que la salida es posterior al descuento del bot, que es lo que
 pide la regla.
 
+### Revisión del 14/12: cómo se aplica la limpieza
+
+- **Lista blanca.** P2 solo lista. P3 recibe los pares (lista, `ID_FILA`, IMEI) que Imad dio por buenos en la tienda y apunta solo
+  esos. Antes de apuntar, vuelve a comprobar que cada uno sigue cumpliendo las condiciones **en ese momento**; si no, sale como
+  «YA NO CUMPLE» y no se toca. Entre P2 y P3 pasan horas, así que no se recalcula una lista que nadie ha revisado.
+- **Lista B** (decisión 2 de Imad): `ENVIADA_SIN_IMEI` sin nada picado, sin «falta por enviar» y con el envío o el cierre (lo último)
+  de hace más de 7 días naturales → `RESERVA_QUITADA — SIN_PICAR`. Se excluye si el libro tiene algo «para revisar» de ese pedido.
+- **Idempotente entre A y B**: no vuelve a salir ninguna fila con un apunte `LIMPIEZA_1_5_3` o `SIN_PICAR`, ni un reservado con uno de
+  esos apuntes posterior a su suelta.
+- **Varios lotes en NSYS**: «de pedido» en «Pedidos realizados» se mira en el **lote más reciente** (el orden del ERP:
+  `VISTO_PRIMERO`, `RECEIVING_DATE` y `BATCH`, de más reciente a más antiguo).
+- **`volver_a`** es la caja de la que lo sacó el bot en su último `DESCONTADO OK` (`Bot_movimiento.ORIGEN_NSYS`): adonde lo devolverá.
+- Los bloques de producción que escriben (P3, y P3 de nuevo en P5) hacen la copia (`backup-erp.sh`) al empezar y se paran si falla.
+
 ## Fuera
 
 - Un aviso nuevo en la fila mientras espera: no. La fila ya cuenta como «enviada sin IMEI».
@@ -145,7 +166,11 @@ pide la regla.
   - reservado picado en otra fila durante la espera: `PUESTO_EN_OTRA`;
   - la fila con el IMEI ya puesto se resuelve como antes (confirmada o sustituida);
   - una marca o un móvil no disponible durante la espera no la sueltan;
-  - Simulador cerrado sin IMEI: sigue `CANCELADA`.
+  - Simulador cerrado sin IMEI: sigue `CANCELADA`;
+  - con «falta por enviar» no se suelta aunque pase el tope (y sí por `PUESTO_EN_OTRA`);
+  - «Cancelar móvil» con la etiqueta impresa en una fila enviada: `CON_ETIQUETA`;
+  - envío marcado tarde: el tope cuenta desde el cierre;
+  - envío en sábado 01:00 y viernes 23:00, festivo el día del envío y el borde exacto del tope.
 - **`ReservaDAOTest`/`FilasDAO`**: el veto ya no lleva `ENVIADA_SIN_IMEI`.
 - **`BotDAOTest`**: `SIN_PICAR` es salida de reserva (`Apunte.salida`, `ES_SALIDA`, `SQL_ULTIMA_SALIDA`).
 - **Web, `historial.test.ts`**: el texto de `SIN_PICAR`; `ENVIADA_SIN_IMEI` sigue con su texto.
@@ -168,7 +193,8 @@ pide la regla.
 
 Tomadas en esta spec (se pueden cambiar antes del plan):
 
-- El tope se cuenta desde la hora del envío (`ENVIO_FECHA`), no desde el cierre.
+- El tope se cuenta desde lo último entre el envío (`ENVIO_FECHA`) y el cierre (`CERRADA_EN`); con base en día no laborable, desde el
+  siguiente laborable a las 00:00 (revisión del 14/12).
 - Durante la espera, solo `PUESTO_EN_OTRA` suelta la reserva; marcas, «no disponible» o «no vendible» esperan al tope.
 - La limpieza apunta con la hora del despliegue y `DETALLE = 'LIMPIEZA_1_5_3'`.
 

@@ -17,6 +17,24 @@
 
 **Spec:** [docs/superpowers/specs/2026-12-14-reserva-enviada-sin-imei-design.md](../specs/2026-12-14-reserva-enviada-sin-imei-design.md)
 
+## Revisión del 14/12 (aplicada después de las Task 1-5)
+
+Una revisión independiente pidió siete cambios, ya hechos:
+- **Servidor** (commit `b45d04f`):
+  - el tope cuenta desde `max(ENVIO_FECHA, CERRADA_EN)` (`Reservas.baseDelPicado`);
+  - si la base cae en un día no laborable, desde el siguiente laborable a las 00:00;
+  - con `FALTA_ENVIAR_EN` no hay tope;
+  - «Cancelar móvil» con `IMPRESA_EN` en una fila enviada sigue siendo `CON_ETIQUETA`.
+- **Guiones** (`Apuntes`, privados):
+  - P3 trabaja con una lista blanca y vuelve a comprobar cada caso antes de apuntarlo;
+  - P3 y P5 hacen la copia al empezar;
+  - la limpieza es idempotente entre A y B;
+  - `volver_a` sale de `Bot_movimiento.ORIGEN_NSYS`;
+  - el `EXISTS` de «Pedidos realizados» mira el lote más reciente;
+  - preprod tiene un caso 6 con «falta por enviar».
+
+Los pasos de abajo describen el estado anterior a la revisión. Donde no coincidan, vale la spec.
+
 ## Global Constraints
 
 - **Ámbito:** solo una fila **cerrada con envío** (`cerradaEn != null && envioFecha != null`), **sin IMEI** y **con reserva**. Dentro del tope: `PUESTO_EN_OTRA` si su reservado está puesto en otra fila; si no, no se suelta (motivo `null`). Pasado el tope: `SIN_PICAR`. El resto de motivos no se miran para esa fila.
