@@ -172,11 +172,10 @@ Tomadas en esta spec (se pueden cambiar antes del plan):
 - Durante la espera, solo `PUESTO_EN_OTRA` suelta la reserva; marcas, «no disponible» o «no vendible» esperan al tope.
 - La limpieza apunta con la hora del despliegue y `DETALLE = 'LIMPIEZA_1_5_3'`.
 
-**Pendientes de Imad:**
+**Decididas por Imad (14/12):**
 
-1. **Webs sin libro**: se aplica el mismo tope de 2 días laborables. Si logística mandara el reservado de un pedido web sin picarlo, el
-   bot lo devolvería a stock sin estar. Con la regla «siempre se pica» y la revisión diaria de «enviados sin IMEI», se acepta. ¿Vale?
-2. **Antiguos que siguen sin IMEI**: la limpieza solo coge las filas que ya tienen otro IMEI. Las que salieron como `ENVIADA_SIN_IMEI`
-   hace más de 2 días laborables y siguen sin nada picado (sobre todo webs) se quedan como están. Se podrían limpiar con un
-   `RESERVA_QUITADA — SIN_PICAR`, igual que el tope nuevo. Propuesta: sí, en el mismo paso, con su propia lista para revisar en la
-   tienda.
+1. **Webs sin libro: mismo tope de 2 días laborables.** En las webs el IMEI se pica siempre en el ERP antes de enviar, así que una
+   fila web enviada sin IMEI no lleva el reservado. Pasado el tope, `SIN_PICAR` y el bot lo devuelve, igual que en Amazon.
+2. **Antiguos que siguen sin IMEI: se limpian en el mismo paso.** Las filas `ENVIADA_SIN_IMEI` de hace más de 2 días laborables que
+   siguen sin nada picado reciben un `RESERVA_QUITADA — SIN_PICAR`, y el bot devuelve el reservado. Lleva su propia lista para revisar
+   en la tienda, y valen las protecciones de siempre: si está picado en otra fila, no se toca.

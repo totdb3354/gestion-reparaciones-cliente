@@ -686,7 +686,7 @@ Se escribe tras el OK de preprod. Va en `C:/Users/dev/Documents/Apuntes/` (priva
   - **P2 — candidatos (solo lectura):** el SELECT de la Task 6. Imad lo compara con la tienda: los móviles tienen que estar físicamente.
   - **P3 — apunte:** el INSERT, con los descartes de Imad. Una vuelta del bot después (≤ 30 min), comprobar con una consulta de `Bot_movimiento` que hay `DEVUELTO OK` para los apuntados, y en `Nsys_movil` que han salido de «Pedidos realizados».
   - **P4 — a los 2-3 días:** repetir P2 y P3 para los que el libro trajo después del despliegue (es idempotente). Comprobar también que no queda ninguna `RESERVA_QUITADA — ENVIADA_SIN_IMEI` posterior al despliegue y que hay alguna `RESERVA_CONFIRMADA`/`RESERVA_SUSTITUIDA` de filas enviadas.
-  - **P5 — solo si Imad aprueba el pendiente 2 de la spec:** filas `ENVIADA_SIN_IMEI` de hace más de 2 días laborables que siguen sin IMEI y cuyo reservado sigue en «Pedidos realizados». Un apunte `RESERVA_QUITADA — SIN_PICAR` para cada una, con su propia lista revisada en la tienda.
+  - **P5 — aprobado por Imad el 14/12 (decisión 2 de la spec):** filas `ENVIADA_SIN_IMEI` de hace más de 2 días laborables que siguen sin IMEI y cuyo reservado sigue en «Pedidos realizados». Un apunte `RESERVA_QUITADA — SIN_PICAR` para cada una, con su propia lista revisada en la tienda.
   - **Vuelta atrás:** `reset --hard` a los commits de la 1.5.2 (servidor `6396b07`, web `fd248e3`, o los de la línea «ANTES») y build. Los apuntes de limpieza se quedan.
 
 - [ ] **Step 2:** Enseñárselo a Imad antes de usarlo.
