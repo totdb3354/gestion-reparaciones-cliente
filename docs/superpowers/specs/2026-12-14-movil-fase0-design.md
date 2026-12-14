@@ -44,6 +44,10 @@ Todo lo nuevo va con el prefijo **`max-md:`** de Tailwind 4, que solo se aplica 
 ordenadores del taller, también los de menos resolución, están siempre por encima. Las clases de escritorio que ya existen
 **no se tocan**, solo se añaden otras, así que el CSS de escritorio no cambia.
 
+**Decisión (Imad, 14/12): la vista del móvil depende del ANCHO (< 768 px), no del aparato.** Una ventana de escritorio a media
+pantalla o con mucho zoom también recibe la vista del móvil. Se ofreció «solo pantalla estrecha y táctil» y no se eligió. En el
+JavaScript la frontera es una sola (`src/shared/lib/movil.ts`, `(width < 48rem)`, la misma que `max-md`).
+
 En Tailwind 4 una utilidad con variante va detrás de la que no la lleva, así que `max-md:w-full` gana a un `w-[420px]` del
 mismo elemento sin tener que quitarlo. Solo hace falta `!` (`max-md:!left-2`) donde la posición la pone JavaScript con
 `style` (el panel de carga).
@@ -70,14 +74,16 @@ mismo elemento sin tener que quitarlo. Solo hace falta `!` (`max-md:!left-2`) do
   trasladar, sin bordes redondeados, ancho y alto completos (`h-dvh`), con desplazamiento por dentro (`overflow-y-auto`).
 - Como todas las ventanas de la web pasan por `DialogContent` (es el único fichero que usa el `Dialog` de Radix), esto arregla
   todas a la vez, también las que declaran `w-[420px]` o `w-[520px]`.
-- La ✕ de cerrar queda arriba a la derecha y siempre visible.
+- La ✕ de cerrar queda arriba a la derecha y siempre visible: `max-md:fixed` (no se va al desplazar), y la ventana lleva
+  `max-md:translate-none` para que la ✕ fija se mida contra la pantalla y no contra la ventana. En el móvil no hay animación de
+  zoom al abrir.
 
 ### Lo que flota sobre la pantalla
 
 | Elemento | Hoy | En el móvil |
 |---|---|---|
-| Panel de carga de técnicos (`PanelCarga`, 440 px, se arrastra) | Posición puesta por JS (`style`) | Anclado abajo a todo el ancho, con 8 px de margen (`max-md:!left-2 !right-2 !bottom-2 !top-auto !w-auto`); no se arrastra |
-| Barra minimizada del panel de carga | Posición puesta por JS | Abajo a la derecha, con 8 px de margen |
+| Panel de carga de técnicos (`PanelCarga`, 440 px, se arrastra) | Posición puesta por JS (`style`) | Anclado abajo a todo el ancho, con 8 px de margen (`max-md:!left-2 !right-2 !bottom-2 !top-auto !w-auto`); no se arrastra ni guarda ancla; una sola zona de desplazamiento; queda **por debajo** de las ventanas abiertas (en el escritorio va por encima, como siempre) |
+| Barra minimizada del panel de carga | Posición puesta por JS | Abajo a la derecha, con 8 px de margen; no se arrastra y queda por debajo de las ventanas abiertas |
 | Rastro del IMEI (`PanelRastro`, `min-w-[380px]`) | Lateral derecho | A todo el ancho (`max-md:w-full max-md:min-w-0`) |
 | Aviso breve (`AvisoBreve`, `min-w-[320px]`) | Abajo centrado | `max-md:min-w-0`, con el ancho de la pantalla menos el margen |
 | Panel de notificaciones (`PanelNotificaciones`, 480 px) | Posición puesta por JS (`style`) bajo la campana | `max-md:!left-2 !right-2 !w-auto`, con menos relleno |
@@ -92,7 +98,7 @@ no se mueve. Así la página entera nunca se desborda.
 
 - Prueba nueva **`tests/local/escritorio-intacto.spec.ts`**, con la API falsa por `page.route` que ya usan las pruebas locales
   (datos inventados).
-- Saca capturas a **1280, 1366 y 1920 px** de ancho (42 en total) de: 10 pantallas con el rol admin (Historial, Asignaciones,
+- Saca capturas a **1280, 1366 y 1920 px** de ancho (45 en total, 15 por ancho) de: 10 pantallas con el rol admin (Historial, Asignaciones,
   IMEIs, Stock actual, Compras, Stock de teléfonos, Pedidos, Clientes, Usuarios, Logs) con la columna abierta; la columna plegada;
   una ventana abierta; el panel de carga abierto y minimizado; el panel de notificaciones.
 - Las capturas de referencia se generan con **la versión anterior** (un worktree de `main` antes del cambio, con
@@ -100,8 +106,10 @@ no se mueve. Así la página entera nunca se desborda.
   así que la comparación es exacta.
 - Las imágenes **no se suben al repositorio** (es público): van a la carpeta de la variable `ESCRITORIO_REF`, fuera del repo
   (`snapshotPathTemplate` en `playwright.local.config.ts`). La cabecera de la prueba dice cómo sacar la referencia desde un tag.
-- La API falsa responde 404 a todo salvo la carga de técnicos: cada pantalla pinta su barra, columna, filtros y cabeceras con su
-  estado vacío o de error, siempre igual. Reloj fijo. El texto de la versión va tapado (`mask`), porque cambia en cada entrega.
+- La API falsa: lo que el armazón pide en segundo plano (avisos, contadores del menú, indicador NSYS, asignaciones, carga de
+  técnicos) responde con datos válidos y vacíos; lo propio de cada pantalla responde 404, para que pinte su barra, columna,
+  filtros y cabeceras con su estado vacío o de error, siempre igual. El 404 abre el diálogo global «Error»: `esperarCarga` lo
+  acepta y falla si queda alguno. Reloj fijo. La referencia se regeneró desde el commit anterior a cualquier cambio de interfaz. El texto de la versión va tapado (`mask`), porque cambia en cada entrega.
 - El aviso breve no entra en la prueba visual (sale y se va solo); sus clases del móvil no cambian el escritorio.
 - Si cambia un solo píxel en el ordenador, la versión **no se publica** hasta entender por qué.
 
@@ -114,11 +122,29 @@ En **`tests/local/movil-base.spec.ts`**, a **390 × 844**, con la API falsa:
 - una ventana abierta ocupa la pantalla entera (su caja mide lo mismo que la ventana del navegador);
 - en las pantallas principales, la página no se desborda de lado (`document.documentElement.scrollWidth <= innerWidth`); las
   tablas sí pueden desplazarse dentro de su caja;
+- con una ventana abierta, el panel de carga (abierto y minimizado) queda por debajo y no tapa sus botones; la pastilla no se
+  arrastra ni guarda posición;
+- la barra superior cabe con el aviso «NSYS sin datos»;
 - el panel de carga (abierto y minimizado) y el de notificaciones caben dentro de la pantalla. El rastro del IMEI y el aviso
   breve necesitan datos de una pantalla para salir: se comprueban a mano en preproducción, con un móvil.
 
 Además, las pruebas unitarias de `TopBar` y `SubNav` que ya existen tienen que seguir pasando sin cambios. Para el panel
 nuevo se añaden pruebas de abrir, cerrar al navegar y grupos plegados compartidos.
+
+## Huecos conocidos, para las fases siguientes
+
+- Las ventanas con su propia ✕ (`showCloseButton={false}`: `FormularioReparacion`, `DialogoDescripcionSolicitud`,
+  `CambiarPasswordDialog`) no reciben la ✕ fija.
+- El panel de notificaciones tiene pestañas de alto fijo: mirarlo en un móvil apaisado.
+- La prueba visual de escritorio no tiene ninguna pantalla con filas de tabla: añadir una antes de la fase 1.
+
+## Lista para probar con un móvil en preproducción
+
+- Una ventana abierta con el panel de carga abierto y con él minimizado.
+- El panel de notificaciones, también apaisado.
+- El rastro del IMEI y el aviso breve.
+- `FormularioReparacion` desplazado hacia abajo.
+- La barra superior con «NSYS sin datos».
 
 ## Cómo se trabaja (proceso)
 
