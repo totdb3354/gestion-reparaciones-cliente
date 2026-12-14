@@ -377,9 +377,10 @@ gris, la **caja** de NSYS del móvil (picado o reservado): desde la 1.5.4 sale s
 salía sin ningún aviso. Si falta sitio se recorta antes la caja que el aviso. Igual en la vista del Simulador.
 
 La celda enseña **un solo motivo**; si hay varios, sale el primero en este orden: no está en NSYS → en otro pedido → modelo →
-capacidad → no se vende → grado ID → C sin reparar → color / grado / «otro color o grado». Un móvil de otro color que además es C
-sin reparar enseña «grado: C». El color que se compara es el que vale (el del taller si lo corrigió; si no, el de NSYS). Una fila
-validada ya no enseña el motivo de SKU.
+capacidad → no se vende → grado ID → C sin reparar → color / grado / «otro color o grado». Una excepción: un C sin reparar que
+además es de otro color enseña los dos, «grado: C · color: Negro» (desde la 1.5.5; antes solo «grado: C», y el color se perdía: el
+chasis que le ponga el taller tiene que ser del color del pedido). El servidor lo manda en `detalle.color`. El color que se compara
+es el que vale (el del taller si lo corrigió; si no, el de NSYS). Una fila validada ya no enseña el motivo de SKU (ni ese color).
 
 | Pieza | Color del texto | Fondo de la celda | Cuenta en «no cuadran» |
 |---|---|---|---|
