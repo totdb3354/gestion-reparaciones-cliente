@@ -1,7 +1,7 @@
 # Móvil, fase 0: la base común para usar la web en el móvil
 
-Fecha: 14/12/2026 · Versión: **1.6.0** (reservada en `Apuntes/versiones.md`; Imad decide el 14/12 que va antes que las incidencias de FoneAI,
-que pasan a la 1.7.0) ·
+Fecha: 14/12/2026 · Versión: **1.6.0** (reservada en `Apuntes/versiones.md`; Imad decide el 14/12 dársela a esta; las incidencias de FoneAI
+se quedan sin número hasta que vayan a salir) ·
 Ramas: `dev_movil_fase0` en la web; `docs_movil_fase0` en la raíz. Decidido con Imad el 14/12 (enfoque **C**).
 Prototipo: pendiente, en `assets/2026-12-14-movil-fase0-prototipo.html` cuando esté aprobado.
 
