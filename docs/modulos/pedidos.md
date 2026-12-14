@@ -146,6 +146,25 @@ siendo `CON_ETIQUETA`.
 Hasta la 1.5.2 se quitaba al momento (`ENVIADA_SIN_IMEI`), dando por hecho que había salido el reservado. No era así: el 11/12 lo
 había hecho en 8 de 65 casos, y los demás reservados se quedaban en «Pedidos realizados».
 
+**Decisión (14/12/2026, en producción desde ese día a las 11:56).** La regla de negocio es que lo que sale es **siempre** lo que se
+pica, y el libro de Amazon cuenta como una persona. Si el reservado es el bueno, se pica encima ese mismo IMEI. Un pedido enviado
+sin picar no dice qué móvil salió, solo que el IMEI todavía no ha llegado. Se valoraron tres opciones:
+
+| Opción | Por qué no / por qué sí |
+|---|---|
+| Devolver el reservado en cuanto sale el pedido | Si el libro trae después ese mismo IMEI, el móvil habría estado unas horas a la venta estando vendido |
+| Avisar y que una persona decida | Trabajo a mano todos los días, y el problema seguía si nadie miraba el aviso |
+| **Esperar al IMEI picado con un tope (elegida)** | Reutiliza lo que ya había (confirmada o sustituida); el libro suele llegar a la mañana siguiente, y 2 días laborables dan margen para un fin de semana |
+
+Las webs, que no tienen libro, llevan el mismo tope, porque allí el IMEI se pica en el ERP antes de enviar.
+
+Los reservados que la regla antigua dejó atascados no se arreglan solos, porque su reserva ya no existe. Se limpian una vez al
+desplegar, y otra vez a los 2-3 días, con una consulta. La consulta solo propone los que siguen en «Pedidos realizados» y no se han
+picado ni reservado en ninguna fila **después** de soltarse la reserva, contando por la hora del apunte y nunca por la fecha de la
+fila. Una persona comprueba en la tienda que están. Solo esos se apuntan como sustituidos (`LIMPIEZA_1_5_3`), o como `SIN_PICAR`
+si su fila sigue sin IMEI pasados 7 días, y el bot los devuelve. Los que el bot no descontó (sin `DESCONTADO OK`) no los devuelve
+él: se mueven a mano.
+
 ```mermaid
 stateDiagram-v2
     [*] --> Reservada: la pasada reserva
@@ -257,7 +276,7 @@ va al bot como las demás: el móvil pasa a «Pedidos realizados» y la reserva 
 | 0.9.52 | Tabla 4.2 nueva (C y B de cualquier color, N/A para cualquier grado y N/A de otro color) y `PEDIDOS_SIMULADOR_AL_BOT` |
 | 0.9.53 | La fila de una venta deshecha (el cliente devolvió el móvil) deja de ocuparlo: se puede volver a reservar (§5) |
 | 1.0.1 | `/api/pedidos/vendidos` con `canal` (el plugin de la web) ya no trae los reservados; el bot sigue recibiéndolos |
-| 1.5.3 | Una fila enviada sin IMEI no suelta la reserva: espera 2 días laborables al IMEI picado (libro o persona); pasado el tope, `SIN_PICAR` y el bot la devuelve. `ENVIADA_SIN_IMEI` ya no se apunta ni veta el móvil 30 días |
+| 1.5.3 | (14/12 11:56, en producción) Una fila enviada sin IMEI no suelta la reserva: espera 2 días laborables al IMEI picado (libro o persona); pasado el tope, `SIN_PICAR` y el bot la devuelve. `ENVIADA_SIN_IMEI` ya no se apunta ni veta el móvil 30 días |
 | 1.3.1 | Grado ID solo con ID: a un pedido de ID solo un ID (si no, en blanco); se suelta la reserva de un ID que no va con su pedido (NO_VENDIBLE, el bot lo devuelve); aviso rojo GRADO_ID, validable |
 | 1.3.0 | Simulador: «cancelado» en la columna M (lo escribe el script de B2B cuando el cliente quita un móvil) cuenta como si la línea no estuviera; la cabecera de la hoja se busca con los espacios y saltos de línea juntados |
 | 1.2.1 | Stock: sin la píldora «N reservados»; el número de «Ver reservados» es el del modelo, capacidad y filtros que se ven |
@@ -518,6 +537,8 @@ responden 404 (apagadas) o 401.
 | La vista «Simulador» no se actualiza | El aviso «No se pudo leer el Simulador» de la píldora; que la cuenta de servicio siga siendo Lectora de la hoja; el Simulador solo se lee si la lectura de ShippyPro de esa vuelta fue bien |
 | Una línea del Simulador no se cierra al teclear la L | Que la L tenga exactamente 15 cifras; «Simulador: IMEI repetido» (En revisión) si ese IMEI ya está en otra línea |
 | Un móvil devuelto por un cliente sigue en «Pedidos realizados» | Que NSYS tenga la devolución como venta deshecha (CustomerReturn), no solo un cambio de caja; la vuelta del bot (`DEVUELTOS`) |
+| Un reservado sigue en «Pedidos realizados» y su pedido salió con otro móvil o sin IMEI | El historial de la fila: si espera al picado, se resuelve solo al llegar el IMEI o, a los 2 días laborables, con `SIN_PICAR`. Si lleva «falta por enviar», espera sin tope. Si se soltó como `ENVIADA_SIN_IMEI` (antes de la 1.5.3), no se arregla solo: va en la limpieza de la 1.5.3 |
+| Un móvil «en stock» que ya salió en un pedido | Que el IMEI esté picado en la fila (a mano o por el libro): solo entonces el bot lo pasa a «Pedidos realizados». Antes de dar por atascado un reservado, mirar que no esté picado en otra fila **después** de soltarse la reserva |
 
 Cada pieza externa tiene su interruptor (vuelta atrás sin tocar el ERP): la lectura y los libros con su variable; el bot y el
 plugin, quitando su clave; la devolución, con `"devolver": false` en el bot; la reserva al bot, quitando `PEDIDOS_RESERVA_AL_BOT`;
