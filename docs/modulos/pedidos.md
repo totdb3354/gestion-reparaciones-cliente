@@ -101,11 +101,11 @@ Al final de cada lectura de ShippyPro (cada 5 minutos), en tres pasos:
 1. **Resuelve** las reservas de las filas que ya tienen IMEI: si se picó el reservado, «Confirmado por …»; si se picó otro,
    «Picó otro» y «Vuelve a stock» (la reserva queda **sustituida**).
 2. **Suelta** las reservas que ya no valen, con su motivo en el historial: cancelada, marcada (en espera de stock, en revisión,
-   pendiente de color), ya no está en ShippyPro, con la etiqueta impresa, enviada sin IMEI, el móvil no se encuentra (cajas de
+   pendiente de color), ya no está en ShippyPro, con la etiqueta impresa, salió sin picar el IMEI en 2 días laborables (desde la 1.5.3; antes, «enviada sin IMEI» al momento), el móvil no se encuentra (cajas de
    «Pendiente revisar…»), no disponible (vendido, de baja, caja que no cuenta), puesto en otra fila, o ya en «Pedidos realizados»
    sin el ajuste del bot encendido.
 3. **Reparte** un móvil a cada fila viva sin IMEI ni reserva, y apunta «sin stock» a las que se quedan sin. Nunca reserva un Ms,
-   un móvil puesto o reservado en otra fila, ni lo que una reserva soltada «seguramente salió» (fuera 30 días). Con un trabajo del
+   un móvil puesto o reservado en otra fila, ni lo que una reserva soltada con la etiqueta impresa o ya en «Pedidos realizados» pudo sacar (fuera 30 días; desde la 1.5.3, una enviada sin IMEI ya no cuenta). Con un trabajo del
    taller abierto, el móvil solo vale si es exactamente el SKU del pedido.
 
 **Picar a mano un IMEI reservado en otra fila (desde la 1.5.2).** La persona manda. Si se pone en la fila B, desde la celda, un IMEI
@@ -129,6 +129,32 @@ sequenceDiagram
     D-->>C: A: RESERVA_QUITADA · PUESTO_EN_OTRA
     C-->>P: fila B (la web recarga la lista: A ya sin reserva)
     R->>D: reparte: A recibe otro móvil o «sin stock»
+```
+
+**Un pedido que sale sin IMEI espera al IMEI picado (desde la 1.5.3).** Lo que sale es lo que se pica, a mano o con el libro de
+ventas de Amazon. Si una fila con reserva sale con envío **sin IMEI**, la reserva no se quita: espera hasta **2 días laborables**
+desde el envío, a la misma hora, contando los festivos del calendario. Mientras espera, el móvil no se reserva a otra fila.
+
+- Si se pica el reservado, queda **confirmado**.
+- Si se pica otro, queda **sustituido** y el bot devuelve el reservado a su caja.
+- Si el reservado se pica en otro pedido, la reserva se quita (`PUESTO_EN_OTRA`).
+- Si pasado el tope nadie ha picado nada, se quita como `SIN_PICAR` y el bot también lo devuelve.
+
+Hasta la 1.5.2 se quitaba al momento (`ENVIADA_SIN_IMEI`), dando por hecho que había salido el reservado. No era así: el 11/12 lo
+había hecho en 8 de 65 casos, y los demás reservados se quedaban en «Pedidos realizados».
+
+```mermaid
+stateDiagram-v2
+    [*] --> Reservada: la pasada reserva
+    Reservada --> Esperando: sale con envío sin IMEI
+    Esperando --> Confirmada: se pica el reservado (libro o persona)
+    Esperando --> Sustituida: se pica otro (el bot devuelve el reservado)
+    Esperando --> PuestoEnOtra: el reservado se pica en otro pedido
+    Esperando --> SinPicar: 2 días laborables sin picar (el bot lo devuelve)
+    Confirmada --> [*]
+    Sustituida --> [*]
+    PuestoEnOtra --> [*]
+    SinPicar --> [*]
 ```
 
 **Orden del reparto** (el «Puesto N» del historial). Amazon (tabla 4.1 del spec):
@@ -228,6 +254,7 @@ va al bot como las demás: el móvil pasa a «Pedidos realizados» y la reserva 
 | 0.9.52 | Tabla 4.2 nueva (C y B de cualquier color, N/A para cualquier grado y N/A de otro color) y `PEDIDOS_SIMULADOR_AL_BOT` |
 | 0.9.53 | La fila de una venta deshecha (el cliente devolvió el móvil) deja de ocuparlo: se puede volver a reservar (§5) |
 | 1.0.1 | `/api/pedidos/vendidos` con `canal` (el plugin de la web) ya no trae los reservados; el bot sigue recibiéndolos |
+| 1.5.3 | Una fila enviada sin IMEI no suelta la reserva: espera 2 días laborables al IMEI picado (libro o persona); pasado el tope, `SIN_PICAR` y el bot la devuelve. `ENVIADA_SIN_IMEI` ya no se apunta ni veta el móvil 30 días |
 | 1.3.1 | Grado ID solo con ID: a un pedido de ID solo un ID (si no, en blanco); se suelta la reserva de un ID que no va con su pedido (NO_VENDIBLE, el bot lo devuelve); aviso rojo GRADO_ID, validable |
 | 1.3.0 | Simulador: «cancelado» en la columna M (lo escribe el script de B2B cuando el cliente quita un móvil) cuenta como si la línea no estuviera; la cabecera de la hoja se busca con los espacios y saltos de línea juntados |
 | 1.2.1 | Stock: sin la píldora «N reservados»; el número de «Ver reservados» es el del modelo, capacidad y filtros que se ven |
@@ -412,7 +439,7 @@ Lo que hace con el ERP:
   de «Pedidos realizados» al destino que le da el ERP.
 
 **Qué pide devolver el ERP** (`ReglaDevoluciones`): un móvil que el bot descontó (DESCONTADO OK), que después salió de su fila
-(otro IMEI encima, «Cancelar móvil» sin etiqueta impresa, reserva soltada o sustituida) y que el espejo de NSYS sigue viendo en
+(otro IMEI encima, «Cancelar móvil» sin etiqueta impresa, reserva soltada —cancelada, marcada, no vendible o, desde la 1.5.3, sin picar en 2 días laborables— o sustituida) y que el espejo de NSYS sigue viendo en
 «Pedidos realizados» desde ese descuento, salvo que otra fila lo esté vendiendo o ya haya salido (vender gana a devolver). Va a
 **la caja de la que lo sacó el bot**, solo si cuenta como stock (Listos, Reparación, Pantalla rota, Pulir, Glass, Funcionalidad
 pendiente). Desde la 0.9.48.3, lo que salió **sin caja** («En revisión») vuelve a la localización `--------------` (NSYS no deja
@@ -500,6 +527,6 @@ Por orden: `2026-11-04-pieza2-pedidos`, `2026-11-10-pedidos-tabla`, `2026-11-11-
 `2026-11-13-pedidos-amazon-asociacion`, `2026-11-16-pedidos-validar-sku`, `2026-11-18-pedidos-buscar-y-salida` (con el §8 de los
 pedidos juntados), `2026-11-24-pedidos-celda-imei-y-cajas` (0.9.45), `2026-11-24-bot-devoluciones-design` (0.9.47, con sus planes 1-3),
 `2026-11-24-pedidos-reserva-imei-design` (0.9.48), `2026-11-26-pedidos-reserva-web-na-design` (0.9.49),
-`2026-11-30-pedidos-simulador-b2b-design` (0.9.51; la 0.9.52 y la 0.9.53 están en este documento y en el CHANGELOG) y, para después, `2026-11-20-pedidos-juntar` (en `docs/superpowers/specs/`, con su plan en
+`2026-11-30-pedidos-simulador-b2b-design` (0.9.51; la 0.9.52 y la 0.9.53 están en este documento y en el CHANGELOG), `2026-12-14-reserva-enviada-sin-imei-design` (1.5.3) y, para después, `2026-11-20-pedidos-juntar` (en `docs/superpowers/specs/`, con su plan en
 `docs/superpowers/plans/`). Rutas y DTO: `gestion-reparaciones-servidor/docs/api_contract.md`. Tablas:
 `gestion-reparaciones-servidor/docs/schema.md`.
