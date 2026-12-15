@@ -1,0 +1,133 @@
+# Módulo «Asignaciones» (Reparaciones › Asignaciones)
+
+Este documento cuenta el módulo tal como está en la **1.7.0**, que añade el cambio de tipo reparación ↔ glass. El porqué del
+cambio de tipo está en el spec `superpowers/specs/2026-12-14-cambiar-tipo-asignacion-design.md` y en la decisión
+`decisiones/2026-12-14-cambiar-tipo-crear-y-borrar.md`.
+
+Los nombres de este documento son de ejemplo («Técnico 1»).
+
+## 1. Qué es
+
+La lista de **trabajos abiertos del taller**: reparaciones, glass y pulidos que ya tienen técnico y todavía no se han cerrado.
+
+- La gestiona el rol **Logística** (y el Admin, que lo incluye): asigna, reasigna, cambia comentario, urgencia o técnico,
+  cambia el tipo y borra.
+- El técnico ve su parte en «Pendientes» y, cuando termina, cierra el trabajo desde allí.
+- Sin Logística, la lista es de solo lectura.
+
+## 2. Tipos y prefijos
+
+Reparación, glass y pulido comparten **la misma tabla `Reparacion`**. El tipo no es un campo: **va en el prefijo del ID**.
+
+| Tipo | Abierta | Cerrada |
+|---|---|---|
+| Reparación | `A…` | `R…` |
+| Glass | `AG…` | `G…` |
+| Pulido | `AP…` | `P…` |
+
+- Una asignación está **abierta** mientras `FECHA_FIN` es nula. Al cerrarse, el ID cambia de prefijo (`A…` pasa a `R…`).
+- Reparación y glass se dan de alta casi igual. La única diferencia de datos es `ES_CHASIS`, que solo cuenta en reparación.
+- Como el tipo está en la clave primaria, **cambiar el tipo es cambiar el ID**.
+
+## 3. Ciclo de una asignación
+
+```mermaid
+stateDiagram-v2
+    [*] --> Reparacion: asignar (A…)
+    [*] --> Glass: asignar (AG…)
+    Reparacion --> Glass: cambiar tipo (1.7.0)\nID nuevo AG…, misma fecha
+    Glass --> Reparacion: cambiar tipo (1.7.0)\nID nuevo A…, chasis vuelve
+    Reparacion --> CerradaR: el técnico cierra (R…)
+    Glass --> CerradaG: el técnico cierra (G…)
+    Reparacion --> [*]: borrar
+    Glass --> [*]: borrar
+```
+
+El pulido (`AP…`) sigue su propio camino: se asigna, se cierra o se borra, pero **no cambia de tipo**.
+
+## 4. Cambiar el tipo (1.7.0)
+
+En la columna **Tipo**, Logística abre el desplegable de la píldora («Reparación ▾» azul, «Glass ▾» verde) y elige el otro tipo.
+El servidor crea la asignación del tipo nuevo, le pasa lo que colgaba de la vieja y borra la vieja, **todo en una transacción**.
+
+### Qué se conserva
+
+| Dato | Qué pasa |
+|---|---|
+| `IMEI`, técnico, quién asignó, comentario, urgente | Se copian tal cual |
+| `FECHA_ASIG` | **La original**: la asignación no pierde su sitio en la cola ni en la carga |
+| `ES_CHASIS` | Se copia tal cual. En glass no se ve ni cuenta (queda «dormida») y vuelve sola si pasa otra vez a reparación |
+| ID | **Nuevo**: el siguiente libre del día con el prefijo de destino |
+
+### Qué se mueve al ID nuevo
+
+- El **borrador** del técnico (`Reparacion_borrador`): lo que tenga a medias se va con la asignación.
+- Las filas de `Reparacion_componente` que queden (solicitudes rechazadas o ya servidas), para no perder el historial.
+
+No cambia: el estado del teléfono, la urgencia de otras asignaciones del móvil ni nada ya cerrado. Lo que el técnico guardó
+como terminado desde esa asignación (filas `R…`) sigue siendo reparación.
+
+### Cuándo no se deja
+
+Solo se cambian asignaciones **abiertas** `A…` y `AG…`. Nunca un pulido ni un trabajo cerrado. Estos cinco bloqueos se
+comprueban **en este orden** y el primero que salte da un 409 con su motivo. La web los calcula antes con lo que ya trae la
+fila y deja la opción apagada con el motivo debajo, en ámbar; el servidor los vuelve a comprobar siempre.
+
+| # | Caso | Texto |
+|---|---|---|
+| 1 | Está «por cerrar» | Está «por cerrar»: el técnico ya lo dio por terminado. |
+| 2 | Tiene solicitud de pieza no rechazada | Tiene una solicitud de pieza pendiente. Resuélvela o recházala antes. |
+| 3 | Glass ya entregada (solo origen glass) | La glass ya está entregada. |
+| 4 | Ya hay una abierta del tipo de destino para ese móvil | Este móvil ya tiene una glass abierta. / Este móvil ya tiene una reparación abierta. |
+| 5 | Viene de una incidencia | Viene de una incidencia de `<ID anterior>`: su tipo lo marca el trabajo original. |
+
+El caso 2 mira `ES_SOLICITUD = 1` y `ESTADO_SOLICITUD <> 'RECHAZADA'` (en la web, `esSolicitud > 0`). El caso 3 mira
+`ENTREGADO_AT` o `ID_REP_ABRIR` no nulos. El caso 5 existe porque las incidencias se crean por tipo: cambiarlo dejaría de
+encontrarse al borrar la incidencia.
+
+### Deshacer
+
+Tras el cambio sale el aviso «`<ID viejo>` pasada a glass: ahora es `<ID nuevo>`» (o «… pasada a reparación: …») con
+**Deshacer** durante 8 segundos. Deshacer es **otro cambio de tipo** sobre el ID nuevo. Por eso crea **un tercer ID**: no
+devuelve el original, que ya no existe. La fecha, el chasis, el comentario y el resto sí vuelven a ser los de siempre.
+
+No hay pintado optimista: como el ID cambia, la web espera la respuesta y recarga la lista.
+
+### Ruta y registro
+
+| Ruta (solo LOGÍSTICA) | Qué hace |
+|---|---|
+| `PATCH /api/reparaciones/asignaciones/{idRep}/tipo` | Cuerpo `{ tipo: "REPARACION" \| "GLASS", updatedAt }`. Respuesta `{ idRep }` con el ID nuevo |
+
+| Error | Cuándo |
+|---|---|
+| 404 `Recurso no encontrado` | Pulido, cerrada o inexistente |
+| 409 `Ya es reparación` / `Ya es glass` | Se pide el tipo que ya tiene |
+| 409 `Dato modificado por otro usuario` | `updatedAt` no cuadra |
+| 409 con el motivo | Uno de los cinco bloqueos |
+| 422 `Tipo no válido` | Tipo nulo o `PULIDO` |
+
+Queda en Logs la acción **`CAMBIAR_TIPO_ASIGNACION`**, con `ID_REP: <viejo> → <nuevo>, IMEI, TECNICO` y, si lleva la marca,
+`, CHASIS: true`.
+
+**Otros detalles:** el CSV marca «Sí» en Chasis solo en reparaciones, para que una glass con la marca dormida no salga como
+chasis. En el móvil es el mismo desplegable en la celda, en una capa por encima de la tabla; la columna Tipo sube su tamaño de
+90 a 110 sin anchos fijos de CSS nuevos.
+
+## 5. Qué mirar si algo falla
+
+| Síntoma | Qué mirar |
+|---|---|
+| «No se puede cambiar» y no se sabe por qué | El motivo en ámbar bajo la opción apagada; si la petición llegó, el 409 lleva el mismo texto |
+| No se encuentra una asignación tras cambiarla | Es normal: **la asignación vieja ya no existe**. Buscar por el ID nuevo, que sale en el aviso |
+| Hay que seguir la pista de un cambio | En Logs, `CAMBIAR_TIPO_ASIGNACION`: sale el ID viejo y el nuevo. Un segundo cambio (Deshacer) deja otra línea con el ID nuevo como origen |
+| «La asignación ya fue eliminada, completada o reasignada a otro técnico» | El técnico cerró o se cambió justo después con el ID viejo. Recargar la lista y trabajar con el ID nuevo |
+| «Dato modificado por otro usuario» | Alguien tocó la fila a la vez. Se recarga sola; repetir el cambio |
+| Una glass sale con chasis en otro sitio | La marca queda dormida a propósito; solo cuenta en reparación |
+
+## 6. Pruebas
+
+- Servidor: `ReparacionDAO` contra la base de pruebas (ida y vuelta, chasis, borrador y solicitudes rechazadas movidos, cada
+  bloqueo, concurrencia), controlador con roles y `OpenApiContractTest`.
+- Web (Vitest): `motivoNoCambiaTipo`, `CeldaTipoConectada` (con MSW), `columnas`, `csv`.
+- Preprod: E2E `cambiar-tipo.spec.ts`, con datos creados por API y limpieza al final.

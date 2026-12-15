@@ -4,6 +4,10 @@ Fecha: 14/12/2026 · Ramas: `dev_cambiar_tipo` en servidor y web; `docs_cambiar_
 Prototipo aprobado: [`assets/2026-12-14-cambiar-tipo-asignacion-prototipo.html`](assets/2026-12-14-cambiar-tipo-asignacion-prototipo.html).
 Decidido con Imad el 14/12.
 
+> **Estado (plan, 14/12):** los motivos no llevan fecha ni ID (la web no tiene el ID de la otra y `formatear` pasa a hora de
+> Madrid); la web mira `esSolicitud > 0` (nº de solicitudes no rechazadas), no `tiposSolicitud`; la columna Tipo pasa de 90 a 110;
+> el aviso lleva el ID nuevo con `AccionReversible.texto` como función; la rama sale de `main` y se junta con la 1.6.0 al final.
+
 ## Por qué
 
 Al asignar, a veces se elige el tipo equivocado: una reparación que era glass, o al revés. Hoy la única salida es borrar la

@@ -13,6 +13,8 @@ privadas del equipo.
      bot de stock).
    - [modulos/stock-telefonos.md](modulos/stock-telefonos.md): Teléfonos › Stock de teléfonos (vista de móviles por modelo,
      capacidad y SIM, «Por pasar a NSYS» y «Qué revisar»).
+   - [modulos/taller-asignaciones.md](modulos/taller-asignaciones.md): Reparaciones › Asignaciones (tipos y prefijos, ciclo de
+     una asignación y cambio de tipo reparación ↔ glass, 1.7.0).
    - [modulos/usuarios-y-roles.md](modulos/usuarios-y-roles.md): roles que se suman (Técnico, Logística, Admin) y Gestión ›
      Usuarios (1.4.0).
 3. **Contratos del servidor** (`gestion-reparaciones-servidor/docs/`): `api_contract.md` (rutas y DTO), `schema.md` (tablas),
@@ -46,6 +48,7 @@ manda el módulo. El spec lleva al principio una nota de «estado» con lo que c
 | Carpeta | Qué hay |
 |---|---|
 | `modulos/` | Documento de referencia de cada módulo |
+| `decisiones/` | Fichas de decisiones técnicas (contexto, opciones, decisión, consecuencias) |
 | `superpowers/specs/` | Specs de diseño por versión y sus prototipos (`assets/`) |
 | `superpowers/plans/` | Planes de implementación por versión |
 | `superpowers/research/` | Estudios previos (por ejemplo, la migración a la web) |
