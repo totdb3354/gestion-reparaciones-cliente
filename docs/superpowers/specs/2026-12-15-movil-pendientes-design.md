@@ -76,7 +76,7 @@ Opciones de una tarjeta de Reparaciones o Glass, en este orden y con la misma re
 | Opción | Cuándo sale |
 |---|---|
 | Copiar IMEI | Siempre |
-| Marcar por cerrar / Quitar por cerrar | Reparación normal (no glass, no chasis) |
+| Marcar por cerrar / Quitar por cerrar | Misma condición que hoy: pestaña Reparaciones y `tipoDe(idRep) === 'REPARACION'` |
 | La opción de entrega del glass (`opcionMenuEntrega`) | Cuando hoy sale en el menú |
 | Marcar que llegó | `mostrarMarcarLlegada` |
 | Deshacer la llegada (`opcionDeshacerLlegada`) | Cuando hoy sale en el menú |
@@ -91,7 +91,7 @@ IMEI» y «Borrar» son propias de la hoja (en el escritorio están en «Copiar 
 - Cada tarjeta (`TarjetaPulido`): tipo, Id, fecha, IMEI grande, modelo, «Asignó», cliente y comentario, como las demás, sin
   estados ni «Añadir». A la derecha, una **casilla**: tocar la tarjeta la marca y la desmarca (la tarjeta marcada se ve en azul
   claro). Un **«⋯»** con «Copiar IMEI» y, para el supertécnico, «Borrar asignación».
-- Barra fija abajo: **«Completar seleccionados (n)»**, desactivada con 0 o mientras se guarda, con la misma confirmación de hoy.
+- Barra fija abajo: **«Completar seleccionados (n)»**, desactivada con 0 o mientras se guarda, con la misma confirmación de hoy. Con el panel de carga abierto (supertécnico), el panel queda encima de la barra: se minimiza.
 - «Seleccionar todo» junto a los filtros.
 
 ### Lo que no cambia
