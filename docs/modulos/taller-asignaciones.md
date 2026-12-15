@@ -88,8 +88,10 @@ encontrarse al borrar la incidencia.
 ### Deshacer
 
 Tras el cambio sale el aviso «`<ID viejo>` pasada a glass: ahora es `<ID nuevo>`» (o «… pasada a reparación: …») con
-**Deshacer** durante 8 segundos. Deshacer es **otro cambio de tipo** sobre el ID nuevo. Por eso crea **un tercer ID**: no
-devuelve el original, que ya no existe. La fecha, el chasis, el comentario y el resto sí vuelven a ser los de siempre.
+**Deshacer** durante 8 segundos. Deshacer es **otro cambio de tipo** sobre el ID nuevo: saca el siguiente ID libre del día
+de su tipo, con la fecha de hoy. **Puede ser el mismo de antes** si la asignación era de hoy y la última del día (p. ej.
+`A…_7` → `AG…_3` → Deshacer → `A…_7` otra vez), o uno nuevo si entre medias se asignó otra (o si la asignación era de otro
+día). La fecha de asignación, el chasis, el comentario y el resto sí vuelven a ser los de siempre.
 
 No hay pintado optimista: como el ID cambia, la web espera la respuesta y recarga la lista.
 
@@ -127,7 +129,8 @@ chasis. En el móvil es el mismo desplegable en la celda, en una capa por encima
 
 ## 6. Pruebas
 
-- Servidor: `ReparacionDAO` contra la base de pruebas (ida y vuelta, chasis, borrador y solicitudes rechazadas movidos, cada
-  bloqueo, concurrencia), controlador con roles y `OpenApiContractTest`.
+- Servidor: `ReparacionDAO` con `JdbcTemplate` simulado (ida y vuelta, chasis, borrador y solicitudes rechazadas movidos,
+  cada bloqueo, todas las lecturas con `FOR UPDATE`), controlador con roles, el borrador sobre un ID que ya no existe (409) y
+  `OpenApiContractTest`. No hay base de datos de pruebas: el SQL real y la concurrencia se prueban en preprod con la E2E.
 - Web (Vitest): `motivoNoCambiaTipo`, `CeldaTipoConectada` (con MSW), `columnas`, `csv`.
 - Preprod: E2E `cambiar-tipo.spec.ts`, con datos creados por API y limpieza al final.

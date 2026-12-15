@@ -29,7 +29,9 @@ vieja bloqueada, crea la del otro tipo con los mismos datos, mueve lo que colgab
 ## Consecuencias
 
 - **El ID cambia.** La asignación vieja deja de existir. El aviso y el log llevan el ID viejo y el nuevo.
-- **Deshacer da otro ID.** Es otro cambio de tipo sobre el ID nuevo: sale un tercer ID, no vuelve el original.
+- **Deshacer saca el siguiente ID libre del día.** Es otro cambio de tipo sobre el ID nuevo. Puede ser el mismo de antes si
+  la asignación era de hoy y la última del día (`A…_7` → `AG…_3` → Deshacer → `A…_7` otra vez), o uno nuevo si entre medias
+  se asignó otra.
 - **La fecha de asignación se conserva**, así que no pierde su sitio en la cola ni en la carga.
 - **El borrador y `Reparacion_componente` se mueven** al ID nuevo. No se pierde lo que el técnico tenía a medias ni el
   historial de solicitudes.

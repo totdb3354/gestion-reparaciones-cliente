@@ -117,7 +117,9 @@ Lo que el técnico ya guardó como terminado desde esa asignación (filas `R…`
   (`useAccionConDeshacer`, 8 s):
   - texto «A20261214_1 pasada a glass: ahora es AG20261214_4»;
   - **sin pintado optimista**, porque el ID cambia: se espera la respuesta y `onSettled` recarga la lista;
-  - **Deshacer** = otro cambio de tipo sobre el ID nuevo (sale otro ID más, no vuelve el de antes). Antes de mandarlo, relee
+  - **Deshacer** = otro cambio de tipo sobre el ID nuevo: saca el siguiente ID libre del día, que puede ser el mismo de
+    antes si la asignación era de hoy y la última del día (`A…_7` → `AG…_3` → Deshacer → `A…_7`), o uno nuevo si entre
+    medias se asignó otra. Antes de mandarlo, relee
     la fila nueva de la caché, como `filaParaDeshacer` en `CeldaTecnicoConectada`, para llevar su `updatedAt`. Si no la
     encuentra, avisa en vez de deshacer.
   - Si el servidor dice que no (409 o 404), sale su mensaje en el aviso de error de la página y la lista se recarga.
@@ -137,11 +139,12 @@ renueva la referencia de esa pantalla.
 - El cliente JavaFX (retirado el 05/10).
 - Cambiar desde o hacia pulido.
 - Cambiar el tipo de trabajos ya cerrados (`R…`/`G…`).
-- Recuperar el ID de antes al deshacer.
+- Asegurar el ID de antes al deshacer (sale el siguiente libre del día: a veces coincide, pero no se busca).
 
 ## Pruebas
 
-**Servidor** (`ReparacionDAO` contra la base de pruebas, controlador con roles):
+**Servidor** (`ReparacionDAO` con `JdbcTemplate` simulado, controlador con roles; no hay base de datos de pruebas: el SQL
+real y la concurrencia se prueban en preprod con la E2E):
 - `A` → `AG` y `AG` → `A`: el ID nuevo es el siguiente libre del día y se copian fecha, técnico, quién asignó, comentario,
   urgente y chasis.
 - Chasis de ida y vuelta: `A` con chasis → `AG` → `A` vuelve con `ES_CHASIS = TRUE`.
