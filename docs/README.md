@@ -15,6 +15,8 @@ privadas del equipo.
      capacidad y SIM, «Por pasar a NSYS» y «Qué revisar»).
    - [modulos/taller-asignaciones.md](modulos/taller-asignaciones.md): Reparaciones › Asignaciones (tipos y prefijos, ciclo de
      una asignación y cambio de tipo reparación ↔ glass, 1.7.0).
+   - [modulos/taller-imeis.md](modulos/taller-imeis.md): Reparaciones › IMEIs (maestro por IMEI, recuento de trabajos y
+     componentes usados en la celda «Trabajos», 1.10.0).
    - [modulos/usuarios-y-roles.md](modulos/usuarios-y-roles.md): roles que se suman (Técnico, Logística, Admin) y Gestión ›
      Usuarios (1.4.0).
 3. **Contratos del servidor** (`gestion-reparaciones-servidor/docs/`): `api_contract.md` (rutas y DTO), `schema.md` (tablas),
