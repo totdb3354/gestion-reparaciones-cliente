@@ -1,4 +1,4 @@
-# IMEIs: componentes en la celda «Trabajos» (1.10.0): plan de implementación
+# IMEIs: componentes en la celda «Trabajos» (1.11.0): plan de implementación
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Versión **1.10.0**, solo web. El servidor no cambia.
+- Versión **1.11.0**, solo web. El servidor no cambia.
 - Recuento: `countRep`, `countGlass`, `countPul` = **IDs (`idRep`) distintos** de cada tipo. `incAbiertas` no cambia (sigue contando filas).
 - Segunda línea: 10,5 px (`text-[10.5px]`), `text-azul-gris`, con `CREMA_EN_FILA_SELECCIONADA`; piezas separadas por `, `; repetidas con ` ×N`; reutilizada aparte, en cursiva, con ` (reut.)`; reparaciones sin ninguna pieza: «sin piezas» en cursiva; sin reparaciones: no hay segunda línea.
 - Orden: trabajos por `fechaAsig` ascendente (sin fecha al final, orden estable); piezas en el orden de sus trabajos y, dentro de uno, en el que llegan.
@@ -35,7 +35,7 @@
 | `src/modules/taller/imeis/ImeisPage.tsx` | Enchufa la celda y el texto de «Copiar celda» |
 | `src/modules/taller/imeis/ImeisPage.test.tsx` | Pruebas de pantalla |
 | `src/modules/taller/imeis/csvImeis.test.ts` | «Reparaciones» cuenta reparaciones |
-| `package.json`, `package-lock.json`, `CHANGELOG.md`, `docs/paridad/imeis.md` | 1.10.0 |
+| `package.json`, `package-lock.json`, `CHANGELOG.md`, `docs/paridad/imeis.md` | 1.11.0 |
 | Raíz: `docs/modulos/taller-imeis.md` (nuevo), `docs/README.md` | Documento del módulo |
 
 ---
@@ -90,7 +90,7 @@ Expected: 45 capturas en `capturas-escritorio/v1.8.0`. Después, quitar el workt
 En `grupoImei.test.ts`, dentro de `describe('grupoImei (calco de GrupoImei)', …)`, añadir:
 
 ```ts
-  it('1.10.0: cuenta trabajos, no filas: una reparación con dos piezas es «1 Rep»', () => {
+  it('1.11.0: cuenta trabajos, no filas: una reparación con dos piezas es «1 Rep»', () => {
     const [g] = agruparPorImei([
       rr('R20261202_3', { tipoComponente: 'lcdi13' }),
       rr('R20261202_3', { tipoComponente: 'bati13' }),
@@ -105,7 +105,7 @@ En `grupoImei.test.ts`, dentro de `describe('grupoImei (calco de GrupoImei)', �
 En `csvImeis.test.ts`, al final:
 
 ```ts
-describe('CSV agrupado_resumen: «Reparaciones» (1.10.0)', () => {
+describe('CSV agrupado_resumen: «Reparaciones» (1.11.0)', () => {
   it('cuenta reparaciones, no filas de pieza', () => {
     const [g] = agruparPorImei([
       resumen({ idRep: 'R20261202_3', imei: '350000000000011', tipoComponente: 'lcdi13' }),
@@ -141,7 +141,7 @@ por:
 
 ```ts
 function construir(imei: string, trabajos: ReparacionResumen[]): GrupoImei {
-  // 1.10.0: el historial de reparaciones trae una fila por pieza; se cuentan los trabajos (ID distintos), no las filas.
+  // 1.11.0: el historial de reparaciones trae una fila por pieza; se cuentan los trabajos (ID distintos), no las filas.
   const ids = { REPARACION: new Set<string>(), GLASS: new Set<string>(), PULIDO: new Set<string>() }
   for (const t of trabajos) ids[tipoDe(t.idRep)].add(t.idRep)
   const countRep = ids.REPARACION.size, countGlass = ids.GLASS.size, countPul = ids.PULIDO.size
@@ -197,7 +197,7 @@ import {
 y añadir al final del fichero:
 
 ```ts
-describe('componentes del grupo (1.10.0)', () => {
+describe('componentes del grupo (1.11.0)', () => {
   // Fechas en UTC (como las manda el servidor); a las 09:00 UTC sigue siendo el mismo día en Madrid.
   const g14 = () => agruparPorImei([
     rr('G20261211_2', { fechaAsig: '2026-12-11T09:00:00', nombreTecnico: 'Técnico C' }),
@@ -292,7 +292,7 @@ import { TIPO_TRABAJO, tipoDe, type TipoTrabajo } from '@/shared/lib/tipoTrabajo
 y añadir al final del fichero:
 
 ```ts
-// ── 1.10.0: componentes usados (spec 2026-12-15-imeis-componentes) ────────────────────────────────────────────────
+// ── 1.11.0: componentes usados (spec 2026-12-15-imeis-componentes) ────────────────────────────────────────────────
 
 /** Una pieza de una reparación: su tipo de componente, si fue reutilizada y, en las «otro…», la descripción que guarda el
  *  formulario en las observaciones de la pieza (en las demás, null). */
@@ -396,7 +396,7 @@ Expected: PASS (todas, también las de antes).
 
 ```bash
 git add src/modules/taller/lib/grupoImei.ts src/modules/taller/lib/grupoImei.test.ts
-git commit -m "feat(imeis): piezas y desglose por trabajo de un grupo de IMEI (1.10.0, logica pura)"
+git commit -m "feat(imeis): piezas y desglose por trabajo de un grupo de IMEI (1.11.0, logica pura)"
 ```
 
 ---
@@ -429,7 +429,7 @@ const t = (idRep: string, extra = {}) => resumen({ idRep, imei: IMEI, ...extra }
 const pintar = (filas: ReturnType<typeof resumen>[]) =>
   render(<CeldaTrabajos grupo={agruparPorImei(filas)[0]} />, { wrapper: AlertaProvider })
 
-describe('CeldaTrabajos (1.10.0)', () => {
+describe('CeldaTrabajos (1.11.0)', () => {
   it('dos líneas: el recuento y, debajo, las piezas (la reutilizada en cursiva)', () => {
     pintar([
       t('R1', { fechaAsig: '2026-11-28T09:00:00', tipoComponente: 'lcdi14pro' }),
@@ -495,7 +495,7 @@ import {
   cabeceraTrabajo, piezasResumen, piezasTrabajo, resumenTipos, textoDesglose, textoPieza, trabajosDe, type GrupoImei,
 } from '../lib/grupoImei'
 
-/** 1.10.0 (spec 2026-12-15-imeis-componentes): la celda «Trabajos» del maestro. Arriba el recuento; debajo, en gris pequeño,
+/** 1.11.0 (spec 2026-12-15-imeis-componentes): la celda «Trabajos» del maestro. Arriba el recuento; debajo, en gris pequeño,
  *  las piezas de las reparaciones (la reutilizada y «sin piezas» en cursiva; sin reparaciones, sin segunda línea). Al pasar
  *  el ratón, el desglose por trabajo; al pulsar (también en el móvil, donde no hay tooltip), la ventana de texto con
  *  «Copiar», como Observación. El provider va en la celda: la tabla no tiene uno y así la celda vale sola. */
@@ -556,7 +556,7 @@ Expected: sin errores.
 
 ```bash
 git add src/modules/taller/imeis/CeldaTrabajos.tsx src/modules/taller/imeis/CeldaTrabajos.test.tsx
-git commit -m "feat(imeis): celda Trabajos en dos lineas con las piezas, tooltip del desglose y ventana al pulsar (1.10.0)"
+git commit -m "feat(imeis): celda Trabajos en dos lineas con las piezas, tooltip del desglose y ventana al pulsar (1.11.0)"
 ```
 
 ---
@@ -575,7 +575,7 @@ git commit -m "feat(imeis): celda Trabajos en dos lineas con las piezas, tooltip
 Al final de `ImeisPage.test.tsx`:
 
 ```tsx
-describe('ImeisPage: componentes en «Trabajos» (1.10.0)', () => {
+describe('ImeisPage: componentes en «Trabajos» (1.11.0)', () => {
   const C = '350000000000099'
   const conPiezas = [
     resumen({ idRep: 'R20261210_9', imei: C, modelo: '15', nombreTecnico: 'tecnico_i', fechaAsig: '2026-12-10T09:00:00', fechaFin: '2026-12-10T12:00:00', tipoComponente: 'lcdi15', cliente: null }),
@@ -612,7 +612,7 @@ describe('ImeisPage: componentes en «Trabajos» (1.10.0)', () => {
 
 - [ ] **Step 2: Ejecutarlas y ver que fallan**
 
-Run: `npx vitest run src/modules/taller/imeis/ImeisPage.test.tsx -t "1.10.0"`
+Run: `npx vitest run src/modules/taller/imeis/ImeisPage.test.tsx -t "1.11.0"`
 Expected: FAIL: no encuentra `piezas-trabajos` (la celda sigue siendo texto plano) y el portapapeles recibe `'1 Rep'`.
 
 - [ ] **Step 3: Cambiar `ImeisPage.tsx`**
@@ -656,7 +656,7 @@ En `columnas`, sustituir
 por
 
 ```ts
-    // 1.10.0: dos líneas (recuento y piezas), tooltip del desglose y ventana al pulsar. accessorFn se queda para el orden.
+    // 1.11.0: dos líneas (recuento y piezas), tooltip del desglose y ventana al pulsar. accessorFn se queda para el orden.
     { id: 'trabajos', header: 'Trabajos', size: 160, accessorFn: resumenTipos, cell: ({ row }) => <CeldaTrabajos grupo={row.original} /> },
 ```
 
@@ -669,12 +669,12 @@ Expected: PASS, también las pruebas de antes (`toHaveTextContent('1 Rep · 1 Gl
 
 ```bash
 git add src/modules/taller/imeis/ImeisPage.tsx src/modules/taller/imeis/ImeisPage.test.tsx
-git commit -m "feat(imeis): el maestro usa la celda Trabajos con piezas y Copiar celda copia recuento y piezas (1.10.0)"
+git commit -m "feat(imeis): el maestro usa la celda Trabajos con piezas y Copiar celda copia recuento y piezas (1.11.0)"
 ```
 
 ---
 
-### Task 5: Versión 1.10.0, documentación y verificación final
+### Task 5: Versión 1.11.0, documentación y verificación final
 
 **Files:**
 - Modify: `package.json`, `package-lock.json`, `CHANGELOG.md`, `docs/paridad/imeis.md` (web)
@@ -683,15 +683,15 @@ git commit -m "feat(imeis): el maestro usa la celda Trabajos con piezas y Copiar
 
 - [ ] **Step 1: Número de versión**
 
-Run: `npm version 1.10.0 --no-git-tag-version`
-Expected: `v1.10.0`; cambian `package.json` y `package-lock.json`.
+Run: `npm version 1.11.0 --no-git-tag-version`
+Expected: `v1.11.0`; cambian `package.json` y `package-lock.json`.
 
 - [ ] **Step 2: CHANGELOG**
 
 Debajo del párrafo de «Keep a Changelog» y encima de `## [1.8.0]`, añadir:
 
 ```markdown
-## [1.10.0] - 2026-12-XX — IMEIs: los componentes usados, en la celda «Trabajos»
+## [1.11.0] - 2026-12-XX — IMEIs: los componentes usados, en la celda «Trabajos»
 
 - En **Reparaciones › IMEIs**, la celda **Trabajos** del maestro tiene una segunda línea, en gris pequeño, con los componentes
   que se usaron en sus reparaciones: `lcdi13, bati13`. Las piezas repetidas salen una vez con «×2», y las reutilizadas en
@@ -715,10 +715,10 @@ En `docs/paridad/imeis.md`, en la viñeta «Columnas» (línea ~33), sustituir
 por
 
 ```markdown
-· Trabajos (160; "2 Rep · 1 Glass · 1 Pul", omitiendo los tipos a cero; **desde la 1.10.0** cuenta trabajos distintos, no filas de pieza, y lleva una segunda línea en gris con las piezas de las reparaciones, tooltip del desglose por trabajo y ventana «Trabajos de <IMEI>» al pulsar: diferencia deliberada, spec raíz `docs/superpowers/specs/2026-12-15-imeis-componentes-design.md`) ·
+· Trabajos (160; "2 Rep · 1 Glass · 1 Pul", omitiendo los tipos a cero; **desde la 1.11.0** cuenta trabajos distintos, no filas de pieza, y lleva una segunda línea en gris con las piezas de las reparaciones, tooltip del desglose por trabajo y ventana «Trabajos de <IMEI>» al pulsar: diferencia deliberada, spec raíz `docs/superpowers/specs/2026-12-15-imeis-componentes-design.md`) ·
 ```
 
-y en la viñeta del menú contextual (línea ~23), detrás de `Trabajos`, añadir ` (desde la 1.10.0, «2 Rep · 1 Glass — lcdi14pro, …»)`.
+y en la viñeta del menú contextual (línea ~23), detrás de `Trabajos`, añadir ` (desde la 1.11.0, «2 Rep · 1 Glass — lcdi14pro, …»)`.
 
 - [ ] **Step 4: Suite completa, lint y compilación**
 
@@ -743,7 +743,7 @@ Con `npm run dev` y la sesión de prueba habitual, o con Playwright y `page.rout
 
 ```bash
 git add package.json package-lock.json CHANGELOG.md docs/paridad/imeis.md
-git commit -m "chore: 1.10.0 (componentes usados en la celda Trabajos de IMEIs; N Rep cuenta reparaciones)"
+git commit -m "chore: 1.11.0 (componentes usados en la celda Trabajos de IMEIs; N Rep cuenta reparaciones)"
 ```
 
 - [ ] **Step 8: Documento del módulo (raíz)**
@@ -775,7 +775,7 @@ flowchart LR
 
 ## El maestro
 
-- **Trabajos** (desde la 1.10.0): arriba, cuántos trabajos hay de cada tipo («2 Rep · 1 Glass · 1 Pul»), contando IDs
+- **Trabajos** (desde la 1.11.0): arriba, cuántos trabajos hay de cada tipo («2 Rep · 1 Glass · 1 Pul»), contando IDs
   distintos. Debajo, en gris, las piezas de las reparaciones: las repetidas con «×N», las reutilizadas en cursiva con
   «(reut.)», «sin piezas» si no llevaron. Sin reparaciones no hay segunda línea.
 - Al pasar el ratón, el desglose: cada trabajo con su tipo, fecha de asignación, técnico, «incidencia abierta» si la tiene y,
@@ -785,7 +785,7 @@ flowchart LR
 
 ## Decisiones
 
-- **Las piezas se sacan en la web, no en el servidor** (1.10.0): el historial ya trae cada pieza en su fila; agrupar en el
+- **Las piezas se sacan en la web, no en el servidor** (1.11.0): el historial ya trae cada pieza en su fila; agrupar en el
   navegador evita otra consulta y respeta los mismos filtros que el recuento.
 - **El tooltip sale siempre**, quepa o no la celda: además de las piezas da la fecha y el técnico de cada trabajo.
 
@@ -799,7 +799,7 @@ En `docs/README.md`, en la lista de `modulos/`, detrás de la línea de `taller-
 
 ```markdown
    - [modulos/taller-imeis.md](modulos/taller-imeis.md): Reparaciones › IMEIs (maestro por IMEI, recuento de trabajos y
-     componentes usados en la celda «Trabajos», 1.10.0).
+     componentes usados en la celda «Trabajos», 1.11.0).
 ```
 
 - [ ] **Step 9: Commit de la raíz**
@@ -807,9 +807,9 @@ En `docs/README.md`, en la lista de `modulos/`, detrás de la línea de `taller-
 ```bash
 cd /c/Users/dev/Documents/wt/docs-imeis-componentes
 git add docs/modulos/taller-imeis.md docs/README.md
-git commit -m "docs(imeis): documento del modulo Reparaciones > IMEIs (1.10.0, componentes en la celda Trabajos)"
+git commit -m "docs(imeis): documento del modulo Reparaciones > IMEIs (1.11.0, componentes en la celda Trabajos)"
 ```
 
 - [ ] **Step 10: Registro y parada**
 
-Actualizar la línea de la 1.10.0 en `C:/Users/dev/Documents/Apuntes/versiones.md` a «En rama» con los commits de la web y la raíz. **Parar aquí:** el merge a `main`, el push, los tags, los gitlinks de la raíz, el turno de preprod (guion `Apuntes/preprod/v1100-preprod.md`, con datos reales: un IMEI con varias piezas, uno con pieza reutilizada y uno solo de glass) y producción se hacen con el OK de Imad.
+Actualizar la línea de la 1.11.0 en `C:/Users/dev/Documents/Apuntes/versiones.md` a «En rama» con los commits de la web y la raíz. **Parar aquí:** el merge a `main`, el push, los tags, los gitlinks de la raíz, el turno de preprod (guion `Apuntes/preprod/v1100-preprod.md`, con datos reales: un IMEI con varias piezas, uno con pieza reutilizada y uno solo de glass) y producción se hacen con el OK de Imad.

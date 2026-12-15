@@ -1,4 +1,4 @@
-# IMEIs: los componentes usados en la celda «Trabajos» (1.10.0)
+# IMEIs: los componentes usados en la celda «Trabajos» (1.11.0)
 
 Fecha: 15/12/2026 · Ramas: `dev_imeis_componentes` en la web; `docs_imeis_componentes` en la raíz. El servidor no cambia.
 Prototipo aprobado (opción **A · dos líneas**): [`assets/2026-12-15-imeis-componentes-prototipo.html`](assets/2026-12-15-imeis-componentes-prototipo.html).
@@ -98,5 +98,5 @@ a pantalla completa (fase 0).
 
 ## Versión
 
-**1.10.0** (función nueva, solo web; la 1.9.0 está reservada para el horario por técnico). CHANGELOG de la web, ficha de
+**1.11.0** (función nueva, solo web; la 1.9.0 es el móvil, fase 1, y la 1.10.0 el horario por técnico; reservada primero como 1.10.0 y renumerada el 15/12). CHANGELOG de la web, ficha de
 paridad `docs/paridad/imeis.md` y documento del módulo `docs/modulos/taller-imeis.md` (nuevo).
