@@ -99,6 +99,12 @@ El picado manda (1.5.2): si pica el viejo en la fila, la reserva nueva queda **s
 devuelve el nuevo y vuelve a descontar el viejo, que ya no está en ninguna reserva. La UI no enseña conflicto. Coste: un ir y
 volver en NSYS.
 
+**Riesgo aceptado (Imad, 15/12, tras la revisión final).** Si logística ya tiene el viejo X en la mano y la reserva pasa a Y,
+el bot devuelve X a su caja en NSYS y la pasada puede reservárselo a otro pedido C, cuyo trabajador buscaría un móvil que ya
+está empaquetado; se corrige al picar X (Y queda sustituido y la reserva de C se suelta, 1.5.2). Va **en directo**, sin franja
+horaria: la reserva solo sirve para que ese móvil no se venda por otro lado, el pedido no tiene por qué salir con ese IMEI
+concreto, y es muy raro que un pedido salga sin picar ni traerse del libro de Amazon (que equivale a picarlo).
+
 ## Interruptor y primera pasada
 
 - Ajuste `pedidos.reserva.mejorar` (variable `PEDIDOS_RESERVA_MEJORAR`), **encendido** por defecto. Vuelta atrás sin
