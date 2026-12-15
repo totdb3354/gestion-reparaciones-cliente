@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestión › Usuarios · horario por técnico (prototipo 1.9.0)</title>
+<style>
+  :root {
+    --navy: #071a3a; --fondo: #dfe3ea; --fondo-gestion: #f4f6fa; --tinta: #14213d; --gris: #6b7a90; --borde: #e3e7ee;
+    --azul-medio: #1f3b66; --azul-gris: #5b6b85; --error: #c62828; --crema: #fdf6e3;
+    --tec: #1d4ed8; --tec-bg: #dbe8ff; --log: #a15c07; --log-bg: #fdebc8;
+    --hor: #0f766e; --hor-bg: #d5f3ef;
+    --verde: #2f9e44; --amarillo: #e0a100; --rojo: #d64545;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; font-size: 13px; color: var(--tinta); background: var(--fondo);
+         height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+  button { font-family: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+  .proto { min-height: 36px; flex: none; background: #3b0764; color: #fff; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 4px 12px; font-size: 12px; }
+  .proto .t { font-weight: 700; }
+  .proto .vistas { display: inline-flex; gap: 4px; }
+  .proto .vistas button { background: transparent; border: 1px solid #7c3aed; color: #fff; border-radius: 6px; padding: 3px 10px; cursor: pointer; font-size: 12px; }
+  .proto .vistas button[aria-pressed="true"] { background: #7c3aed; }
+  .proto .guia { margin-left: auto; background: #5b21b6; border: 1px solid #7c3aed; color: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+
+  header { height: 56px; flex: none; background: var(--navy); color: #fff; display: flex; align-items: center; padding: 0 20px; gap: 14px; }
+  header .logo { width: 26px; height: 26px; border: 3px solid #fff; border-radius: 50% 50% 50% 0; }
+  header .app { font-weight: 700; } header .app span { font-weight: 400; }
+  header .usu { margin-left: auto; display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  header .usu i { width: 28px; height: 28px; border-radius: 50%; background: #fff; display: inline-block; }
+  .cuerpo { flex: 1; display: flex; min-height: 0; }
+  nav { width: 196px; flex: none; background: #fff; padding: 12px 8px; overflow: hidden; }
+  nav .sec { font-size: 11px; font-weight: 700; color: #3c4a63; letter-spacing: .04em; margin: 12px 10px 6px; }
+  nav .it { padding: 8px 12px; border-radius: 10px; font-weight: 600; color: #22314f; }
+  nav .it.on { background: var(--navy); color: #fff; }
+
+  main { flex: 1; min-width: 0; background: var(--fondo-gestion); overflow: auto; }
+  .vista { display: none; } .vista.on { display: block; }
+  .cab { display: flex; flex-direction: column; gap: 16px; padding: 28px 48px 12px; }
+  .tit { display: flex; align-items: center; gap: 14px; }
+  .tit .logo2 { width: 46px; height: 46px; border-radius: 12px; background: var(--navy); flex: none; }
+  .tit h1 { margin: 0; font-size: 18px; color: var(--azul-medio); }
+  .tit p { margin: 2px 0 0; font-size: 12px; color: var(--azul-gris); }
+
+  .lista { padding: 8px 48px 40px; display: flex; flex-direction: column; gap: 10px; }
+  .lista h2 { margin: 0; font-size: 13px; color: var(--azul-medio); }
+  .tabla-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; }
+  th { text-align: left; font-size: 12px; color: #fff; background: var(--navy); padding: 9px 12px; font-weight: 600; }
+  td { padding: 6px 12px; min-height: 35px; border-top: 1px solid var(--borde); vertical-align: middle; }
+  .nom { display: flex; flex-direction: column; gap: 2px; }
+  .et { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; margin-right: 4px; white-space: nowrap; }
+  .et.TECNICO { background: var(--tec-bg); color: var(--tec); }
+  .et.LOGISTICA { background: var(--log-bg); color: var(--log); }
+  .et-hor { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+            background: var(--hor-bg); color: var(--hor); white-space: nowrap; }
+  .estado { font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+  .estado.si { background: #d8f0dc; color: #2f7d3b; } .estado.no { background: #f1f3f6; color: var(--gris); }
+  .acc { display: flex; gap: 4px; justify-content: center; }
+  .acc button { width: 30px; height: 28px; border: 0; background: transparent; border-radius: 6px; cursor: pointer; font-size: 15px; }
+  .acc button:hover { background: #eef1f6; }
+  .acc .hueco { width: 30px; height: 28px; }
+
+  .btn-pri { height: 38px; border: 0; background: var(--navy); color: var(--crema); border-radius: 24px; padding: 0 24px; font-weight: 700; font-size: 13px; cursor: pointer; }
+  .btn-pri:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-sec { height: 34px; border: 1px solid #b8c2d3; background: #fff; border-radius: 8px; padding: 0 14px; font-weight: 600; color: #22314f; cursor: pointer; }
+  .btn-sec:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* ── diálogo de horario ── */
+  .velo { position: fixed; inset: 0; background: rgba(7, 26, 58, .35); display: none; align-items: center; justify-content: center; z-index: 10; }
+  .velo.on { display: flex; }
+  .dlg { width: 520px; max-height: calc(100vh - 32px); overflow: auto; background: #fff; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.25);
+         padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; }
+  .dlg > * { flex-shrink: 0; }
+  .dlg h3 { margin: 0; font-size: 16px; color: var(--azul-medio); }
+  .dlg .sub { margin: -8px 0 0; color: var(--azul-gris); font-size: 12px; }
+  .modo { display: inline-flex; border: 1px solid #b8c2d3; border-radius: 8px; overflow: hidden; align-self: flex-start; }
+  .modo button { border: 0; background: #fff; padding: 7px 14px; font-weight: 600; cursor: pointer; color: #22314f; }
+  .modo button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+  .nota { background: #f6f8fb; border-radius: 10px; padding: 10px 12px; font-size: 12px; color: var(--azul-gris); }
+  .dias { display: flex; flex-direction: column; border: 1px solid var(--borde); border-radius: 10px; overflow: hidden; }
+  .dia { display: grid; grid-template-columns: 110px 1fr 56px; align-items: center; gap: 10px; padding: 7px 12px; border-top: 1px solid var(--borde); }
+  .dia:first-child { border-top: 0; }
+  .dia.libre { background: #fafbfc; }
+  .dia .nombre { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; user-select: none; }
+  .dia .nombre input { width: 16px; height: 16px; accent-color: var(--navy); cursor: pointer; }
+  .dia .horas-in { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .dia input[type="time"] { height: 30px; border: 1px solid #cdd4df; border-radius: 6px; padding: 0 6px; font-family: inherit; font-size: 13px; }
+  .dia input[type="time"]:disabled { background: #f1f3f6; color: #a0aab9; }
+  .dia input.mal { border-color: var(--error); background: #fdecea; }
+  .dia .h { text-align: right; font-weight: 700; color: var(--azul-medio); }
+  .dia.libre .h { color: #a0aab9; font-weight: 600; }
+  .dia .no-trab { color: #a0aab9; font-size: 12px; }
+  .pie-dias { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .total { font-size: 12px; color: var(--azul-gris); } .total b { color: var(--azul-medio); font-size: 13px; }
+  .err { background: #fdecea; color: var(--error); border-radius: 8px; padding: 8px 10px; font-size: 12px; font-weight: 600; display: none; }
+  .err.on { display: block; }
+  .dlg .botones { display: flex; justify-content: flex-end; gap: 10px; }
+
+  /* ── panel de carga (vista 2) ── */
+  .panel { margin: 8px 48px 40px; background: #fff; border-radius: 12px; padding: 16px 18px; max-width: 640px; display: flex; flex-direction: column; gap: 10px; }
+  .panel h2 { margin: 0; font-size: 14px; color: var(--azul-medio); display: flex; align-items: center; gap: 10px; }
+  .panel .dia-sel { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--azul-gris); display: inline-flex; gap: 6px; align-items: center; }
+  .panel select { font-family: inherit; font-size: 12px; border: 1px solid #cdd4df; border-radius: 6px; padding: 2px 6px; }
+  .ft { display: grid; grid-template-columns: 140px 1fr 64px; gap: 10px; align-items: center; padding: 4px 0; position: relative; }
+  .ft .n { font-weight: 600; display: flex; flex-direction: column; }
+  .ft .n small { font-size: 10.5px; color: var(--hor); font-weight: 700; }
+  .carril { height: 9px; background: #eef1f6; border-radius: 6px; overflow: hidden; }
+  .carril span { display: block; height: 100%; border-radius: 6px; }
+  .ft .p { text-align: right; font-weight: 700; }
+  .ft .tip { display: none; position: absolute; left: 150px; top: 26px; z-index: 5; background: var(--navy); color: #fff; border-radius: 8px; padding: 7px 10px; font-size: 11.5px; line-height: 1.5; width: 260px; }
+  .ft:hover .tip { display: block; }
+  .leyenda { font-size: 11.5px; color: var(--azul-gris); }
+
+  .guia-panel { position: fixed; right: 16px; top: 46px; width: 380px; max-width: calc(100vw - 32px); background: #fff; border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.2);
+                padding: 14px 16px; font-size: 12px; display: none; z-index: 20; }
+  .guia-panel.on { display: block; }
+  .guia-panel h4 { margin: 0 0 6px; } .guia-panel ol { margin: 0; padding-left: 18px; } .guia-panel li { margin: 4px 0; }
+
+  /* ── móvil (< 768 px): sin columna lateral, diálogo a pantalla completa, filas de día que se doblan ── */
+  @media (max-width: 767px) {
+    nav { display: none; }
+    header { padding: 0 12px; }
+    .cab { padding: 18px 14px 8px; }
+    .lista { padding: 8px 14px 30px; }
+    .panel { margin: 8px 14px 30px; }
+    .velo { align-items: stretch; }
+    .dlg { width: 100%; max-height: none; height: 100%; border-radius: 0; padding: 16px; }
+    .dia { grid-template-columns: 1fr auto; }
+    .dia .h { grid-row: 1; grid-column: 2; }
+    .dia .horas-in { grid-row: 2; grid-column: 1 / -1; }
+    .ft { grid-template-columns: 110px 1fr 52px; }
+  }
+</style>
+</head>
+<body>
+<div class="proto">
+  <span class="t">PROTOTIPO 1.9.0 · horario por técnico</span>
+  <span class="vistas" role="group" aria-label="Pantalla">
+    <button type="button" id="vUsu" aria-pressed="true">Gestión › Usuarios</button>
+    <button type="button" id="vCarga" aria-pressed="false">Asignaciones › Carga de técnicos</button>
+  </span>
+  <button class="guia" type="button" id="btnGuia">Qué probar</button>
+</div>
+<div class="guia-panel" id="guia">
+  <h4>Qué probar</h4>
+  <ol>
+    <li>El reloj ⏱ solo sale en los usuarios con rol Técnico (Logística 1 no lo tiene).</li>
+    <li>Abre el horario de «Técnico 3»: tiene horario propio L–V 8:30–14:30 (6 h al día, 30 h a la semana).</li>
+    <li>Abre «Técnico 1» (como el taller), pasa a «Horario propio»: sale relleno con el del taller. Cambia el lunes y pulsa «Copiar el lunes a los demás días que trabaja».</li>
+    <li>Pon una salida antes que la entrada, o desmarca todos los días: Guardar no deja y dice por qué.</li>
+    <li>Las horas: si el día pasa de 6 h se resta la media hora de comida (8:30–18:00 = 9 h; 8:30–14:30 = 6 h).</li>
+    <li>Guarda y mira la etiqueta debajo del nombre; luego cambia a «Carga de técnicos» y elige el día: el % de cada uno va sobre sus horas, y «—» el día que no trabaja.</li>
+    <li>Prueba la ventana estrecha (móvil): el diálogo ocupa toda la pantalla.</li>
+  </ol>
+</div>
+
+<header>
+  <span class="logo"></span><span class="app">FoneStore <span>· Gestión de reparaciones</span></span>
+  <span class="usu">Hola, admin <i></i></span>
+</header>
+<div class="cuerpo">
+  <nav>
+    <div class="sec">REPARACIONES</div><div class="it" id="navAsig">Asignaciones</div><div class="it">Historial</div><div class="it">IMEIs</div>
+    <div class="sec">STOCK</div><div class="it">Stock actual</div><div class="it">Compras</div>
+    <div class="sec">GESTIÓN</div><div class="it on" id="navUsu">Usuarios</div><div class="it">Logs</div>
+  </nav>
+  <main>
+    <!-- Vista 1: Usuarios -->
+    <div class="vista on" id="vistaUsu">
+      <section class="cab">
+        <div class="tit"><span class="logo2"></span><div><h1>Gestión de usuarios</h1><p>Registra accesos al sistema y decide qué puede hacer cada persona</p></div></div>
+      </section>
+      <section class="lista">
+        <h2>Usuarios registrados</h2>
+        <div class="tabla-scroll">
+          <table aria-label="Usuarios registrados">
+            <thead><tr><th>Nombre</th><th>Usuario</th><th>Roles</th><th>Estado</th><th style="text-align:center">Acciones</th></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Vista 2: panel de carga -->
+    <div class="vista" id="vistaCarga">
+      <section class="cab">
+        <div class="tit"><span class="logo2"></span><div><h1>Asignaciones</h1><p>Ventana «Carga de técnicos» (vista Total)</p></div></div>
+      </section>
+      <div class="panel">
+        <h2>Carga de técnicos
+          <label class="dia-sel">Día <select id="selDia"></select></label>
+        </h2>
+        <div id="filasCarga"></div>
+        <p class="leyenda">Cada técnico tiene el mismo trabajo (4 reparaciones normales + 2 glass). El % va sobre las horas de <b>su</b> jornada de ese día;
+          con el horario del taller sale igual que hoy. Pasa el ratón por una fila para ver el detalle.</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Diálogo de horario -->
+<div class="velo" id="veloHor">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="tHor">
+    <h3 id="tHor">Horario</h3>
+    <p class="sub" id="subHor"></p>
+    <div class="modo" role="group" aria-label="Tipo de horario">
+      <button type="button" id="mTaller" aria-pressed="true">Como el taller</button>
+      <button type="button" id="mPropio" aria-pressed="false">Horario propio</button>
+    </div>
+    <p class="nota" id="notaTaller">Usa el horario del taller: L–M 8:30–18:00 (9 h), X–J 8:30–17:00 (8 h), V 8:30–14:30 (6 h). 40 h a la semana.
+      Si el taller cambia de horario, este técnico cambia con él.</p>
+    <div class="dias" id="dias" role="group" aria-label="Días de la semana"></div>
+    <div class="pie-dias" id="pieDias">
+      <button type="button" class="btn-sec" id="copiarLunes">Copiar el lunes a los demás días que trabaja</button>
+      <span class="total" id="total"></span>
+    </div>
+    <p class="nota" id="notaComida" style="margin:0">Las horas del día son salida − entrada; si pasan de 6 h se resta media hora de comida.</p>
+    <div class="err" role="alert" id="errHor"></div>
+    <div class="botones">
+      <button class="btn-sec" type="button" id="cancelarHor">Cancelar</button>
+      <button class="btn-pri" type="button" id="guardarHor">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict'
+const $ = (id) => document.getElementById(id)
+const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
+const CORTO = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
+/** Horario del taller (fuente única en el servidor): entrada 8:30 y la salida de Jornada.SALIDA. null = no se trabaja. */
+const TALLER = [['08:30', '18:00'], ['08:30', '18:00'], ['08:30', '17:00'], ['08:30', '17:00'], ['08:30', '14:30'], null, null]
+
+const aMin = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m }
+/** Horas de un día: salida − entrada, menos 30 min de comida si pasa de 6 h. */
+function horasDia(d) {
+  if (!d) return 0
+  const span = aMin(d[1]) - aMin(d[0])
+  if (span <= 0) return 0
+  return (span > 360 ? span - 30 : span) / 60
+}
+const fmtH = (h) => (Number.isInteger(h) ? `${h}` : h.toFixed(1).replace('.', ',')) + ' h'
+const fmtHora = (hhmm) => hhmm.replace(/^0/, '')
+const semana = (dias) => dias.reduce((s, d) => s + horasDia(d), 0)
+
+/** Texto de la etiqueta: si todos los días que trabaja tienen la misma franja y son seguidos → «L–V 8:30–14:30»; si no → «Horario propio · 30 h». */
+function etiquetaHorario(dias) {
+  const idx = dias.map((d, i) => (d ? i : -1)).filter((i) => i >= 0)
+  const iguales = idx.every((i) => dias[i][0] === dias[idx[0]][0] && dias[i][1] === dias[idx[0]][1])
+  const seguidos = idx.every((i, k) => k === 0 || i === idx[k - 1] + 1)
+  if (iguales && seguidos) {
+    const rango = idx.length === 1 ? CORTO[idx[0]] : `${CORTO[idx[0]]}–${CORTO[idx[idx.length - 1]]}`
+    return `${rango} ${fmtHora(dias[idx[0]][0])}–${fmtHora(dias[idx[0]][1])}`
+  }
+  return `Horario propio · ${fmtH(semana(dias))}`
+}
+
+const usuarios = [
+  { id: 2, nombre: 'Supertécnico 1', usuario: 'super1', roles: ['TECNICO', 'LOGISTICA'], activo: true, horario: null },
+  { id: 3, nombre: 'Técnico 1', usuario: 'tec1', roles: ['TECNICO'], activo: true, horario: null },
+  { id: 4, nombre: 'Técnico 2', usuario: 'tec2', roles: ['TECNICO'], activo: true, horario: null },
+  { id: 6, nombre: 'Técnico 3', usuario: 'tec3', roles: ['TECNICO'], activo: true,
+    horario: [['08:30', '14:30'], ['08:30', '14:30'], ['08:30', '14:30'], ['08:30', '14:30'], ['08:30', '14:30'], null, null] },
+  { id: 5, nombre: 'Logística 1', usuario: 'log1', roles: ['LOGISTICA'], activo: true, horario: null },
+]
+const esTecnico = (u) => u.roles.includes('TECNICO')
+const etRoles = (roles) => roles.map((r) => `<span class="et ${r}">${r === 'TECNICO' ? 'Técnico' : 'Logística'}</span>`).join('')
+
+// ── tabla de usuarios ────────────────────────────────────────────────────────
+function pintarTabla() {
+  const tb = $('tbody'); tb.innerHTML = ''
+  for (const u of [...usuarios].sort((a, b) => a.nombre.localeCompare(b.nombre))) {
+    const tr = document.createElement('tr')
+    const etHor = esTecnico(u) && u.horario
+      ? `<span class="et-hor" title="Horario propio: ${fmtH(semana(u.horario))} a la semana">⏱ ${etiquetaHorario(u.horario)}</span>` : ''
+    tr.innerHTML = `<td><div class="nom"><span>${u.nombre}</span>${etHor}</div></td><td>${u.usuario}</td><td>${etRoles(u.roles)}</td>`
+      + `<td><span class="estado ${u.activo ? 'si' : 'no'}">${u.activo ? 'Activo' : 'Inactivo'}</span></td>`
+      + `<td><div class="acc">`
+      + `<button type="button" aria-label="Cambiar roles de ${u.nombre}" title="Cambiar roles">✎</button>`
+      + (esTecnico(u) ? `<button type="button" class="b-hor" aria-label="Horario de ${u.nombre}" title="Horario">⏱</button>` : '<span class="hueco"></span>')
+      + `<button type="button" aria-label="Desactivar a ${u.nombre}" title="Desactivar">🔓</button>`
+      + `<button type="button" aria-label="Eliminar a ${u.nombre}" title="Eliminar">🗑</button>`
+      + `<button type="button" aria-label="Restablecer contraseña de ${u.nombre}" title="Restablecer contraseña">🔑</button>`
+      + `</div></td>`
+    const bHor = tr.querySelector('.b-hor')
+    if (bHor) bHor.addEventListener('click', () => abrirHorario(u))
+    tb.appendChild(tr)
+  }
+}
+
+// ── diálogo de horario ───────────────────────────────────────────────────────
+let enEdicion = null, propio = false, dias = []
+/** Al abrir con horario propio se copian sus días; si no, se parte del taller (es lo que verá al pasar a «Horario propio»). */
+function abrirHorario(u) {
+  enEdicion = u
+  propio = u.horario !== null
+  dias = (u.horario ?? TALLER).map((d) => (d ? [...d] : null))
+  $('tHor').textContent = `Horario de ${u.nombre}`
+  $('subHor').textContent = `${u.usuario} · se usa para su carga de trabajo y el reparto automático de glass`
+  pintarDlg()
+  $('veloHor').classList.add('on')
+}
+function errores() {
+  if (!propio) return null
+  if (dias.every((d) => d === null)) return 'Marca al menos un día de trabajo, o elige «Como el taller».'
+  const mal = dias.map((d, i) => (d && aMin(d[1]) <= aMin(d[0]) ? DIAS[i] : null)).filter(Boolean)
+  if (mal.length) return `La salida tiene que ser posterior a la entrada: ${mal.join(', ')}.`
+  return null
+}
+function pintarDlg() {
+  $('mTaller').setAttribute('aria-pressed', String(!propio))
+  $('mPropio').setAttribute('aria-pressed', String(propio))
+  $('notaTaller').style.display = propio ? 'none' : ''
+  $('dias').style.display = propio ? '' : 'none'
+  $('pieDias').style.display = propio ? '' : 'none'
+  $('notaComida').style.display = propio ? '' : 'none'
+  const cont = $('dias'); cont.innerHTML = ''
+  dias.forEach((d, i) => {
+    const fila = document.createElement('div')
+    fila.className = 'dia' + (d ? '' : ' libre')
+    const malo = d && aMin(d[1]) <= aMin(d[0])
+    fila.innerHTML = `<label class="nombre"><input type="checkbox" ${d ? 'checked' : ''} aria-label="Trabaja el ${DIAS[i].toLowerCase()}"> ${DIAS[i]}</label>`
+      + (d
+        ? `<span class="horas-in"><input type="time" step="900" value="${d[0]}" aria-label="Entrada del ${DIAS[i].toLowerCase()}"> a `
+          + `<input type="time" step="900" value="${d[1]}" class="${malo ? 'mal' : ''}" aria-label="Salida del ${DIAS[i].toLowerCase()}"></span>`
+        : `<span class="horas-in no-trab">No trabaja</span>`)
+      + `<span class="h">${d ? (malo ? '—' : fmtH(horasDia(d))) : '0 h'}</span>`
+    fila.querySelector('input[type=checkbox]').addEventListener('change', (e) => {
+      dias[i] = e.target.checked ? [...(TALLER[i] ?? ['08:30', '14:30'])] : null
+      pintarDlg()
+    })
+    const [ent, sal] = fila.querySelectorAll('input[type=time]')
+    if (ent) {
+      ent.addEventListener('change', (e) => { dias[i][0] = e.target.value || dias[i][0]; pintarDlg() })
+      sal.addEventListener('change', (e) => { dias[i][1] = e.target.value || dias[i][1]; pintarDlg() })
+    }
+    cont.appendChild(fila)
+  })
+  $('copiarLunes').disabled = dias[0] === null
+  $('total').innerHTML = `Semana: <b>${fmtH(semana(dias))}</b> · taller 40 h`
+  const err = errores()
+  $('errHor').textContent = err ?? ''
+  $('errHor').classList.toggle('on', err !== null)
+  const sinCambio = JSON.stringify(propio ? dias : null) === JSON.stringify(enEdicion.horario)
+  $('guardarHor').disabled = err !== null || sinCambio
+}
+$('mTaller').addEventListener('click', () => { propio = false; pintarDlg() })
+$('mPropio').addEventListener('click', () => { propio = true; pintarDlg() })
+$('copiarLunes').addEventListener('click', () => {
+  dias = dias.map((d, i) => (i === 0 || d === null ? d : [...dias[0]]))
+  pintarDlg()
+})
+$('cancelarHor').addEventListener('click', () => $('veloHor').classList.remove('on'))
+$('guardarHor').addEventListener('click', () => {
+  enEdicion.horario = propio ? dias.map((d) => (d ? [...d] : null)) : null
+  $('veloHor').classList.remove('on')
+  pintarTabla(); pintarCarga()
+})
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('veloHor').classList.remove('on') })
+
+// ── panel de carga (simulado) ────────────────────────────────────────────────
+/** Mismo trabajo para todos: 4 normales (1/20) + 2 glass (1/17), en fracción de jornada de 9 h. */
+const FRACCION = 4 / 20 + 2 / 17
+DIAS.forEach((d, i) => { const o = document.createElement('option'); o.value = i; o.textContent = d; $('selDia').appendChild(o) })
+$('selDia').addEventListener('change', pintarCarga)
+const colorNivel = (p) => (p >= 90 ? 'var(--rojo)' : p >= 60 ? 'var(--amarillo)' : 'var(--verde)')
+function pintarCarga() {
+  const dia = Number($('selDia').value)
+  const cont = $('filasCarga'); cont.innerHTML = ''
+  for (const u of usuarios.filter(esTecnico)) {
+    const d = (u.horario ?? TALLER)[dia]
+    const h = horasDia(d)
+    const pct = h === 0 ? null : FRACCION * (9 / h) * 100
+    const fila = document.createElement('div')
+    fila.className = 'ft'
+    fila.innerHTML = `<span class="n">${u.nombre}</span>`
+      + `<span class="carril"><span style="width:${pct === null ? 0 : Math.min(100, pct)}%;background:${pct === null ? 'transparent' : colorNivel(pct)}"></span></span>`
+      + `<span class="p" style="color:${pct === null ? 'var(--azul-medio)' : colorNivel(pct)}">${pct === null ? '—' : Math.round(pct) + ' %'}</span>`
+      + `<span class="tip">${pct === null ? 'Hoy no trabaja' : `4 normales · 2 glass<br>${u.horario ? `jornada: ${fmtH(h)} (horario propio)` : `jornada: ${fmtH(h)}`}`}</span>`
+    cont.appendChild(fila)
+  }
+}
+
+// ── vistas ───────────────────────────────────────────────────────────────────
+function verVista(cual) {
+  $('vistaUsu').classList.toggle('on', cual === 'usu')
+  $('vistaCarga').classList.toggle('on', cual === 'carga')
+  $('vUsu').setAttribute('aria-pressed', String(cual === 'usu'))
+  $('vCarga').setAttribute('aria-pressed', String(cual === 'carga'))
+  $('navUsu').classList.toggle('on', cual === 'usu')
+  $('navAsig').classList.toggle('on', cual === 'carga')
+}
+$('vUsu').addEventListener('click', () => verVista('usu'))
+$('vCarga').addEventListener('click', () => verVista('carga'))
+$('btnGuia').addEventListener('click', () => $('guia').classList.toggle('on'))
+
+pintarTabla(); pintarCarga()
+</script>
+</body>
+</html>
