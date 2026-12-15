@@ -35,16 +35,21 @@ Las que, en la misma pasada:
 Por tanto **nunca** mejora una fila enviada sin IMEI que espera al picado (1.5.3, «lo que sale es lo que se pica»), ni una con
 marca o con «falta por enviar» (todas están cerradas o marcadas).
 
-## El puesto de ahora
+## El puesto de la reserva
 
-El puesto de la reserva actual **se recalcula** en cada pasada con el reservado tal y como está hoy en NSYS (`LoQueVale`); no
-se lee del porqué del historial. Así, si el reservado cambió de grado (p. ej. un C que el taller pasó a A; no es lo normal, el
-taller casi nunca repara un móvil que no se haya picado a mano en un pedido) y ya es de puesto 1, no se cambia.
+El puesto de la reserva se **lee del porqué** del último apunte `RESERVADO` de la fila cuyo IMEI es el reservado de hoy
+(«Puesto 3 · Caja · Pulir · C» → 3). Es el puesto con el que se reservó.
 
-- Se calcula **sin** la restricción del trabajo abierto del taller (`conTrabajo = false`): esa restricción decide qué se reserva,
-  no si lo ya reservado sigue en su puesto.
-- Si el reservado **no cabe en ningún puesto** (null), la fila **no se mejora**: eso lo deciden las reglas de soltar, no esta.
-- Si el reservado ya es de **puesto 1**, no hay nada mejor: la fila no entra.
+**No se recalcula con NSYS** (cambio sobre el primer borrador del 15/12, al escribir el plan): con al-bot encendido, el bot
+descuenta el reservado y NSYS lo pone en «Pedidos realizados». Un móvil sin caja o en Devolución cuenta como N/A y baja de puesto
+(en la web, un exacto sin caja es puesto 4), pero en «Pedidos realizados» ya no se sabe de qué caja venía: el recálculo daría un
+puesto antes del descuento y otro después, según por dónde fuera el bot. Lo que se pierde (un reservado al que el taller sube el
+grado) casi no pasa: el taller casi nunca repara un móvil que no se haya picado a mano en un pedido (Imad, 15/12).
+
+- Sin apunte `RESERVADO` de ese IMEI, o sin «Puesto N» al principio del porqué: la fila **no se mejora**.
+- Puesto 1: no hay nada mejor; la fila no entra.
+- Consecuencia esperada: una reserva web de un exacto **sin caja o en Devolución** (puesto 4) cambia a un exacto de una caja
+  (puesto 1) cuando lo haya. Puede ser buena parte de la primera pasada (ver «Interruptor y primera pasada»).
 
 ## El reparto con tope
 
@@ -107,7 +112,7 @@ volver en NSYS.
 - `historial.ts`: `case 'MEJOR_PUESTO'` → «`<IMEI>`: entró un móvil de puesto mejor; vuelve a stock».
 - `AyudaPedidos.tsx`: una línea en la parte de la reserva: «Si entra un móvil que encaja mejor (un puesto mejor), la reserva
   cambia sola al nuevo y el de antes vuelve a stock. Las filas sin reserva van primero».
-- Número de la web a **1.8.0** (`package.json`); servidor a **1.8.0** (`pom.xml`).
+- Número de la web a **1.8.0** (`package.json`). El servidor no lleva número en el código: solo el tag `v1.8.0`.
 - **En el móvil:** sin cambios de diseño. Es una línea más del historial y de la ayuda, que ya se adaptan; nada de anchos nuevos.
 
 ## Fuera
@@ -117,6 +122,7 @@ volver en NSYS.
 - Quitarle la reserva a otra fila para mejorar una de canal más prioritario: no, nunca.
 - Mejorar filas que salieron sin IMEI (1.5.3) o con marca.
 - Soltar una reserva cuyo reservado ya no cabe en ningún puesto: queda como hoy.
+- Recalcular el puesto de la reserva con NSYS (ver «El puesto de la reserva»).
 - El recomendador de la celda no cambia.
 
 ## Pruebas
@@ -129,11 +135,11 @@ volver en NSYS.
   - una fila sin reserva y una con reserva de puesto 3 quieren el mismo móvil → se lo lleva la sin reserva y la otra no cambia;
   - no mejora una fila enviada sin IMEI (1.5.3), una con marca ni una con IMEI picado;
   - el reservado de otra fila y los reservados en el paso 3 no son candidatos;
-  - el puesto de ahora se recalcula (un reservado que pasó a puesto 1 no se cambia) y sin la restricción del trabajo;
-  - un reservado que no cabe en ningún puesto no se mejora;
+  - el puesto de la reserva sale del apunte `RESERVADO`; sin apunte (o sin «Puesto N») no se mejora;
   - con `pedidos.reserva.mejorar = false`, no se llama nunca.
 - **`ReservaDAOTest`** (`mejorarReserva`): escribe los dos apuntes y la reserva nueva en orden; no hace nada si, con el bloqueo,
-  la fila tiene otro reservado, IMEI, marca o está cerrada; va en READ COMMITTED.
+  la fila tiene otro reservado, IMEI, marca o está cerrada; va en READ COMMITTED. (`puestosReservados`): el puesto del último
+  `RESERVADO` del IMEI reservado de hoy; uno de otro IMEI o sin «Puesto N» no cuenta.
 - **`BotDAOTest` / `ReglaDevolucionesTest`**: un `RESERVA_QUITADA — MEJOR_PUESTO` es salida `SALIDA_RESERVA` y el viejo sale en la
   lista como `RESERVA_LIBERADA`; el nuevo, reservado, no.
 - **Web**: el texto del historial para `MEJOR_PUESTO` y la línea de la ayuda (`PedidosAyuda.test.tsx`).
