@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · Pendientes en el móvil (1.9.0)</title>
+<style>
+  :root{
+    --azul-noche:#001232; --azul-medio:#2C3B54; --azul-gris:#586376; --crema:#F6F6F6; --superficie:#FFFFFF; --fondo-vista:#DDE1E7;
+    --borde-input:#D4D8DE; --pill-borde:#C8CDD5; --pill-bg:#F0F2F5; --fila-sep:#C2C8D0; --texto-sub:#8A94A6; --seleccion:#EAF1FF;
+    --rep-bg:#E3F2FD; --rep-tx:#1565C0; --glass-bg:#E0F2F1; --glass-tx:#00796B; --pul-bg:#EDE7F6; --pul-tx:#5E35B1;
+    --sol-brd:#C07800; --sol-bg:#FDEBC8; --inc-brd:#B83746; --inc-bg:#E8C8CE; --urg-bg:#FDDEDE; --urg-tx:#C62828;
+    --rec-bg:#E8F5E9; --rec-tx:#2E7D32; --ent-bg:#E8EAF6; --ent-tx:#3949AB; --neutro:#E8EAF0;
+  }
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,'Segoe UI',sans-serif;background:#eceef2;color:#1d2433}
+  .pagina{display:flex;gap:28px;padding:22px 28px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+  .guia{width:330px} .guia h1{font-size:19px;margin:0 0 4px;color:var(--azul-noche)} .guia .sub{color:var(--azul-gris);font-size:12.5px;margin:0 0 14px}
+  .guia h2{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--azul-gris);margin:18px 0 6px}
+  .guia ol,.guia ul{margin:0;padding-left:18px;font-size:13px;line-height:1.5} .guia li{margin-bottom:5px}
+  .controles{display:flex;gap:6px;flex-wrap:wrap} .controles button{font:inherit;font-size:12px;font-weight:600;border:1px solid var(--pill-borde);background:#fff;color:var(--azul-medio);border-radius:16px;padding:5px 11px;cursor:pointer}
+  .controles button[aria-pressed="true"]{background:var(--azul-noche);color:var(--crema);border-color:var(--azul-noche)}
+  .registro{margin-top:8px;font-size:11.5px;color:var(--azul-gris);background:#fff;border:1px solid var(--borde-input);border-radius:6px;padding:6px 9px;max-height:150px;overflow:auto}
+  .opcion{display:flex;flex-direction:column;align-items:center;gap:8px}
+  .opcion .rotulo{font-size:14px;font-weight:800;color:var(--azul-noche)} .opcion .rotulo small{display:block;font-weight:500;color:var(--azul-gris);font-size:12px;text-align:center}
+  .marco{width:404px;padding:7px;border-radius:40px;background:#11151c;box-shadow:0 14px 34px rgba(0,0,0,.22)}
+  .movil{position:relative;width:390px;height:844px;border-radius:33px;overflow:hidden;background:var(--fondo-vista);display:flex;flex-direction:column}
+  .topbar{height:64px;background:var(--azul-noche);display:flex;align-items:center;gap:6px;padding:0 12px;flex-shrink:0;color:var(--crema)}
+  .topbar .ham{width:40px;height:40px;display:flex;align-items:center;justify-content:center} .topbar .logo{font-size:10px;font-weight:700;border:1px dashed rgba(246,246,246,.45);border-radius:6px;padding:7px 8px}
+  .topbar b{font-size:13px} .topbar .sp{flex:1} .topbar .av{width:30px;height:30px;border-radius:50%;background:#3D5070;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .cont{flex:1;overflow-y:auto;padding:12px 12px 90px}
+  .tabs{display:flex;background:#fff;border:1px solid var(--pill-borde);border-radius:22px;padding:3px;margin-bottom:10px}
+  .tabs button{flex:1;border:0;background:none;font:inherit;font-size:12.5px;font-weight:700;color:var(--azul-gris);border-radius:18px;padding:8px 4px;cursor:pointer}
+  .tabs button.on{background:var(--azul-noche);color:#fff}
+  .tit{display:flex;align-items:center;gap:8px;margin:2px 2px 10px} .tit h2{margin:0;font-size:17px;color:var(--azul-medio)} .pild{background:var(--pill-bg);border:1px solid var(--pill-borde);border-radius:12px;font-size:11.5px;font-weight:700;color:var(--azul-medio);padding:2px 9px}
+  .filtros{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:10px}
+  .filtros .imei{grid-column:1/-1;height:40px;border:1px solid var(--borde-input);background:#fff;border-radius:8px;padding:0 12px;font-size:14px;display:flex;align-items:center;color:var(--azul-gris)}
+  .sel{height:38px;border:1px solid var(--pill-borde);background:#fff;border-radius:8px;padding:0 12px;font-size:13px;font-weight:600;color:var(--azul-medio);display:flex;align-items:center;justify-content:space-between}
+  .limpiar{height:38px;border:1px solid var(--pill-borde);background:#fff;border-radius:8px;padding:0 12px;font:inherit;font-size:13px;font-weight:600;color:var(--azul-medio)}
+  .tarjeta{position:relative;background:#fff;border-radius:10px;border:1px solid var(--fila-sep);border-left-width:7px;border-left-color:transparent;padding:10px 12px 11px;margin-bottom:9px;cursor:pointer}
+  .tarjeta.sol{border-left-color:var(--sol-brd)} .tarjeta.inc{border-left-color:var(--inc-brd)} .tarjeta.sel-on{background:var(--seleccion);border-color:#3D5070}
+  .l1{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .tipo{font-size:11px;font-weight:800;border-radius:10px;padding:2px 8px} .t-rep{background:var(--rep-bg);color:var(--rep-tx)} .t-glass{background:var(--glass-bg);color:var(--glass-tx)} .t-pul{background:var(--pul-bg);color:var(--pul-tx)}
+  .id{font-size:12px;color:var(--azul-gris);font-weight:600} .fecha{margin-left:auto;font-size:11.5px;color:var(--texto-sub)}
+  .imeiL{font-size:16px;font-weight:800;color:var(--azul-noche);margin:6px 0 1px;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+  .mini{display:inline-block;font-size:10.5px;font-weight:700;border-radius:8px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+  .modelo{font-size:13.5px;color:#222} .meta{font-size:12px;color:var(--azul-gris);margin-top:3px}
+  .coment{font-size:12px;color:#444;background:var(--pill-bg);border-radius:6px;padding:5px 8px;margin-top:6px}
+  .estados{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+  .b{font-size:11px;font-weight:700;border-radius:10px;padding:2px 8px} .b-urg{background:var(--urg-bg);color:var(--urg-tx)} .b-pc{background:#FFF3CD;color:#8A6100}
+  .b-inc{background:var(--inc-bg);color:var(--inc-brd)} .b-sol{background:var(--sol-bg);color:var(--sol-brd)} .b-rec{background:var(--rec-bg);color:var(--rec-tx)} .b-norm{background:var(--neutro);color:var(--azul-gris)} .b-ent{background:var(--ent-bg);color:var(--ent-tx)}
+  .acc{display:flex;gap:8px;margin-top:10px}
+  .primario{flex:1;height:40px;border:0;border-radius:8px;background:var(--azul-noche);color:#fff;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+  .mas{width:44px;height:40px;border:1px solid var(--pill-borde);border-radius:8px;background:#fff;color:var(--azul-medio);font-size:20px;font-weight:800;cursor:pointer;line-height:1}
+  .chev{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:#B0B7C3;font-size:20px}
+  .check{position:absolute;right:12px;top:12px;width:24px;height:24px;border:2px solid var(--pill-borde);border-radius:6px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;color:#fff}
+  .check.on{background:var(--azul-noche);border-color:var(--azul-noche)}
+  .barraPul{position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--fila-sep);padding:10px 12px 14px;display:none;z-index:20}
+  .barraPul.vis{display:block} .barraPul button{width:100%;height:44px;border:0;border-radius:8px;background:var(--azul-noche);color:#fff;font:inherit;font-size:14px;font-weight:700} .barraPul button:disabled{background:#AEB5C1}
+  .velo{position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .15s;z-index:40} .velo.on{opacity:1;pointer-events:auto}
+  .hoja{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:16px 16px 0 0;z-index:41;transform:translateY(105%);transition:transform .2s ease-out;padding:8px 0 18px;max-height:75%;overflow:auto}
+  .hoja.on{transform:none} .asa{width:40px;height:5px;border-radius:3px;background:#C8CDD5;margin:2px auto 8px}
+  .hoja .cab{padding:4px 18px 10px;border-bottom:1px solid var(--pill-bg)} .hoja .cab b{font-size:15px;color:var(--azul-noche)} .hoja .cab div{font-size:12px;color:var(--azul-gris);margin-top:2px}
+  .hoja button.op{display:block;width:100%;text-align:left;border:0;background:none;font:inherit;font-size:15px;color:var(--azul-medio);padding:14px 18px;border-bottom:1px solid var(--pill-bg);cursor:pointer}
+  .hoja button.op.prim{font-weight:800;color:var(--azul-noche)} .hoja button.op.peligro{color:var(--inc-brd)} .hoja button.op:active{background:var(--seleccion)}
+  .aviso{position:absolute;left:8px;right:8px;bottom:14px;background:var(--azul-noche);color:var(--crema);border-radius:10px;padding:11px 14px;font-size:13px;font-weight:600;z-index:60;opacity:0;transform:translateY(12px);transition:.2s;pointer-events:none} .aviso.on{opacity:1;transform:none}
+  .vacia{text-align:center;color:var(--texto-sub);font-size:13px;padding:30px 0}
+</style>
+</head>
+<body>
+<div class="pagina">
+  <section class="guia">
+    <h1>Pendientes en el móvil · prototipo</h1>
+    <p class="sub">Versión 1.9.0 · por debajo de 768 px. Datos inventados. En el ordenador no cambia nada.</p>
+    <h2>Lo mismo en las dos opciones</h2>
+    <ul>
+      <li>Pestañas <b>Reparaciones · Glass · Pulidos</b> a todo el ancho, con su número.</li>
+      <li>Filtros: el IMEI a todo el ancho; debajo, Tipo y Limpiar.</li>
+      <li>Cada fila es una <b>tarjeta</b>: tipo, Id y fecha; el <b>IMEI grande</b> (con «Glass: X» / «Rep: X»); modelo; asignado por y cliente; el comentario si lo hay; los estados (Urgente, Por cerrar, Incidencia, Solicitud…). El borde izquierdo de color, como la fila: naranja solicitud, rojo incidencia.</li>
+      <li><b>Pulidos</b>: una casilla en cada tarjeta y la barra «Completar seleccionados (n)» fija abajo.</li>
+    </ul>
+    <h2>Lo que cambia: cómo se llega a las acciones</h2>
+    <ul>
+      <li><b>A · Tocar la tarjeta</b>: se abre una hoja desde abajo con todo: Añadir reparación, Marcar por cerrar, Entregar glass, Marcar que llegó, Copiar IMEI, Borrar (supertécnico).</li>
+      <li><b>B · Botón + «⋯»</b>: «Añadir reparación» va en la tarjeta, a un toque; el resto, en el «⋯» (la misma hoja).</li>
+    </ul>
+    <h2>Rol</h2>
+    <div class="controles" role="group" aria-label="Rol">
+      <button data-rol="TECNICO" aria-pressed="true">Técnico</button>
+      <button data-rol="SUPER" aria-pressed="false">Supertécnico</button>
+    </div>
+    <h2>Lo que hiciste</h2>
+    <div class="registro" id="registro"><div>Prototipo cargado.</div></div>
+  </section>
+
+  <div class="opcion" data-choice="a"><div class="rotulo">A · Tocar la tarjeta<small>todo en la hoja de abajo</small></div><div class="marco"><div class="movil" id="movilA"></div></div></div>
+  <div class="opcion" data-choice="b"><div class="rotulo">B · Botón + «⋯» <small>Añadir a un toque; el resto en ⋯</small></div><div class="marco"><div class="movil" id="movilB"></div></div></div>
+</div>
+
+<script>
+const datos = {
+  rep: [
+    {id:'R20261214_031', tipo:'rep', imei:'350000000000017', mini:{t:'Glass: Técnico C', c:'t-glass'}, modelo:'iPhone 13 128 GB Azul · Pantalla', fecha:'14/12 10:42', por:'Logística 1', cliente:'Cliente de ejemplo', coment:'No enciende tras caída', est:['urg','sol'], borde:'sol', porCerrar:false},
+    {id:'R20261214_027', tipo:'rep', imei:'350000000000025', modelo:'iPhone 14 256 GB Negro · Batería', fecha:'14/12 09:15', por:'Logística 2', cliente:'', coment:'', est:['norm'], borde:'', porCerrar:false},
+    {id:'R20261213_112', tipo:'rep', imei:'350000000000033', modelo:'iPhone 12 64 GB Blanco · Cámara trasera', fecha:'13/12 18:20', por:'Logística 1', cliente:'Otro cliente S.L.', coment:'Revisar también el altavoz', est:['inc'], borde:'inc', porCerrar:false},
+    {id:'R20261213_095', tipo:'rep', imei:'350000000000041', modelo:'iPhone 15 128 GB Rosa · Altavoz', fecha:'13/12 12:05', por:'Logística 2', cliente:'', coment:'', est:['pc','rec'], borde:'sol', porCerrar:true},
+  ],
+  glass: [
+    {id:'G20261214_008', tipo:'glass', imei:'350000000000058', mini:{t:'Rep: Técnico A', c:'t-rep'}, modelo:'iPhone 13 mini 128 GB · Glass', fecha:'14/12 11:02', por:'Logística 1', cliente:'', coment:'', est:['norm'], borde:'', entregado:false},
+    {id:'G20261213_041', tipo:'glass', imei:'350000000000066', modelo:'iPhone 14 Pro 128 GB · Glass', fecha:'13/12 16:40', por:'Logística 2', cliente:'Cliente de ejemplo', coment:'Marco rayado', est:['ent'], borde:'', entregado:true},
+  ],
+  pul: [
+    {id:'P20261214_003', tipo:'pul', imei:'350000000000074', modelo:'iPhone 12 Pro 256 GB · Pulido', fecha:'14/12 08:30', por:'Logística 1', cliente:'', coment:''},
+    {id:'P20261214_002', tipo:'pul', imei:'350000000000082', modelo:'iPhone 13 256 GB Verde · Pulido', fecha:'14/12 08:29', por:'Logística 1', cliente:'', coment:''},
+    {id:'P20261213_019', tipo:'pul', imei:'350000000000090', modelo:'iPhone 11 64 GB Rojo · Pulido', fecha:'13/12 19:11', por:'Logística 2', cliente:'', coment:'Solo la tapa'},
+  ],
+};
+const TXT = {urg:['Urgente','b-urg'], pc:['Por cerrar','b-pc'], inc:['Incidencia','b-inc'], sol:['Solicitud','b-sol'], rec:['Recibido','b-rec'], norm:['Normal','b-norm'], ent:['Entregado','b-ent']};
+const TIPO = {rep:['Reparación','t-rep'], glass:['Glass','t-glass'], pul:['Pulido','t-pul']};
+let rol = 'TECNICO';
+const log = (t) => { const d=document.createElement('div'); d.textContent=new Date().toLocaleTimeString('es-ES')+' · '+t; document.getElementById('registro').prepend(d); };
+
+function montar(raiz, modo){
+  const st = { tab:'rep', marcados:new Set(), abierta:null };
+  raiz.innerHTML = `
+    <div class="topbar"><span class="ham">☰</span><span class="logo">LOGO</span><b>FSGR:</b><span class="sp"></span><span>🔔</span><span class="av">TE</span></div>
+    <div class="cont"></div>
+    <div class="barraPul"><button disabled>Completar seleccionados</button></div>
+    <div class="velo"></div><div class="hoja"></div><div class="aviso"></div>`;
+  const cont = raiz.querySelector('.cont'), velo = raiz.querySelector('.velo'), hoja = raiz.querySelector('.hoja'), barra = raiz.querySelector('.barraPul'), aviso = raiz.querySelector('.aviso');
+  const avisar = (t) => { aviso.textContent=t; aviso.classList.add('on'); setTimeout(()=>aviso.classList.remove('on'),2200); };
+  function tarjeta(r){
+    const pul = r.tipo==='pul';
+    const est = (r.est||[]).map(k=>`<span class="b ${TXT[k][1]}">${TXT[k][0]}</span>`).join('');
+    return `<div class="tarjeta ${r.borde||''} ${pul&&st.marcados.has(r.id)?'sel-on':''}" data-id="${r.id}">
+      <div class="l1"${pul?' style="padding-right:34px"':''}><span class="tipo ${TIPO[r.tipo][1]}">${TIPO[r.tipo][0]}</span><span class="id">${r.id}</span><span class="fecha">${r.fecha}</span></div>
+      <div class="imeiL">${r.imei}${r.mini?`<span class="mini ${r.mini.c}">${r.mini.t}</span>`:''}</div>
+      <div class="modelo">${r.modelo}</div>
+      <div class="meta">Asignó: ${r.por}${r.cliente?` · Cliente: ${r.cliente}`:''}</div>
+      ${r.coment?`<div class="coment">💬 ${r.coment}</div>`:''}
+      ${est?`<div class="estados">${est}</div>`:''}
+      ${pul?`<span class="check ${st.marcados.has(r.id)?'on':''}" data-check="${r.id}">✓</span>`:''}
+      ${!pul&&modo==='b'?`<div class="acc"><button class="primario" data-anadir="${r.id}">${r.tipo==='glass'?'Añadir glass':'Añadir reparación'}</button><button class="mas" data-mas="${r.id}" aria-label="Más acciones">⋯</button></div>`:''}
+      ${!pul&&modo==='a'?`<span class="chev">›</span>`:''}
+    </div>`;
+  }
+  function pintar(){
+    const lista = datos[st.tab];
+    const n = {rep:datos.rep.length, glass:datos.glass.length, pul:datos.pul.length};
+    cont.innerHTML = `
+      <div class="tabs">${['rep','glass','pul'].map(k=>`<button data-tab="${k}" class="${st.tab===k?'on':''}">${{rep:'Reparaciones',glass:'Glass',pul:'Pulidos'}[k]} (${n[k]})</button>`).join('')}</div>
+      <div class="tit"><h2>${st.tab==='pul'?'Pulidos pendientes':'Mis asignaciones pendientes'}</h2><span class="pild">${lista.length} pendientes</span></div>
+      <div class="filtros"><div class="imei">Filtrar por IMEI…</div><div class="sel">Tipo: todas <span>▾</span></div><button class="limpiar">Limpiar</button></div>
+      ${lista.map(tarjeta).join('')}`;
+    barra.classList.toggle('vis', st.tab==='pul');
+    const b = barra.querySelector('button'); b.disabled = st.marcados.size===0; b.textContent = `Completar seleccionados${st.marcados.size?` (${st.marcados.size})`:''}`;
+  }
+  function abrirHoja(r){
+    st.abierta = r;
+    const ops = [];
+    ops.push(['prim', r.tipo==='glass'?'Añadir glass':'Añadir reparación', 'anadir']);
+    if (r.tipo==='rep') ops.push(['', r.porCerrar?'Quitar por cerrar':'Marcar por cerrar','pc']);
+    if (r.tipo==='rep' && r.mini) ops.push(['', 'Marcar glass entregado','ent']);
+    if (r.tipo==='glass') ops.push(['', r.entregado?'Deshacer entrega':'Marcar que llegó','lleg']);
+    ops.push(['', 'Copiar IMEI','copiar']);
+    if (rol==='SUPER') ops.push(['peligro','Borrar asignación','borrar']);
+    if (modo==='b') ops.shift();
+    hoja.innerHTML = `<div class="asa"></div><div class="cab"><b>${r.imei}</b><div>${r.id} · ${r.modelo}</div></div>${ops.map(o=>`<button class="op ${o[0]}" data-op="${o[2]}">${o[1]}</button>`).join('')}<button class="op" data-op="cancelar" style="text-align:center;color:var(--azul-gris)">Cancelar</button>`;
+    hoja.classList.add('on'); velo.classList.add('on');
+    log(`${modo.toUpperCase()}: hoja de acciones de ${r.id}`);
+  }
+  const cerrarHoja = () => { hoja.classList.remove('on'); velo.classList.remove('on'); };
+  velo.onclick = cerrarHoja;
+  hoja.onclick = (e) => {
+    const op = e.target.closest('[data-op]')?.dataset.op; if(!op) return; const r = st.abierta; cerrarHoja();
+    const t = {anadir:`Se abre el formulario de ${r.id} (en la 1.9.0, el de escritorio a pantalla completa)`, pc:`${r.porCerrar?'Quitado':'Marcado'} por cerrar`, ent:'Glass marcado como entregado', lleg:r.entregado?'Entrega deshecha':'Marcado que llegó', copiar:`IMEI ${r.imei} copiado`, borrar:`Pide confirmación para borrar ${r.id}`}[op];
+    if (op==='pc'){ r.porCerrar=!r.porCerrar; r.est=(r.est||[]).filter(x=>x!=='pc'); if(r.porCerrar) r.est.unshift('pc'); pintar(); }
+    if (t){ avisar(t); log(`${modo.toUpperCase()}: ${t}`); }
+  };
+  cont.onclick = (e) => {
+    const tab = e.target.closest('[data-tab]'); if (tab){ st.tab=tab.dataset.tab; st.marcados.clear(); pintar(); log(`${modo.toUpperCase()}: pestaña ${tab.textContent}`); return; }
+    const an = e.target.closest('[data-anadir]'); if (an){ const t=`Se abre el formulario de ${an.dataset.anadir}`; avisar(t); log(`B: ${t}`); return; }
+    const mas = e.target.closest('[data-mas]'); if (mas){ abrirHoja(datos[st.tab].find(r=>r.id===mas.dataset.mas)); return; }
+    const card = e.target.closest('.tarjeta'); if (!card) return;
+    const r = datos[st.tab].find(x=>x.id===card.dataset.id);
+    if (r.tipo==='pul'){ st.marcados.has(r.id)?st.marcados.delete(r.id):st.marcados.add(r.id); pintar(); log(`${modo.toUpperCase()}: ${st.marcados.size} pulidos marcados`); return; }
+    if (modo==='a') abrirHoja(r);
+  };
+  barra.querySelector('button').onclick = () => { const n=st.marcados.size; datos.pul = datos.pul.filter(r=>!st.marcados.has(r.id)); st.marcados.clear(); pintar(); avisar(`${n} pulidos completados`); log(`${modo.toUpperCase()}: ${n} pulidos completados`); };
+  pintar();
+  return pintar;
+}
+const pA = montar(document.getElementById('movilA'), 'a');
+const pB = montar(document.getElementById('movilB'), 'b');
+document.querySelectorAll('[data-rol]').forEach(b=>b.onclick=()=>{ rol=b.dataset.rol; document.querySelectorAll('[data-rol]').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); log('Rol: '+(rol==='SUPER'?'Supertécnico (puede borrar)':'Técnico')); });
+</script>
+</body>
+</html>
