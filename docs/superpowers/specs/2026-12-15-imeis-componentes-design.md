@@ -68,8 +68,8 @@ resto de la fila sigue abriendo el detalle.
 
 ### 5. «Copiar celda»
 
-El menú de clic derecho copia lo que se ve, en una línea: `2 Rep · 1 Glass — lcdi14pro, lcdi14pro (reut.)`. Sin piezas que
-enseñar, solo el recuento, como hoy.
+El menú de clic derecho copia lo que se ve, en una línea: `2 Rep · 1 Glass — lcdi14pro, lcdi14pro (reut.)` (o
+`1 Rep — sin piezas`). Sin segunda línea (solo glass o pulidos), solo el recuento, como hoy.
 
 ## Fuera de alcance
 
