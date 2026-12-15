@@ -1,4 +1,4 @@
-# Horario por técnico (1.9.0) — plan de implementación
+# Horario por técnico (1.10.0) — plan de implementación
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Versión **1.9.0** (reservada en `C:\Users\dev\Documents\Apuntes\versiones.md`). Solo la web lleva el número (`package.json`); el servidor se marca con el tag.
+- Versión **1.10.0** (reservada en `C:\Users\dev\Documents\Apuntes\versiones.md`). Solo la web lleva el número (`package.json`); el servidor se marca con el tag.
 - Horas del día = salida − entrada, **menos 30 min si pasa de 6 h** (6 h justas no restan). Taller: entrada 8:30 y salida de `Jornada.SALIDA` → 9/9/8/8/6/0/0, 40 h a la semana.
 - Sin periodos (o fecha anterior al primero) = horario del taller. El «hasta» **no se guarda**: es el día antes del siguiente periodo.
 - Con el horario del taller, la carga y la glass automática dan **exactamente** lo mismo que antes (las pruebas que ya hay no cambian de valores).
@@ -68,9 +68,9 @@
 ```bash
 cd /c/Users/dev/Documents/ProgramaReparaciones
 git -C gestion-reparaciones-servidor fetch -q && git -C gestion-reparaciones-web fetch -q && git fetch -q
-grep -n "^| 1.9.0" /c/Users/dev/Documents/Apuntes/versiones.md
+grep -n "^| 1.10.0" /c/Users/dev/Documents/Apuntes/versiones.md
 ```
-Expected: la línea de la 1.9.0 reservada para el horario por técnico. Si otra sesión la tiene, parar y preguntar a Imad.
+Expected: la línea de la 1.10.0 reservada para el horario por técnico. Si otra sesión la tiene, parar y preguntar a Imad.
 
 - [ ] **Step 2: Crear las ramas desde `origin/main` en worktrees**
 
@@ -118,7 +118,7 @@ import java.time.LocalTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Horario por técnico (1.9.0): la regla de la comida y el horario del taller como única fuente. */
+/** Horario por técnico (1.10.0): la regla de la comida y el horario del taller como única fuente. */
 class HorarioTest {
 
     private static Horario.Franja f(String entrada, String salida) {
@@ -176,7 +176,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Periodos con fecha «desde» (1.9.0): el horario en una fecha y el «hasta» deducido. */
+/** Periodos con fecha «desde» (1.10.0): el horario en una fecha y el «hasta» deducido. */
 class PeriodosTest {
 
     private static Horario manana() {
@@ -370,7 +370,7 @@ Expected: BUILD SUCCESS, 0 fallos.
 
 ```bash
 git add src/main/java/com/reparaciones/servidor/util src/test/java/com/reparaciones/servidor/util
-git commit -m "feat(horario): Horario y Periodos, el horario de un tecnico en una fecha con la media hora de comida (1.9.0)"
+git commit -m "feat(horario): Horario y Periodos, el horario de un tecnico en una fecha con la media hora de comida (1.10.0)"
 ```
 
 ---
@@ -402,7 +402,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Carga con el horario de cada técnico (1.9.0): el % va sobre SUS horas de hoy. */
+/** Carga con el horario de cada técnico (1.10.0): el % va sobre SUS horas de hoy. */
 class CargaTecnicosHorarioTest {
 
     private static ReparacionResumen asig(String idRep, int idTec) {
@@ -454,7 +454,7 @@ En `CargaTecnicos.java`:
 3. Sustituir la sobrecarga de 5 parámetros con `DayOfWeek` (la que empieza en `public static java.util.Map<Integer, DiaTecnico> calcularDia(` con `@param inicioHoy`) por estas dos:
 
 ```java
-    /** Con el horario del taller para todos (el cálculo de antes de la 1.9.0). */
+    /** Con el horario del taller para todos (el cálculo de antes de la 1.10.0). */
     public static java.util.Map<Integer, DiaTecnico> calcularDia(
             List<ReparacionResumen> abiertas, List<ReparacionResumen> cerradasHoy,
             java.time.DayOfWeek dia, boolean soloPedidos, LocalDateTime inicioHoy) {
@@ -526,7 +526,7 @@ Expected: nada.
 
 ```bash
 git add src/main/java/com/reparaciones/servidor/service/CargaTecnicos.java src/test/java/com/reparaciones/servidor
-git commit -m "feat(carga): el porcentaje de cada tecnico va sobre sus horas de hoy; fuera JORNADA_HORAS (1.9.0)"
+git commit -m "feat(carga): el porcentaje de cada tecnico va sobre sus horas de hoy; fuera JORNADA_HORAS (1.10.0)"
 ```
 
 ---
@@ -557,7 +557,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** Glass automática con el horario de cada técnico (1.9.0): la carga cuenta en proporción a sus horas de la semana. */
+/** Glass automática con el horario de cada técnico (1.10.0): la carga cuenta en proporción a sus horas de la semana. */
 class PrediccionGlassHorarioTest {
 
     private static final String IMEI_GLASS = "000000000000009";
@@ -604,7 +604,7 @@ Expected: COMPILATION ERROR (no hay `elegir` con 8 parámetros).
 En `PrediccionGlass.java`: añadir los imports `com.reparaciones.servidor.util.Horario` y `java.util.function.ToDoubleFunction`; sustituir la `elegir` de 7 parámetros (la que hace el bucle) por:
 
 ```java
-    /** Con el horario del taller para todos (el reparto de antes de la 1.9.0). */
+    /** Con el horario del taller para todos (el reparto de antes de la 1.10.0). */
     public static Tecnico elegir(List<Tecnico> tecnicos, List<ReparacionResumen> abiertas,
                                  List<ReparacionResumen> cerradasHoy, List<VerdeEnModal> verdesModal,
                                  String imei, boolean conCliente, LocalDateTime inicioHoy) {
@@ -647,7 +647,7 @@ En `PrediccionGlass.java`: añadir los imports `com.reparaciones.servidor.util.H
     }
 ```
 
-Añadir al Javadoc de la clase, al final del párrafo: «Desde la 1.9.0 la carga de cada candidato se pondera por sus horas de la semana (×40/horas).»
+Añadir al Javadoc de la clase, al final del párrafo: «Desde la 1.10.0 la carga de cada candidato se pondera por sus horas de la semana (×40/horas).»
 
 - [ ] **Step 4: Ver que pasan (también las de siempre)**
 
@@ -658,7 +658,7 @@ Expected: BUILD SUCCESS.
 
 ```bash
 git add src/main/java/com/reparaciones/servidor/service/PrediccionGlass.java src/test/java/com/reparaciones/servidor/service/PrediccionGlassHorarioTest.java
-git commit -m "feat(glass): la glass automatica pondera la carga por las horas de la semana de cada tecnico (1.9.0)"
+git commit -m "feat(glass): la glass automatica pondera la carga por las horas de la semana de cada tecnico (1.10.0)"
 ```
 
 ---
@@ -686,7 +686,7 @@ git commit -m "feat(glass): la glass automatica pondera la carga por las horas d
 `sql/migracion-horario-tecnico.sql`:
 
 ```sql
--- 1.9.0 · Horario por técnico (spec 2026-12-15-horario-por-tecnico). Solo añade: dos tablas vacías.
+-- 1.10.0 · Horario por técnico (spec 2026-12-15-horario-por-tecnico). Solo añade: dos tablas vacías.
 -- Sin periodos, cada técnico usa el horario del taller (como hasta ahora).
 -- Vuelta atrás (con el servidor anterior ya puesto): DROP TABLE Horario_Dia; DROP TABLE Horario_Periodo;
 
@@ -712,7 +712,7 @@ CREATE TABLE IF NOT EXISTS Horario_Dia (
 );
 ```
 
-En `sql/crear_bd.sql`, justo después del `);` que cierra `CREATE TABLE Tecnico`, pegar las dos `CREATE TABLE` de arriba (sin `IF NOT EXISTS`, como el resto del fichero) precedidas de la línea `-- Horario por técnico (1.9.0): periodos con fecha «desde»; sin periodos, el del taller.`
+En `sql/crear_bd.sql`, justo después del `);` que cierra `CREATE TABLE Tecnico`, pegar las dos `CREATE TABLE` de arriba (sin `IF NOT EXISTS`, como el resto del fichero) precedidas de la línea `-- Horario por técnico (1.10.0): periodos con fecha «desde»; sin periodos, el del taller.`
 
 - [ ] **Step 2: Escribir las pruebas del DAO**
 
@@ -739,7 +739,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/** HorarioDAO (1.9.0): agrupar las filas del JOIN en periodos, y guardar sustituyendo el de ese «desde». */
+/** HorarioDAO (1.10.0): agrupar las filas del JOIN en periodos, y guardar sustituyendo el de ese «desde». */
 class HorarioDAOTest {
 
     private final JdbcTemplate jdbc = mock(JdbcTemplate.class);
@@ -927,7 +927,7 @@ Expected: las dos tablas creadas. Si no hay MariaDB local, saltar este paso y de
 
 ```bash
 git add sql/migracion-horario-tecnico.sql sql/crear_bd.sql src/main/java/com/reparaciones/servidor/dao/HorarioDAO.java src/test/java/com/reparaciones/servidor/dao/HorarioDAOTest.java
-git commit -m "feat(horario): tablas Horario_Periodo y Horario_Dia y HorarioDAO (1.9.0)"
+git commit -m "feat(horario): tablas Horario_Periodo y Horario_Dia y HorarioDAO (1.10.0)"
 ```
 
 ---
@@ -958,7 +958,7 @@ En **los dos** tests (`CargaTecnicosControllerTest` y `PrediccionGlassController
 Añadir a `CargaTecnicosControllerTest`:
 
 ```java
-    /** 1.9.0: T2 trabaja de 8:30 a 14:30 TODOS los días (así la prueba no depende del día en que corre): 6 h hoy, horario
+    /** 1.10.0: T2 trabaja de 8:30 a 14:30 TODOS los días (así la prueba no depende del día en que corre): 6 h hoy, horario
      *  propio, y su % va sobre 6 h. T1 sigue con el del taller. */
     @Test void cadaTecnicoLlevaSusHorasDeHoy() throws Exception {
         mockearTecnicosActivos();
@@ -986,7 +986,7 @@ Añadir a `CargaTecnicosControllerTest`:
 Añadir a `PrediccionGlassControllerTest` (adaptar los nombres del helper de asignación y de los técnicos a los que ya usa el fichero; aquí `asig(idRep, idTec, cliente)` y técnicos con `esGlass = true`):
 
 ```java
-    /** 1.9.0: con la misma carga, la glass va a quien tiene más horas a la semana aunque el alfabeto diga otra cosa. */
+    /** 1.10.0: con la misma carga, la glass va a quien tiene más horas a la semana aunque el alfabeto diga otra cosa. */
     @Test void laGlassVaAQuienTieneMasHorasConLaMismaCarga() throws Exception {
         when(tecnicoDao.getAllActivos()).thenReturn(List.of(
                 new Tecnico(1, "Ana", true, true, true), new Tecnico(2, "Bea", true, true, true)));
@@ -1028,7 +1028,7 @@ Expected: FAIL en las dos pruebas nuevas (`horasHoy` no existe; la glass va a An
 
     /** Abiertas (las tres categorías) + completadas hoy; cerradasHoy vacío si esa consulta falla. inicioHoy: el corte
      *  de las completadas hoy en la zona de la JVM, para saber qué «por cerrar» se marcó hoy (spec 2026-11-16 §2).
-     *  horarios: el de hoy de cada técnico con periodos (1.9.0); vacío si esa consulta falla (todos con el del taller). */
+     *  horarios: el de hoy de cada técnico con periodos (1.10.0); vacío si esa consulta falla (todos con el del taller). */
     public record Estado(List<ReparacionResumen> abiertas, List<ReparacionResumen> cerradasHoy, LocalDateTime inicioHoy,
                          Map<Integer, Horario> horarios) {
         public Horario horarioDe(int idTec) {
@@ -1051,13 +1051,13 @@ y al final de `cargar()`:
         return new Estado(abiertas, cerradasHoy, corte.toLocalDateTime(), horarios);
 ```
 
-Imports: `com.reparaciones.servidor.dao.HorarioDAO`, `com.reparaciones.servidor.util.Horario`, `com.reparaciones.servidor.util.Jornada`, `java.time.LocalDate`, `java.util.Map`. Actualizar el Javadoc de la clase: «…y los horarios de hoy de los técnicos (1.9.0)».
+Imports: `com.reparaciones.servidor.dao.HorarioDAO`, `com.reparaciones.servidor.util.Horario`, `com.reparaciones.servidor.util.Jornada`, `java.time.LocalDate`, `java.util.Map`. Actualizar el Javadoc de la clase: «…y los horarios de hoy de los técnicos (1.10.0)».
 
 `CargaTecnicosRespuesta.java`:
 
 ```java
     /** Una fila: el técnico y sus porcentajes del día ya escalados a SU jornada de hoy. horasHoy: esas horas (0 = no
-     *  trabaja hoy); horarioPropio: si hoy tiene un horario propio en vez del del taller (1.9.0). */
+     *  trabaja hoy); horarioPropio: si hoy tiene un horario propio en vez del del taller (1.10.0). */
     public record FilaCarga(int idTec, String nombre, double pctHecho, double pctPendiente,
                             DesgloseDto hecho, DesgloseDto pendiente, boolean sinJornada,
                             double horasHoy, boolean horarioPropio) {}
@@ -1080,7 +1080,7 @@ Imports: `com.reparaciones.servidor.dao.HorarioDAO`, `com.reparaciones.servidor.
 y `filas(...)`:
 
 ```java
-    /** Una fila por técnico ACTIVO, con ceros para quien no aparezca en el mapa, cada una con sus horas de hoy (1.9.0). */
+    /** Una fila por técnico ACTIVO, con ceros para quien no aparezca en el mapa, cada una con sus horas de hoy (1.10.0). */
     private List<CargaTecnicosRespuesta.FilaCarga> filas(Map<Integer, CargaTecnicos.DiaTecnico> mapa,
                                                           CargaAsignacionesService.Estado estado,
                                                           DayOfWeek dia, List<Tecnico> tecnicos) {
@@ -1123,7 +1123,7 @@ Expected: BUILD SUCCESS, sin fallos (si alguna prueba de contexto llama a la car
 
 ```bash
 git add src/main/java src/test/java
-git commit -m "feat(carga): la carga y la glass automatica leen el horario vigente hoy de cada tecnico; FilaCarga con horasHoy y horarioPropio (1.9.0)"
+git commit -m "feat(carga): la carga y la glass automatica leen el horario vigente hoy de cada tecnico; FilaCarga con horasHoy y horarioPropio (1.10.0)"
 ```
 
 ---
@@ -1259,7 +1259,7 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** /api/usuarios/{idUsu}/horario (1.9.0): solo ADMIN; leer, guardar (crear o sustituir) y borrar periodos, con su log. */
+/** /api/usuarios/{idUsu}/horario (1.10.0): solo ADMIN; leer, guardar (crear o sustituir) y borrar periodos, con su log. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(UsuariosOperativosTestConfig.class)
@@ -1394,7 +1394,7 @@ Expected: COMPILATION ERROR.
 ```java
 package com.reparaciones.servidor.administracion;
 
-/** Un día de un horario propio (1.9.0): 1 = lunes … 7 = domingo, horas en "HH:mm". */
+/** Un día de un horario propio (1.10.0): 1 = lunes … 7 = domingo, horas en "HH:mm". */
 public record DiaHorario(int dia, String entrada, String salida) {}
 ```
 
@@ -1408,7 +1408,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Un periodo de horario de un técnico (1.9.0): desde qué día, hasta cuándo (deducido; null en el último), si es «como
+/** Un periodo de horario de un técnico (1.10.0): desde qué día, hasta cuándo (deducido; null en el último), si es «como
  *  el taller» y, si no, sus días. */
 public record PeriodoHorario(LocalDate desde, @Schema(nullable = true) LocalDate hasta, boolean taller, List<DiaHorario> dias) {}
 ```
@@ -1432,7 +1432,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-/** Validación del horario de Gestión › Usuarios (1.9.0) y sus textos (API y log). Puro. */
+/** Validación del horario de Gestión › Usuarios (1.10.0) y sus textos (API y log). Puro. */
 final class ValidacionHorario {
 
     private ValidacionHorario() {}
@@ -1639,7 +1639,7 @@ public class HorarioController {
 
 ```java
 /** Una persona en Gestión › Usuarios (1.4.0): sus roles marcados (ADMIN sin la LOGISTICA que incluye) y, si tiene ficha
- *  de técnico, sus marcas de glass y estadísticas. Desde la 1.9.0, si hoy tiene un horario propio, desde cuándo y sus
+ *  de técnico, sus marcas de glass y estadísticas. Desde la 1.10.0, si hoy tiene un horario propio, desde cuándo y sus
  *  días (dos campos sueltos y no un objeto: un $ref no puede ser nulo en el contrato OpenAPI 3.0). */
 public record UsuarioVista(int idUsu, String nombre, String nombreUsuario, List<String> roles, boolean activo,
                            @Schema(nullable = true) Integer idTec,
@@ -1687,7 +1687,7 @@ Y en `RolesUsuariosTest` (lista como admin) añadir `@MockBean com.reparaciones.
 En `OpenApiContractTest`, en una prueba nueva junto a las demás (mismo patrón que `elContratoPublicaLosOtrosEnBloques`):
 
 ```java
-    /** 1.9.0: horario por técnico. */
+    /** 1.10.0: horario por técnico. */
     @Test void elContratoPublicaElHorario() throws Exception {
         String token = jwtUtil.generateToken(new UsuarioPrincipal(1, "admin", "", "ADMIN", null));
         var res = mvc.perform(get("/v3/api-docs").header("Authorization", "Bearer " + token)).andReturn().getResponse();
@@ -1718,7 +1718,7 @@ Expected: BUILD SUCCESS.
 
 ```bash
 git add src/main/java src/test/java
-git commit -m "feat(usuarios): GET/PUT/DELETE del horario de un tecnico por periodos y su horario de hoy en la lista (1.9.0)"
+git commit -m "feat(usuarios): GET/PUT/DELETE del horario de un tecnico por periodos y su horario de hoy en la lista (1.10.0)"
 ```
 
 ---
@@ -1780,7 +1780,7 @@ import {
 const M = { entrada: '08:30', salida: '14:30' }
 const MANANA: DiasEditor = [M, M, M, M, M, null, null]
 
-describe('horario (1.9.0)', () => {
+describe('horario (1.10.0)', () => {
   it('horas del día: salida − entrada, y media hora menos si pasa de 6 h', () => {
     expect(horasDia({ entrada: '08:30', salida: '18:00' })).toBe(9)
     expect(horasDia({ entrada: '08:30', salida: '17:00' })).toBe(8)
@@ -1846,7 +1846,7 @@ Expected: FAIL (no existe `./horario`).
 import type { DiaHorario, PeriodoHorario } from '@/shared/api/client'
 
 /**
- * Horario por técnico (1.9.0, spec 2026-12-15-horario-por-tecnico): lo puro del diálogo de Usuarios. Las horas de un día
+ * Horario por técnico (1.10.0, spec 2026-12-15-horario-por-tecnico): lo puro del diálogo de Usuarios. Las horas de un día
  * son salida − entrada, menos media hora de comida si pasa de 6 h (la misma regla que el servidor, que es quien manda).
  */
 export type Franja = { entrada: string; salida: string }
@@ -1953,7 +1953,7 @@ Expected: PASS y sin errores de tipos.
 
 ```bash
 git add api/openapi.json src/shared/api tests/local src/modules
-git commit -m "feat(usuarios): contrato del horario por tecnico y horario.ts (horas, etiquetas, fechas, validacion) (1.9.0)"
+git commit -m "feat(usuarios): contrato del horario por tecnico y horario.ts (horas, etiquetas, fechas, validacion) (1.10.0)"
 ```
 
 ---
@@ -2012,7 +2012,7 @@ Expected: FAIL (no existen los hooks).
 - [ ] **Step 3: Implementar** (en `api.ts`; añadir `useQuery`, `UseQueryResult` al import de react-query y `DiaHorario`, `PeriodoHorario` al de `client`)
 
 ```ts
-/** Periodos del horario de un técnico (1.9.0). Cuelga de CLAVE_USUARIOS: cualquier escritura de la página la recarga. */
+/** Periodos del horario de un técnico (1.10.0). Cuelga de CLAVE_USUARIOS: cualquier escritura de la página la recarga. */
 export const claveHorario = (idUsu: number) => [...CLAVE_USUARIOS, 'horario', idUsu] as const
 
 export function usePeriodosHorario(idUsu: number): UseQueryResult<PeriodoHorario[]> {
@@ -2064,7 +2064,7 @@ Expected: PASS.
 
 ```bash
 git add src/modules/gestion/usuarios/api.ts src/modules/gestion/usuarios/api.test.tsx
-git commit -m "feat(usuarios): hooks para leer, guardar y borrar periodos de horario (1.9.0)"
+git commit -m "feat(usuarios): hooks para leer, guardar y borrar periodos de horario (1.10.0)"
 ```
 
 ---
@@ -2131,7 +2131,7 @@ function montar(usuario: UsuarioVista, periodos: PeriodoHorario[]) {
   return { puts, deletes }
 }
 
-describe('HorarioDialog (1.9.0)', () => {
+describe('HorarioDialog (1.10.0)', () => {
   it('un técnico con el del taller: editor nuevo desde hoy, sin cambios no deja guardar', async () => {
     montar(base, [])
     expect(screen.getByRole('heading', { name: 'Horario de Técnico 3' })).toBeInTheDocument()
@@ -2228,7 +2228,7 @@ const BOTON_PRI = 'h-auto rounded bg-azul-noche px-5 py-2 text-[12px] font-bold 
 type Props = { usuario: UsuarioVista | null; onCerrar: () => void; hoy?: string }
 type Editor = { desde: string; propio: boolean; dias: DiasEditor }
 
-/** Horario de un técnico (1.9.0, prototipo aprobado el 15/12): arriba el editor de un periodo («desde» + como el taller o
+/** Horario de un técnico (1.10.0, prototipo aprobado el 15/12): arriba el editor de un periodo («desde» + como el taller o
  *  horario propio), abajo los periodos con Editar y Borrar. Cada guardado o borrado se aplica al momento. */
 export function HorarioDialog({ usuario, onCerrar, hoy }: Props) {
   return (
@@ -2429,7 +2429,7 @@ Expected: PASS, sin errores de tipos ni de lint.
 
 ```bash
 git add src/modules/gestion/usuarios/HorarioDialog.tsx src/modules/gestion/usuarios/HorarioDialog.test.tsx
-git commit -m "feat(usuarios): dialogo de horario con periodos (editor, lista, editar y borrar) (1.9.0)"
+git commit -m "feat(usuarios): dialogo de horario con periodos (editor, lista, editar y borrar) (1.10.0)"
 ```
 
 ---
@@ -2529,7 +2529,7 @@ Expected: PASS.
 
 ```bash
 git add src/modules/gestion/usuarios
-git commit -m "feat(usuarios): boton de horario en los tecnicos y etiqueta con su horario propio de hoy (1.9.0)"
+git commit -m "feat(usuarios): boton de horario en los tecnicos y etiqueta con su horario propio de hoy (1.10.0)"
 ```
 
 ---
@@ -2549,7 +2549,7 @@ git commit -m "feat(usuarios): boton de horario en los tecnicos y etiqueta con s
 En `carga.test.ts` (importar `lineaJornada`, `textoSinJornada`):
 
 ```ts
-describe('jornada propia en el panel (1.9.0)', () => {
+describe('jornada propia en el panel (1.10.0)', () => {
   it('la línea de jornada solo sale con horario propio y jornada hoy', () => {
     expect(lineaJornada(filaCarga({ horarioPropio: true, horasHoy: 6 }))).toBe('Jornada de hoy: 6 h (horario propio)')
     expect(lineaJornada(filaCarga({ horarioPropio: true, horasHoy: 6.5 }))).toBe('Jornada de hoy: 6,5 h (horario propio)')
@@ -2571,7 +2571,7 @@ import { describe, expect, it } from 'vitest'
 import { filaCarga } from '../../test/fabrica'
 import { FilaTecnico } from './FilaTecnico'
 
-describe('FilaTecnico con horario propio (1.9.0)', () => {
+describe('FilaTecnico con horario propio (1.10.0)', () => {
   it('el tooltip añade la jornada de hoy', () => {
     render(<FilaTecnico fila={filaCarga({ nombre: 'Técnico 3', horarioPropio: true, horasHoy: 6 })} alcance="total" onElegir={() => {}} />)
     expect(screen.getByRole('button').getAttribute('title')).toContain('Jornada de hoy: 6 h (horario propio)')
@@ -2593,7 +2593,7 @@ Expected: FAIL.
 En `carga.ts`:
 
 ```ts
-/** Línea del tooltip con la jornada de hoy, solo con horario propio y jornada (1.9.0): explica por qué su % es otro. */
+/** Línea del tooltip con la jornada de hoy, solo con horario propio y jornada (1.10.0): explica por qué su % es otro. */
 export function lineaJornada(f: FilaCarga): string | null {
   if (!f.horarioPropio || f.sinJornada || f.horasHoy <= 0) return null
   const horas = Number.isInteger(f.horasHoy) ? `${f.horasHoy}` : f.horasHoy.toFixed(1).replace('.', ',')
@@ -2623,7 +2623,7 @@ Expected: PASS; en la suite entera, como mucho el fallo preexistente de `Pedidos
 
 ```bash
 git add src/modules/taller/asignaciones
-git commit -m "feat(carga): el panel dice «no trabaja hoy» y la jornada de hoy de quien tiene horario propio (1.9.0)"
+git commit -m "feat(carga): el panel dice «no trabaja hoy» y la jornada de hoy de quien tiene horario propio (1.10.0)"
 ```
 
 ---
@@ -2631,7 +2631,7 @@ git commit -m "feat(carga): el panel dice «no trabaja hoy» y la jornada de hoy
 ### Task 12: Versión, E2E y prueba visual
 
 **Files:**
-- Modify: `package.json` (`"version": "1.9.0"`), `.env.e2e.example`
+- Modify: `package.json` (`"version": "1.10.0"`), `.env.e2e.example`
 - Create: `tests/e2e/horario-tecnico.spec.ts`
 
 **Interfaces:**
@@ -2639,7 +2639,7 @@ git commit -m "feat(carga): el panel dice «no trabaja hoy» y la jornada de hoy
 
 - [ ] **Step 1: Versión**
 
-En `package.json`: `"version": "1.9.0"`. Run: `npm run typecheck` (sin errores).
+En `package.json`: `"version": "1.10.0"`. Run: `npm run typecheck` (sin errores).
 
 - [ ] **Step 2: Escribir la E2E**
 
@@ -2650,7 +2650,7 @@ import { expect, test, type APIRequestContext } from '@playwright/test'
 import { credenciales } from './credenciales.ts'
 
 /**
- * Horario por técnico (1.9.0, spec 2026-12-15-horario-por-tecnico). Solo contra PREPRODUCCIÓN (letrero). ESCRIBE: con
+ * Horario por técnico (1.10.0, spec 2026-12-15-horario-por-tecnico). Solo contra PREPRODUCCIÓN (letrero). ESCRIBE: con
  * E2E_USER crea por la API una asignación de Reparación de un IMEI sintético para E2E_TEC_PRUEBA; con ADMIN_USER le pone a
  * ese técnico un periodo de 8:30 a 14:30 TODOS los días desde hoy (así no depende del día en que se corre) y comprueba que
  * su % en la carga pasa a ir sobre 6 h, y que el diálogo de Usuarios lo enseña. afterAll borra el periodo, la asignación y
@@ -2782,7 +2782,7 @@ test('un horario de 6 h cambia el % de la carga y sale en el diálogo de Usuario
 En `.env.e2e.example`, tras el bloque de `panel-carga.spec.ts`, añadir:
 
 ```
-# horario-tecnico.spec.ts ESCRIBE (1.9.0): con E2E_USER crea una asignación de un IMEI sintético para E2E_TEC_PRUEBA y con
+# horario-tecnico.spec.ts ESCRIBE (1.10.0): con E2E_USER crea una asignación de un IMEI sintético para E2E_TEC_PRUEBA y con
 # ADMIN_USER le pone un periodo de horario 8:30-14:30 desde hoy; comprueba la carga y el diálogo de Usuarios y lo borra todo.
 # Se salta si ese técnico ya tiene un periodo con fecha de hoy. Solo contra preproducción.
 ```
@@ -2807,18 +2807,18 @@ Seguir el procedimiento de la prueba visual de la 1.6.0 (`docs/superpowers/specs
 cd /c/Users/dev/Documents/wt/servidor-horario-tecnico && mvn -q test 2>&1 | tail -5
 cd /c/Users/dev/Documents/wt/web-horario-tecnico && npm run check 2>&1 | tail -8
 git add package.json .env.e2e.example tests/e2e/horario-tecnico.spec.ts
-git commit -m "chore: 1.9.0 (horario por tecnico) y su E2E de preproduccion"
+git commit -m "chore: 1.10.0 (horario por tecnico) y su E2E de preproduccion"
 ```
 Expected: servidor verde; web verde salvo el preexistente de `PedidosFiltros`.
 
 - [ ] **Step 6: Apuntar el estado**
 
-En `C:\Users\dev\Documents\Apuntes\versiones.md`, la línea de la 1.9.0: «**En rama (fecha)**: servidor `<sha>`, web `<sha>`, sin subir. Falta: revisión, merge, turno de preprod (migración + E2E `horario-tecnico.spec.ts`) y datos iniciales con Imad». Sin merge, push ni tags: eso lo decide Imad.
+En `C:\Users\dev\Documents\Apuntes\versiones.md`, la línea de la 1.10.0: «**En rama (fecha)**: servidor `<sha>`, web `<sha>`, sin subir. Falta: revisión, merge, turno de preprod (migración + E2E `horario-tecnico.spec.ts`) y datos iniciales con Imad». Sin merge, push ni tags: eso lo decide Imad.
 
 ---
 
 ## Después del plan (no son tareas de código)
 
-- **Guion de preprod** (`Apuntes/preprod/v190-preprod.md`): migración SQL → servidor → web; E2E `horario-tecnico.spec.ts`; mirar a mano el diálogo en el PC y en el móvil.
-- **Guion de producción** (`Apuntes/prod-v190.md`): copia (`backup-erp.sh`), migración, servidor, web; **datos iniciales con Imad** (la persona de 8:30 a 14:30 y desde cuándo; el de media jornada los miércoles hasta el 01/11/2026; los dos al 75 % desde el 01/09/2026, con su entrada y salida).
+- **Guion de preprod** (`Apuntes/preprod/v1100-preprod.md`): migración SQL → servidor → web; E2E `horario-tecnico.spec.ts`; mirar a mano el diálogo en el PC y en el móvil.
+- **Guion de producción** (`Apuntes/prod-v1100.md`): copia (`backup-erp.sh`), migración, servidor, web; **datos iniciales con Imad** (la persona de 8:30 a 14:30 y desde cuándo; el de media jornada los miércoles hasta el 01/11/2026; los dos al 75 % desde el 01/09/2026, con su entrada y salida).
 - Documentación de módulo + Mermaid + decisión, como cada versión hecha.
