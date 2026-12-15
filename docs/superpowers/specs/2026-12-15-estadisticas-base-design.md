@@ -6,7 +6,7 @@
 | **Estado** | Aprobado en brainstorming. Pendiente de revisión del documento y del prototipo |
 | **Versión** | Se reserva en `Apuntes/versiones.md` al hacer el plan. Va **después de la 1.9.0** (horario por técnico), de la que depende |
 | **Ramas** | `docs_estadisticas_base` (raíz). Las de código las crea el plan |
-| **Prototipo** | Pendiente: `assets/2026-12-15-estadisticas-base-prototipo.html` (§9.4) |
+| **Prototipo** | [assets/2026-12-15-estadisticas-base-prototipo.html](assets/2026-12-15-estadisticas-base-prototipo.html), comprobado con Playwright a 1280 y 390 px (sin errores ni desplazamiento lateral). Pendiente de aprobación |
 | **Referencia** | El programa externo «Calidad del taller» v10 (24-nov-2026). Copia sin datos en `Apuntes/calidad-taller-programa-v10/`. Análisis y cifras en `Apuntes/calidad-taller-migracion-analisis.md` |
 
 **En el móvil:**
@@ -93,7 +93,7 @@ Es el módulo «Ayer» del programa externo, más «Hoy» en vivo:
 
    Las dos se comparan con la media del **mismo día de la semana de las 8 semanas anteriores** (`semanas_dia_tipo`), sin contar festivos, y dicen con cuántos días se compara.
    - Un sábado o un domingo solo tiene horas extra: sus tarjetas son los teléfonos en horas extra y los puntos por hora extra, frente a los mismos días anteriores en que hubo horas extra.
-   - **Hoy** se compara igual y dice «hasta las HH:MM».
+   - **Hoy** se compara con los mismos días de la semana **contando solo hasta la misma hora** («los 7 martes anteriores hasta las 12:40»). Un día a medias no se compara con días enteros.
 4. **Quién hizo qué:**
    - por técnico: teléfonos (y entre paréntesis los de horas extra), puntos de horario normal (y entre paréntesis los de horas extra), puntos por jornada, su media en los mismos días de la semana y sus horas extra;
    - el apoyo al final, sin comparar;
@@ -138,6 +138,14 @@ Es el módulo «Ayer» del programa externo, más «Hoy» en vivo:
 3. **Objetivos de cada técnico:** sus 6 meses, la media del resto de su grupo y el objetivo («mantener» si ya está igual o mejor).
 4. **Valores de puntos y de combinación**, editables (§7.2). Sustituye al ⚙ Valores del JavaFX.
 5. **Calibración de los puntos** (§5.7).
+5b. **Cómo anota cada técnico** (`anotacion`, 6 meses, grupo de reparación, solo trabajos R):
+   - piezas por teléfono y día;
+   - % de teléfonos-día con alguna tarea en un «otro» con texto;
+   - % con lavado de cámara, y lavados frente a los esperados por sus modelos (la tasa de lavado de cada modelo en el taller);
+   - abrir y cerrar por cada 100 reparaciones;
+   - % de «otro» sin comentario.
+
+   En rojo, 1,5 veces la media del grupo o más. Separa las diferencias de trabajo de las diferencias de anotación. La columna «tareas escritas en la columna de pieza» del script no existe en el ERP, porque las piezas son códigos.
 6. **Festivos:** los del periodo mostrado y los próximos, para comprobarlos. Se mantienen donde ya se mantienen para Pedidos.
 7. **Glosario:** los textos del programa externo, con lo que aún no existe quitado.
 
@@ -309,6 +317,7 @@ Por **ámbito** (cada técnico, cada grupo como si fuera un técnico, el taller 
 - **Resultados:**
   - mañana (hasta las 14:00), mediodía (14:00-15:00) y tarde (desde las 15:00), y «tarde frente a mañana», por técnico y para el taller, también mes a mes;
   - la última hora de los lunes y martes (puntos por hora de 17:00 a 18:00 y de 17:30 a 18:00, hora mediana del último cierre, % de días sin cierres desde las 17:00 y las 17:30).
+- **Con horario propio:** las franjas se cortan en su entrada y su salida. Quien sale antes de las 15:00 no tiene «tarde» ni «tarde frente a mañana» (guion y «sin tarde»), y no entra en la tarde del taller.
 - **No fiable**, en gris con el motivo: más del 60 % de sus teléfonos cerrados en el mismo minuto que el anterior, o menos de 8 jornadas completas. El taller suma solo a los fiables.
 
 ### 5.9 Referencias, objetivos y «lo más destacable» (`referencias`, `objetivos`)
