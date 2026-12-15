@@ -124,8 +124,8 @@ CREATE TABLE Horario_Dia (
 - **`GET /api/usuarios/{idUsu}/horario`**: los periodos del técnico, del más nuevo al más viejo, cada uno con `desde`, `hasta`
   (calculado, `null` en el último), `taller` y `dias`. Lista vacía si no tiene.
 - **`PUT /api/usuarios/{idUsu}/horario/{desde}`** (`desde` = `yyyy-MM-dd`), cuerpo `{ taller: true }` o `{ taller: false,
-  dias: [{ dia, entrada, salida }] }`: crea o sustituye el periodo de ese día. Con Idempotency-Key, como el resto de escrituras
-  de la página. Responde la lista de periodos actualizada.
+  dias: [{ dia, entrada, salida }] }`: crea o sustituye el periodo de ese día. Sin Idempotency-Key, como «Cambiar roles»: repetir
+  la petición deja lo mismo (la clave es el «desde»). Responde la lista de periodos actualizada.
 - **`DELETE /api/usuarios/{idUsu}/horario/{desde}`**: borra ese periodo (404 si no existe).
 - Errores: 404 si el usuario no existe; 409 si no tiene ficha de técnico (`ID_TEC` nulo) o no tiene el rol Técnico (solo al
   guardar; leer y borrar se permiten). 422 si: la fecha no es válida; un periodo propio sin días; un día repetido o fuera de
@@ -168,8 +168,8 @@ CREATE TABLE Horario_Dia (
     **Editar** (lo carga en el editor) y **Borrar** (pide confirmar con un segundo clic: «¿Borrar?»). Sin periodos: «Ninguno:
     usa el horario del taller desde siempre».
   - Abajo, **Cerrar**. Cada guardado o borrado se aplica al momento (no hay un «Guardar» general).
-  - Al guardar o borrar se recargan `CLAVE_USUARIOS`, `CLAVE_CARGA_TECNICOS` (`shared/api/cargaTecnicos.ts`) y los periodos
-    del diálogo.
+  - Al guardar o borrar se recarga `CLAVE_USUARIOS` (que incluye los periodos del diálogo, `['usuarios', 'horario', idUsu]`). La
+    carga de técnicos ya se vuelve a pedir tras cualquier escritura (regla general de `queryClient.ts`).
 - **`horario.ts`** (nuevo, puro): `horasDia`, `horasSemana`, `etiquetaHorario`, `resumenDias`, `HORARIO_TALLER` (copia en la web
   del horario del taller, solo para pintar el editor; el que manda es el del servidor) y la validación.
 - **`api.ts`**: `usePeriodosHorario(idUsu)`, `useGuardarPeriodo()` y `useBorrarPeriodo()`, como `useCambiarRoles()` (silencian
@@ -179,7 +179,7 @@ CREATE TABLE Horario_Dia (
 
 - El cálculo ya viene del servidor: sin cambios en barras, colores ni orden.
 - **`FilaTecnico.tsx`**: si `horarioPropio`, el tooltip añade la línea «Jornada de hoy: 6 h (horario propio)». Si `sinJornada`
-  por su horario un día que el taller sí trabaja, el texto pequeño dice **«no trabaja hoy»** en vez de «sin jornada hoy».
+  y `horarioPropio`, el texto pequeño dice **«no trabaja hoy»** en vez de «sin jornada hoy».
 - La lista «Técnicos a asignar» del modal usa los mismos % del servidor: no cambia.
 
 **En el móvil:** el diálogo de horario ocupa toda la pantalla (como las demás ventanas por debajo de 768 px desde la 1.6.0); en
@@ -188,7 +188,8 @@ texto. Sin anchos fijos. La tabla de Usuarios se desplaza en horizontal como hoy
 
 ### Versión
 
-`package.json` de la web y `pom.xml` del servidor a **1.9.0** (la web enseña el número en producción).
+`package.json` de la web a **1.9.0** (la web enseña el número en producción). El servidor no lleva número en el `pom.xml`: se
+marca con el tag `v1.9.0`.
 
 ## Pruebas
 
