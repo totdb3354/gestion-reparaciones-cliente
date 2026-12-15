@@ -4,7 +4,7 @@
 |---|---|
 | **Fecha** | 15/12/2026 |
 | **Estado** | Aprobado en brainstorming. Pendiente de revisión del documento y del prototipo |
-| **Versión** | Se reserva en `Apuntes/versiones.md` al hacer el plan. Va **después de la 1.9.0** (horario por técnico), de la que depende |
+| **Versión** | Se reserva en `Apuntes/versiones.md` al hacer el plan. Va **después de la 1.10.0** (horario por técnico), de la que depende |
 | **Ramas** | `docs_estadisticas_base` (raíz). Las de código las crea el plan |
 | **Prototipo** | [assets/2026-12-15-estadisticas-base-prototipo.html](assets/2026-12-15-estadisticas-base-prototipo.html), comprobado con Playwright a 1280 y 390 px (sin errores ni desplazamiento lateral). Pendiente de aprobación |
 | **Referencia** | El programa externo «Calidad del taller» v10 (24-nov-2026). Copia sin datos en `Apuntes/calidad-taller-programa-v10/`. Análisis y cifras en `Apuntes/calidad-taller-migracion-analisis.md` |
@@ -60,7 +60,7 @@ Este documento es el **subproyecto 1**. Los demás tendrán su propio spec, plan
 | D4 | **Papel en estadísticas** por técnico: REPARACION / CRISTAL / POSVENTA / APOYO / NO_CUENTA. Sustituye a `ES_ESTADISTICA`. Sin historial: un cambio vale también para lo ya calculado |
 | D5 | **Valoración v7 entera y editable por ADMIN**: valores y parámetros de combinación. Cada cambio queda en el Log y recalcula todo el histórico |
 | D6 | **Cálculo al pedirlo, en memoria, con caché** (opción A). Sin tablas de resultados |
-| D7 | La jornada y las horas extra usan el **horario de cada técnico** (`Horario_Periodo`, 1.9.0). Es la única diferencia con el script en este tema, decidida con la 1.9.0 |
+| D7 | La jornada y las horas extra usan el **horario de cada técnico** (`Horario_Periodo`, 1.10.0). Es la única diferencia con el script en este tema, decidida con la 1.10.0 |
 | D8 | Los festivos salen de **`Calendario_festivo`**, la tabla que ya usa Pedidos |
 | D9 | Se retiran `/api/reparaciones/estadisticas/puntos`, `PuntosCalculo` y los endpoints de excluir/incluir de estadísticas |
 | D10 | El programa externo **sigue funcionando** hasta el subproyecto 7, como referencia de las cifras |
@@ -256,7 +256,7 @@ En orden:
 
 ### 5.5 Jornada y horas extra (`es_extra`, `horas_del_dia`, `estimar_horas_extra`)
 
-El horario de un técnico en un día sale de `Periodos.en(fecha)` (1.9.0). Sin periodo, el del taller.
+El horario de un técnico en un día sale de `Periodos.en(fecha)` (1.10.0). Sin periodo, el del taller.
 
 - **Hora extra:**
   - un cierre en sábado o domingo, en un festivo de `Calendario_festivo` o en un día que su horario no trabaja;
@@ -361,7 +361,7 @@ flowchart LR
   subgraph BD[(MariaDB)]
     R[Reparacion + Reparacion_componente + Componente]
     T[Tecnico.PAPEL_ESTADISTICA]
-    H[Horario_Periodo / Horario_Dia · 1.9.0]
+    H[Horario_Periodo / Horario_Dia · 1.10.0]
     F[Calendario_festivo]
     V[Dificultad_puntos]
   end
@@ -527,7 +527,7 @@ Antes del plan: un HTML con datos de ejemplo y el aspecto del ERP, con las cuatr
 
 | Diferencia | Por qué | Hasta |
 |---|---|---|
-| Horario de cada técnico en vez del del taller con factor | Decidido con la 1.9.0 | Siempre |
+| Horario de cada técnico en vez del del taller con factor | Decidido con la 1.10.0 | Siempre |
 | Datos desde el 11/06/2026 (6 meses de referencia y objetivos distintos mientras el script tenga datos anteriores) | D2 | Hasta que los 6 meses del script sean todos del ERP (enero de 2027: el script usa la hoja hasta el 6-jul para las reparaciones) |
 | Sin revisiones NSYS en los puntos | Subproyecto 4 | Subproyecto 4 |
 | La pantalla puesta por una rotura propia puntúa | Subproyecto 3 | Subproyecto 3 |
