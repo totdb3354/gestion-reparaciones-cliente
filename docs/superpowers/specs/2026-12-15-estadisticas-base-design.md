@@ -200,7 +200,7 @@ Todas siguen el programa externo salvo lo que se dice. Entre paréntesis, la fun
 - «pulir» → pulir;
 - si no, «otro: <texto>».
 
-Si una reparación tiene varias piezas «otro» y el texto se parte con «+» en el mismo número de trozos, cada pieza toma su trozo.
+La regla del script de partir el texto con «+» entre varias piezas «otro» de una misma fila no hace falta: en el ERP cada pieza es una fila con su propia observación.
 
 **Un «otro» que solo anota una pantalla rota** (el texto habla de «pantalla» o «lcd» y dice «rota», «he roto» o «rota por mí», y no encaja en ninguna tarea) **no es trabajo**: no puntúa ni cuenta como teléfono (`anotacion_rotura`). Las anotaciones se guardan en la foto para el subproyecto 3.
 
@@ -396,7 +396,7 @@ flowchart LR
 
   Cada respuesta lleva `calculadoA` (la hora de la foto).
 - **Valores:** `GET/PUT /api/valores-dificultad` (ya existe, ADMIN) acepta las claves nuevas, valida de 0 a 99,99, deja el antes y el después en `Log_Actividad` e invalida la foto.
-- **Papel:** `PATCH /api/usuarios/tecnicos/{id}/papel-estadistica` (ADMIN), con Log, e invalida la foto. Sustituye a `/excluir-estadisticas` e `/incluir-estadisticas`.
+- **Papel:** `PUT /api/usuarios/{idUsu}/papel-estadistica` (ADMIN, en el `UsuariosController` de Gestión › Usuarios, que trabaja por `idUsu`), con Log, e invalida la foto. Sustituye a `/api/usuarios/tecnicos/{idTec}/excluir-estadisticas` e `/incluir-estadisticas`. `UsuarioVista.esEstadistica` pasa a `papelEstadistica`.
 
 ### 6.2 Rendimiento
 
@@ -412,7 +412,7 @@ Vista previa, migración y comprobación, como las demás migraciones.
 
 - Se actualizan a la v7: chasis 3, pantalla 1,5, glass 0,625, marco 0,625, otro 0,75, pulido 0,75, abrir 0,375 y cerrar 0,375. Batería, cámara y tapa siguen igual.
 - Claves nuevas: `laser` 0,25, `revision` 0,2, `puerto_carga` 1,5, `face_id` 1, `digitalizador` 1, `comb_segunda` 0,5, `comb_bateria_chasis` 0,25, `comb_tope_otro` 1,5, `comb_tope_telefono` 4 y `union_dias` 3.
-- `DECIMAL(4,2)` cabe todo.
+- **`PUNTOS` pasa de `DECIMAL(4,2)` a `DECIMAL(5,3)`**: con dos decimales, 0,625 y 0,375 se guardarían como 0,63 y 0,38. La pantalla de valores y el Log admiten tres decimales.
 - La vista previa enseña los valores actuales de producción, que pueden ser distintos de la semilla: quedan en el Log de la migración para volver atrás.
 
 ### 7.2 `Tecnico.PAPEL_ESTADISTICA`
@@ -433,7 +433,7 @@ Se añaden los festivos de Madrid capital desde el 11/06/2026 que faltan:
 | 2026-11-02 | Todos los Santos, trasladado |
 | 2026-11-09 | La Almudena |
 
-**No se añade** el 07/12/2026: se trabajó. La vista previa comprueba qué hay ya de diciembre de 2026.
+El **07/12/2026** ya está en la tabla (traslado de la Constitución, Comunidad de Madrid) y **se queda** (decisión de Imad, 15/12). Lo que el taller trabajó ese día cuenta como horas extra. La vista previa comprueba qué hay ya de 2026.
 
 ### 7.4 Vuelta atrás
 
@@ -531,7 +531,8 @@ Antes del plan: un HTML con datos de ejemplo y el aspecto del ERP, con las cuatr
 | Datos desde el 11/06/2026 (6 meses de referencia y objetivos distintos mientras el script tenga datos anteriores) | D2 | Hasta que los 6 meses del script sean todos del ERP (enero de 2027: el script usa la hoja hasta el 6-jul para las reparaciones) |
 | Sin revisiones NSYS en los puntos | Subproyecto 4 | Subproyecto 4 |
 | La pantalla puesta por una rotura propia puntúa | Subproyecto 3 | Subproyecto 3 |
-| Festivos de `Calendario_festivo` (sin «por confirmar») | D8 | Siempre |
+| Festivos de `Calendario_festivo` (sin «por confirmar»). El 07/12/2026 es festivo: lo trabajado ese día es hora extra (en el script, día normal) | D8 y decisión de Imad (15/12) | Siempre |
+| Lo que cierra un técnico con papel NO_CUENTA no entra en nada (en el script, un técnico fuera de `informe` y de `apoyo` sí entra en el total del taller) | D4 | Siempre |
 | «Hoy» en vivo | Ventaja del ERP | Siempre |
 
 ## 12. Fuera de alcance
