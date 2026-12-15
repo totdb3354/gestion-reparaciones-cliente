@@ -95,6 +95,20 @@ día). La fecha de asignación, el chasis, el comentario y el resto sí vuelven 
 
 No hay pintado optimista: como el ID cambia, la web espera la respuesta y recarga la lista.
 
+### Un formulario abierto con el ID viejo
+
+Si el técnico tiene abierto el formulario de la asignación cuando le cambian el tipo, ese formulario sigue con el ID viejo:
+
+- **Guardar fila y Terminar** responden 409 «La asignación ya fue eliminada, completada o reasignada a otro técnico». Como el
+  ID viejo puede volver a usarse en otra asignación nueva (incluso de otro móvil del mismo técnico), desde la 1.7.0 esas dos
+  comprobaciones miran también el **IMEI**: el ID, el técnico y el móvil tienen que cuadrar.
+- **El borrador automático** también da ese 409 si el ID ya no existe. Si el ID se ha reutilizado para otra asignación del
+  mismo técnico, el borrador podría pisar el de esa otra (el borrador no lleva IMEI). Es un caso raro y solo afecta al borrador.
+- **Agotar pieza** no recibe el IMEI y no lo comprueba: en el mismo caso raro, la solicitud de pieza se apuntaría en la otra
+  asignación. Riesgo conocido.
+
+Basta con recargar: el trabajo sale con su ID nuevo.
+
 ### Ruta y registro
 
 | Ruta (solo LOGÍSTICA) | Qué hace |
