@@ -1,6 +1,6 @@
 # Horario por técnico (jornada reducida, con fechas de vigencia)
 
-Fecha: 15/12/2026 · Versión: **1.10.0** (reservada en `Apuntes/versiones.md`) · Ramas: `docs_horario_tecnico` en la raíz;
+Fecha: 15/12/2026 · Versión: **1.11.0** (reservada en `Apuntes/versiones.md`) · Ramas: `docs_horario_tecnico` en la raíz;
 `dev_horario_tecnico` en el servidor y la web.
 Decidido con Imad el 15/12. Prototipo: [assets/2026-12-15-horario-por-tecnico-prototipo.html](assets/2026-12-15-horario-por-tecnico-prototipo.html).
 
@@ -188,8 +188,8 @@ texto. Sin anchos fijos. La tabla de Usuarios se desplaza en horizontal como hoy
 
 ### Versión
 
-`package.json` de la web a **1.10.0** (la web enseña el número en producción). El servidor no lleva número en el `pom.xml`: se
-marca con el tag `v1.10.0`.
+`package.json` de la web a **1.11.0** (la web enseña el número en producción). El servidor no lleva número en el `pom.xml`: se
+marca con el tag `v1.11.0`.
 
 ## Pruebas
 
