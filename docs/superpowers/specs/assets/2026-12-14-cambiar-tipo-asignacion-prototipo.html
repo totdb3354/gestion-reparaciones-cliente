@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · Cambiar el tipo de una asignación</title>
+<style>
+  :root { --azul-noche:#001232; --azul-medio:#2C3B54; --azul-gris:#586376; --fondo:#DDE1E7; --borde:#D4D8DE; --sep:#C2C8D0;
+          --cab:#F6F7F9; --fila-brd:#E0E0E0; --texto-sub:#8A94A6; --crema:#F6F6F6;
+          --rep-bg:#E3F2FD; --rep-tx:#1565C0; --gla-bg:#E0F2F1; --gla-tx:#00796B; --pul-bg:#EDE7F6; --pul-tx:#5E35B1;
+          --urg-bg:#FFEBEE; --urg-tx:#C62828; --aviso-bg:#FFF8E0; --aviso-tx:#7A5C00; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; font-size:13px; color:var(--azul-noche); background:var(--fondo); min-height:100vh; }
+  button { font-family:inherit; }
+  .proto { background:#3b0764; color:#fff; display:flex; align-items:center; gap:10px; padding:6px 12px; font-size:12px; flex-wrap:wrap; }
+  .proto .t { font-weight:700; margin-right:6px; }
+  .seg { display:inline-flex; background:#fff; border-radius:6px; padding:2px; gap:2px; }
+  .seg button { border:0; background:transparent; color:#3b0764; font-weight:700; font-size:12px; padding:4px 10px; border-radius:4px; cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:#3b0764; color:#fff; }
+  .guia { background:#f4f1fb; border-bottom:1px solid #d9cff3; padding:6px 16px; font-size:12px; line-height:1.55; }
+  .guia b { color:#3b0764; }
+  .guia ol { margin:2px 0 0; padding-left:20px; }
+  header { height:40px; background:var(--azul-noche); color:#fff; display:flex; align-items:center; padding:0 20px; font-weight:700; }
+  main { padding:12px 16px 90px; display:flex; flex-direction:column; gap:12px; }
+  h1 { margin:0; font-size:22px; color:var(--azul-medio); }
+  h2 { margin:0 0 6px; font-size:14px; color:var(--azul-medio); }
+  .marco { max-width:100%; }
+  .marco.movil { width:390px; border:8px solid #1b1f27; border-radius:18px; background:#fff; padding:6px 0; }
+  .hoja { overflow:auto; background:#fff; border-radius:6px; border:1px solid var(--borde); }
+  table { border-collapse:separate; border-spacing:0; min-width:1040px; width:100%; table-layout:fixed; }
+  th { background:var(--cab); text-align:left; padding:6px 10px; font-size:12px; border-bottom:1px solid var(--sep); font-weight:600; }
+  td { padding:4px 10px; border-right:1px solid var(--fila-brd); border-bottom:1px solid var(--fila-brd); height:44px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; vertical-align:middle; }
+  td:last-child { border-right:0; }
+  td.ovf { overflow:visible; }
+  tr.nueva td { animation:destello 1.6s ease-out; }
+  @keyframes destello { from { background:#FFF3C4; } to { background:transparent; } }
+  .mono { font-family:Consolas,monospace; font-size:12px; }
+  .pill { display:inline-block; border-radius:10px; padding:2px 10px; font-size:11px; font-weight:700; }
+  .rep { background:var(--rep-bg); color:var(--rep-tx); } .gla { background:var(--gla-bg); color:var(--gla-tx); } .pul { background:var(--pul-bg); color:var(--pul-tx); }
+  .sub { display:block; font-size:10px; color:var(--texto-sub); margin-top:1px; }
+  .badge { display:inline-block; border-radius:8px; padding:1px 7px; font-size:10.5px; font-weight:700; margin-right:3px; }
+  .b-urg { background:var(--urg-bg); color:var(--urg-tx); } .b-aviso { background:var(--aviso-bg); color:var(--aviso-tx); } .b-gris { background:#EEF0F4; color:var(--azul-gris); }
+  /* Combo (imita ComboNavy) */
+  .combo { position:relative; display:inline-block; }
+  .disp { display:inline-flex; align-items:center; justify-content:space-between; gap:6px; border:0; cursor:pointer; font-size:11px; font-weight:600;
+          border-radius:12px; padding:3px 8px 3px 10px; min-width:96px; }
+  .disp.navy { background:var(--azul-noche); color:#fff; }
+  .disp.rep { background:var(--rep-bg); color:var(--rep-tx); font-weight:700; } .disp.gla { background:var(--gla-bg); color:var(--gla-tx); font-weight:700; }
+  .disp .flecha { font-size:9px; opacity:.8; }
+  .lista { position:absolute; z-index:20; top:calc(100% + 3px); left:0; background:#fff; border:1px solid var(--borde); border-radius:6px; padding:4px;
+           box-shadow:0 6px 18px rgba(0,18,50,.18); min-width:200px; white-space:normal; }
+  .op { display:flex; align-items:center; gap:6px; height:28px; padding:0 8px; border-radius:4px; font-size:11px; cursor:pointer; }
+  .op:hover { background:#EEF2F8; }
+  .op.activa { background:var(--azul-noche); color:#fff; }
+  .op.off { color:#A5ADBA; cursor:not-allowed; background:transparent; }
+  .motivo { font-size:10.5px; color:var(--aviso-tx); background:var(--aviso-bg); border-radius:4px; padding:4px 7px; margin:4px 2px 2px; line-height:1.35; }
+  .bloq .disp { opacity:.75; }
+  /* Aviso con deshacer */
+  .aviso { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); background:var(--azul-noche); color:#fff; border-radius:8px; padding:10px 14px;
+           display:flex; align-items:center; gap:14px; font-size:12.5px; box-shadow:0 8px 24px rgba(0,0,0,.25); max-width:calc(100vw - 24px); }
+  .aviso button { background:transparent; border:1px solid #8fa3c7; color:#fff; border-radius:5px; padding:3px 10px; cursor:pointer; font-weight:700; }
+  .aviso .barra { position:absolute; left:0; bottom:0; height:3px; background:#8fa3c7; border-radius:0 0 8px 8px; }
+  .zona { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:12px; align-items:start; }
+  .caja { background:#fff; border:1px solid var(--borde); border-radius:6px; padding:10px 12px; font-size:12px; line-height:1.5; }
+  .log { font-family:Consolas,monospace; font-size:11px; max-height:260px; overflow:auto; white-space:pre-wrap; color:var(--azul-medio); }
+  .log div { border-bottom:1px dashed var(--fila-brd); padding:3px 0; }
+  .nota { color:var(--azul-gris); font-size:11.5px; }
+  @media (max-width: 1100px) { .zona { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="proto">
+  <span class="t">PROTOTIPO 1.7.0 · Asignaciones: cambiar el tipo (reparación ↔ glass)</span>
+  <span>Aspecto:</span>
+  <span class="seg" role="group" aria-label="Aspecto del desplegable">
+    <button id="aNavy" aria-pressed="false">Navy, como Técnico</button>
+    <button id="aColor" aria-pressed="true">Píldora del tipo con flecha</button>
+  </span>
+  <span>Usuario:</span>
+  <span class="seg" role="group" aria-label="Rol">
+    <button id="rEdita" aria-pressed="true">Con LOGISTICA</button>
+    <button id="rLee" aria-pressed="false">Sin LOGISTICA (solo lectura)</button>
+  </span>
+  <span>Pantalla:</span>
+  <span class="seg" role="group" aria-label="Pantalla">
+    <button id="pPc" aria-pressed="true">Ordenador</button>
+    <button id="pMovil" aria-pressed="false">Móvil (390 px)</button>
+  </span>
+  <button id="reset" style="margin-left:auto;border:1px solid #fff;background:transparent;color:#fff;border-radius:5px;padding:3px 10px;cursor:pointer">Reiniciar datos</button>
+</div>
+<div class="guia">
+  <b>Qué probar</b> (datos inventados):
+  <ol>
+    <li>En la columna <b>Tipo</b>, abre el desplegable de una reparación y elige <b>Glass</b>. Cambia al momento: sale un ID <b>AG…</b> nuevo y se conservan técnico, fecha, comentario y urgente. Abajo aparece el aviso con <b>Deshacer</b> durante 8 s.</li>
+    <li>La que lleva <b>Chasis</b>: al pasar a glass la marca no se ve ni cuenta (es solo de reparación), pero se guarda. Pásala otra vez a reparación cuando quieras, con o sin «Deshacer», y vuelve con su «Chasis».</li>
+    <li>Las filas con <b>solicitud de pieza</b>, <b>glass entregada</b>, <b>por cerrar</b> o con <b>la otra asignación ya abierta</b> en el mismo móvil abren el desplegable con la otra opción apagada y el motivo debajo.</li>
+    <li>La que el técnico tiene <b>a medias</b> (borrador) sí se cambia, y el borrador se va con ella al ID nuevo.</li>
+    <li>El <b>pulido</b> no tiene desplegable: sigue con su píldora.</li>
+    <li>Con <b>Sin LOGISTICA</b>, la columna se queda en píldora, como el técnico en texto plano.</li>
+    <li>Mira el <b>registro de actividad</b> de la derecha: una línea por cambio, con el ID viejo y el nuevo.</li>
+  </ol>
+</div>
+<header>ERP · Taller › Asignaciones</header>
+<main>
+  <h1>Asignaciones</h1>
+  <div class="zona">
+    <div class="marco" id="marco">
+      <div class="hoja">
+        <table>
+          <colgroup><col style="width:120px"><col style="width:120px"><col style="width:120px"><col style="width:140px"><col style="width:190px"><col style="width:120px"><col style="width:130px"><col style="width:170px"></colgroup>
+          <thead><tr><th>Id Asignación</th><th>Tipo</th><th>Técnico</th><th>IMEI</th><th>Modelo</th><th>Fecha asignación</th><th>Comentario</th><th>Estado</th></tr></thead>
+          <tbody id="cuerpo"></tbody>
+        </table>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="caja"><h2>Registro de actividad (simulado)</h2><div class="log" id="log"><span class="nota">Todavía sin cambios.</span></div></div>
+      <div class="caja nota">
+        <b>Cómo funciona por dentro</b><br>
+        El tipo va en el prefijo del ID (A = reparación, AG = glass), así que cambiarlo crea la asignación del otro tipo con <b>los mismos datos</b> y borra la vieja, todo en un paso. El ID cambia: <b>Deshacer</b> no recupera el ID de antes, sino que crea otro del tipo original.
+      </div>
+    </div>
+  </div>
+</main>
+<div id="aviso"></div>
+
+<script>
+const TECNICOS = ['Juan', 'Ana', 'Luis', 'Marta'];
+const BASE = [
+  { id:'A20261214_1', tec:'Juan', imei:'350000000000011', modelo:'iPhone 13 · 128GB · Azul', fecha:'14/12 09:05', com:'Pantalla rota' },
+  { id:'A20261214_2', tec:'Ana', imei:'350000000000022', modelo:'iPhone 12 · 64GB · Negro', fecha:'14/12 09:12', com:'Tapa trasera', chasis:true },
+  { id:'AG20261214_1', tec:'Luis', imei:'350000000000033', modelo:'iPhone 14 · 128GB · Blanco', fecha:'14/12 09:20', com:'' },
+  { id:'A20261214_3', tec:'Marta', imei:'350000000000044', modelo:'iPhone 15 · 256GB · Rosa', fecha:'14/12 09:31', com:'Cliente espera', urgente:true },
+  { id:'A20261214_4', tec:'Juan', imei:'350000000000055', modelo:'iPhone 11 · 64GB · Blanco', fecha:'14/12 09:40', com:'', solicitud:true },
+  { id:'AG20261214_2', tec:'Luis', imei:'350000000000066', modelo:'iPhone 13 · 128GB · Medianoche', fecha:'14/12 09:44', com:'', entregada:'14/12 10:12' },
+  { id:'A20261214_5', tec:'Ana', imei:'350000000000077', modelo:'iPhone 12 · 128GB · Azul', fecha:'14/12 09:50', com:'', porCerrar:true },
+  { id:'A20261214_6', tec:'Juan', imei:'350000000000088', modelo:'iPhone 14 · 256GB · Negro', fecha:'14/12 10:02', com:'', borrador:true },
+  { id:'A20261214_7', tec:'Marta', imei:'350000000000099', modelo:'iPhone 13 · 128GB · Verde', fecha:'14/12 10:10', com:'Batería y glass' },
+  { id:'AG20261214_3', tec:'Luis', imei:'350000000000099', modelo:'iPhone 13 · 128GB · Verde', fecha:'14/12 10:10', com:'Batería y glass' },
+  { id:'AP20261214_1', tec:'Ana', imei:'350000000000100', modelo:'iPhone 12 · 64GB · Rojo', fecha:'14/12 10:20', com:'' },
+];
+let filas, log, contador, aspecto = 'color', edita = true, movil = false, abierta = null, aviso = null, nueva = null;
+const $ = (x) => document.getElementById(x);
+const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const tipo = (id) => id.startsWith('AG') ? 'GLASS' : id.startsWith('AP') ? 'PULIDO' : 'REPARACION';
+const ETQ = { REPARACION:'Reparación', GLASS:'Glass', PULIDO:'Pulido' };
+const CLS = { REPARACION:'rep', GLASS:'gla', PULIDO:'pul' };
+
+function reiniciar() {
+  filas = BASE.map(f => ({ ...f }));
+  log = [];
+  contador = { A:7, AG:3 };
+  abierta = null; nueva = null;
+  if (aviso) { clearTimeout(aviso.t); aviso = null; }
+}
+function nextId(pref) { contador[pref]++; return `${pref}20261214_${contador[pref]}`; }
+
+/** Motivo por el que NO se deja cambiar (null = se puede). Mismo orden que el servidor. */
+function motivo(f) {
+  const t = tipo(f.id);
+  if (f.porCerrar) return 'Está «por cerrar»: el técnico ya lo dio por terminado.';
+  if (f.solicitud) return 'Tiene una solicitud de pieza pendiente. Resuélvela o recházala antes.';
+  if (t === 'GLASS' && f.entregada) return `La glass ya está entregada (${f.entregada}).`;
+  const otro = filas.find(o => o !== f && o.imei === f.imei && tipo(o.id) !== 'PULIDO' && tipo(o.id) !== t);
+  if (otro) return t === 'REPARACION'
+    ? `Este móvil ya tiene una glass abierta (${otro.id}).`
+    : `Este móvil ya tiene una reparación abierta (${otro.id}).`;
+  return null;
+}
+
+function estado(f) {
+  const b = [];
+  if (f.urgente) b.push('<span class="badge b-urg">Urgente</span>');
+  if (f.solicitud) b.push('<span class="badge b-aviso">Pieza pedida</span>');
+  if (f.entregada) b.push(`<span class="badge b-gris">Glass llegó ${esc(f.entregada)}</span>`);
+  if (f.porCerrar) b.push('<span class="badge b-aviso">Por cerrar</span>');
+  if (f.borrador) b.push('<span class="badge b-gris">A medias</span>');
+  return b.join('') || '<span class="nota">—</span>';
+}
+
+function celdaTipo(f) {
+  const t = tipo(f.id);
+  const chas = f.chasis && t === 'REPARACION' ? '<span class="sub">Chasis</span>' : '';
+  if (!edita || t === 'PULIDO') return `<span class="pill ${CLS[t]}">${ETQ[t]}</span>${chas}`;
+  const m = motivo(f);
+  const claseDisp = aspecto === 'navy' ? 'navy' : CLS[t];
+  let lista = '';
+  if (abierta === f.id) {
+    lista = '<div class="lista" role="listbox">' + ['REPARACION', 'GLASS'].map(o => {
+      const act = o === t, off = !act && m;
+      return `<div class="op ${act ? 'activa' : ''} ${off ? 'off' : ''}" role="option" data-op="${o}" data-fila="${f.id}" aria-selected="${act}" aria-disabled="${!!off}">${ETQ[o]}</div>`;
+    }).join('') + (m ? `<div class="motivo">${esc(m)}</div>` : '') + '</div>';
+  }
+  return `<div class="combo ${m ? 'bloq' : ''}"><button class="disp ${claseDisp}" data-abrir="${f.id}" aria-label="Tipo de ${f.id}" title="${m ? esc('No se puede cambiar: ' + m) : 'Cambiar el tipo'}">${ETQ[t]}<span class="flecha">▼</span></button>${lista}</div>${chas}`;
+}
+
+function celdaTec(f) {
+  if (!edita) return esc(f.tec);
+  return `<button class="disp navy" style="cursor:default">${esc(f.tec)}<span class="flecha">▼</span></button>`;
+}
+
+function pintar() {
+  $('aNavy').setAttribute('aria-pressed', aspecto === 'navy');
+  $('aColor').setAttribute('aria-pressed', aspecto === 'color');
+  $('rEdita').setAttribute('aria-pressed', edita);
+  $('rLee').setAttribute('aria-pressed', !edita);
+  $('pPc').setAttribute('aria-pressed', !movil);
+  $('pMovil').setAttribute('aria-pressed', movil);
+  $('marco').className = 'marco' + (movil ? ' movil' : '');
+  $('cuerpo').innerHTML = filas.map(f => `<tr class="${nueva === f.id ? 'nueva' : ''}">
+      <td class="mono">${f.id}</td><td class="ovf">${celdaTipo(f)}</td><td>${celdaTec(f)}</td>
+      <td class="mono">${f.imei}</td><td>${esc(f.modelo)}</td><td>${f.fecha}</td><td>${esc(f.com) || '<span class="nota">—</span>'}</td><td>${estado(f)}</td></tr>`).join('');
+  $('log').innerHTML = log.length ? log.map(l => `<div>${esc(l)}</div>`).join('') : '<span class="nota">Todavía sin cambios.</span>';
+  pintarAviso();
+}
+
+function cambiar(idViejo, destino, esDeshacer) {
+  const f = filas.find(x => x.id === idViejo);
+  if (!f || tipo(f.id) === destino) return;
+  const idNuevo = nextId(destino === 'GLASS' ? 'AG' : 'A');
+  // La marca de chasis NO se toca: en una glass no cuenta ni se ve, y vuelve sola al pasarla otra vez a reparación.
+  f.id = idNuevo;
+  nueva = idNuevo;
+  const hora = new Date().toTimeString().slice(0, 8);
+  log.unshift(`${hora} CAMBIAR_TIPO_ASIGNACION ID_REP: ${idViejo} → ${idNuevo}, IMEI: ${f.imei}, TECNICO: ${f.tec}` +
+              (f.chasis ? ', CHASIS: true' : '') + (f.borrador ? ', BORRADOR: pasa al ID nuevo' : '') + (esDeshacer ? ' (deshacer)' : ''));
+  if (aviso) clearTimeout(aviso.t);
+  if (esDeshacer) {
+    aviso = { texto:`Deshecho: ${idNuevo} vuelve a ser ${ETQ[destino].toLowerCase()}`, deshacer:null };
+  } else {
+    aviso = { texto:`${idViejo} pasada a ${ETQ[destino].toLowerCase()}: ahora es ${idNuevo}`,
+              deshacer:() => cambiar(idNuevo, destino === 'GLASS' ? 'REPARACION' : 'GLASS', true) };
+  }
+  aviso.inicio = Date.now();
+  aviso.t = setTimeout(() => { aviso = null; pintarAviso(); }, 8000);
+  pintar();
+}
+
+function pintarAviso() {
+  if (!aviso) { $('aviso').innerHTML = ''; return; }
+  $('aviso').innerHTML = `<div class="aviso"><span>${esc(aviso.texto)}</span>${aviso.deshacer ? '<button id="bDeshacer">Deshacer</button>' : ''}<span class="barra" id="barra"></span></div>`;
+  const b = $('barra');
+  const pasa = () => { if (!aviso || !$('barra')) return; const r = Math.max(0, 1 - (Date.now() - aviso.inicio) / 8000); $('barra').style.width = (r * 100) + '%'; if (r > 0) requestAnimationFrame(pasa); };
+  pasa();
+  if (aviso.deshacer) $('bDeshacer').onclick = () => aviso.deshacer();
+}
+
+document.addEventListener('click', (e) => {
+  const op = e.target.closest('[data-op]');
+  if (op) {
+    if (op.getAttribute('aria-disabled') === 'true' || op.classList.contains('activa')) { if (op.classList.contains('activa')) { abierta = null; pintar(); } return; }
+    abierta = null;
+    cambiar(op.dataset.fila, op.dataset.op, false);
+    return;
+  }
+  const ab = e.target.closest('[data-abrir]');
+  if (ab) { abierta = abierta === ab.dataset.abrir ? null : ab.dataset.abrir; nueva = null; pintar(); return; }
+  if (abierta && !e.target.closest('.lista')) { abierta = null; pintar(); }
+});
+$('aNavy').onclick = () => { aspecto = 'navy'; pintar(); };
+$('aColor').onclick = () => { aspecto = 'color'; pintar(); };
+$('rEdita').onclick = () => { edita = true; pintar(); };
+$('rLee').onclick = () => { edita = false; abierta = null; pintar(); };
+$('pPc').onclick = () => { movil = false; pintar(); };
+$('pMovil').onclick = () => { movil = true; pintar(); };
+$('reset').onclick = () => { reiniciar(); pintar(); };
+reiniciar();
+pintar();
+</script>
+</body>
+</html>

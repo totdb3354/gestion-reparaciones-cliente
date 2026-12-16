@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agrupado por IMEI · componentes en «Trabajos» (prototipo)</title>
+<style>
+  :root {
+    --navy: #071a3a; --azul-medio: #2C3B54; --crema: #F6F6F6; --accion: #4A6FA5; --fondo: #dfe3ea;
+    --maestro: #EEF0F5; --inc-brd: #B83746; --inc-bg: #FBE9EB; --ok-bg: #E3F1E6; --ok-tx: #2f7d3b;
+    --neutro-bg: #E4E8EF; --gris: #6b7a90; --sep: #d9dee7; --sel-suave: #EAF1FF;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; font-size: 13px; color: var(--azul-medio); background: var(--fondo);
+         min-height: 100vh; display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+  button { font-family: inherit; color: inherit; }
+
+  /* Barra del prototipo (no es parte de la app) */
+  .proto { flex: none; background: #3b0764; color: #fff; display: flex; align-items: center; gap: 10px; padding: 6px 12px; font-size: 12px; flex-wrap: wrap; }
+  .proto .t { font-weight: 700; }
+  .grupo-b { display: inline-flex; border: 1px solid #7c3aed; border-radius: 6px; overflow: hidden; }
+  .grupo-b button { background: #5b21b6; color: #fff; border: 0; border-right: 1px solid #7c3aed; padding: 5px 11px; font-size: 12px; cursor: pointer; }
+  .grupo-b button:last-child { border-right: 0; }
+  .grupo-b button.on { background: #fff; color: #3b0764; font-weight: 700; }
+  .proto .guia-btn { margin-left: auto; background: #5b21b6; border: 1px solid #7c3aed; color: #fff; border-radius: 6px; padding: 5px 11px; cursor: pointer; }
+  .explica { flex: none; background: #f5f0ff; border-bottom: 1px solid #d8c8f5; color: #3b0764; padding: 7px 14px; font-size: 12.5px; }
+  .explica b { color: #3b0764; }
+
+  /* Marco de la app */
+  .lienzo { flex: 1; display: flex; justify-content: center; align-items: flex-start; min-height: 0; }
+  .app { width: 100%; display: flex; flex-direction: column; background: var(--fondo); min-height: calc(100vh - 80px); }
+  .app.movil { width: 390px; height: 760px; min-height: 0; margin: 14px 0; border: 10px solid #111; border-radius: 28px; overflow: hidden; box-shadow: 0 10px 30px #0004; }
+  header { height: 52px; flex: none; background: var(--navy); color: #fff; display: flex; align-items: center; padding: 0 18px; gap: 12px; }
+  header .logo { width: 24px; height: 24px; border: 3px solid #fff; border-radius: 50% 50% 50% 0; }
+  header .app-n { font-weight: 700; } header .app-n span { font-weight: 400; }
+  header .usu { margin-left: auto; width: 28px; height: 28px; border-radius: 50%; background: #fff; }
+  .app.movil header .ham { display: inline-block; }
+  .ham { display: none; width: 20px; height: 14px; border-top: 2px solid #fff; border-bottom: 2px solid #fff; position: relative; }
+  .ham::after { content: ""; position: absolute; left: 0; right: 0; top: 4px; border-top: 2px solid #fff; }
+  .cuerpo { flex: 1; display: flex; min-height: 0; }
+  nav { width: 196px; flex: none; background: #fff; padding: 12px 8px; }
+  .app.movil nav { display: none; }
+  nav .sec { font-size: 11px; font-weight: 700; color: #3c4a63; letter-spacing: .04em; margin: 12px 10px 6px; }
+  nav .it { padding: 7px 12px; border-radius: 10px; font-weight: 600; color: #22314f; }
+  nav .it.on { background: var(--navy); color: #fff; }
+  main { flex: 1; min-width: 0; padding: 22px 28px; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .app.movil main { padding: 12px; overflow: auto; }
+  .titulo { display: flex; align-items: center; gap: 12px; }
+  .titulo h1 { margin: 0; font-size: 22px; color: var(--azul-medio); }
+  .pild { padding: 2px 10px; border-radius: 999px; background: #e8ecf3; color: #2b3f63; font-weight: 600; font-size: 12px; }
+  .filtros { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .filtros .f { height: 34px; border: 1px solid #cdd4df; border-radius: 8px; padding: 0 12px; display: flex; align-items: center; background: #fff; color: #8a96a8; }
+
+  /* Tabla (DataTable del maestro) */
+  .caja-tabla { background: #fff; border-radius: 6px; overflow: auto; }
+  table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+  .app.movil table { width: 1040px; }
+  thead th { position: sticky; top: 0; background: #fff; text-align: left; font-size: 12px; font-weight: 700; padding: 9px 10px; border-bottom: 1px solid var(--sep); white-space: nowrap; }
+  tbody tr { height: 44px; background: var(--maestro); border-bottom: 1px solid var(--sep); border-left: 4px solid var(--azul-medio); cursor: pointer; }
+  tbody tr.inc { border-left-color: var(--inc-brd); }
+  tbody tr.sel { background: var(--azul-medio); color: var(--crema); }
+  tbody tr.sel .imei, tbody tr.sel .f1, tbody tr.sel .f2, tbody tr.sel .linea2, tbody tr.sel .comp { color: var(--crema); }
+  td { padding: 0 10px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .imei-c { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .imei { font-weight: 700; }
+  .hist { width: 22px; height: 22px; border-radius: 5px; border: 2px solid var(--accion); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; color: var(--accion); flex: none; background: #fff; }
+  .fechas { display: flex; flex-direction: column; line-height: 1.15; }
+  .f1 { font-size: 10px; color: #8a96a8; } .f2 { font-size: 11px; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .pill.normal { background: var(--neutro-bg); color: #5b6b85; }
+  .pill.inc { background: var(--inc-bg); color: var(--inc-brd); }
+
+  /* La celda nueva */
+  .celda-btn { display: block; width: 100%; border: 0; background: none; padding: 0; text-align: left; cursor: pointer; font: inherit; color: inherit; overflow: hidden; }
+  .trunc { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dos { display: flex; flex-direction: column; line-height: 1.2; }
+  .linea2 { font-size: 10.5px; color: #6b7a90; }
+  .comp { color: var(--azul-medio); }
+  .reut { font-style: italic; }
+  .bug { background: #fff3cd; outline: 1px dashed #d39e00; border-radius: 3px; padding: 0 3px; }
+
+  /* Tooltip (estilo del tooltip de la app: fondo oscuro, texto pequeño) */
+  .tip { position: fixed; z-index: 50; background: #14213d; color: #fff; border-radius: 6px; padding: 8px 11px; font-size: 11.5px; line-height: 1.45;
+         max-width: 380px; pointer-events: none; box-shadow: 0 6px 18px #0003; display: none; }
+  .tip .tr { white-space: nowrap; }
+  .tip .tr b { font-weight: 700; }
+  .tip .pz { color: #c9d5ea; padding-left: 12px; white-space: normal; }
+  .tip .tinc { color: #ffb4bd; }
+
+  /* Popup de texto (ConfirmDialog.mostrarTexto) */
+  .velo { position: fixed; inset: 0; background: #0006; display: none; align-items: center; justify-content: center; z-index: 60; }
+  .dlg { background: #fff; border-radius: 10px; width: min(460px, 92vw); padding: 16px 18px; box-shadow: 0 12px 40px #0005; }
+  .dlg h3 { margin: 0 0 10px; font-size: 15px; color: var(--azul-medio); }
+  .dlg pre { margin: 0; background: #f4f6fa; border: 1px solid var(--sep); border-radius: 6px; padding: 10px; font: 12px/1.5 "Segoe UI", system-ui, sans-serif; white-space: pre-wrap; max-height: 50vh; overflow: auto; }
+  .dlg .bot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+  .dlg .bot button { height: 32px; border-radius: 7px; padding: 0 14px; font-weight: 600; cursor: pointer; border: 1px solid #b8c2d3; background: #fff; }
+  .dlg .bot .pri { background: var(--azul-medio); color: #fff; border-color: var(--azul-medio); }
+
+  .aviso { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #14213d; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 12.5px; display: none; z-index: 70; }
+
+  .guia { position: fixed; top: 46px; right: 12px; width: 360px; background: #fff; border: 1px solid #d8c8f5; border-radius: 10px; box-shadow: 0 10px 30px #0003; padding: 12px 16px; font-size: 12.5px; z-index: 40; display: none; }
+  .guia h4 { margin: 4px 0 6px; color: #3b0764; } .guia ul { margin: 0 0 8px; padding-left: 18px; } .guia li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<div class="proto">
+  <span class="t">PROTOTIPO</span>
+  <span>Celda:</span>
+  <div class="grupo-b" id="opciones">
+    <button data-op="hoy">Hoy</button>
+    <button data-op="A" class="on">A · dos líneas</button>
+    <button data-op="B">B · en línea</button>
+    <button data-op="C">C · columna aparte</button>
+  </div>
+  <span>Pantalla:</span>
+  <div class="grupo-b" id="pantallas">
+    <button data-p="esc" class="on">Escritorio</button>
+    <button data-p="movil">Móvil</button>
+  </div>
+  <button class="guia-btn" id="guiaBtn">Qué probar</button>
+</div>
+<div class="explica" id="explica"></div>
+
+<div class="lienzo">
+  <div class="app" id="app">
+    <header><span class="ham"></span><span class="logo"></span><span class="app-n">Gestión de Stock y Reparaciones <span>ERP</span></span><span class="usu"></span></header>
+    <div class="cuerpo">
+      <nav>
+        <div class="sec">TALLER</div>
+        <div class="it">Pendientes</div><div class="it">Asignaciones</div><div class="it">Historial</div><div class="it on">IMEIs</div>
+        <div class="sec">ALMACÉN</div>
+        <div class="it">Stock actual</div><div class="it">Compras</div><div class="it">Pedidos</div>
+      </nav>
+      <main>
+        <div class="titulo"><h1>Agrupado por IMEI</h1><span class="pild" id="contador"></span></div>
+        <div class="filtros"><span class="f">Filtrar por IMEI…</span><span class="f">Fechas</span><span class="f">Cliente</span><span class="f">Incidencias</span></div>
+        <div class="caja-tabla"><table id="tabla"></table></div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<div class="tip" id="tip"></div>
+<div class="velo" id="velo"><div class="dlg"><h3 id="dlgT"></h3><pre id="dlgX"></pre>
+  <div class="bot"><button id="dlgCerrar">Cerrar</button><button class="pri" id="dlgCopiar">Copiar</button></div></div></div>
+<div class="aviso" id="aviso"></div>
+
+<div class="guia" id="guia">
+  <h4>Qué probar</h4>
+  <ul>
+    <li>Cambia entre <b>Hoy</b> y <b>A / B / C</b> con los botones de arriba.</li>
+    <li>Pasa el ratón por la celda <b>Trabajos</b> (o <b>Componentes</b> en C): sale el desglose por trabajo, con fecha, técnico y piezas.</li>
+    <li>Haz <b>clic</b> en esa celda: se abre la lista completa con «Copiar», como hoy la Observación. Es lo que se hace en el móvil, donde no hay ratón.</li>
+    <li>Estrecha la ventana del navegador para ver dónde se corta con «…».</li>
+    <li>Doble clic en una fila: abriría el detalle del IMEI, como hoy.</li>
+  </ul>
+  <h4>Casos de los datos</h4>
+  <ul>
+    <li><b>…0011</b>: 1 reparación con 2 piezas. En «Hoy» sale <span class="bug">2 Rep</span> (el fallo).</li>
+    <li><b>…0022</b>: 2 reparaciones con la misma pieza (una reutilizada) + 1 glass.</li>
+    <li><b>…0033</b>: reparación sin piezas + pulido.</li>
+    <li><b>…0044</b>: 1 reparación con 5 piezas: la que no cabe.</li>
+    <li><b>…0055</b>: solo glass: no hay componentes.</li>
+    <li><b>…0066</b>: 3 reparaciones, una con «otro» y su nota.</li>
+    <li><b>…0077</b>: incidencia abierta.</li>
+  </ul>
+  <p style="margin:4px 0 0;color:#6b7a90">IMEIs, modelos, piezas y técnicos inventados.</p>
+</div>
+
+<script>
+const EXPLICA = {
+  hoy: '<b>Hoy:</b> solo cuenta trabajos, y además cuenta <b>filas</b>: una reparación con 2 piezas sale como «2 Rep» (resaltado en amarillo).',
+  A: '<b>A · dos líneas:</b> arriba el recuento (ya bien contado), debajo en gris pequeño las piezas. Mismo alto de fila (44 px), como la columna Fechas. Si no cabe: «…» + tooltip.',
+  B: '<b>B · en línea:</b> las piezas entre paréntesis detrás de «Rep», en una sola línea. Si no cabe: «…» + tooltip.',
+  C: '<b>C · columna aparte:</b> «Trabajos» queda igual (bien contado) y una columna nueva «Componentes» lista las piezas. Quita ancho a Modelo, Observación y Cliente.',
+}
+
+// Datos inventados. tipo: R reparación, G glass, P pulido. piezas solo en R.
+const GRUPOS = [
+  { imei: '350000000000011', modelo: 'iPhone 13 128GB Negro', ini: '02/12/2026', fin: '03/12/2026', obs: '', cli: 'Cliente Norte', trabajos: [
+    { tipo: 'R', id: 'R20261202_3', fecha: '02/12/2026', tec: 'Técnico A', piezas: [{ c: 'lcdi13' }, { c: 'bati13' }] } ] },
+  { imei: '350000000000022', modelo: 'iPhone 14 Pro 256GB Morado', ini: '28/11/2026', fin: '11/12/2026', obs: 'Marco con golpe', cli: '', trabajos: [
+    { tipo: 'R', id: 'R20261128_7', fecha: '28/11/2026', tec: 'Técnico B', piezas: [{ c: 'lcdi14pro' }] },
+    { tipo: 'R', id: 'R20261209_1', fecha: '09/12/2026', tec: 'Técnico A', piezas: [{ c: 'lcdi14pro', reut: true }] },
+    { tipo: 'G', id: 'G20261211_2', fecha: '11/12/2026', tec: 'Técnico C' } ] },
+  { imei: '350000000000033', modelo: 'iPhone 12 64GB Blanco', ini: '05/12/2026', fin: '08/12/2026', obs: '', cli: 'Cliente Sur', trabajos: [
+    { tipo: 'R', id: 'R20261205_4', fecha: '05/12/2026', tec: 'Técnico B', piezas: [] },
+    { tipo: 'P', id: 'P20261208_1', fecha: '08/12/2026', tec: 'Técnico D' } ] },
+  { imei: '350000000000044', modelo: 'iPhone 15 Pro Max 512GB Titanio natural', ini: '10/12/2026', fin: '12/12/2026', obs: 'Entró mojado', cli: 'Cliente Norte', trabajos: [
+    { tipo: 'R', id: 'R20261210_9', fecha: '10/12/2026', tec: 'Técnico A', piezas: [{ c: 'lcdi15promax' }, { c: 'bati15promax' }, { c: 'cami15promax' }, { c: 'chai15promaxtit' }, { c: 'tapi15promax' }] },
+    { tipo: 'G', id: 'G20261212_1', fecha: '12/12/2026', tec: 'Técnico C' } ] },
+  { imei: '350000000000055', modelo: 'iPhone 11 64GB Rojo', ini: '01/12/2026', fin: '01/12/2026', obs: '', cli: '', trabajos: [
+    { tipo: 'G', id: 'G20261201_5', fecha: '01/12/2026', tec: 'Técnico C' } ] },
+  { imei: '350000000000066', modelo: 'iPhone 13 mini 128GB Azul', ini: '20/11/2026', fin: '13/12/2026', obs: '', cli: 'Cliente Este', trabajos: [
+    { tipo: 'R', id: 'R20261120_2', fecha: '20/11/2026', tec: 'Técnico B', piezas: [{ c: 'bati13mini' }] },
+    { tipo: 'R', id: 'R20261204_6', fecha: '04/12/2026', tec: 'Técnico A', piezas: [{ c: 'otroi13mini', nota: 'tornillos inferiores' }] },
+    { tipo: 'R', id: 'R20261213_3', fecha: '13/12/2026', tec: 'Técnico B', piezas: [{ c: 'cami13mini' }] } ] },
+  { imei: '350000000000077', modelo: 'iPhone 16 128GB Negro', ini: '14/12/2026', fin: '—', obs: '', cli: 'Cliente Sur', inc: true, trabajos: [
+    { tipo: 'R', id: 'R20261214_2', fecha: '14/12/2026', tec: 'Técnico A', inc: true, piezas: [{ c: 'lcdi16negra' }] } ] },
+]
+
+const NOMBRE = { R: 'Reparación', G: 'Glass', P: 'Pulido' }
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+
+function conteoBien(g) {
+  const n = { R: 0, G: 0, P: 0 }
+  g.trabajos.forEach((t) => n[t.tipo]++)
+  return n
+}
+// Lo de hoy: cuenta filas del servidor (una por pieza; sin piezas, una).
+function conteoHoy(g) {
+  const n = { R: 0, G: 0, P: 0 }
+  g.trabajos.forEach((t) => { n[t.tipo] += t.tipo === 'R' ? Math.max(1, t.piezas.length) : 1 })
+  return n
+}
+function textoConteo(n) {
+  const p = []
+  if (n.R) p.push(`${n.R} Rep`)
+  if (n.G) p.push(`${n.G} Glass`)
+  if (n.P) p.push(`${n.P} Pul`)
+  return p.join(' · ') || '0'
+}
+// Piezas de todas las reparaciones, juntando repetidas: «lcdi14pro ×2». Reutilizada: en cursiva y con «(reut.)».
+function piezas(g) {
+  const lista = []
+  g.trabajos.filter((t) => t.tipo === 'R').forEach((t) => t.piezas.forEach((p) => {
+    const clave = p.c + (p.reut ? '|r' : '')
+    const ya = lista.find((x) => x.clave === clave)
+    if (ya) ya.n++
+    else lista.push({ clave, c: p.c, reut: !!p.reut, n: 1 })
+  }))
+  return lista
+}
+function piezasHtml(g) {
+  const l = piezas(g)
+  const hayRep = g.trabajos.some((t) => t.tipo === 'R')
+  if (!l.length) return hayRep ? '<span class="reut">sin piezas</span>' : ''
+  return l.map((p) => `<span class="${p.reut ? 'reut' : ''}">${esc(p.c)}${p.n > 1 ? ' ×' + p.n : ''}${p.reut ? ' (reut.)' : ''}</span>`).join(', ')
+}
+function piezasTexto(g) {
+  const l = piezas(g)
+  if (!l.length) return g.trabajos.some((t) => t.tipo === 'R') ? 'sin piezas' : ''
+  return l.map((p) => `${p.c}${p.n > 1 ? ' ×' + p.n : ''}${p.reut ? ' (reut.)' : ''}`).join(', ')
+}
+// Desglose por trabajo, en orden de asignación (el del detalle).
+function desgloseHtml(g) {
+  return g.trabajos.map((t) => {
+    let h = `<div class="tr"><b>${NOMBRE[t.tipo]}</b> · ${t.fecha} · ${esc(t.tec)}${t.inc ? ' · <span class="tinc">incidencia abierta</span>' : ''}</div>`
+    if (t.tipo === 'R') {
+      const pz = t.piezas.length ? t.piezas.map((p) => esc(p.c) + (p.reut ? ' (reutilizada)' : '') + (p.nota ? ` — «${esc(p.nota)}»` : '')).join(', ') : 'sin piezas'
+      h += `<div class="pz">${pz}</div>`
+    }
+    return h
+  }).join('')
+}
+function desgloseTexto(g) {
+  return g.trabajos.map((t) => {
+    let s = `${NOMBRE[t.tipo]} · ${t.fecha} · ${t.tec}${t.inc ? ' · incidencia abierta' : ''}`
+    if (t.tipo === 'R') s += '\n   ' + (t.piezas.length ? t.piezas.map((p) => p.c + (p.reut ? ' (reutilizada)' : '') + (p.nota ? ` — «${p.nota}»` : '')).join(', ') : 'sin piezas')
+    return s
+  }).join('\n')
+}
+
+let op = 'A', pantalla = 'esc', sel = null
+
+function celdaTrabajos(g, i) {
+  if (op === 'hoy') {
+    const hoy = textoConteo(conteoHoy(g)), bien = textoConteo(conteoBien(g))
+    return `<span class="trunc ${hoy !== bien ? 'bug' : ''}">${hoy}</span>`
+  }
+  const cont = textoConteo(conteoBien(g))
+  if (op === 'C') return `<span class="trunc">${cont}</span>`
+  const pz = piezasHtml(g)
+  if (op === 'A') {
+    return `<button class="celda-btn" data-tip="${i}"><span class="dos"><span class="trunc">${cont}</span>${pz ? `<span class="trunc linea2">${pz}</span>` : ''}</span></button>`
+  }
+  // B: piezas entre paréntesis detrás de «N Rep»
+  const n = conteoBien(g), partes = []
+  if (n.R) partes.push(`${n.R} Rep${pz ? ` <span class="linea2" style="font-size:11px">(${pz})</span>` : ''}`)
+  if (n.G) partes.push(`${n.G} Glass`)
+  if (n.P) partes.push(`${n.P} Pul`)
+  return `<button class="celda-btn" data-tip="${i}"><span class="trunc">${partes.join(' · ')}</span></button>`
+}
+
+function pintar() {
+  const conC = op === 'C'
+  const cols = [['IMEI teléfono', 180], ['Modelo', null], ['Fechas', 130], ['Trabajos', null], ...(conC ? [['Componentes', null]] : []), ['Estado', 130], ['Observación', null], ['Cliente', null]]
+  let h = '<colgroup>' + cols.map(([, w]) => `<col${w ? ` style="width:${w}px"` : ''}>`).join('') + '</colgroup>'
+  h += '<thead><tr>' + cols.map(([n]) => `<th>${n}</th>`).join('') + '</tr></thead><tbody>'
+  GRUPOS.forEach((g, i) => {
+    h += `<tr data-i="${i}" class="${g.inc ? 'inc' : ''} ${sel === i ? 'sel' : ''}">`
+    h += `<td><div class="imei-c"><span class="imei">${g.imei}</span><span class="hist">≡</span></div></td>`
+    h += `<td>${esc(g.modelo)}</td>`
+    h += `<td><div class="fechas"><span class="f1">${g.ini}</span><span class="f2">→ ${g.fin}</span></div></td>`
+    h += `<td>${celdaTrabajos(g, i)}</td>`
+    if (conC) {
+      const pz = piezasHtml(g)
+      h += `<td>${pz ? `<button class="celda-btn comp" data-tip="${i}"><span class="trunc">${pz}</span></button>` : ''}</td>`
+    }
+    h += `<td>${g.inc ? '<span class="pill inc">Incidencia</span>' : '<span class="pill normal">Normal</span>'}</td>`
+    h += `<td>${esc(g.obs)}</td><td>${esc(g.cli)}</td></tr>`
+  })
+  h += '</tbody>'
+  document.getElementById('tabla').innerHTML = h
+  document.getElementById('contador').textContent = `${GRUPOS.length} IMEIs`
+  document.getElementById('explica').innerHTML = EXPLICA[op]
+}
+
+// Tooltip: solo con ratón (en el móvil no hay hover).
+const tip = document.getElementById('tip')
+document.addEventListener('mouseover', (e) => {
+  const b = e.target.closest('[data-tip]')
+  if (!b || pantalla === 'movil') { tip.style.display = 'none'; return }
+  tip.innerHTML = desgloseHtml(GRUPOS[+b.dataset.tip])
+  tip.style.display = 'block'
+  const r = b.getBoundingClientRect()
+  const top = r.bottom + 6 + tip.offsetHeight > innerHeight ? r.top - tip.offsetHeight - 6 : r.bottom + 6
+  tip.style.top = top + 'px'
+  tip.style.left = Math.min(r.left, innerWidth - tip.offsetWidth - 8) + 'px'
+})
+document.addEventListener('scroll', () => { tip.style.display = 'none' }, true)
+
+// Clic en la celda: popup con «Copiar» (TextoExpandible). Clic en el resto de la fila: seleccionar. Doble clic: detalle.
+document.getElementById('tabla').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tip]')
+  if (b) {
+    tip.style.display = 'none'
+    const g = GRUPOS[+b.dataset.tip]
+    document.getElementById('dlgT').textContent = `Trabajos de ${g.imei}`
+    document.getElementById('dlgX').textContent = desgloseTexto(g)
+    document.getElementById('velo').style.display = 'flex'
+    return
+  }
+  const tr = e.target.closest('tr[data-i]')
+  if (tr) { sel = +tr.dataset.i; pintar() }
+})
+document.getElementById('tabla').addEventListener('dblclick', (e) => {
+  const tr = e.target.closest('tr[data-i]')
+  if (tr && !e.target.closest('[data-tip]')) avisar(`Abriría el detalle de ${GRUPOS[+tr.dataset.i].imei}`)
+})
+const cerrar = () => { document.getElementById('velo').style.display = 'none' }
+document.getElementById('dlgCerrar').onclick = cerrar
+document.getElementById('dlgCopiar').onclick = () => { cerrar(); avisar('Copiado') }
+document.getElementById('velo').addEventListener('click', (e) => { if (e.target.id === 'velo') cerrar() })
+function avisar(t) {
+  const a = document.getElementById('aviso'); a.textContent = t; a.style.display = 'block'
+  clearTimeout(avisar.t); avisar.t = setTimeout(() => { a.style.display = 'none' }, 1600)
+}
+
+document.getElementById('opciones').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return
+  op = b.dataset.op
+  document.querySelectorAll('#opciones button').forEach((x) => x.classList.toggle('on', x === b))
+  pintar()
+})
+document.getElementById('pantallas').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return
+  pantalla = b.dataset.p
+  document.querySelectorAll('#pantallas button').forEach((x) => x.classList.toggle('on', x === b))
+  document.getElementById('app').classList.toggle('movil', pantalla === 'movil')
+})
+document.getElementById('guiaBtn').onclick = () => { const g = document.getElementById('guia'); g.style.display = g.style.display === 'block' ? 'none' : 'block' }
+
+pintar()
+</script>
+</body>
+</html>
