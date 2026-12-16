@@ -22,7 +22,7 @@ flowchart LR
 
 ## El maestro
 
-- **Trabajos** (desde la 1.11.0): arriba, cuántos trabajos hay de cada tipo («2 Rep · 1 Glass · 1 Pul»), contando IDs
+- **Trabajos** (desde la 1.10.0): arriba, cuántos trabajos hay de cada tipo («2 Rep · 1 Glass · 1 Pul»), contando IDs
   distintos. Debajo, en gris, las piezas de las reparaciones: las repetidas con «×N», las reutilizadas en cursiva con
   «(reut.)», «sin piezas» si no llevaron. Sin reparaciones no hay segunda línea.
 - Al pasar el ratón, el desglose: cada trabajo con su tipo, fecha de asignación, técnico, «incidencia abierta» si la tiene y,
@@ -32,7 +32,7 @@ flowchart LR
 
 ## Decisiones
 
-- **Las piezas se sacan en la web, no en el servidor** (1.11.0): el historial ya trae cada pieza en su fila; agrupar en el
+- **Las piezas se sacan en la web, no en el servidor** (1.10.0): el historial ya trae cada pieza en su fila; agrupar en el
   navegador evita otra consulta y respeta los mismos filtros que el recuento.
 - **El tooltip sale siempre**, quepa o no la celda: además de las piezas da la fecha y el técnico de cada trabajo.
 

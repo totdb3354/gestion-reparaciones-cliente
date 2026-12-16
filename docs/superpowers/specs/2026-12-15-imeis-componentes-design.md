@@ -1,10 +1,10 @@
-# IMEIs: los componentes usados en la celda «Trabajos» (1.11.0)
+# IMEIs: los componentes usados en la celda «Trabajos» (1.10.0)
 
 Fecha: 15/12/2026 · Ramas: `dev_imeis_componentes` en la web; `docs_imeis_componentes` en la raíz. El servidor no cambia.
 Prototipo aprobado (opción **A · dos líneas**): [`assets/2026-12-15-imeis-componentes-prototipo.html`](assets/2026-12-15-imeis-componentes-prototipo.html).
 Decidido con Imad el 15/12.
 
-> **Estado (implementación, 16/12):** renumerada de 1.10.0 a 1.11.0. La celda usa interlineado fijo (14 + 12 px) para que la
+> **Estado (implementación, 16/12):** se renumeró a 1.11.0 el 15/12 y volvió a 1.10.0 el 16/12 (Imad: no saltar números al subir; el horario por técnico pasa a 1.11.0). La celda usa interlineado fijo (14 + 12 px) para que la
 > fila siga en 44 px (con `leading-tight` crecía a 45). El tooltip va a 8 px de la celda (`sideOffset`, como la columna lateral):
 > pegado, su flecha tapaba el puntero y se cerraba al abrirse. El tooltip no se abre por el foco que devuelve la ventana al
 > cerrarse, solo con el ratón o con el teclado. Las piezas se leen solo de las reparaciones.
@@ -103,5 +103,5 @@ a pantalla completa (fase 0).
 
 ## Versión
 
-**1.11.0** (función nueva, solo web; la 1.9.0 es el móvil, fase 1, y la 1.10.0 el horario por técnico; reservada primero como 1.10.0 y renumerada el 15/12). CHANGELOG de la web, ficha de
+**1.10.0** (función nueva, solo web; la 1.9.0 es el móvil, fase 1, ya en producción; es la siguiente en salir y el horario por técnico pasa a la 1.11.0). CHANGELOG de la web, ficha de
 paridad `docs/paridad/imeis.md` y documento del módulo `docs/modulos/taller-imeis.md` (nuevo).
