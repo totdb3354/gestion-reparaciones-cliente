@@ -8,6 +8,9 @@ Decidido con Imad el 15/12.
 > fila siga en 44 px (con `leading-tight` crecía a 45). El tooltip va a 8 px de la celda (`sideOffset`, como la columna lateral):
 > pegado, su flecha tapaba el puntero y se cerraba al abrirse. El tooltip no se abre por el foco que devuelve la ventana al
 > cerrarse, solo con el ratón o con el teclado. Las piezas se leen solo de las reparaciones.
+> **Preprod (16/12): el «fallo» del recuento (§ «Cómo está hecho hoy» y § 1) no pasa con datos reales.** El formulario guarda
+> una reparación (un ID) por pieza (`ReparacionDAO.insertarCompleta`), así que «N Rep» ya contaba bien: de 5.825 IMEIs con
+> reparaciones, 0 cambian de número. Contar IDs distintos se queda como defensa y da lo mismo.
 
 ## Por qué
 
@@ -23,7 +26,7 @@ componentes usados en la misma fila y, si no caben, completarlos con un tooltip.
 - El historial de reparaciones trae **una fila por componente**: el SQL hace `LEFT JOIN Reparacion_componente`, y cada fila
   lleva su `tipoComponente`, `esReutilizado` y `observaciones`. Una reparación sin piezas llega como una sola fila con
   `tipoComponente` nulo. Glass y pulidos nunca traen componente.
-- **Fallo encontrado:** `construir` cuenta filas, no trabajos. Una reparación con pantalla y batería sale como «2 Rep», y en
+- **Fallo supuesto (no pasa: ver el estado de arriba):** `construir` cuenta filas, no trabajos. Una reparación con pantalla y batería sale como «2 Rep», y en
   el CSV `agrupado_resumen` como 2 en «Reparaciones».
 
 ## Lo que cambia

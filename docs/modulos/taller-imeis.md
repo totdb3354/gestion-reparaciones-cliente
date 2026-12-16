@@ -5,11 +5,12 @@ Vista por móvil de todo lo que ha pasado por el taller: un **maestro** con una 
 ## De dónde salen los datos
 
 La web junta los tres historiales (las mismas consultas que la pantalla Historial, compartidas en caché) y los agrupa por IMEI.
-El servidor manda una fila por pieza: una reparación con dos piezas son dos filas con el mismo ID.
+El formulario guarda una reparación (un ID `R…`) por cada pieza: una visita en la que se cambian pantalla y batería son dos
+reparaciones, cada una con su pieza. El recuento cuenta IDs distintos por si alguna llegara con varias filas (hoy no pasa).
 
 ```mermaid
 flowchart LR
-  R["GET /api/reparaciones/historial<br/>(una fila por pieza)"] --> U[useTrabajos]
+  R["GET /api/reparaciones/historial<br/>(una reparación por pieza)"] --> U[useTrabajos]
   G["GET /api/glass/historial"] --> U
   P["GET /api/pulidos/historial"] --> U
   U --> F["filtros: IMEI, fechas, cliente"]
@@ -38,5 +39,5 @@ flowchart LR
 
 ## Qué mirar si algo falla
 
-- Un recuento raro: mirar en el detalle del IMEI cuántos IDs distintos hay (el detalle enseña una fila por pieza).
+- Un recuento raro: mirar en el detalle del IMEI cuántos IDs distintos hay (el detalle enseña una fila por reparación, cada una con su pieza).
 - Una pieza que no sale: la fila del historial no trae `tipoComponente` (reparación cerrada sin piezas).
