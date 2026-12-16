@@ -305,6 +305,12 @@ móvil del cliente del ajuste (`PEDIDOS_SIMULADOR_CLIENTE`):
 | La fila desaparece | Se cierra en la **segunda** lectura seguida sin ella («Ya no está en el Simulador») |
 | En la M, algo que empiece por «cancel» (desde la 1.3.0) | Como si la fila desapareciera, sea lo que sea la L y aunque tenga una marca puesta a mano: la pendiente se cierra en la **segunda** lectura («Ya no está en el Simulador») y suelta su reserva; a la cerrada se le quita el IMEI y el bot lo devuelve si lo había descontado él. El OK, «NO», «anulado» u otro texto en la M no cambian nada. El log dice si se encontró la columna |
 
+**Fase 2 (entrega 1, sin número de versión todavía, apagada por defecto):** con el ajuste `ventas.simulador.escribir` encendido, la
+lectura incluye los pedidos de **todos los clientes salvo los de reventa**, la vista Simulador pasa a **bloques por pedido** y
+logística pica IMEI, apunta notas, da el OK y pone pedidos en espera desde el ERP, que lo **escribe en la hoja** (hace falta que su
+cuenta sea Editor). Las filas dejan de ser de solo lectura. Todo está en `docs/modulos/ventas.md`; lo que sigue describe la
+fase 1, que es lo que ve el ERP con el interruptor apagado.
+
 En la pantalla, el selector **«Pedidos | Simulador (n)»** cambia de vista. n son las líneas pendientes sin IMEI, sin contar las
 canceladas ni las que están en revisión. Es la misma tabla y el mismo panel, pero **de solo lectura**: la celda no se abre y las
 escrituras responden 409 «Esta línea es del Simulador: el IMEI se teclea allí». Desde la 0.9.51.1 la celda enseña los avisos, la

@@ -107,7 +107,7 @@ pantallas y los menús de cada departamento no cambian.
 | `sat` | Taller: asignaciones, reparación, glass, pulido, vista por IMEI | `modules/taller` | `controller/`, `dao/`, `model/`, `service/` (mezclado) |
 | `inventario` | Stock de piezas, stock de teléfonos (espejo de NSYS), reservas de IMEI | `modules/almacen/stock`, `modules/telefonos/stock` | `nsys/`, parte de `pedidos/` (reserva) y de las capas antiguas |
 | `compras` | Pedidos de piezas, proveedores, «otros», lotes de teléfonos | `modules/almacen/pedidos`, `modules/almacen/proveedores` | capas antiguas |
-| `ventas` | Pedidos de teléfonos por canal y Simulador; más adelante, presupuestos, albaranes y facturación | `modules/telefonos/pedidos` | `pedidos/`, `bot/` |
+| `ventas` | Pedidos de teléfonos por canal y Simulador; más adelante, presupuestos, albaranes y facturación. Existe desde la entrega 1 del Simulador (`docs/modulos/ventas.md`): cabecera de pedido, cola y escritura en la hoja | `modules/telefonos/pedidos` (la vista de bloques, en `simulador/`) | `ventas/` (nuevo), `pedidos/`, `bot/` |
 | `crm` | Clientes | `modules/gestion/clientes` | capas antiguas |
 | `administracion` | Usuarios, técnicos, roles, parámetros, registros | `modules/gestion` | `administracion/` (Gestión › Usuarios, 1.4.0) y capas antiguas |
 | `comun` | Seguridad, configuración, avisos en directo, idempotencia, utilidades | `shared/` | `security/`, `config/`, `avisos/`, `idempotencia/`, `util/` |

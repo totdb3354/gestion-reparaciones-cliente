@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · Ventas: trabajar el Registro del Simulador desde el ERP (bloques por pedido)</title>
+<style>
+  :root { --azul-noche:#001232; --azul-medio:#2C3B54; --azul-gris:#586376; --fondo:#DDE1E7; --borde:#D4D8DE; --sep:#C2C8D0;
+          --cab:#F6F7F9; --fila-brd:#E0E0E0; --texto-sub:#8A94A6; --sel:#EAF1FF; --verde:#2E7D32; --verde-bg:#E8F5E9;
+          --ambar:#B45309; --ambar-bg:#FFF3E0; --rojo:#B71C1C; --rojo-bg:#FDECEA; --azul-aviso:#1D4ED8; --azul-aviso-bg:#EFF6FF;
+          --sheet:#FF9900; --proto:#3b0764; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; font-size:13px; color:var(--azul-noche); background:var(--fondo); font-variant-numeric:tabular-nums; }
+  button, input, select { font-family:inherit; font-size:12.5px; }
+  .proto { background:var(--proto); color:#fff; padding:6px 12px; font-size:12px; font-weight:700; }
+  .guia { background:#f4f1fb; border-bottom:1px solid #d9cff3; padding:6px 16px; font-size:12px; line-height:1.55; }
+  .guia b { color:var(--proto); } .guia ol { margin:2px 0 4px; padding-left:20px; }
+  .guia label { margin-right:14px; cursor:pointer; }
+  .barra { display:flex; gap:10px; align-items:center; padding:8px 16px; flex-wrap:wrap; background:#fff; border-bottom:1px solid var(--borde); }
+  .modo { display:flex; border:1px solid var(--sep); border-radius:8px; overflow:hidden; }
+  .modo button { border:0; background:#fff; padding:5px 12px; cursor:pointer; color:var(--azul-medio); }
+  .modo button[aria-pressed="true"] { background:var(--azul-medio); color:#fff; font-weight:700; }
+  .btn { border:0; background:var(--azul-medio); color:#fff; font-weight:700; border-radius:6px; padding:6px 14px; cursor:pointer; }
+  .btn.sec { background:#fff; color:var(--azul-medio); border:1px solid var(--sep); font-weight:600; }
+  .btn.peligro { background:var(--rojo); }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .estado { font-size:12px; color:var(--azul-gris); margin-left:auto; }
+  .estado b.mal { color:var(--rojo); }
+  input[type=search], input[type=text], select { border:1px solid var(--sep); border-radius:6px; padding:5px 8px; background:#fff; }
+  .zona { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1.2fr); gap:12px; padding:12px 16px 24px; }
+  .zona.sin-hoja { grid-template-columns:minmax(0,1fr); }
+  .zona.sin-hoja #panelHoja { display:none; }
+  h2 { margin:0 0 6px; font-size:14px; color:var(--azul-medio); } h2 small { font-weight:400; color:var(--azul-gris); font-size:11.5px; }
+  .caja { background:#fff; border:1px solid var(--borde); border-radius:6px; overflow:hidden; }
+  /* Bloques */
+  .bloque { border-bottom:1px solid var(--sep); }
+  .bloque:last-child { border-bottom:0; }
+  .cab-bloque { display:flex; align-items:center; gap:6px; height:40px; padding:0 6px 0 4px; background:var(--cab); color:var(--azul-medio); font-size:12px; white-space:nowrap; }
+  .cab-bloque .flecha { width:22px; border:0; background:none; cursor:pointer; font-size:11px; color:var(--azul-medio); }
+  .cab-bloque .titulo { border:0; background:none; cursor:pointer; color:var(--azul-medio); font-size:12px; padding:0; text-align:left; overflow:hidden; text-overflow:ellipsis; }
+  .punto { color:var(--texto-sub); margin:0 2px; }
+  .chip { display:inline-block; border-radius:10px; padding:1px 8px; font-size:11px; font-weight:600; border:1px solid var(--sep); background:#fff; }
+  .chip.gm { color:#7c2d12; border-color:#fdba74; background:#fff7ed; }
+  .chip.mo { color:#1e3a8a; border-color:#93c5fd; background:#eff6ff; }
+  .chip.web { color:#065f46; border-color:#6ee7b7; background:#ecfdf5; }
+  .chip.erp { color:#fff; border-color:var(--azul-medio); background:var(--azul-medio); }
+  .chip.espera { color:var(--ambar); border-color:#fcd34d; background:var(--ambar-bg); }
+  .chip.cerrado { color:var(--azul-gris); }
+  .aviso-n { color:var(--ambar); font-weight:700; }
+  .menu-btn { margin-left:auto; border:0; background:none; font-size:16px; cursor:pointer; color:var(--azul-medio); width:28px; height:28px; border-radius:4px; }
+  .menu-btn:hover { background:#e5e9ef; }
+  .menu { position:absolute; z-index:20; background:#fff; border:1px solid var(--sep); border-radius:6px; box-shadow:0 6px 20px rgba(0,0,0,.15); min-width:200px; padding:4px 0; }
+  .menu button { display:block; width:100%; text-align:left; border:0; background:none; padding:7px 12px; cursor:pointer; color:var(--azul-noche); }
+  .menu button:hover:not(:disabled) { background:var(--sel); }
+  .menu button:disabled { color:#aab; cursor:default; }
+  .menu .sep { border-top:1px solid var(--fila-brd); margin:4px 0; }
+  .nota-bloque { padding:4px 12px 4px 34px; font-size:12px; color:var(--azul-gris); background:#fbfbfc; border-top:1px dashed var(--fila-brd); }
+  table { border-collapse:separate; border-spacing:0; width:100%; table-layout:fixed; }
+  th { background:#fff; text-align:left; padding:5px 8px; font-size:11.5px; color:var(--azul-gris); font-weight:600; border-bottom:1px solid var(--sep); }
+  td { padding:0 8px; border-bottom:1px solid var(--fila-brd); height:34px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  tr.compl td { color:var(--azul-gris); background:#fcfcfd; }
+  tr.ok td { background:#f6fbf6; }
+  td.num { text-align:right; }
+  td.mono { font-family:Consolas,monospace; font-size:12px; }
+  .celda { cursor:text; display:block; min-height:24px; line-height:24px; border-radius:4px; padding:0 6px; border:1px dashed transparent; }
+  .celda:hover { border-color:var(--sep); background:#fff; }
+  .celda .sug { color:#9aa3b2; font-style:italic; }
+  .celda .nota { color:var(--azul-aviso); }
+  .celda.ro { cursor:default; } .celda.ro:hover { border-color:transparent; background:none; }
+  .editor { position:relative; }
+  .editor input { width:100%; height:26px; border:2px solid #1a73e8; border-radius:4px; padding:0 6px; font-family:Consolas,monospace; font-size:12px; }
+  .lista-sug { position:absolute; z-index:15; top:28px; left:0; right:0; background:#fff; border:1px solid var(--sep); border-radius:6px; box-shadow:0 6px 16px rgba(0,0,0,.12); }
+  .lista-sug button { display:block; width:100%; text-align:left; border:0; background:none; padding:6px 8px; cursor:pointer; font-family:Consolas,monospace; font-size:12px; }
+  .lista-sug button:hover { background:var(--sel); }
+  .lista-sug small { font-family:"Segoe UI",sans-serif; color:var(--azul-gris); margin-left:6px; }
+  .estado-l { display:flex; gap:4px; align-items:center; overflow:hidden; }
+  .tag { display:inline-block; border-radius:4px; padding:1px 6px; font-size:11px; white-space:nowrap; }
+  .tag.res { color:var(--azul-medio); background:#eef1f5; }
+  .tag.sin { color:var(--rojo); background:var(--rojo-bg); }
+  .tag.esp { color:var(--ambar); background:var(--ambar-bg); }
+  .tag.tar { color:var(--rojo); background:var(--rojo-bg); cursor:help; }
+  .tag.tarfav { color:var(--verde); background:var(--verde-bg); cursor:help; }
+  .tag.vol { color:var(--azul-gris); background:#f1f3f6; }
+  .tag.volok { color:var(--verde); background:var(--verde-bg); }
+  .tag.conf { color:#fff; background:#c2410c; cursor:pointer; }
+  .tag.nsys { color:#9a3412; background:#ffedd5; }
+  .quitar { border:0; background:none; color:var(--rojo); cursor:pointer; font-size:14px; }
+  .conflicto { background:#fff7ed; border-top:1px solid #fdba74; border-bottom:1px solid #fdba74; padding:6px 12px 6px 34px; font-size:12px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .vacio { padding:24px; text-align:center; color:var(--azul-gris); }
+  /* Hoja */
+  .gs { overflow:auto; max-height:640px; }
+  .gs table { table-layout:auto; }
+  .gs th { background:var(--sheet); color:#000; font-size:11px; position:sticky; top:0; }
+  .gs td { font-family:Calibri,"Segoe UI",sans-serif; font-size:12px; height:24px; padding:0 5px; border-right:1px solid var(--fila-brd); }
+  .gs td.n { color:#888; font-size:10.5px; text-align:right; background:#f8f9fa; }
+  .gs td.okc { background:#b6d7a8; }
+  .gs tr.flash td { animation:flash 1.6s ease-out; }
+  @keyframes flash { from { background:#fff59d; } to { } }
+  .gs .marca { color:#7c3aed; font-size:10px; }
+  /* Diálogos */
+  .velo { position:fixed; inset:0; background:rgba(0,18,50,.35); display:flex; align-items:flex-start; justify-content:center; padding-top:60px; z-index:30; }
+  .dialogo { background:#fff; border-radius:8px; width:720px; max-width:95vw; box-shadow:0 10px 40px rgba(0,0,0,.3); }
+  .dialogo.peq { width:440px; }
+  .dialogo header { padding:12px 16px; border-bottom:1px solid var(--fila-brd); font-weight:700; color:var(--azul-medio); font-size:14px; }
+  .dialogo .cuerpo { padding:12px 16px; display:flex; flex-direction:column; gap:10px; }
+  .dialogo footer { padding:10px 16px; border-top:1px solid var(--fila-brd); display:flex; gap:8px; justify-content:flex-end; }
+  .fila-form { display:grid; grid-template-columns:150px 1fr; gap:8px; align-items:center; }
+  .fila-form .ro { color:var(--azul-gris); }
+  .lineas-form th, .lineas-form td { height:32px; }
+  .lineas-form input { width:100%; }
+  .error { color:var(--rojo); font-size:12px; }
+  .toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:var(--azul-noche); color:#fff; padding:8px 16px; border-radius:6px; font-size:12.5px; z-index:40; }
+</style>
+</head>
+<body>
+<div class="proto">PROTOTIPO · datos inventados · Teléfonos › Pedidos › Simulador (fase 2: logística trabaja en el ERP y el ERP vuelca a la hoja)</div>
+<div class="guia">
+  <b>Prueba esto:</b>
+  <ol>
+    <li>Despliega el pedido <b>6605</b> (viene de un script: solo se pica IMEI, nota y OK). Pulsa en una celda de IMEI vacía: sale primero el <b>reservado</b>. Escribe texto («Llega 29») y queda como <b>nota</b>.</li>
+    <li>Pica <code>359000000000999</code> en una línea del 6605: NSYS dice otro color → aviso antes de guardar (el antiguo naranja).</li>
+    <li>Marca un <b>OK</b>: mira a la derecha cómo la hoja recibe «OK» con color y la hora en la R. La fecha de factura la pone la hoja.</li>
+    <li>El pedido <b>6602</b> tiene una línea <b>«Cambiada en el Simulador»</b>: elige qué vale.</li>
+    <li><b>+ Nuevo pedido</b> con «× 3»: crea 3 líneas, número nuevo y filas al final de la hoja. En el pedido del ERP (6603) prueba ⋮ › Editar, quitar líneas y Cancelar.</li>
+  </ol>
+  <label><input type="checkbox" id="simCaido"> Simular Google caído (la cola guarda y reintenta)</label>
+  <label><input type="checkbox" id="simChoque"> Simular choque de Order id al crear</label>
+  <label><input type="checkbox" id="verHoja" checked> Ver la hoja (copia del Registro)</label>
+</div>
+
+<div class="barra">
+  <div class="modo" role="group" aria-label="Vista">
+    <button type="button" aria-pressed="false" disabled title="La vista Pedidos (ShippyPro) no cambia">Pedidos</button>
+    <button type="button" aria-pressed="true" id="btnVistaSim">Simulador (<span id="nPend">0</span>)</button>
+  </div>
+  <select id="fCliente" aria-label="Cliente"><option value="">Todos los clientes</option></select>
+  <label><input type="checkbox" id="fPend"> Solo pendientes</label>
+  <label><input type="checkbox" id="fAvisos"> Con avisos</label>
+  <label><input type="checkbox" id="fCerrados"> Ver cerrados</label>
+  <input type="search" id="fBuscar" placeholder="Buscar IMEI, SKU u Order id" aria-label="Buscar">
+  <button type="button" class="btn" id="btnNuevo">+ Nuevo pedido</button>
+  <span class="estado" id="estadoLectura"></span>
+</div>
+
+<div class="zona" id="zona">
+  <section>
+    <h2>Pedidos de venta <small>· un bloque = un Order id · todos los clientes menos reventa</small></h2>
+    <div class="caja" id="bloques"></div>
+  </section>
+  <section id="panelHoja">
+    <h2>«Registro actividad» <small>· lo que ve contabilidad (solo para el prototipo)</small></h2>
+    <div class="caja gs"><table id="hoja"></table></div>
+  </section>
+</div>
+
+<div id="capa"></div>
+
+<script>
+'use strict';
+// ------------------------------------------------------------------ datos inventados
+const CATALOGO = ['i12mini128BlancoA100','i13128RosaA100','i13mini128MedianocheA-100','i13mini128RosaA100','i14esim128RojoA100',
+  'i14esim256AzulA','i14Plus128AzulA-100','i15esim512VerdeA','i15Proesim256AzulA','i15Proesim256NegroA100','i16esim128NegroA100',
+  'GLS24','GLS72','12M10','BoxIphoneSmall'];
+const COMPLEMENTOS = ['GLS24','GLS72','12M10','BOXIPHONESMALL'];
+const PRECIO_TARIFA = { i12mini128BlancoA100:194, i13128RosaA100:317, 'i13mini128MedianocheA-100':228, i13mini128RosaA100:233,
+  i14esim128RojoA100:280, i14esim256AzulA:327, 'i14Plus128AzulA-100':343, i15esim512VerdeA:494, i15Proesim256AzulA:515,
+  i15Proesim256NegroA100:520, i16esim128NegroA100:560, GLS24:5, GLS72:0, '12M10':0, BoxIphoneSmall:0 };
+// Stock libre por SKU (IMEI que el ERP puede reservar)
+const STOCK = { i13mini128RosaA100:['350000000007007'], i14esim128RojoA100:['350000000007010','350000000007002'],
+  i15Proesim256AzulA:['350000000007012','350000000007005'], i16esim128NegroA100:['350000000007014'], i12mini128BlancoA100:['350000000007009'],
+  i14esim256AzulA:['350000000007004'], i15esim512VerdeA:['350000000007003'] };
+// IMEI que NSYS conoce como otro producto (para el aviso «no cuadra»)
+const NSYS = { '359000000000999': 'Apple iPhone 14 128GB Midnight A (maestro: i14esim128MedianocheA)' };
+const CLIENTES = ['Marketplace B2B SL','Distribuidor Norte SL','Tienda Centro SL','Cliente Web B2B','Reparaciones Sur SL'];
+const ULTIMO_PEDIDO = { 'Tienda Centro SL':['R1','Transferencia'], 'Distribuidor Norte SL':['X','Transferencia'],
+  'Reparaciones Sur SL':['R1','Tarjeta'], 'Marketplace B2B SL':['X','Transferencia'], 'Cliente Web B2B':['R1','Tarjeta'] };
+
+let seqLinea = 1;
+function L(sku, o = {}) {
+  return Object.assign({ id: seqLinea++, sku, cant: 1, precio: PRECIO_TARIFA[sku] ?? null, imei: '', nota: '', ok: false,
+    reservado: null, sinStock: false, aviso: null, volcado: 'ok', conflicto: null, nsysValidado: false }, o);
+}
+const pedidos = [
+  { id: 6605, cliente: 'Marketplace B2B SL', fecha: '14/12/2026', origen: 'Marketplace', idGM: 'mp-ejemplo-0001', b: 'X', c: 'Transferencia',
+    espera: false, nota: '', facturado: false, abierto: true, lineas: [
+      L('i12mini128BlancoA100', { imei: '350000000007009', ok: true }),
+      L('i13mini128MedianocheA-100', { precio: 217, aviso: { tipo: 'tar', texto: '−11 € de tarifa', det: 'Precio 217 € · tarifa 228 € (Precio+3). Consultar al cliente o mandar el grado de ese precio.' } }),
+      L('i13mini128RosaA100'), L('i14esim128RojoA100'), L('i14esim128RojoA100'),
+      L('i14Plus128AzulA-100', { nota: 'Llega 29' }),
+      L('i15esim512VerdeA'),
+      L('i16esim128NegroA100', { precio: 575, aviso: { tipo: 'tarfav', texto: '+15 € de tarifa', det: 'Precio 575 € · tarifa 560 €: a favor.' } }),
+      L('GLS24') ] },
+  { id: 6604, cliente: 'Distribuidor Norte SL', fecha: '10/12/2026', origen: 'Hoja', b: 'X', c: 'Transferencia', espera: false, nota: '',
+    facturado: true, abierto: false, lineas: [
+      L('i15Proesim256AzulA', { imei: '350000000007001', ok: true }), L('i15Proesim256NegroA100', { imei: '350000000007011', ok: true }), L('GLS24', { ok: false }) ] },
+  { id: 6603, cliente: 'Tienda Centro SL', fecha: '13/12/2026', origen: 'ERP', b: 'R1', c: 'Transferencia', espera: false, nota: 'Recoge el jueves',
+    facturado: false, abierto: true, lineas: [ L('i14esim256AzulA'), L('i15Proesim256AzulA'), L('12M10'), L('GLS24') ] },
+  { id: 6602, cliente: 'Cliente Web B2B', fecha: '12/12/2026', origen: 'Web', b: 'R1', c: 'Tarjeta', espera: false, nota: '',
+    facturado: false, abierto: true, lineas: [
+      L('i13128RosaA100', { imei: '350000000007006', conflicto: { campo: 'IMEI', erp: '350000000007006', hoja: '350000000007008' } }),
+      L('BoxIphoneSmall'), L('GLS24') ] },
+];
+// Filas de la hoja que no son de estos pedidos (contexto)
+const hojaPrevia = [
+  { a: 6601, b:'E', c:'Transferencia', d:'11/12/2026', e:'11/12/2026', f:'Cliente reventa', g:'i13Pro128GrafitoA', h:1, i:300, l:'350000000007013', m:'', r:'', reventa:true },
+];
+
+// ------------------------------------------------------------------ estado de UI
+const ui = { abiertos: new Set([6605, 6602]), editando: null, menu: null, hojaFlash: new Set(), cola: [], toast: null };
+const $ = (s) => document.querySelector(s);
+const esComplemento = (sku) => COMPLEMENTOS.includes(String(sku).toUpperCase());
+const esImei = (t) => /^\d{15}$/.test(String(t).trim());
+const ahora = () => { const d = new Date(); const p = (n) => String(n).padStart(2, '0');
+  return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const editable = (p) => p.origen === 'ERP' && !p.facturado;
+
+// ------------------------------------------------------------------ reserva (simulada)
+function repartir() {
+  const usados = new Set();
+  pedidos.forEach((p) => p.lineas.forEach((l) => { if (l.imei) usados.add(l.imei); }));
+  [...pedidos].sort((x, y) => x.id - y.id).forEach((p) => p.lineas.forEach((l) => {
+    if (esComplemento(l.sku) || l.imei || p.facturado) { l.reservado = null; l.sinStock = false; return; }
+    if (p.espera) { if (l.reservado) usados.delete(l.reservado); l.reservado = null; l.sinStock = false; return; }
+    if (l.reservado && !usados.has(l.reservado)) { usados.add(l.reservado); return; }
+    const libre = (STOCK[l.sku] || []).find((i) => !usados.has(i));
+    l.reservado = libre || null; l.sinStock = !libre;
+    if (libre) usados.add(libre);
+  }));
+}
+
+// ------------------------------------------------------------------ volcado a la hoja (cola)
+function volcar(linea, descripcion) {
+  linea.volcado = 'pendiente';
+  ui.cola.push({ linea, descripcion, intentos: 0 });
+  pintar();
+  setTimeout(procesarCola, 900);
+}
+function procesarCola() {
+  if ($('#simCaido').checked) { ui.cola.forEach((t) => t.intentos++); pintar(); setTimeout(procesarCola, 2500); return; }
+  const hechas = ui.cola.splice(0);
+  hechas.forEach((t) => { t.linea.volcado = 'recien'; ui.hojaFlash.add(t.linea.id);
+    setTimeout(() => { t.linea.volcado = 'ok'; ui.hojaFlash.delete(t.linea.id); pintar(); }, 1800); });
+  pintar();
+}
+
+// ------------------------------------------------------------------ acciones
+function ponerValorCelda(p, l, texto) {
+  const t = texto.trim();
+  if (t === '') { l.imei = ''; l.nota = ''; repartir(); volcar(l, 'L vacía'); return true; }
+  if (esImei(t)) {
+    const otro = pedidos.some((q) => q.lineas.some((x) => x !== l && x.imei === t));
+    if (otro) { toast('Ese IMEI ya está puesto en otra línea: la línea iría a «En revisión».'); return false; }
+    if (NSYS[t] && !l.nsysValidado) {
+      abrirAvisoNsys(p, l, t); return false;
+    }
+    l.imei = t; l.nota = ''; repartir(); volcar(l, 'L = IMEI'); return true;
+  }
+  l.nota = t; l.imei = ''; repartir(); volcar(l, 'L = nota'); return true;
+}
+function alternarOk(p, l) {
+  if (!l.imei && !esComplemento(l.sku)) { toast('Para dar el OK hace falta el IMEI.'); return; }
+  l.ok = !l.ok;
+  if (l.ok && !l.r) l.r = ahora();
+  volcar(l, l.ok ? 'M = OK con color, R = hora' : 'M vacía');
+  if (l.ok && p.lineas.filter((x) => !esComplemento(x.sku)).every((x) => x.ok))
+    toast(`Pedido ${p.id}: todos los móviles con OK. La hoja pondrá la fecha de factura en su pasada (≤ 30 min).`);
+}
+function resolverConflicto(p, l, quedarseHoja) {
+  if (quedarseHoja) l.imei = l.conflicto.hoja; else volcar(l, 'L = valor del ERP');
+  l.conflicto = null; repartir(); pintar();
+  toast(quedarseHoja ? 'Se queda lo de la hoja: el ERP adopta ese IMEI.' : 'Se vuelve a escribir lo del ERP en la hoja.');
+}
+function quitarLinea(p, l) {
+  if (l.ok) { toast('Una línea con OK no se quita.'); return; }
+  p.lineas = p.lineas.filter((x) => x !== l); repartir(); pintar(); toast(`Línea ${l.sku} quitada: se borra su fila en la hoja.`);
+}
+function accionMenu(p, accion) {
+  ui.menu = null;
+  if (accion === 'espera') { p.espera = !p.espera; repartir(); pintar();
+    toast(p.espera ? `Pedido ${p.id} en espera: suelta sus reservas.` : `Pedido ${p.id} sin espera: vuelve a reservar.`); }
+  if (accion === 'nota') abrirNota(p);
+  if (accion === 'editar') abrirFormulario(p);
+  if (accion === 'cancelar') abrirCancelar(p);
+}
+
+// ------------------------------------------------------------------ pintar
+function visible(p) {
+  if (p.facturado && !$('#fCerrados').checked) return false;
+  if ($('#fCliente').value && p.cliente !== $('#fCliente').value) return false;
+  if ($('#fPend').checked && !p.lineas.some((l) => !esComplemento(l.sku) && !l.imei)) return false;
+  if ($('#fAvisos').checked && avisos(p) === 0) return false;
+  const q = $('#fBuscar').value.trim().toLowerCase();
+  if (q && !(String(p.id).includes(q) || p.lineas.some((l) => l.sku.toLowerCase().includes(q) || l.imei.includes(q)))) return false;
+  return true;
+}
+const avisos = (p) => p.lineas.filter((l) => l.aviso?.tipo === 'tar' || l.conflicto || l.sinStock).length;
+const pendientes = (p) => p.lineas.filter((l) => !esComplemento(l.sku) && !l.imei).length;
+const moviles = (p) => p.lineas.filter((l) => !esComplemento(l.sku)).length;
+const chipOrigen = (o) => ({ Marketplace:'gm', Hoja:'mo', Web:'web', ERP:'erp' }[o]);
+
+function pintar() {
+  $('#nPend').textContent = pedidos.filter((p) => !p.facturado).reduce((n, p) => n + pendientes(p), 0);
+  const caido = $('#simCaido').checked && ui.cola.length;
+  $('#estadoLectura').innerHTML = caido
+    ? `<b class="mal">Google no responde: ${ui.cola.length} cambio(s) pendientes de volcar, se reintenta</b>`
+    : `Última lectura del Simulador hace 2 min · cola de volcado ${ui.cola.length ? ui.cola.length + ' pendiente(s)' : 'vacía'}`;
+  const vis = pedidos.filter(visible).sort((a, b) => b.id - a.id);
+  $('#bloques').innerHTML = vis.length ? vis.map(htmlBloque).join('') : '<div class="vacio">Ningún pedido con estos filtros.</div>';
+  pintarHoja();
+  $('#zona').classList.toggle('sin-hoja', !$('#verHoja').checked);
+  if (ui.editando) { const inp = document.querySelector('.editor input'); if (inp) { inp.focus(); } }
+}
+
+function htmlBloque(p) {
+  const abierto = ui.abiertos.has(p.id);
+  const av = avisos(p);
+  const cab = `<div class="cab-bloque" data-bloque="${p.id}">
+      <button class="flecha" data-alternar="${p.id}" aria-expanded="${abierto}" aria-label="${abierto ? 'Plegar' : 'Desplegar'} pedido ${p.id}">${abierto ? '▼' : '▶'}</button>
+      <button class="titulo" data-alternar="${p.id}" tabindex="-1"><b>${p.id}</b><span class="punto">·</span>${esc(p.cliente)}<span class="punto">·</span>${p.fecha}<span class="punto">·</span>${pendientes(p)}/${moviles(p)} pendientes${av ? `<span class="punto">·</span><span class="aviso-n">⚠ ${av}</span>` : ''}</button>
+      <span class="chip ${chipOrigen(p.origen)}">${p.origen}</span>
+      ${p.idGM ? `<span class="punto">·</span><span title="Id del pedido del marketplace (columna N de la hoja)">id ${p.idGM.slice(0, 4)}…</span>` : ''}
+      ${p.espera ? '<span class="chip espera">En espera</span>' : ''}
+      ${p.facturado ? '<span class="chip cerrado">Facturado</span>' : ''}
+      <button class="menu-btn" data-menu="${p.id}" aria-label="Acciones del pedido ${p.id}">⋮</button>
+    </div>`;
+  if (!abierto) return `<div class="bloque">${cab}</div>`;
+  const notaB = p.nota ? `<div class="nota-bloque">📝 ${esc(p.nota)}</div>` : '';
+  const filas = p.lineas.map((l) => htmlLinea(p, l)).join('');
+  return `<div class="bloque">${cab}${notaB}<table>
+      <colgroup><col style="width:30%"><col style="width:6%"><col style="width:9%"><col style="width:22%"><col style="width:6%"><col><col style="width:30px"></colgroup>
+      <thead><tr><th>SKU</th><th>Cant.</th><th>Precio</th><th>IMEI / nota</th><th>OK</th><th>Estado</th><th></th></tr></thead>
+      <tbody>${filas}</tbody></table></div>`;
+}
+
+function htmlLinea(p, l) {
+  const compl = esComplemento(l.sku);
+  const ro = p.facturado;
+  let celda;
+  if (compl) celda = '<span class="celda ro">—</span>';
+  else if (ui.editando === l.id) {
+    const sug = [l.reservado ? { i: l.reservado, t: 'reservado para este pedido' } : null,
+      ...(STOCK[l.sku] || []).filter((i) => i !== l.reservado && !pedidos.some((q) => q.lineas.some((x) => x.imei === i || (x !== l && x.reservado === i))))
+        .map((i) => ({ i, t: 'libre' }))].filter(Boolean);
+    celda = `<div class="editor"><input data-input="${l.id}" value="${esc(l.imei || l.nota)}" placeholder="IMEI (15 cifras) o una nota" aria-label="IMEI o nota de ${esc(l.sku)}">
+      ${sug.length ? `<div class="lista-sug">${sug.map((s) => `<button data-sug="${l.id}" data-imei="${s.i}">${s.i}<small>${s.t}</small></button>`).join('')}</div>` : ''}</div>`;
+  } else {
+    const txt = l.imei ? esc(l.imei) : l.nota ? `<span class="nota">${esc(l.nota)}</span>` : l.reservado ? `<span class="sug">${l.reservado}</span>` : '<span class="sug">picar…</span>';
+    celda = `<span class="celda ${ro ? 'ro' : ''}" ${ro ? '' : `data-editar="${l.id}"`} role="button" tabindex="0" aria-label="IMEI de ${esc(l.sku)}">${txt}</span>`;
+  }
+  const tags = [];
+  if (!compl && !l.imei && !p.facturado) {
+    if (p.espera) tags.push('<span class="tag esp">en espera</span>');
+    else if (l.reservado) tags.push(`<span class="tag res">reservado ${l.reservado.slice(-4)}</span>`);
+    else if (l.sinStock) tags.push('<span class="tag sin">sin stock</span>');
+  }
+  if (l.aviso) tags.push(`<span class="tag ${l.aviso.tipo}" title="${esc(l.aviso.det)}">${l.aviso.tipo === 'tar' ? '⚠ ' : ''}${esc(l.aviso.texto)}</span>`);
+  if (l.conflicto) tags.push('<span class="tag conf">Cambiada en el Simulador</span>');
+  if (l.volcado === 'pendiente') tags.push(`<span class="tag vol">⏳ pendiente de volcar</span>`);
+  if (l.volcado === 'recien') tags.push('<span class="tag volok">✓ volcado</span>');
+  const quitar = editable(p) && !l.ok ? `<button class="quitar" data-quitar="${l.id}" aria-label="Quitar línea ${esc(l.sku)}" title="Quitar línea">✕</button>` : '';
+  const ok = compl ? '' : `<input type="checkbox" data-ok="${l.id}" ${l.ok ? 'checked' : ''} ${ro ? 'disabled' : ''} aria-label="OK enviado ${esc(l.sku)}">`;
+  let html = `<tr class="${compl ? 'compl' : ''} ${l.ok ? 'ok' : ''}" data-linea="${l.id}">
+      <td title="${esc(l.sku)}">${esc(l.sku)}</td><td class="num">${l.cant}</td><td class="num">${l.precio ?? '<span class="sug">sin precio</span>'}</td>
+      <td class="mono">${celda}</td><td>${ok}</td><td><div class="estado-l">${tags.join('')}</div></td><td>${quitar}</td></tr>`;
+  if (l.conflicto) html += `<tr><td colspan="7" style="padding:0;height:auto"><div class="conflicto">
+      <b>Cambiada en el Simulador:</b> el ERP tenía <code>${l.conflicto.erp}</code>, en la hoja pone <code>${l.conflicto.hoja}</code>. El ERP no la pisa.
+      <button class="btn sec" data-conf-hoja="${l.id}">Quedarme con lo de la hoja</button>
+      <button class="btn" data-conf-erp="${l.id}">Volver a escribir lo del ERP</button></div></td></tr>`;
+  return html;
+}
+
+function pintarHoja() {
+  const filas = [];
+  hojaPrevia.forEach((h) => filas.push(h));
+  [...pedidos].sort((a, b) => a.id - b.id).forEach((p) => p.lineas.forEach((l) => {
+    const okFila = l.ok;
+    filas.push({ a: p.id, b: p.b, c: p.c, d: p.fecha, e: p.facturado ? p.fecha : '', f: p.cliente, g: l.sku, h: l.cant, i: l.precio ?? '',
+      l: l.conflicto ? l.conflicto.hoja : (l.imei || l.nota), m: okFila ? 'OK' : '', r: okFila ? (l.r || '10/12/2026 12:01:33') : '',
+      n: p.idGM && l === p.lineas[0] ? p.idGM : '', marca: p.origen === 'ERP', id: l.id }); }));
+  // Solo las columnas que importan para ver el volcado (en la hoja real van de la A a la S)
+  $('#hoja').innerHTML = `<thead><tr><th></th><th title="A">Order id</th><th title="B">Lín.</th><th title="E">Fecha factura</th><th title="F">Cliente</th><th title="G">SKU</th><th title="J">Precio</th><th title="L">IMEI</th><th title="M">M</th><th title="R">R</th></tr></thead><tbody>` +
+    filas.map((h, k) => `<tr class="${ui.hojaFlash.has(h.id) ? 'flash' : ''}"><td class="n">${64040 + k}</td><td>${h.a}${h.marca ? ' <span class="marca" title="Marca oculta del ERP (metadatos de fila)">●</span>' : ''}</td><td>${h.b}</td><td>${h.e}</td><td title="${esc(h.f)}">${esc(String(h.f).slice(0, 14))}</td><td>${esc(h.g)}</td><td>${h.i}</td><td>${esc(h.l)}</td><td class="${h.m ? 'okc' : ''}">${h.m}</td><td>${h.r}</td></tr>`).join('') + '</tbody>';
+}
+
+// ------------------------------------------------------------------ diálogos
+function cerrarDialogo() { $('#capa').innerHTML = ''; }
+function abrirAvisoNsys(p, l, imei) {
+  $('#capa').innerHTML = `<div class="velo"><div class="dialogo peq" role="dialog" aria-label="El SKU no cuadra con NSYS">
+    <header>El SKU no cuadra con NSYS</header>
+    <div class="cuerpo"><div>Tecleado: <b>${esc(l.sku)}</b><br>NSYS: <b>${esc(NSYS[imei])}</b></div>
+    <div class="ro">Revisa que el móvil es el que toca. Si lo es, valídalo y se guarda.</div></div>
+    <footer><button class="btn sec" id="nsysCancelar">No es este</button><button class="btn" id="nsysValidar">Validar de todos modos</button></footer></div></div>`;
+  $('#nsysCancelar').onclick = cerrarDialogo;
+  $('#nsysValidar').onclick = () => { l.nsysValidado = true; cerrarDialogo(); ui.editando = null; ponerValorCelda(p, l, imei); pintar(); };
+}
+function abrirNota(p) {
+  $('#capa').innerHTML = `<div class="velo"><div class="dialogo peq" role="dialog" aria-label="Nota del pedido">
+    <header>Nota del pedido ${p.id}</header><div class="cuerpo"><input type="text" id="notaTxt" value="${esc(p.nota)}" maxlength="200" aria-label="Nota"></div>
+    <footer><button class="btn sec" id="notaCancelar">Cancelar</button><button class="btn" id="notaGuardar">Guardar</button></footer></div></div>`;
+  $('#notaCancelar').onclick = cerrarDialogo;
+  $('#notaGuardar').onclick = () => { p.nota = $('#notaTxt').value.trim(); cerrarDialogo(); pintar(); };
+}
+function abrirCancelar(p) {
+  const conOk = p.lineas.filter((l) => l.ok).length;
+  $('#capa').innerHTML = `<div class="velo"><div class="dialogo peq" role="dialog" aria-label="Cancelar pedido">
+    <header>¿Cancelar el pedido ${p.id}?</header><div class="cuerpo">Se borran de la hoja sus ${p.lineas.length - conOk} filas sin OK y se sueltan sus reservas.${conOk ? ` Las ${conOk} con OK se quedan.` : ''}</div>
+    <footer><button class="btn sec" id="canNo">No</button><button class="btn peligro" id="canSi">Cancelar pedido</button></footer></div></div>`;
+  $('#canNo').onclick = cerrarDialogo;
+  $('#canSi').onclick = () => { p.lineas = p.lineas.filter((l) => l.ok); if (!p.lineas.length) pedidos.splice(pedidos.indexOf(p), 1);
+    cerrarDialogo(); repartir(); pintar(); toast(`Pedido ${p.id} cancelado.`); };
+}
+
+function textoBC(cliente) {
+  const bc = ULTIMO_PEDIDO[cliente];
+  return `${bc ? `${bc[0]} · ${bc[1]} (del último pedido del cliente)` : cliente ? 'Cliente nuevo: las pondrá la hoja' : '—'} · <i>las pone la hoja</i>`;
+}
+function abrirFormulario(pEditar) {
+  const nuevo = !pEditar;
+  let filas = nuevo ? [{ sku: '', cant: 1 }] : pEditar.lineas.map((l) => ({ sku: l.sku, cant: 1, id: l.id, ok: l.ok }));
+  let cliente = nuevo ? '' : pEditar.cliente;
+  const pintarForm = (error = '') => {
+    const bc = ULTIMO_PEDIDO[cliente];
+    $('#capa').innerHTML = `<div class="velo"><div class="dialogo" role="dialog" aria-label="${nuevo ? 'Nuevo pedido' : 'Editar pedido'}">
+      <header>${nuevo ? 'Nuevo pedido' : `Editar pedido ${pEditar.id}`}</header>
+      <div class="cuerpo">
+        <div class="fila-form"><label for="fCli">Cliente</label>
+          <div><input type="text" id="fCli" list="listaClientes" value="${esc(cliente)}" placeholder="Busca un cliente del Registro o escribe uno nuevo" style="width:100%" ${nuevo ? '' : 'disabled'}>
+          <datalist id="listaClientes">${CLIENTES.map((c) => `<option value="${esc(c)}">`).join('')}</datalist></div></div>
+        <div class="fila-form"><span>Fecha</span><span>${nuevo ? '14/12/2026 (hoy)' : pEditar.fecha}</span></div>
+        <div class="fila-form"><span>Línea fact. · Forma de pago</span><span class="ro" id="fBC">${textoBC(cliente)}</span></div>
+        <table class="lineas-form"><thead><tr><th style="width:60%">SKU</th><th style="width:20%">Cantidad (× n)</th><th></th></tr></thead><tbody>
+          ${filas.map((f, k) => `<tr><td><input type="text" list="listaSku" data-fsku="${k}" value="${esc(f.sku)}" ${f.ok ? 'disabled' : ''} aria-label="SKU línea ${k + 1}"></td>
+            <td><input type="number" min="1" max="50" data-fcant="${k}" value="${f.cant}" ${f.id ? 'disabled' : ''} aria-label="Cantidad línea ${k + 1}"></td>
+            <td>${f.ok ? '<span class="ro">con OK</span>' : `<button class="quitar" data-fquitar="${k}" aria-label="Quitar línea ${k + 1}">✕</button>`}</td></tr>`).join('')}
+        </tbody></table>
+        <datalist id="listaSku">${CATALOGO.map((s) => `<option value="${s}">`).join('')}</datalist>
+        <div><button class="btn sec" id="fAnadir">+ Añadir línea</button> <span class="ro" style="font-size:12px">GLS24, GLS72, 12M10 y BoxIphoneSmall se añaden como cualquier SKU; el precio lo pone la hoja.</span></div>
+        <div class="error" id="fError">${esc(error)}</div>
+      </div>
+      <footer><button class="btn sec" id="fCancelar">Cancelar</button><button class="btn" id="fGuardar">${nuevo ? 'Crear pedido' : 'Guardar'}</button></footer></div></div>`;
+    const leer = () => { cliente = $('#fCli').value.trim();
+      document.querySelectorAll('[data-fsku]').forEach((i) => { filas[+i.dataset.fsku].sku = i.value.trim(); });
+      document.querySelectorAll('[data-fcant]').forEach((i) => { filas[+i.dataset.fcant].cant = Math.max(1, parseInt(i.value, 10) || 1); }); };
+    $('#fCli').oninput = () => { $('#fBC').innerHTML = textoBC($('#fCli').value.trim()); };
+    $('#fAnadir').onclick = () => { leer(); filas.push({ sku: '', cant: 1 }); pintarForm(); };
+    document.querySelectorAll('[data-fquitar]').forEach((b) => { b.onclick = () => { leer(); filas.splice(+b.dataset.fquitar, 1); pintarForm(); }; });
+    $('#fCancelar').onclick = cerrarDialogo;
+    $('#fGuardar').onclick = () => {
+      leer();
+      const validas = filas.filter((f) => f.sku);
+      if (!cliente) return pintarForm('Falta el cliente.');
+      if (!validas.length) return pintarForm('Añade al menos una línea.');
+      const malo = validas.find((f) => !CATALOGO.includes(f.sku));
+      if (malo) return pintarForm(`«${malo.sku}» no está en el catálogo.`);
+      if (nuevo) {
+        let id = Math.max(...pedidos.map((p) => p.id), ...hojaPrevia.map((h) => h.a)) + 1;
+        let avisoNum = '';
+        if ($('#simChoque').checked) { avisoNum = `Número cambiado de ${id} a ${id + 1}: otro script cogió el ${id} a la vez.`; id++; }
+        const bc = ULTIMO_PEDIDO[cliente] || ['', ''];
+        const lineas = []; validas.forEach((f) => { for (let n = 0; n < f.cant; n++) lineas.push(L(f.sku, { volcado: 'pendiente' })); });
+        const p = { id, cliente, fecha: '14/12/2026', origen: 'ERP', b: bc[0], c: bc[1], espera: false, nota: '', facturado: false, lineas };
+        pedidos.push(p); if (!CLIENTES.includes(cliente)) CLIENTES.push(cliente);
+        ui.abiertos.add(id); cerrarDialogo(); repartir();
+        lineas.forEach((l) => ui.cola.push({ linea: l, descripcion: 'fila nueva', intentos: 0 }));
+        pintar(); setTimeout(procesarCola, 900); rellenarClientes();
+        toast(avisoNum || `Pedido ${id} creado: ${lineas.length} líneas al final de la hoja, con la marca oculta del ERP.`);
+      } else {
+        const ids = new Set(filas.filter((f) => f.id).map((f) => f.id));
+        pEditar.lineas = pEditar.lineas.filter((l) => ids.has(l.id));
+        filas.forEach((f) => { if (f.id) { const l = pEditar.lineas.find((x) => x.id === f.id); if (l.sku !== f.sku) { l.sku = f.sku; l.precio = null; volcar(l, 'G = SKU'); } } });
+        filas.filter((f) => !f.id && f.sku).forEach((f) => { for (let n = 0; n < f.cant; n++) {
+          const l = L(f.sku, { precio: null });
+          const iGls = pEditar.lineas.findIndex((x) => /^GLS/i.test(x.sku));
+          if (iGls >= 0) pEditar.lineas.splice(iGls, 0, l); else pEditar.lineas.push(l);
+          volcar(l, 'fila insertada antes de la GLS'); } });
+        ui.abiertos.add(pEditar.id); cerrarDialogo(); repartir(); pintar(); toast(`Pedido ${pEditar.id} guardado. Las líneas nuevas van antes de la GLS; el precio lo pone la hoja.`);
+      }
+    };
+  };
+  pintarForm();
+}
+
+function toast(t) {
+  let el = document.querySelector('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.textContent = t; clearTimeout(ui.toast); ui.toast = setTimeout(() => el.remove(), 4000);
+}
+function abrirMenu(p, boton) {
+  cerrarMenu();
+  const r = boton.getBoundingClientRect();
+  const m = document.createElement('div'); m.className = 'menu'; m.setAttribute('role', 'menu');
+  m.style.top = (r.bottom + window.scrollY + 2) + 'px'; m.style.left = (r.right + window.scrollX - 210) + 'px';
+  const erp = editable(p);
+  m.innerHTML = `<button role="menuitem" data-acc="espera" ${p.facturado ? 'disabled' : ''}>${p.espera ? 'Quitar espera' : 'Poner en espera'}</button>
+    <button role="menuitem" data-acc="nota">Nota del pedido</button><div class="sep"></div>
+    <button role="menuitem" data-acc="editar" ${erp ? '' : 'disabled title="Solo los pedidos creados en el ERP"'}>Editar…</button>
+    <button role="menuitem" data-acc="cancelar" ${erp ? '' : 'disabled title="Solo los pedidos creados en el ERP"'}>Cancelar pedido…</button>
+    ${erp ? '' : `<div class="sep"></div><div style="padding:4px 12px;font-size:11px;color:#8A94A6;white-space:normal">Pedido de ${p.origen}: sus líneas se cambian por donde entró.</div>`}`;
+  m.querySelectorAll('[data-acc]').forEach((b) => { b.onclick = () => { cerrarMenu(); accionMenu(p, b.dataset.acc); }; });
+  document.body.appendChild(m); ui.menu = m;
+}
+function cerrarMenu() { if (ui.menu) { ui.menu.remove(); ui.menu = null; } }
+
+// ------------------------------------------------------------------ eventos
+const buscarLinea = (id) => { for (const p of pedidos) { const l = p.lineas.find((x) => x.id === +id); if (l) return [p, l]; } return [null, null]; };
+document.addEventListener('click', (ev) => {
+  const t = ev.target.closest('button, [data-editar], input[type=checkbox]');
+  if (!ev.target.closest('.menu') && !ev.target.closest('[data-menu]')) cerrarMenu();
+  if (!t) { if (ui.editando && !ev.target.closest('.editor')) { ui.editando = null; pintar(); } return; }
+  if (t.dataset.alternar) { const id = +t.dataset.alternar; ui.abiertos.has(id) ? ui.abiertos.delete(id) : ui.abiertos.add(id); pintar(); return; }
+  if (t.dataset.menu) { abrirMenu(pedidos.find((p) => p.id === +t.dataset.menu), t); return; }
+  if (t.dataset.editar) { ui.editando = +t.dataset.editar; pintar(); return; }
+  if (t.dataset.sug) { const [p, l] = buscarLinea(t.dataset.sug); ui.editando = null; ponerValorCelda(p, l, t.dataset.imei); pintar(); return; }
+  if (t.dataset.ok) { const [p, l] = buscarLinea(t.dataset.ok); alternarOk(p, l); pintar(); return; }
+  if (t.dataset.quitar) { const [p, l] = buscarLinea(t.dataset.quitar); quitarLinea(p, l); return; }
+  if (t.dataset.confHoja) { const [p, l] = buscarLinea(t.dataset.confHoja); resolverConflicto(p, l, true); return; }
+  if (t.dataset.confErp) { const [p, l] = buscarLinea(t.dataset.confErp); resolverConflicto(p, l, false); return; }
+});
+document.addEventListener('keydown', (ev) => {
+  const inp = ev.target.closest && ev.target.closest('[data-input]');
+  if (inp && ev.key === 'Enter') { const [p, l] = buscarLinea(inp.dataset.input); const v = inp.value; ui.editando = null; ponerValorCelda(p, l, v); pintar(); }
+  else if (inp && ev.key === 'Escape') { ui.editando = null; pintar(); }
+  else if (ev.target.dataset && ev.target.dataset.editar && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); ui.editando = +ev.target.dataset.editar; pintar(); }
+});
+['#fPend', '#fAvisos', '#fCerrados', '#fCliente', '#verHoja'].forEach((s) => $(s).addEventListener('change', pintar));
+$('#fBuscar').addEventListener('input', pintar);
+$('#simCaido').addEventListener('change', () => { if (!$('#simCaido').checked) procesarCola(); pintar(); });
+$('#btnNuevo').addEventListener('click', () => abrirFormulario(null));
+function rellenarClientes() {
+  const v = $('#fCliente').value;
+  $('#fCliente').innerHTML = '<option value="">Todos los clientes</option>' + CLIENTES.map((c) => `<option ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('');
+}
+rellenarClientes(); repartir(); pintar();
+</script>
+</body>
+</html>
