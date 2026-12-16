@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestión › Usuarios · horario por técnico (prototipo 1.11.0)</title>
+<style>
+  :root {
+    --navy: #071a3a; --fondo: #dfe3ea; --fondo-gestion: #f4f6fa; --tinta: #14213d; --gris: #6b7a90; --borde: #e3e7ee;
+    --azul-medio: #1f3b66; --azul-gris: #5b6b85; --error: #c62828; --crema: #fdf6e3;
+    --tec: #1d4ed8; --tec-bg: #dbe8ff; --log: #a15c07; --log-bg: #fdebc8;
+    --hor: #0f766e; --hor-bg: #d5f3ef;
+    --verde: #2f9e44; --amarillo: #e0a100; --rojo: #d64545;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; font-size: 13px; color: var(--tinta); background: var(--fondo);
+         height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+  button { font-family: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+  .proto { min-height: 36px; flex: none; background: #3b0764; color: #fff; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 4px 12px; font-size: 12px; }
+  .proto .t { font-weight: 700; }
+  .proto .vistas { display: inline-flex; gap: 4px; }
+  .proto .vistas button { background: transparent; border: 1px solid #7c3aed; color: #fff; border-radius: 6px; padding: 3px 10px; cursor: pointer; font-size: 12px; }
+  .proto .vistas button[aria-pressed="true"] { background: #7c3aed; }
+  .proto .guia { margin-left: auto; background: #5b21b6; border: 1px solid #7c3aed; color: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+
+  header { height: 56px; flex: none; background: var(--navy); color: #fff; display: flex; align-items: center; padding: 0 20px; gap: 14px; }
+  header .logo { width: 26px; height: 26px; border: 3px solid #fff; border-radius: 50% 50% 50% 0; }
+  header .app { font-weight: 700; } header .app span { font-weight: 400; }
+  header .usu { margin-left: auto; display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  header .usu i { width: 28px; height: 28px; border-radius: 50%; background: #fff; display: inline-block; }
+  .cuerpo { flex: 1; display: flex; min-height: 0; }
+  nav { width: 196px; flex: none; background: #fff; padding: 12px 8px; overflow: hidden; }
+  nav .sec { font-size: 11px; font-weight: 700; color: #3c4a63; letter-spacing: .04em; margin: 12px 10px 6px; }
+  nav .it { padding: 8px 12px; border-radius: 10px; font-weight: 600; color: #22314f; }
+  nav .it.on { background: var(--navy); color: #fff; }
+
+  main { flex: 1; min-width: 0; background: var(--fondo-gestion); overflow: auto; }
+  .vista { display: none; } .vista.on { display: block; }
+  .cab { display: flex; flex-direction: column; gap: 16px; padding: 28px 48px 12px; }
+  .tit { display: flex; align-items: center; gap: 14px; }
+  .tit .logo2 { width: 46px; height: 46px; border-radius: 12px; background: var(--navy); flex: none; }
+  .tit h1 { margin: 0; font-size: 18px; color: var(--azul-medio); }
+  .tit p { margin: 2px 0 0; font-size: 12px; color: var(--azul-gris); }
+
+  .lista { padding: 8px 48px 40px; display: flex; flex-direction: column; gap: 10px; }
+  .lista h2 { margin: 0; font-size: 13px; color: var(--azul-medio); }
+  .tabla-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; }
+  th { text-align: left; font-size: 12px; color: #fff; background: var(--navy); padding: 9px 12px; font-weight: 600; }
+  td { padding: 6px 12px; min-height: 35px; border-top: 1px solid var(--borde); vertical-align: middle; }
+  .nom { display: flex; flex-direction: column; gap: 2px; }
+  .et { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; margin-right: 4px; white-space: nowrap; }
+  .et.TECNICO { background: var(--tec-bg); color: var(--tec); }
+  .et.LOGISTICA { background: var(--log-bg); color: var(--log); }
+  .et-hor { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+            background: var(--hor-bg); color: var(--hor); white-space: nowrap; }
+  .estado { font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+  .estado.si { background: #d8f0dc; color: #2f7d3b; } .estado.no { background: #f1f3f6; color: var(--gris); }
+  .acc { display: flex; gap: 4px; justify-content: center; }
+  .acc button { width: 30px; height: 28px; border: 0; background: transparent; border-radius: 6px; cursor: pointer; font-size: 15px; }
+  .acc button:hover { background: #eef1f6; }
+  .acc .hueco { width: 30px; height: 28px; }
+
+  .btn-pri { height: 38px; border: 0; background: var(--navy); color: var(--crema); border-radius: 24px; padding: 0 24px; font-weight: 700; font-size: 13px; cursor: pointer; }
+  .btn-pri:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-sec { height: 34px; border: 1px solid #b8c2d3; background: #fff; border-radius: 8px; padding: 0 14px; font-weight: 600; color: #22314f; cursor: pointer; }
+  .btn-sec:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-mini { height: 26px; border: 1px solid #b8c2d3; background: #fff; border-radius: 6px; padding: 0 9px; font-size: 12px; font-weight: 600; color: #22314f; cursor: pointer; white-space: nowrap; }
+  .btn-mini.peligro { border-color: #e8b4b4; color: var(--error); }
+  .btn-mini.confirmar { background: var(--error); color: #fff; border-color: var(--error); }
+
+  /* ── diálogo de horario ── */
+  .velo { position: fixed; inset: 0; background: rgba(7, 26, 58, .35); display: none; align-items: center; justify-content: center; z-index: 10; }
+  .velo.on { display: flex; }
+  .dlg { width: 560px; max-height: calc(100vh - 32px); overflow: auto; background: #fff; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.25);
+         padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; }
+  .dlg > * { flex-shrink: 0; }
+  .dlg h3 { margin: 0; font-size: 16px; color: var(--azul-medio); }
+  .dlg h4 { margin: 0; font-size: 12px; color: var(--azul-gris); text-transform: uppercase; letter-spacing: .04em; }
+  .dlg .sub { margin: -8px 0 0; color: var(--azul-gris); font-size: 12px; }
+  .seccion { display: flex; flex-direction: column; gap: 10px; border: 1px solid var(--borde); border-radius: 12px; padding: 12px; }
+  .fila-desde { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .fila-desde label { font-weight: 700; color: var(--azul-medio); }
+  .fila-desde input[type="date"] { height: 32px; border: 1px solid #cdd4df; border-radius: 6px; padding: 0 8px; font-family: inherit; font-size: 13px; }
+  .fila-desde .que { font-size: 12px; color: var(--azul-gris); }
+  .fila-desde .que b { color: var(--hor); }
+  .modo { display: inline-flex; border: 1px solid #b8c2d3; border-radius: 8px; overflow: hidden; align-self: flex-start; }
+  .modo button { border: 0; background: #fff; padding: 7px 14px; font-weight: 600; cursor: pointer; color: #22314f; }
+  .modo button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+  .nota { background: #f6f8fb; border-radius: 10px; padding: 10px 12px; font-size: 12px; color: var(--azul-gris); margin: 0; }
+  .dias { display: flex; flex-direction: column; border: 1px solid var(--borde); border-radius: 10px; overflow: hidden; }
+  .dia { display: grid; grid-template-columns: 110px 1fr 56px; align-items: center; gap: 10px; padding: 6px 12px; border-top: 1px solid var(--borde); }
+  .dia:first-child { border-top: 0; }
+  .dia.libre { background: #fafbfc; }
+  .dia .nombre { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; user-select: none; }
+  .dia .nombre input { width: 16px; height: 16px; accent-color: var(--navy); cursor: pointer; }
+  .dia .horas-in { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .dia input[type="time"] { height: 30px; border: 1px solid #cdd4df; border-radius: 6px; padding: 0 6px; font-family: inherit; font-size: 13px; }
+  .dia input.mal { border-color: var(--error); background: #fdecea; }
+  .dia .h { text-align: right; font-weight: 700; color: var(--azul-medio); }
+  .dia.libre .h { color: #a0aab9; font-weight: 600; }
+  .dia .no-trab { color: #a0aab9; font-size: 12px; }
+  .pie-dias { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .total { font-size: 12px; color: var(--azul-gris); } .total b { color: var(--azul-medio); font-size: 13px; }
+  .err { background: #fdecea; color: var(--error); border-radius: 8px; padding: 8px 10px; font-size: 12px; font-weight: 600; display: none; margin: 0; }
+  .err.on { display: block; }
+  .guardar-fila { display: flex; justify-content: flex-end; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .guardar-fila .accion { font-size: 12px; color: var(--azul-gris); margin-right: auto; }
+
+  .periodos { display: flex; flex-direction: column; border: 1px solid var(--borde); border-radius: 10px; overflow: hidden; }
+  .periodo { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--borde); }
+  .periodo:first-child { border-top: 0; }
+  .periodo.vigente { background: #effaf8; }
+  .periodo.editando { outline: 2px solid var(--hor); outline-offset: -2px; }
+  .periodo .rango { font-weight: 700; color: var(--azul-medio); }
+  .periodo .rango .hoy { font-size: 10.5px; color: var(--hor); background: var(--hor-bg); border-radius: 999px; padding: 0 7px; margin-left: 6px; }
+  .periodo .rango .fut { font-size: 10.5px; color: var(--log); background: var(--log-bg); border-radius: 999px; padding: 0 7px; margin-left: 6px; }
+  .periodo .que { font-size: 12px; color: var(--azul-gris); grid-column: 1; }
+  .periodo .bts { grid-row: 1 / span 2; grid-column: 2; display: flex; gap: 6px; }
+  .vacio { font-size: 12px; color: var(--azul-gris); }
+  .dlg .botones { display: flex; justify-content: flex-end; gap: 10px; }
+
+  /* ── panel de carga (vista 2) ── */
+  .panel { margin: 8px 48px 40px; background: #fff; border-radius: 12px; padding: 16px 18px; max-width: 640px; display: flex; flex-direction: column; gap: 10px; }
+  .panel h2 { margin: 0; font-size: 14px; color: var(--azul-medio); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .panel .dia-sel { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--azul-gris); display: inline-flex; gap: 6px; align-items: center; }
+  .panel input[type="date"] { font-family: inherit; font-size: 12px; border: 1px solid #cdd4df; border-radius: 6px; padding: 2px 6px; }
+  .ft { display: grid; grid-template-columns: 140px 1fr 90px; gap: 10px; align-items: center; padding: 4px 0; position: relative; }
+  .ft .n { font-weight: 600; }
+  .carril { height: 9px; background: #eef1f6; border-radius: 6px; overflow: hidden; }
+  .carril span { display: block; height: 100%; border-radius: 6px; }
+  .ft .p { text-align: right; font-weight: 700; display: flex; flex-direction: column; }
+  .ft .p small { font-size: 9.5px; font-weight: 600; color: var(--azul-gris); }
+  .ft .tip { display: none; position: absolute; left: 150px; top: 26px; z-index: 5; background: var(--navy); color: #fff; border-radius: 8px; padding: 7px 10px; font-size: 11.5px; line-height: 1.5; width: 260px; }
+  .ft:hover .tip { display: block; }
+  .leyenda { font-size: 11.5px; color: var(--azul-gris); }
+
+  .guia-panel { position: fixed; right: 16px; top: 46px; width: 400px; max-width: calc(100vw - 32px); background: #fff; border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.2);
+                padding: 14px 16px; font-size: 12px; display: none; z-index: 20; }
+  .guia-panel.on { display: block; }
+  .guia-panel h4 { margin: 0 0 6px; } .guia-panel ol { margin: 0; padding-left: 18px; } .guia-panel li { margin: 4px 0; }
+
+  /* ── móvil (< 768 px): sin columna lateral, diálogo a pantalla completa, filas que se doblan ── */
+  @media (max-width: 767px) {
+    nav { display: none; }
+    header { padding: 0 12px; }
+    .cab { padding: 18px 14px 8px; }
+    .lista { padding: 8px 14px 30px; }
+    .panel { margin: 8px 14px 30px; }
+    .velo { align-items: stretch; }
+    .dlg { width: 100%; max-height: none; height: 100%; border-radius: 0; padding: 16px; }
+    .dia { grid-template-columns: 1fr auto; }
+    .dia .h { grid-row: 1; grid-column: 2; }
+    .dia .horas-in { grid-row: 2; grid-column: 1 / -1; }
+    .periodo { grid-template-columns: 1fr; }
+    .periodo .bts { grid-row: auto; grid-column: 1; }
+    .ft { grid-template-columns: 100px 1fr 80px; }
+  }
+</style>
+</head>
+<body>
+<div class="proto">
+  <span class="t">PROTOTIPO 1.11.0 · horario por técnico (con fechas)</span>
+  <span class="vistas" role="group" aria-label="Pantalla">
+    <button type="button" id="vUsu" aria-pressed="true">Gestión › Usuarios</button>
+    <button type="button" id="vCarga" aria-pressed="false">Asignaciones › Carga de técnicos</button>
+  </span>
+  <button class="guia" type="button" id="btnGuia">Qué probar</button>
+</div>
+<div class="guia-panel" id="guia">
+  <h4>Qué probar (hoy es el 15/12/2026)</h4>
+  <ol>
+    <li>El reloj ⏱ solo sale en los usuarios con rol Técnico (Logística 1 no lo tiene).</li>
+    <li>«Técnico 3»: L–V 8:30–14:30 desde el 01/09/2026 (6 h al día, 30 h a la semana).</li>
+    <li>«Técnico 2»: tuvo media jornada los miércoles hasta el 31/10 y volvió al horario del taller el 01/11. Hoy no lleva etiqueta: usa el del taller.</li>
+    <li>«Técnico 1» (sin periodos): elige «Horario propio», cambia el lunes a 14:30, «Copiar el lunes…», quita el viernes y guarda con la fecha que quieras. El de antes queda en la lista, cerrado el día anterior.</li>
+    <li>Pulsa «Editar» en un periodo: carga su fecha y su horario; guardar con la misma fecha lo sustituye.</li>
+    <li>«Borrar» pide confirmar con un segundo clic. Borrar el único periodo deja al técnico con el horario del taller.</li>
+    <li>Pon una salida antes que la entrada, o desmarca todos los días: Guardar no deja y dice por qué.</li>
+    <li>«Carga de técnicos»: elige la fecha. El % de cada uno va sobre el horario que tenía <b>ese</b> día (en la aplicación real solo se ve hoy; aquí se elige para ver el efecto).</li>
+    <li>Ventana estrecha (móvil): el diálogo ocupa toda la pantalla.</li>
+  </ol>
+</div>
+
+<header>
+  <span class="logo"></span><span class="app">FoneStore <span>· Gestión de reparaciones</span></span>
+  <span class="usu">Hola, admin <i></i></span>
+</header>
+<div class="cuerpo">
+  <nav>
+    <div class="sec">REPARACIONES</div><div class="it" id="navAsig">Asignaciones</div><div class="it">Historial</div><div class="it">IMEIs</div>
+    <div class="sec">STOCK</div><div class="it">Stock actual</div><div class="it">Compras</div>
+    <div class="sec">GESTIÓN</div><div class="it on" id="navUsu">Usuarios</div><div class="it">Logs</div>
+  </nav>
+  <main>
+    <div class="vista on" id="vistaUsu">
+      <section class="cab">
+        <div class="tit"><span class="logo2"></span><div><h1>Gestión de usuarios</h1><p>Registra accesos al sistema y decide qué puede hacer cada persona</p></div></div>
+      </section>
+      <section class="lista">
+        <h2>Usuarios registrados</h2>
+        <div class="tabla-scroll">
+          <table aria-label="Usuarios registrados">
+            <thead><tr><th>Nombre</th><th>Usuario</th><th>Roles</th><th>Estado</th><th style="text-align:center">Acciones</th></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="vista" id="vistaCarga">
+      <section class="cab">
+        <div class="tit"><span class="logo2"></span><div><h1>Asignaciones</h1><p>Panel «Carga de técnicos» (vista Total)</p></div></div>
+      </section>
+      <div class="panel">
+        <h2>Carga de técnicos
+          <label class="dia-sel">Fecha (solo prototipo) <input type="date" id="selFecha" value="2026-12-15"></label>
+        </h2>
+        <div id="filasCarga"></div>
+        <p class="leyenda">Cada técnico tiene el mismo trabajo (4 reparaciones normales + 2 glass). El % va sobre las horas de <b>su</b> jornada de ese día;
+          con el horario del taller sale igual que hoy. Pasa el ratón por una fila para ver el detalle.</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="velo" id="veloHor">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="tHor">
+    <h3 id="tHor">Horario</h3>
+    <p class="sub" id="subHor"></p>
+
+    <div class="seccion" aria-label="Nuevo periodo">
+      <h4 id="tEditor">Nuevo periodo</h4>
+      <div class="fila-desde">
+        <label for="fDesde">Desde</label>
+        <input type="date" id="fDesde">
+        <span class="que" id="queDesde"></span>
+      </div>
+      <div class="modo" role="group" aria-label="Tipo de horario">
+        <button type="button" id="mTaller" aria-pressed="true">Como el taller</button>
+        <button type="button" id="mPropio" aria-pressed="false">Horario propio</button>
+      </div>
+      <p class="nota" id="notaTaller">Horario del taller: L–M 8:30–18:00 (9 h), X–J 8:30–17:00 (8 h), V 8:30–14:30 (6 h). 40 h a la semana.
+        Si el taller cambia de horario, este técnico cambia con él.</p>
+      <div class="dias" id="dias" role="group" aria-label="Días de la semana"></div>
+      <div class="pie-dias" id="pieDias">
+        <button type="button" class="btn-sec" id="copiarLunes">Copiar el lunes a los demás días que trabaja</button>
+        <span class="total" id="total"></span>
+      </div>
+      <p class="nota" id="notaComida">Las horas del día son salida − entrada; si pasan de 6 h se resta media hora de comida.</p>
+      <p class="err" role="alert" id="errHor"></p>
+      <div class="guardar-fila">
+        <span class="accion" id="accion"></span>
+        <button type="button" class="btn-sec" id="nuevoPer">Nuevo periodo</button>
+        <button class="btn-pri" type="button" id="guardarHor">Guardar periodo</button>
+      </div>
+    </div>
+
+    <h4>Periodos</h4>
+    <div id="periodos"></div>
+
+    <div class="botones"><button class="btn-sec" type="button" id="cerrarHor">Cerrar</button></div>
+  </div>
+</div>
+
+<script>
+'use strict'
+const $ = (id) => document.getElementById(id)
+const HOY = '2026-12-15'
+const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
+const CORTO = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
+/** Horario del taller (fuente única en el servidor): entrada 8:30 y la salida de Jornada.SALIDA. null = no se trabaja. */
+const TALLER = [['08:30', '18:00'], ['08:30', '18:00'], ['08:30', '17:00'], ['08:30', '17:00'], ['08:30', '14:30'], null, null]
+const copia = (dias) => dias.map((d) => (d ? [...d] : null))
+
+const aMin = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m }
+/** Horas de un día: salida − entrada, menos 30 min de comida si pasa de 6 h. */
+function horasDia(d) {
+  if (!d) return 0
+  const span = aMin(d[1]) - aMin(d[0])
+  if (span <= 0) return 0
+  return (span > 360 ? span - 30 : span) / 60
+}
+const fmtH = (h) => (Number.isInteger(h) ? `${h}` : h.toFixed(1).replace('.', ',')) + ' h'
+const fmtHora = (hhmm) => hhmm.replace(/^0/, '')
+const fmtFecha = (iso) => { const [a, m, d] = iso.split('-'); return `${d}/${m}/${a}` }
+const diaAntes = (iso) => { const f = new Date(iso + 'T12:00:00'); f.setDate(f.getDate() - 1); return f.toISOString().slice(0, 10) }
+const diaSemana = (iso) => (new Date(iso + 'T12:00:00').getDay() + 6) % 7   // 0 = lunes
+const semana = (dias) => dias.reduce((s, d) => s + horasDia(d), 0)
+
+/** «L–V 8:30–14:30» si los días que trabaja son seguidos y con la misma franja; si no, «Horario propio · 24 h». */
+function etiquetaHorario(dias) {
+  const idx = dias.map((d, i) => (d ? i : -1)).filter((i) => i >= 0)
+  const iguales = idx.every((i) => dias[i][0] === dias[idx[0]][0] && dias[i][1] === dias[idx[0]][1])
+  const seguidos = idx.every((i, k) => k === 0 || i === idx[k - 1] + 1)
+  if (iguales && seguidos) {
+    const rango = idx.length === 1 ? CORTO[idx[0]] : `${CORTO[idx[0]]}–${CORTO[idx[idx.length - 1]]}`
+    return `${rango} ${fmtHora(dias[idx[0]][0])}–${fmtHora(dias[idx[0]][1])}`
+  }
+  return `Horario propio · ${fmtH(semana(dias))}`
+}
+/** Días agrupados por franja seguida: «L–M 8:30–18:00 · X 8:30–13:00 · J 8:30–17:00 · V 8:30–14:30». */
+function resumenDias(dias) {
+  const grupos = []
+  dias.forEach((d, i) => {
+    if (!d) return
+    const g = grupos[grupos.length - 1]
+    if (g && g.fin === i - 1 && g.d[0] === d[0] && g.d[1] === d[1]) g.fin = i
+    else grupos.push({ ini: i, fin: i, d })
+  })
+  return grupos.map((g) => `${g.ini === g.fin ? CORTO[g.ini] : `${CORTO[g.ini]}–${CORTO[g.fin]}`} ${fmtHora(g.d[0])}–${fmtHora(g.d[1])}`).join(' · ')
+}
+const textoPeriodo = (p) => (p.dias ? `${resumenDias(p.dias)} · ${fmtH(semana(p.dias))}/semana` : 'Como el taller · 40 h/semana')
+
+/** Un periodo = { desde, dias } con dias === null para «como el taller». Vale hasta el día antes del siguiente. */
+const usuarios = [
+  { id: 2, nombre: 'Supertécnico 1', usuario: 'super1', roles: ['TECNICO', 'LOGISTICA'], activo: true, periodos: [] },
+  { id: 3, nombre: 'Técnico 1', usuario: 'tec1', roles: ['TECNICO'], activo: true, periodos: [] },
+  { id: 4, nombre: 'Técnico 2', usuario: 'tec2', roles: ['TECNICO'], activo: true, periodos: [
+    { desde: '2026-06-01', dias: [['08:30', '18:00'], ['08:30', '18:00'], ['08:30', '13:00'], ['08:30', '17:00'], ['08:30', '14:30'], null, null] },
+    { desde: '2026-11-01', dias: null },
+  ] },
+  { id: 6, nombre: 'Técnico 3', usuario: 'tec3', roles: ['TECNICO'], activo: true, periodos: [
+    { desde: '2026-09-01', dias: [['08:30', '14:30'], ['08:30', '14:30'], ['08:30', '14:30'], ['08:30', '14:30'], ['08:30', '14:30'], null, null] },
+  ] },
+  { id: 5, nombre: 'Logística 1', usuario: 'log1', roles: ['LOGISTICA'], activo: true, periodos: [] },
+]
+const esTecnico = (u) => u.roles.includes('TECNICO')
+const etRoles = (roles) => roles.map((r) => `<span class="et ${r}">${r === 'TECNICO' ? 'Técnico' : 'Logística'}</span>`).join('')
+/** Periodo vigente en una fecha: el de «desde» más reciente que no la pase. Sin ninguno → taller. */
+const vigente = (u, fecha) => [...u.periodos].filter((p) => p.desde <= fecha).sort((a, b) => b.desde.localeCompare(a.desde))[0] ?? null
+const diasEn = (u, fecha) => vigente(u, fecha)?.dias ?? TALLER
+
+// ── tabla de usuarios ────────────────────────────────────────────────────────
+function pintarTabla() {
+  const tb = $('tbody'); tb.innerHTML = ''
+  for (const u of [...usuarios].sort((a, b) => a.nombre.localeCompare(b.nombre))) {
+    const tr = document.createElement('tr')
+    const hoy = vigente(u, HOY)
+    const etHor = esTecnico(u) && hoy?.dias
+      ? `<span class="et-hor" title="Horario propio desde el ${fmtFecha(hoy.desde)}: ${fmtH(semana(hoy.dias))} a la semana">⏱ ${etiquetaHorario(hoy.dias)}</span>` : ''
+    tr.innerHTML = `<td><div class="nom"><span>${u.nombre}</span>${etHor}</div></td><td>${u.usuario}</td><td>${etRoles(u.roles)}</td>`
+      + `<td><span class="estado ${u.activo ? 'si' : 'no'}">${u.activo ? 'Activo' : 'Inactivo'}</span></td>`
+      + `<td><div class="acc">`
+      + `<button type="button" aria-label="Cambiar roles de ${u.nombre}" title="Cambiar roles">✎</button>`
+      + (esTecnico(u) ? `<button type="button" class="b-hor" aria-label="Horario de ${u.nombre}" title="Horario">⏱</button>` : '<span class="hueco"></span>')
+      + `<button type="button" aria-label="Desactivar a ${u.nombre}" title="Desactivar">🔓</button>`
+      + `<button type="button" aria-label="Eliminar a ${u.nombre}" title="Eliminar">🗑</button>`
+      + `<button type="button" aria-label="Restablecer contraseña de ${u.nombre}" title="Restablecer contraseña">🔑</button>`
+      + `</div></td>`
+    const bHor = tr.querySelector('.b-hor')
+    if (bHor) bHor.addEventListener('click', () => abrirHorario(u))
+    tb.appendChild(tr)
+  }
+}
+
+// ── diálogo de horario ───────────────────────────────────────────────────────
+let enEdicion = null, ed = null, aBorrar = null
+/** Editor: desde, propio y días. Un periodo nuevo parte de hoy y del horario vigente hoy. */
+function editorNuevo() {
+  const hoy = vigente(enEdicion, HOY)
+  ed = { desde: HOY, propio: !!hoy?.dias, dias: copia(hoy?.dias ?? TALLER) }
+}
+function abrirHorario(u) {
+  enEdicion = u; aBorrar = null
+  editorNuevo()
+  $('tHor').textContent = `Horario de ${u.nombre}`
+  $('subHor').textContent = `${u.usuario} · se usa para su carga de trabajo, el reparto automático de glass y las estadísticas`
+  pintarDlg()
+  $('veloHor').classList.add('on')
+}
+const existente = () => enEdicion.periodos.find((p) => p.desde === ed.desde) ?? null
+function errores() {
+  if (!ed.desde) return 'Pon desde qué día vale.'
+  if (!ed.propio) return null
+  if (ed.dias.every((d) => d === null)) return 'Marca al menos un día de trabajo, o elige «Como el taller».'
+  const mal = ed.dias.map((d, i) => (d && aMin(d[1]) <= aMin(d[0]) ? DIAS[i] : null)).filter(Boolean)
+  if (mal.length) return `La salida tiene que ser posterior a la entrada: ${mal.join(', ')}.`
+  return null
+}
+function pintarDlg() {
+  const ex = existente()
+  $('tEditor').textContent = ex ? `Editando el periodo desde el ${fmtFecha(ex.desde)}` : 'Nuevo periodo'
+  $('fDesde').value = ed.desde
+  const antes = ed.desde ? vigente(enEdicion, diaAntes(ed.desde)) : null
+  $('queDesde').innerHTML = !ed.desde ? '' : ex ? 'Guardar <b>sustituye</b> este periodo.'
+    : `El horario de antes vale hasta el <b>${fmtFecha(diaAntes(ed.desde))}</b>.`
+  $('mTaller').setAttribute('aria-pressed', String(!ed.propio))
+  $('mPropio').setAttribute('aria-pressed', String(ed.propio))
+  for (const id of ['dias', 'pieDias', 'notaComida']) $(id).style.display = ed.propio ? '' : 'none'
+  $('notaTaller').style.display = ed.propio ? 'none' : ''
+  const cont = $('dias'); cont.innerHTML = ''
+  ed.dias.forEach((d, i) => {
+    const fila = document.createElement('div')
+    fila.className = 'dia' + (d ? '' : ' libre')
+    const malo = d && aMin(d[1]) <= aMin(d[0])
+    fila.innerHTML = `<label class="nombre"><input type="checkbox" ${d ? 'checked' : ''} aria-label="Trabaja el ${DIAS[i].toLowerCase()}"> ${DIAS[i]}</label>`
+      + (d
+        ? `<span class="horas-in"><input type="time" step="900" value="${d[0]}" aria-label="Entrada del ${DIAS[i].toLowerCase()}"> a `
+          + `<input type="time" step="900" value="${d[1]}" class="${malo ? 'mal' : ''}" aria-label="Salida del ${DIAS[i].toLowerCase()}"></span>`
+        : `<span class="horas-in no-trab">No trabaja</span>`)
+      + `<span class="h">${d ? (malo ? '—' : fmtH(horasDia(d))) : '0 h'}</span>`
+    fila.querySelector('input[type=checkbox]').addEventListener('change', (e) => {
+      ed.dias[i] = e.target.checked ? [...(TALLER[i] ?? ['08:30', '14:30'])] : null
+      pintarDlg()
+    })
+    const [ent, sal] = fila.querySelectorAll('input[type=time]')
+    if (ent) {
+      ent.addEventListener('change', (e) => { ed.dias[i][0] = e.target.value || ed.dias[i][0]; pintarDlg() })
+      sal.addEventListener('change', (e) => { ed.dias[i][1] = e.target.value || ed.dias[i][1]; pintarDlg() })
+    }
+    cont.appendChild(fila)
+  })
+  $('copiarLunes').disabled = ed.dias[0] === null
+  $('total').innerHTML = `Semana: <b>${fmtH(semana(ed.dias))}</b> · taller 40 h`
+
+  const err = errores()
+  // Sin cambios: guardaría lo mismo que ya hay en esa fecha (el periodo de esa fecha, o el que venía de antes).
+  const nuevo = ed.propio ? ed.dias : null
+  const comparar = ex ? ex.dias : (antes ? antes.dias : null)
+  const igual = !err && JSON.stringify(nuevo) === JSON.stringify(comparar)
+  const msg = err ?? (igual ? (ex ? 'No has cambiado nada.' : 'Es el mismo horario que ya tiene ese día.') : null)
+  $('errHor').textContent = msg ?? ''
+  $('errHor').classList.toggle('on', err !== null)
+  $('accion').textContent = !err && igual ? msg : ''
+  $('guardarHor').disabled = err !== null || igual
+  $('nuevoPer').style.display = ex ? '' : 'none'
+  pintarPeriodos()
+}
+function pintarPeriodos() {
+  const ps = [...enEdicion.periodos].sort((a, b) => b.desde.localeCompare(a.desde))
+  const cont = $('periodos')
+  if (!ps.length) { cont.innerHTML = '<p class="vacio">Ninguno: usa el horario del taller desde siempre.</p>'; return }
+  cont.innerHTML = '<div class="periodos"></div>'
+  const lista = cont.firstChild
+  const hoy = vigente(enEdicion, HOY)
+  ps.forEach((p, k) => {
+    const siguiente = ps[k - 1]   // ordenados de más nuevo a más viejo
+    const hasta = siguiente ? `hasta el ${fmtFecha(diaAntes(siguiente.desde))}` : 'en adelante'
+    const marca = p === hoy ? '<span class="hoy">hoy</span>' : p.desde > HOY ? '<span class="fut">futuro</span>' : ''
+    const fila = document.createElement('div')
+    fila.className = 'periodo' + (p === hoy ? ' vigente' : '') + (p.desde === ed.desde ? ' editando' : '')
+    fila.innerHTML = `<span class="rango">Desde el ${fmtFecha(p.desde)} ${hasta}${marca}</span>`
+      + `<span class="que">${textoPeriodo(p)}</span>`
+      + `<span class="bts"><button type="button" class="btn-mini">Editar</button>`
+      + `<button type="button" class="btn-mini peligro ${aBorrar === p.desde ? 'confirmar' : ''}">${aBorrar === p.desde ? '¿Borrar?' : 'Borrar'}</button></span>`
+    const [bEd, bBo] = fila.querySelectorAll('button')
+    bEd.setAttribute('aria-label', `Editar el periodo desde el ${fmtFecha(p.desde)}`)
+    bBo.setAttribute('aria-label', `Borrar el periodo desde el ${fmtFecha(p.desde)}`)
+    bEd.addEventListener('click', () => { aBorrar = null; ed = { desde: p.desde, propio: !!p.dias, dias: copia(p.dias ?? TALLER) }; pintarDlg() })
+    bBo.addEventListener('click', () => {
+      if (aBorrar !== p.desde) { aBorrar = p.desde; pintarPeriodos(); return }
+      enEdicion.periodos = enEdicion.periodos.filter((x) => x !== p)
+      aBorrar = null
+      if (ed.desde === p.desde) editorNuevo()
+      pintarDlg(); pintarTabla(); pintarCarga()
+    })
+    lista.appendChild(fila)
+  })
+}
+$('fDesde').addEventListener('change', (e) => { ed.desde = e.target.value; pintarDlg() })
+$('mTaller').addEventListener('click', () => { ed.propio = false; pintarDlg() })
+$('mPropio').addEventListener('click', () => { ed.propio = true; pintarDlg() })
+$('copiarLunes').addEventListener('click', () => { ed.dias = ed.dias.map((d, i) => (i === 0 || d === null ? d : [...ed.dias[0]])); pintarDlg() })
+$('nuevoPer').addEventListener('click', () => { editorNuevo(); pintarDlg() })
+$('guardarHor').addEventListener('click', () => {
+  const p = { desde: ed.desde, dias: ed.propio ? copia(ed.dias) : null }
+  enEdicion.periodos = [...enEdicion.periodos.filter((x) => x.desde !== p.desde), p]
+  aBorrar = null
+  editorNuevo(); pintarDlg(); pintarTabla(); pintarCarga()
+})
+const cerrar = () => $('veloHor').classList.remove('on')
+$('cerrarHor').addEventListener('click', cerrar)
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrar() })
+
+// ── panel de carga (simulado) ────────────────────────────────────────────────
+/** Mismo trabajo para todos: 4 normales (1/20) + 2 glass (1/17), en fracción de jornada de 9 h. */
+const FRACCION = 4 / 20 + 2 / 17
+$('selFecha').addEventListener('change', pintarCarga)
+const colorNivel = (p) => (p >= 90 ? 'var(--rojo)' : p >= 60 ? 'var(--amarillo)' : 'var(--verde)')
+function pintarCarga() {
+  const fecha = $('selFecha').value || HOY
+  const ds = diaSemana(fecha)
+  const cont = $('filasCarga'); cont.innerHTML = ''
+  for (const u of usuarios.filter(esTecnico)) {
+    const propio = !!vigente(u, fecha)?.dias
+    const h = horasDia(diasEn(u, fecha)[ds])
+    const tallerLibre = TALLER[ds] === null
+    const pct = h === 0 ? null : FRACCION * (9 / h) * 100
+    const sub = pct === null ? (propio && !tallerLibre ? 'no trabaja hoy' : 'sin jornada hoy') : ''
+    const fila = document.createElement('div')
+    fila.className = 'ft'
+    fila.innerHTML = `<span class="n">${u.nombre}</span>`
+      + `<span class="carril"><span style="width:${pct === null ? 0 : Math.min(100, pct)}%;background:${pct === null ? 'transparent' : colorNivel(pct)}"></span></span>`
+      + `<span class="p" style="color:${pct === null ? 'var(--azul-medio)' : colorNivel(pct)}">${pct === null ? '—' : Math.round(pct) + ' %'}${sub ? `<small>${sub}</small>` : ''}</span>`
+      + `<span class="tip">4 normales · 2 glass${propio && pct !== null ? `<br>Jornada de hoy: ${fmtH(h)} (horario propio)` : ''}<br>Click: ver sus asignaciones</span>`
+    cont.appendChild(fila)
+  }
+}
+
+// ── vistas ───────────────────────────────────────────────────────────────────
+function verVista(cual) {
+  $('vistaUsu').classList.toggle('on', cual === 'usu')
+  $('vistaCarga').classList.toggle('on', cual === 'carga')
+  $('vUsu').setAttribute('aria-pressed', String(cual === 'usu'))
+  $('vCarga').setAttribute('aria-pressed', String(cual === 'carga'))
+  $('navUsu').classList.toggle('on', cual === 'usu')
+  $('navAsig').classList.toggle('on', cual === 'carga')
+}
+$('vUsu').addEventListener('click', () => verVista('usu'))
+$('vCarga').addEventListener('click', () => verVista('carga'))
+$('btnGuia').addEventListener('click', () => $('guia').classList.toggle('on'))
+
+pintarTabla(); pintarCarga()
+</script>
+</body>
+</html>

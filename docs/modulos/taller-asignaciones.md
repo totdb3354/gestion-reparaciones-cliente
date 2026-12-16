@@ -1,6 +1,6 @@
 # Módulo «Asignaciones» (Reparaciones › Asignaciones)
 
-Este documento cuenta el módulo tal como está en la **1.7.0**, que añade el cambio de tipo reparación ↔ glass. El porqué del
+Este documento cuenta el módulo tal como está en la **1.11.0**: la 1.7.0 añadió el cambio de tipo reparación ↔ glass y la 1.11.0 la carga sobre el horario de cada técnico. El porqué del
 cambio de tipo está en el spec `superpowers/specs/2026-12-14-cambiar-tipo-asignacion-design.md` y en la decisión
 `decisiones/2026-12-14-cambiar-tipo-crear-y-borrar.md`.
 
@@ -129,6 +129,23 @@ Queda en Logs la acción **`CAMBIAR_TIPO_ASIGNACION`**, con `ID_REP: <viejo> →
 **Otros detalles:** el CSV marca «Sí» en Chasis solo en reparaciones, para que una glass con la marca dormida no salga como
 chasis. En el móvil es el mismo desplegable en la celda, en una capa por encima de la tabla; la columna Tipo sube su tamaño de
 90 a 110 sin anchos fijos de CSS nuevos.
+
+## 4b. La carga de cada técnico y su horario (1.11.0)
+
+El panel de carga mide el trabajo abierto de cada técnico como fracción de una jornada de 9 h (los topes de 8 reparaciones,
+17 glass y 20 pulidos se midieron sobre 9 h netas). Desde la 1.11.0 el % va sobre **las horas de hoy de ese técnico**:
+
+`% = fracción de 9 h × 9 / horas de hoy × 100`
+
+Las horas salen de su horario (Gestión › Usuarios, ver [usuarios-y-roles.md](usuarios-y-roles.md)); sin horario propio, del
+taller, y entonces el % es el de siempre. Quien hoy no tiene franja sale como **«no trabaja hoy»**; quien tiene horario
+propio lleva en el tooltip la línea de su jornada de hoy.
+
+La **glass automática** elige al técnico con menos `carga de 9 h × 40 / sus horas semanales`. Con el horario del taller (40 h)
+elige igual que antes; uno con 0 h a la semana no entra.
+
+Los horarios de hoy se leen una vez por petición, junto con las asignaciones abiertas. Si esa lectura falla, todos van con el
+horario del taller: la carga no se cae por el horario.
 
 ## 5. Qué mirar si algo falla
 
