@@ -118,9 +118,10 @@ CREATE TABLE Horario_Dia (
 
 ### API (Gestión › Usuarios, ya solo para administradores: `@PreAuthorize("hasRole('ADMIN')")` del controlador)
 
-- **`UsuarioVista`** (la lista de `GET /api/usuarios`) gana `horario`: `null` si hoy usa el del taller o no es técnico; si no,
-  `{ desde, dias: [{ dia: 1..7, entrada: "08:30", salida: "14:30" }] }` del periodo vigente hoy. Con eso la web pinta la
-  etiqueta sin otra petición.
+- **`UsuarioVista`** (la lista de `GET /api/usuarios`) gana dos campos planos, `horarioDesde` y `horarioDias`: los dos `null`
+  si hoy usa el del taller o no es técnico; si no, el `desde` y los `dias: [{ dia: 1..7, entrada: "08:30", salida: "14:30" }]`
+  del periodo vigente hoy. Con eso la web pinta la etiqueta sin otra petición. (Planos y no un objeto `horario` porque en
+  OpenAPI 3.0 una referencia `$ref` no puede ser `nullable`.)
 - **`GET /api/usuarios/{idUsu}/horario`**: los periodos del técnico, del más nuevo al más viejo, cada uno con `desde`, `hasta`
   (calculado, `null` en el último), `taller` y `dias`. Lista vacía si no tiene.
 - **`PUT /api/usuarios/{idUsu}/horario/{desde}`** (`desde` = `yyyy-MM-dd`), cuerpo `{ taller: true }` o `{ taller: false,
@@ -142,7 +143,7 @@ CREATE TABLE Horario_Dia (
 
 - **`columnas.tsx`**: en Acciones, un botón **Horario** (icono `Clock` de lucide, 18 px, como `UserCog`) detrás de «Cambiar
   roles», **solo en usuarios con rol Técnico**; en los demás queda el hueco para que los iconos no bailen. La columna de acciones
-  pasa de 110 a 140 px.
+  pasa de 110 a 160 px, y los botones no se encogen (en el móvil, 140 px los aplastaba en las filas de técnico).
 - Debajo del nombre, si **hoy** tiene horario propio, una etiqueta pequeña verde azulada con el reloj: **«L–V 8:30–14:30»** si
   todos los días que trabaja son seguidos y con la misma franja; si no, **«Horario propio · 24 h»**. El `title` dice desde
   cuándo y las horas de la semana.
@@ -203,7 +204,7 @@ marca con el tag `v1.11.0`.
   - `PrediccionGlassTest`: los de siempre pasan con el taller; con la misma carga en fracción de 9 h, gana el de 40 h frente al
     de 30 h; el de 30 h gana si su carga es menor de 3/4 de la del otro.
 - **Servidor, API y DAO:** `GET`, `PUT` (crear, sustituir, taller, cada 422, 409 sin técnico, 403 sin ADMIN, log) y `DELETE`
-  (404, log) de `…/horario`; `vigentes(fecha)` con varios técnicos y periodos; `GET /api/usuarios` con `horario`;
+  (404, log) de `…/horario`; `vigentes(fecha)` con varios técnicos y periodos; `GET /api/usuarios` con `horarioDesde` y `horarioDias`;
   `carga-tecnicos` con `horasHoy` y `horarioPropio`. `OpenApiContractTest` con el contrato nuevo y `schema.d.ts` regenerado en
   la web.
 - **Web (Vitest):** `horario.test.ts` (horas, etiqueta seguidos / no seguidos, resumen por franjas, validación);
@@ -211,10 +212,11 @@ marca con el tag `v1.11.0`.
   marcado con la franja del taller, Guardar apagado sin cambios y con error, cuerpo y URL enviados, Editar carga el periodo,
   Borrar con doble clic); `columnas.test.tsx` (reloj y etiqueta solo en técnicos con horario propio hoy); `FilaTecnico` («no
   trabaja hoy» y la línea de jornada en el tooltip).
-- **Preprod:** E2E `horario-tecnico.spec.ts` con datos por API y limpieza: crea un técnico de prueba, le asigna trabajo, le pone
-  L–V 8:30–14:30 desde hoy y comprueba que su % en el panel es 9/6 del de antes (o «no trabaja hoy» si el día de la prueba no
-  tiene franja); mete un periodo pasado y comprueba la lista de periodos; al final borra los periodos, la asignación y el
-  usuario. Prueba visual de escritorio: solo debe cambiar Usuarios (columna de acciones).
+- **Preprod:** E2E `horario-tecnico.spec.ts` con datos por API y limpieza, sobre el técnico de prueba de
+  siempre (`E2E_TEC_PRUEBA`, no crea usuarios): mira el letrero de PREPRODUCCIÓN antes de escribir nada, le asigna trabajo,
+  le pone L–V 8:30–14:30 desde hoy y comprueba que su % en el panel es 9/6 del de antes (o «no trabaja hoy» si el día de la
+  prueba no tiene franja) y la etiqueta en Usuarios; se salta si ese técnico ya tiene periodos; al final borra el periodo y la
+  asignación. El periodo pasado y la lista de periodos quedan en las pruebas del diálogo y del servidor. Prueba visual de escritorio: solo debe cambiar Usuarios (columna de acciones).
 
 ## Despliegue
 
