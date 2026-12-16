@@ -4,6 +4,9 @@ Fecha: 15/12/2026 · Versión: **1.11.0** (reservada en `Apuntes/versiones.md`) 
 `dev_horario_tecnico` en el servidor y la web.
 Decidido con Imad el 15/12. Prototipo: [assets/2026-12-15-horario-por-tecnico-prototipo.html](assets/2026-12-15-horario-por-tecnico-prototipo.html).
 
+> **Estado (16/12):** en la **1.11.1** se quitó «Copiar el lunes a los demás días que trabaja» (Imad, en las pruebas de
+> preprod: ponía las 18:00 a todos y no sirve). La referencia viva es `docs/modulos/usuarios-y-roles.md`.
+
 ## Por qué
 
 Hay técnicos con **jornada reducida por su puesto** (el caso de hoy: de lunes a viernes, de 8:30 a 14:30). La carga de trabajo

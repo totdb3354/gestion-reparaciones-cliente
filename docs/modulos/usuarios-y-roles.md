@@ -137,9 +137,10 @@ primero, usa el horario del taller.
 - **Horas de un día:** salida − entrada; **si pasan de 6 h se resta media hora** de comida (6 h justas no restan). El taller
   (entrada 8:30) da 9 / 9 / 8 / 8 / 6 / 0 / 0 h, 40 h a la semana.
 - **En la tabla:** un botón con un reloj, **solo en técnicos**, abre el diálogo «Horario de …»: arriba el editor de un
-  periodo («Desde», «Como el taller» / «Horario propio», los siete días con casilla y horas, «Copiar el lunes a los demás
-  días que trabaja», las horas de la semana) y abajo la lista de periodos con Editar y Borrar. Guardar sobre un «desde» que
-  ya existe lo sustituye.
+  periodo («Desde», «Como el taller» / «Horario propio», los siete días con casilla y horas, las horas de la semana) y
+  abajo la lista de periodos con Editar y Borrar. «Horario propio» sale con el del taller día a día, y cada día se cambia
+  en su fila. Guardar sobre un «desde» que ya existe lo sustituye. (La 1.11.0 tenía «Copiar el lunes a los demás días»;
+  la 1.11.1 lo quitó porque ponía las 18:00 a todos.)
 - **Etiqueta bajo el nombre** si **hoy** tiene horario propio: «L–V 8:30–14:30» si todos los días que trabaja son seguidos y
   con la misma franja; si no, «Horario propio · N h».
 - **Para qué sirve:** el % del panel de carga de Asignaciones va sobre las horas de hoy de cada técnico, y el reparto
