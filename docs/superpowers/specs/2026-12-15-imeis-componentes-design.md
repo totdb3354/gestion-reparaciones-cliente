@@ -4,6 +4,11 @@ Fecha: 15/12/2026 · Ramas: `dev_imeis_componentes` en la web; `docs_imeis_compo
 Prototipo aprobado (opción **A · dos líneas**): [`assets/2026-12-15-imeis-componentes-prototipo.html`](assets/2026-12-15-imeis-componentes-prototipo.html).
 Decidido con Imad el 15/12.
 
+> **Estado (implementación, 16/12):** renumerada de 1.10.0 a 1.11.0. La celda usa interlineado fijo (14 + 12 px) para que la
+> fila siga en 44 px (con `leading-tight` crecía a 45). El tooltip va a 8 px de la celda (`sideOffset`, como la columna lateral):
+> pegado, su flecha tapaba el puntero y se cerraba al abrirse. El tooltip no se abre por el foco que devuelve la ventana al
+> cerrarse, solo con el ratón o con el teclado. Las piezas se leen solo de las reparaciones.
+
 ## Por qué
 
 En **Reparaciones › IMEIs** (maestro «Agrupado por IMEI»), la columna **Trabajos** dice cuántos trabajos tiene cada móvil
@@ -41,7 +46,7 @@ no cambia: sigue contando las filas con incidencia abierta, como hoy.
   - Si el grupo no tiene reparaciones (solo glass o pulidos), no hay segunda línea y la primera queda centrada como hoy.
 - Las dos líneas se cortan con «…» si no caben. El alto de fila no cambia (44 px).
 - En la fila seleccionada, las dos líneas pasan a crema, como Fechas (`CREMA_EN_FILA_SELECCIONADA`).
-- Las piezas son las de los trabajos que pasan los filtros (IMEI, fechas, cliente, incidencias), igual que el recuento.
+- Las piezas son las de los trabajos que pasan los filtros de IMEI, fechas y cliente, igual que el recuento (los de técnico e incidencias dejan o quitan el IMEI entero, no trabajos sueltos).
 
 ### 3. Tooltip con el desglose
 
