@@ -1,11 +1,13 @@
 # Listas: aviso «Sin actualizar» en la etiqueta del pie (sin número)
 
-Fecha: 17/12/2026 · Ramas: `docs_aviso_sin_actualizar` en la raíz; `dev_aviso_sin_actualizar` en la web (sin crear). El servidor no cambia.
+Fecha: 17/12/2026 · Ramas: `docs_aviso_sin_actualizar` en la raíz; `dev_aviso_sin_actualizar` en la web (worktree `wt/web-aviso-sin-actualizar`). El servidor no cambia.
 Prototipo: [`assets/2026-12-17-aviso-sin-actualizar-prototipo.html`](assets/2026-12-17-aviso-sin-actualizar-prototipo.html).
 Capturas: `assets/2026-12-17-aviso-sin-actualizar-escritorio-normal.png`, `…-escritorio-fallido.png`, `…-movil-normal.png`,
 `…-movil-fallido.png` y `…-que-probar.png`.
 
-> **Estado (17/12):** spec y prototipo, pendiente del OK de Imad. Número al salir.
+> **Estado (17/12):** prototipo aprobado por Imad el 17/12 con tres decisiones (ver «Decisiones de Imad»): el aviso solo en
+> la etiqueta del pie, los números de las pestañas de Pendientes fuera y, nuevo en esta versión, **un reintento automático de
+> las consultas antes de avisar** (§4). Número al salir.
 
 ## Por qué
 
@@ -84,9 +86,10 @@ mientras dura el aviso.
    `tokens.css`. Mismo ámbar que «⚠ Sin conexión con el servidor. Reintentando…», así se reconoce como el mismo tipo de aviso.
    Contraste 5,7 : 1 (pasa AA para texto pequeño). Se descartó `pill-aviso` (#9A6B00 sobre #FCE7C3): 3,9 : 1, no llega a 4,5.
    Ningún color nuevo.
-5. **Lo que NO cambia:** el diálogo (cuándo sale y qué dice), el banner global (`conexion.ts`, `ConnectionBanner`), los
-   intervalos de refresco (`refresco.ts`: 60 s, 5 min de respaldo, 5 s con banner), `QueryCache.onError` y la recarga al
-   pulsar. El estado normal de la etiqueta no cambia ni un píxel.
+5. **Lo que NO cambia:** el diálogo (qué dice y la regla de cuándo sale), el banner global (`conexion.ts`,
+   `ConnectionBanner`), los intervalos de refresco (`refresco.ts`: 60 s, 5 min de respaldo, 5 s con banner), el código de
+   `QueryCache.onError` y la recarga al pulsar. El estado normal de la etiqueta no cambia ni un píxel. Lo único que cambia
+   fuera de la etiqueta es el reintento de las consultas (§4), que retrasa el momento en que un fallo «cuenta».
 
 ### 3. Pantallas (8)
 
@@ -102,7 +105,50 @@ mientras dura el aviso.
 | Pedidos | `almacen/pedidos/PedidosPage.tsx` | `lineas.isRefetchError`, campo nuevo de `ConsultaLineas` (ver decisión 1) |
 
 En Pendientes, los números de las pestañas salen de otra consulta (`useContadoresPendientes`) que no lleva etiqueta: no se
-cubre (ver preguntas abiertas).
+cubre (decisión 2 de Imad). Esa consulta sí se beneficia del reintento (§4), como todas.
+
+### 4. Reintento automático de las consultas (nuevo, decisión 3 de Imad)
+
+Hoy `crearQueryClient` (`shared/api/queryClient.ts`) deja `retry: false` y `main.tsx` no lo cambia: con ~15 % de paquetes
+perdidos, un solo paquete perdido ya cuenta como fallo y pondría la etiqueta en ámbar sin motivo real. Antes de avisar, se
+reintenta una vez.
+
+- **Consultas (lecturas): un reintento, y solo ante `ConexionError`** (red, timeout de 15 s, 5xx sin mensaje de negocio). Una
+  función `reintentarConsulta(fallos, error)` en `queryClient.ts`: `error instanceof ConexionError && fallos < 1`. Un 4xx
+  (403, 404, 409, 422) **no** se reintenta: el servidor ha contestado y volver a preguntar daría lo mismo. Tampoco
+  `SesionExpiradaError`, `SesionDeOtraPestanaError` ni un 503 con mensaje (`ReglaNegocioError`).
+- **Espera entre intentos: la de TanStack por defecto**, `min(1000 · 2^fallos, 30 s)` = **1 s** antes del único reintento.
+- **Mutaciones (escrituras): no cambian**, siguen sin reintento automático. Las protege la Idempotency-Key y el que decide
+  repetir es el usuario (el diálogo «Sin conexión…» se lo dice).
+- **Tests:** `crearQueryClient({ retry: false })` sigue apagando el reintento de consultas y mutaciones, como hoy
+  (`renderConProviders` lo usa). «Los tests solo pueden tocar `retry`» sigue valiendo. Sin opciones = producción.
+- **Las consultas con `retry: false` propio** (tipo de cambio en `pedidos/tasa.ts`, ficha NSYS en `imeis/apiNsys.ts`) lo
+  mantienen: la opción de la consulta manda sobre la del cliente.
+
+**Qué pasa con el contrato de errores** (`refresco.ts`, `QueryCache.onError`) — comprobado en el código de TanStack 5.102.8
+(`retryer.js`, `query.js`):
+
+- Los reintentos van **dentro del mismo `fetch`**. Mientras se reintenta, la consulta no pasa a `status: 'error'`: solo
+  despacha `failed` (`failureCount`, `failureReason`). El `error` (que sube `errorUpdateCount` en 1) y `QueryCache.onError`
+  llegan **una sola vez**, al agotar el reintento.
+- Por tanto el diálogo de la carga inicial (`data === undefined && errorUpdateCount === 1`) **sale una vez, tras agotar el
+  reintento, no dos**. La regla no cambia; solo cambia cuándo se cumple.
+- La etiqueta pasa a ámbar (`isRefetchError`) también **tras agotar el reintento**: un paquete suelto perdido no la enciende.
+- El **banner** sí se enciende en el primer intento fallido (lo enciende el cliente HTTP, `reportarFallo`, no TanStack) y se
+  apaga si el reintento sale bien (`reportarExito`). Eso no cambia: ya parpadeaba con cada fallo.
+- La **recarga al pulsar** (`refetch({ throwOnError: true })`) también reintenta una vez antes de rechazar y abrir el diálogo.
+- **Pestaña oculta o sin red:** TanStack pausa el reintento (`fetchStatus: 'paused'`) hasta que la pestaña vuelve a verse o
+  vuelve la red; entonces reintenta. Mientras, la etiqueta no se pone en ámbar (todavía no ha fallado del todo).
+- **Límite de 15 s por petición (`TIMEOUT_MS`): no se sube ni hay excepciones.** Cada intento tiene sus 15 s, así que en el
+  peor caso (timeout y timeout) un fallo tarda **≈ 31 s** en contar (15 s + 1 s + 15 s): en la carga inicial, la capa de
+  «Cargando…» y el diálogo salen a los ≈ 31 s en vez de a los 15 s. Con un corte de red o un 5xx el fallo es inmediato y solo
+  se añade ≈ 1 s.
+- **Deshacer de la columna Técnico** (`CeldaTecnicoConectada`, `filaParaDeshacer`): su `refetchQueries` sigue resolviendo sin
+  lanzar cuando el servidor está caído, pero ≈ 1 s más tarde (o ≈ 31 s si son timeouts). Solo cambia su comentario.
+
+El comentario del contrato en `refresco.ts` gana dos líneas: el reintento («un fallo de conexión de una consulta solo cuenta
+tras un reintento; el diálogo y la etiqueta en ámbar llegan una vez, al agotarlo») y la etiqueta («además, la etiqueta de la
+lista pasa a ámbar mientras su último refresco haya fallado»).
 
 ## En el móvil
 
@@ -110,11 +156,13 @@ Pendientes ya va en tarjetas (1.9.0) y la etiqueta sale al final de la lista, a 
 aviso ámbar cabe en una línea a 390 px (≈300 px de ancho; probado en el prototipo) y, si en un móvil más estrecho no cabe,
 baja de línea sin desbordar (no lleva `whitespace-nowrap` salvo en Stock, que no está adaptada al móvil). «Pulsa» vale igual
 con el dedo. Sin anchos fijos nuevos. Ojo: con muchas tarjetas la etiqueta queda abajo y hay que bajar para verla (como hoy
-con «Actualizado»; ver preguntas abiertas).
+con «Actualizado»); Imad lo acepta para esta versión (decisión 1).
 
 ## Fuera de alcance
 
-- Mover la etiqueta arriba o añadir un aviso en la cabecera de la lista.
+- Mover la etiqueta arriba o repetir el aviso junto al título de la lista (otra versión, si hace falta; decisión 1).
+- Los números de las pestañas de Pendientes (`useContadoresPendientes`; decisión 2).
+- Reintentos de las mutaciones.
 - Cambiar el banner global (que sea por consulta, que no parpadee) o los intervalos de refresco.
 - Las pantallas sin etiqueta (IMEIs, Clientes, Stock de teléfonos…), los badges del lateral y la campana.
 - El servidor.
@@ -129,8 +177,15 @@ con «Actualizado»; ver preguntas abiertas).
   - consulta real de TanStack: primera carga bien → refetch que falla (ConexionError) → aviso con la hora de la carga buena →
     refetch bien → «Actualizado» con la hora nueva y región vacía; y uno con un 422 (decisión 2);
   - el clic sigue recargando y abre el diálogo si falla (tests de hoy, sin cambios).
+- **Reintento** (`queryClient.test.tsx`, con el cliente de producción, sin `retry: false`):
+  - un 503 seguido de un 200: dos peticiones, datos en pantalla, sin diálogo;
+  - siempre 503 en la carga inicial: dos peticiones y **un solo** diálogo (`errorUpdateCount` 1);
+  - con datos, un refresco que falla dos veces deja `isRefetchError`; uno que falla una vez y acierta, no;
+  - un 422 (y un 403): una sola petición;
+  - una mutación con 503: una sola petición;
+  - `crearQueryClient({ retry: false })`: una sola petición (los tests siguen pudiendo apagarlo).
 - **Pedidos** (`api.test.tsx`): `isRefetchError` de `useLineasPedido` se enciende si falla cualquiera de las dos.
-- **De pantalla**: en una de las 8 (Pendientes), un refetch fallido pinta el aviso en su pie.
+- **De pantalla**: en **cada una de las 8**, un refetch fallido pinta el aviso en su pie (en el test de cada pantalla).
 - **Prueba visual de escritorio** (`tests/local/escritorio-intacto.spec.ts`) contra la versión anterior: **0 píxeles**. La API
   falsa responde bien, así que la etiqueta está en su estado normal, que no cambia ni un píxel (y la región viva es `sr-only`).
 - **Móvil** (`tests/local/movil-pendientes.spec.ts`): sin cambios; añadir un caso que falle el refresco y mire que el aviso
@@ -141,13 +196,13 @@ con «Actualizado»; ver preguntas abiertas).
 ## Versión
 
 Sin número todavía (se pone al salir; versión menor, cambia la interfaz). Solo web: CHANGELOG de la web y la nota de
-`refresco.ts` (el contrato de errores gana una línea: «además, la etiqueta de la lista pasa a ámbar mientras su último refresco
-haya fallado»).
+`refresco.ts` (el contrato de errores gana las dos líneas de §4). Documentación: `docs/modulos/` (estados de la etiqueta y
+reintento, con Mermaid) y una ficha en `docs/decisiones/` para el reintento automático de las consultas.
 
-## Preguntas abiertas (para Imad)
+## Decisiones de Imad (17/12, al aprobar el prototipo)
 
-1. **Pantallas largas, sobre todo en el móvil:** la etiqueta está al final de la lista. Con muchas filas o tarjetas el aviso no
-   se ve sin bajar. Propuesta: dejarlo así en esta versión (es el arreglo pequeño) y, si hace falta, en otra repetir el aviso
-   junto al título. ¿Vale?
-2. **Números de las pestañas de Pendientes** (Reparaciones 4 · Glass 1 · Pulidos 0): salen de otra consulta y pueden quedarse
-   atrasados sin aviso. Propuesta: fuera de esta versión.
+1. **El aviso va solo en la etiqueta del pie.** Con muchas filas o tarjetas (sobre todo en el móvil) hay que bajar para verlo;
+   repetirlo junto al título queda para otra versión si hace falta.
+2. **Los números de las pestañas de Pendientes** (`useContadoresPendientes`) quedan fuera de esta versión.
+3. **Nuevo: un reintento automático de las consultas antes de avisar** (§4): una vez, solo ante `ConexionError`; las
+   mutaciones siguen sin reintento.
