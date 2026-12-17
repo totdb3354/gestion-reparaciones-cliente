@@ -80,6 +80,8 @@ Como el programa externo (`indicadores.periodos`):
 | Mes | Mes natural; el mes en curso, hasta hoy |
 | 6 meses | Las últimas 26 semanas, con la en curso |
 
+«Últimos 7 días» y «6 meses» acaban siempre hoy: no llevan el aviso «está en curso».
+
 Hacia atrás no se pasa del 11/06/2026. Un periodo que empieza antes sale marcado «incompleto: el ERP empieza el 11/06/2026».
 
 ### 4.2 Pestaña Hoy/Ayer
@@ -94,6 +96,7 @@ Es el módulo «Ayer» del programa externo, más «Hoy» en vivo:
    Las dos se comparan con la media del **mismo día de la semana de las 8 semanas anteriores** (`semanas_dia_tipo`), sin contar festivos, y dicen con cuántos días se compara.
    - Un sábado o un domingo solo tiene horas extra: sus tarjetas son los teléfonos en horas extra y los puntos por hora extra, frente a los mismos días anteriores en que hubo horas extra.
    - **Hoy** se compara con los mismos días de la semana **contando solo hasta la misma hora** («los 7 martes anteriores hasta las 12:40»). Un día a medias no se compara con días enteros.
+   - Las jornadas de hoy son la parte de la jornada que ya ha pasado (`Jornadas.fraccionHasta`), no la jornada entera.
 4. **Quién hizo qué:**
    - por técnico: teléfonos (y entre paréntesis los de horas extra), puntos de horario normal (y entre paréntesis los de horas extra), puntos por jornada, su media en los mismos días de la semana y sus horas extra;
    - el apoyo al final, sin comparar;
@@ -349,7 +352,7 @@ Los que ya tiene el programa externo y tienen sentido con datos del ERP. «Últi
 | Técnicos con NO_CUENTA que cierran trabajos en las últimas 2 semanas | Alguno | Nombre y líneas. Sustituye a «técnicos del ERP que no salen en el informe» |
 | Trabajos cerrados sin piezas en la última semana | Nunca (informativo) | Número. Nuevo: en la hoja no existía |
 | Días laborables sin trabajo que no son festivo (8 semanas) | Alguno | Las fechas |
-| Trabajo en festivo | Hay un festivo con cierres de 3 técnicos o más | Fecha, teléfonos y técnicos. «En un festivo, todo cuenta como horas extra» |
+| Trabajo en festivo | Nunca (informativo, como en el programa externo: allí solo avisaba de un festivo «por confirmar», y en el ERP no los hay) | Fecha, teléfonos y técnicos. «En un festivo, todo cuenta como horas extra» |
 | Festivos del año siguiente | Nunca (informativo, desde octubre) | Cuántos hay en `Calendario_festivo`; si no hay, de dónde sacarlos |
 
 **Al estar todo en el ERP** se quitan: «nombres de técnico desconocidos» (hay IDs), «líneas con fecha posterior al corte» (los cierres son del servidor) y «festivos por confirmar» (D8). Los de revisiones y pantallas llegan con los subproyectos 3 y 4.
@@ -382,7 +385,8 @@ flowchart LR
 - **`EstadisticasService`:**
   - calcula una **foto** inmutable con todo lo de §5 para todos los periodos;
   - la guarda en memoria con la hora del cálculo;
-  - la rehace si tiene más de 5 minutos, o al momento si cambia un valor de puntos, el papel de un técnico, un festivo o un horario (cada servicio que los cambia avisa a `EstadisticasService.invalidar()`);
+  - la rehace si tiene más de 5 minutos, o al momento si cambia un valor de puntos, el papel de un técnico, un festivo, un horario o los técnicos (alta, roles, activar, desactivar, eliminar). Cada controlador que los cambia avisa a `EstadisticasService.invalidar()` **después de confirmar la escritura** (fuera de la transacción), para que la foto nueva no lea lo de antes;
+  - si rehacerla falla, la foto sigue marcada como caducada y la siguiente petición lo vuelve a intentar;
   - si llegan dos peticiones a la vez, se calcula una sola vez.
 - **Endpoints**, todos `@PreAuthorize("hasRole('ADMIN')")`, con gzip:
 
@@ -395,13 +399,15 @@ flowchart LR
 | `/api/estadisticas/metodo` | Pestaña Datos y método |
 
   Cada respuesta lleva `calculadoA` (la hora de la foto).
-- **Valores:** `GET/PUT /api/valores-dificultad` (ya existe, ADMIN) acepta las claves nuevas, valida de 0 a 99,99, deja el antes y el después en `Log_Actividad` e invalida la foto.
-- **Papel:** `PUT /api/usuarios/{idUsu}/papel-estadistica` (ADMIN, en el `UsuariosController` de Gestión › Usuarios, que trabaja por `idUsu`), con Log, e invalida la foto. Sustituye a `/api/usuarios/tecnicos/{idTec}/excluir-estadisticas` e `/incluir-estadisticas`. `UsuarioVista.esEstadistica` pasa a `papelEstadistica`.
+- **Contrato:** los esquemas se llaman `EstPeriodos`, `EstPeriodo`, `EstDia`, `EstEquipo`, `EstProductividad`, `EstMetodo`, `EstGrupo`, `EstFilaTecnico`, `EstObjetivo`, `EstSerie`, `KpiEstadisticas`… (`@Schema(name)`). springdoc pone `nullable` en el esquema y no en el campo, así que `EstadisticasOpenApiConfig` lo quita de los esquemas y marca solo los campos de `Vistas.REFERENCIAS_NULABLES` (`referencia` y `objetivo` del técnico, `anterior` y `tallerAnterior`, `objetivo` de Datos y método); si la lista nombra algo que no existe, el servidor no arranca. Los huecos de las series (`EstSerie.valores`) son `null`, nunca 0.
+- **Valores:** `GET/PUT /api/valores-dificultad` (ya existe, ADMIN) acepta las claves nuevas, valida de 0 a 99,99, compara y guarda a **tres decimales** (HALF_UP; menos de 0,001 de diferencia es «sin cambio»), escribe todo o nada, deja el antes y el después en `Log_Actividad` e invalida la foto. La web redondea igual antes de enviar.
+- **Papel:** `PUT /api/usuarios/{idUsu}/papel-estadistica` (ADMIN, en el `UsuariosController` de Gestión › Usuarios, que trabaja por `idUsu`), con Log, e invalida la foto. Sustituye a `/api/usuarios/tecnicos/{idTec}/excluir-estadisticas` e `/incluir-estadisticas`. `UsuarioVista.esEstadistica` pasa a `papelEstadistica`, que es `null` si la persona no tiene el rol Técnico (el PUT da 422 en ese caso).
 
 ### 6.2 Rendimiento
 
 - Hoy hay unas 28.000 filas de trabajos, con unas 5.000 más al mes.
 - **Criterio:** con dos años de datos simulados (unas 150.000 reparaciones), la foto se calcula en **menos de 3 s** y cada petición, con la foto ya hecha, en **menos de 300 ms** (límite de 15 s por petición).
+- Medido (16/12/2026, PC de desarrollo): foto y memorias en frío 1,9-2,4 s; en caliente ~0,7 s. Para llegar, la foto indexa los eventos por técnico y día, y al abrir Método o Productividad sus piezas se calculan a la vez en un ejecutor propio pequeño. En una VM de 1-2 núcleos la primera carga puede acercarse a los 3 s: se mide en preproducción.
 - Si un día no se cumple, se pasa a guardar una tabla de hechos cada noche (opción C), sin cambiar la API.
 
 ## 7. Base de datos (`sql/migracion-estadisticas-base.sql`, aditiva)
@@ -444,7 +450,8 @@ El **07/12/2026** ya está en la tabla (traslado de la Constitución, Comunidad 
 
 - `GET /api/reparaciones/estadisticas/puntos`, `ReparacionDAO.getEstadisticasPuntos`, `PuntosCalculo` y `PuntoEstadisticaPuntos`, con sus pruebas.
 - `PATCH …/excluir-estadisticas` e `…/incluir-estadisticas`.
-- `Jornada.enJornada` deja de usarse en Estadísticas. Si no la usa nadie más, se borra (lo comprueba el plan).
+- `Jornada.enJornada` y sus márgenes: no los usaba nadie más, se borran.
+- `Tecnico.esEstadistica` sale del modelo y de `GET /api/tecnicos`. La columna `ES_ESTADISTICA` se queda en la tabla, sin uso, para poder volver atrás.
 
 ## 9. Web
 
@@ -452,8 +459,9 @@ El **07/12/2026** ya está en la tabla (traslado de la Constitución, Comunidad 
 
 - Rutas `/estadisticas/dia`, `/estadisticas/equipo`, `/estadisticas/productividad` y `/estadisticas/metodo`. `/estadisticas` abre `dia`.
 - El periodo elegido (`?periodo=`) y el día (`?fecha=`) van en la dirección y se conservan al cambiar de pestaña.
-- El menú «Estadísticas › Rendimiento» solo sale con rol ADMIN. Las rutas lo comprueban también: sin ADMIN, «No tienes acceso».
-- Datos con `@tanstack/react-query` y `openapi-fetch` (tipos de `schema.d.ts`), tablas con `DataTable` y gráficos con `recharts`.
+- El menú «Estadísticas › Rendimiento» solo sale con rol ADMIN. Las rutas lo comprueban también: sin ADMIN, el aviso genérico «No tienes permisos para realizar esta acción.» y vuelta a Reparaciones, como el resto de módulos.
+- Datos con `@tanstack/react-query` y `openapi-fetch` (tipos de `schema.d.ts`) y gráficos con `recharts`. Las tablas son `table` del módulo (`piezas.tsx`) y no `DataTable`, porque llevan filas de grupo y de total.
+- Cada pestaña enseña su propio error con «Reintentar» (sus consultas no abren el aviso general) y «Cargando…» solo si cambia el periodo o el día: al cambiar la agrupación de la evolución, el resto de la pestaña se queda.
 
 ### 9.2 Lo más parecido al programa externo
 
