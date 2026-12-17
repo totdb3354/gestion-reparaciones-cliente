@@ -41,6 +41,7 @@ flowchart TD
 | Pantalla | Versión |
 |---|---|
 | Pendientes de los técnicos (Reparaciones, Glass, Pulidos): tarjetas, hoja «⋯» (`HojaAcciones`), barra de Pulidos | 1.9.0 |
+| Formulario de reparación (Añadir y Editar): lista de componentes que se abren (`LineaComponente`), cabecera y zona de guardar fijas, opciones de los combos a 44 px | 1.12.0 |
 
 ## Dónde está
 
@@ -53,12 +54,14 @@ flowchart TD
 - API falsa para las pruebas locales: `tests/local/apiFalsa.ts` (con sesión de técnico o supertécnico y pendientes
   inventados en `tests/local/pendientesFalsos.ts`).
 - Pruebas: `tests/local/movil-base.spec.ts` y `tests/local/movil-pendientes.spec.ts` (móvil, 390×844; el desborde se mide
-  en `main`) y `tests/local/escritorio-intacto.spec.ts` (escritorio: 60 capturas desde la 1.9.0, 20 por ancho: lo de la
-  1.6.0 más las pestañas de Pendientes con filas y Pulidos como supertécnico). Las capturas de referencia están fuera del
+  en `main`) y `tests/local/escritorio-intacto.spec.ts` (escritorio: 66 capturas desde la 1.12.0, 22 por ancho: lo de la
+  1.6.0 más las pestañas de Pendientes con filas y Pulidos como supertécnico y el formulario de reparación abierto). Las capturas de referencia están fuera del
   repo, en la carpeta que indica `ESCRITORIO_REF`.
+- Formulario de reparación (1.12.0): `VistaMovilFormulario` y `LineaComponente` (`src/modules/taller/formulario/`; el estado de qué líneas están abiertas es `lineasAbiertas` y la marca/clase por estado de la fila, `presentacionFila`, se comparte con la tabla del escritorio); `ComboNavy` con la opción `grande` (en el móvil el botón y las filas de la lista a 44 px); prueba `tests/local/movil-formulario.spec.ts` y, en `escritorio-intacto.spec.ts`, 66 capturas (22 por ancho: el formulario abierto y con una pieza elegida).
 - API falsa: lo del armazón responde datos vacíos válidos y lo de cada pantalla 404; `esperarCarga` acepta los diálogos «Error».
-- Specs: `docs/superpowers/specs/2026-12-14-movil-fase0-design.md` (1.6.0) y
-  `docs/superpowers/specs/2026-12-15-movil-pendientes-design.md` (1.9.0).
+- Specs: `docs/superpowers/specs/2026-12-14-movil-fase0-design.md` (1.6.0),
+  `docs/superpowers/specs/2026-12-15-movil-pendientes-design.md` (1.9.0) y
+  `docs/superpowers/specs/2026-12-15-movil-formulario-design.md` (1.12.0).
 
 ## Huecos conocidos y pruebas en preproducción
 

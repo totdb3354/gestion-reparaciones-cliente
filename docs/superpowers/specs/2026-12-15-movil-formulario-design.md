@@ -1,6 +1,6 @@
 # Móvil, fase 1: el formulario de reparación en el móvil
 
-Fecha: 15/12/2026 · Versión: **sin número** (se decide al final, como la 1.9.0; reserva en `Apuntes/versiones.md`) ·
+Fecha: 15/12/2026 · Versión: **1.12.0** (reserva en `Apuntes/versiones.md`) ·
 Ramas: `dev_movil_formulario` en la web; `docs_movil_formulario` en la raíz. Decidido el 15/12 (opción **lista corta que se
 abre**). Prototipo aprobado: [assets/2026-12-15-movil-formulario-prototipo.html](assets/2026-12-15-movil-formulario-prototipo.html).
 Base: [2026-12-14-movil-fase0-design.md](2026-12-14-movil-fase0-design.md) (1.6.0) y
