@@ -188,7 +188,12 @@ verde 2, roja 2 (sube con la verde); cierra → las dos en 2. Si solo hubiera he
   el calendario de ausencias, §16).
 - **100 % de hoy** = nivel × horas laborales de hoy / 8 (horario propio de la 1.11.0, con su media hora de comida). Sin jornada hoy:
   «—», como ahora.
-- **Menos de 20 jornadas** en la ventana: su 100 % es la **mediana del taller** (técnicos con nivel propio, sin posventa ni «no cuenta»).
+- **Técnico nuevo:** su 100 % es **lo suyo desde su primera jornada** (sus puntos entre sus jornadas) y se va ajustando solo. Solo
+  sin ninguna jornada en la ventana usa la **mediana del taller**, igual que «no cuenta» (decisión de Imad, 17/12).
+- **Mediana del taller:** niveles de Reparación y Cristal con **60 jornadas o más** (unos 3 meses, el «mínimo para el equipo»);
+  apoyo, posventa y «no cuenta» no entran. Si nadie llega a 60, la de Reparación y Cristal con nivel propio.
+- **Técnicos inactivos:** salen de todo (panel, vista, grupos, medias, mejor y mediana) desde el siguiente cálculo. Lo que hicieron
+  sigue contando en la línea «Taller» del periodo en que lo hicieron.
 - Las barras saturan al 100 %, como ahora; el número sigue.
 
 ## 8. Objetivo del mes
@@ -197,13 +202,14 @@ Se calcula el día 1 con los niveles de ese día, solo para técnicos de los gru
 
 > objetivo = nivel + **10 %** × (media del resto − nivel), si la media es mayor + **20 %** × (mejor − nivel), si el mejor es mayor
 
-- **Media del resto:** media de los niveles de su grupo, sin él, de quienes tienen 20 jornadas o más.
-- **Mejor:** el nivel más alto de su grupo, sin él, entre quienes tienen **40 jornadas o más**. Así una racha corta de alguien nuevo
-  no sube el listón de todos.
+- **Mínimo para el equipo: 60 jornadas** (unos 3 meses). Hasta entonces un técnico no entra en la media del resto, ni en el mejor, ni
+  en la mediana, ni en la fila «Media del grupo»: así un nuevo no rebaja la media ni una racha corta sube el listón (Imad, 17/12).
+- **Media del resto:** media de los niveles de su grupo, sin él, de quienes tienen 60 jornadas o más.
+- **Mejor:** el nivel más alto de su grupo, sin él, entre quienes tienen 60 jornadas o más.
 - **Sin tope** de subida (decisión de Imad).
 - El mejor del grupo tiene como objetivo mantener su nivel.
-- Sin objetivo: posventa, «no cuenta», apoyo y quien tiene menos de 20 jornadas.
-- Los porcentajes (10 y 20) y los mínimos (20 y 40) se cambian en la vista; el cambio se aplica el día 1 siguiente.
+- Sin objetivo: posventa, «no cuenta», apoyo y quien tiene menos de 20 jornadas (con 20 ya tiene objetivo, comparado con los de 60).
+- Los porcentajes (10 y 20) y los mínimos (20 para el objetivo y 60 para el equipo) se cambian en la vista; el cambio se aplica el día 1 siguiente.
 - **Objetivo del día** (para el panel) = objetivo × horas laborales de hoy / 8.
 
 Ejemplo (grupo con media del resto 17,6 y mejor 20,2): nivel 15,4 → 15,4 + 0,10 × 2,2 + 0,20 × 4,8 = **16,6**.
@@ -355,8 +361,9 @@ Ruta `/estadisticas/rendimiento`. Cuatro pestañas (en el móvil, un desplegable
    Columnas en puntos por jornada de 8 h: nivel (6 meses), objetivo del mes, este mes, mes anterior, esta semana, semana anterior
    (hasta ayer) y horas extra del mes. Cada cifra en verde si llega al objetivo, ámbar si está por encima de su nivel sin llegar y
    rojo si está por debajo; flecha con la diferencia frente al periodo anterior. Al pulsar un técnico, cómo sale su objetivo y sus
-   puntos del mes por tipo. Etiquetas: «N jornadas · usa la mediana», «N jornadas: no puede ser el mejor», «jornada reducida». Al pie de cada tabla, la fila
-   **«Media del grupo»** con la media de cada columna, para ver si mejora el grupo entero (pedido de Imad, 17/12).
+   puntos del mes por tipo. Etiquetas: «usa la mediana» (sin jornadas o «no cuenta»), «N/60 jornadas: aún no cuenta en el equipo», «jornada reducida». Al pie de cada tabla, la fila
+   **«Media del grupo»** con la media de cada columna entre quienes tienen 60 jornadas o más, para ver si mejora el grupo entero
+   (pedido de Imad, 17/12).
 2. **Puntos por fila.** La tabla (§10.1) con columnas Puntos, Medido («46 min · 612 casos», «pocos casos», «no se mide por tiempo»),
    Principal y Cómo la reconoce el ERP; las reglas; una **calculadora** (se pulsan piezas y sale el total con el detalle de cada
    línea); el registro de cambios. Guardar pide confirmar con la lista de cambios y el aviso del recálculo.
@@ -402,8 +409,8 @@ Avisar a la sesión de Estadísticas base al aprobar este spec.
   «otro» = 4; batería sola = 1; abrir lunes + cerrar martes = 0,75 y un teléfono; batería y abrir lunes + cerrar martes = 1); orden de
   guardado indiferente; la verde nunca baja al añadir una fila.
 - Estimación: lo que queda con 0, una y varias filas; pasarse de la estimación; cerrar; en espera de pieza; «por cerrar» no cambia nada.
-- Nivel: ventana con el suelo del 06/07/2026, días sin trabajo, horas extra fuera, jornada reducida, festivos, mediana con menos de 20.
-- Objetivo: la tabla de ejemplos del brainstorming (10 % y 20 %), el mejor con menos de 40 jornadas, el mejor del grupo, posventa.
+- Nivel: ventana con el suelo del 06/07/2026, días sin trabajo, horas extra fuera, jornada reducida, festivos, lo suyo desde la primera jornada, mediana sin jornadas, mínimo de 60 para media, mejor, mediana y fila del grupo, inactivos fuera.
+- Objetivo: la tabla de ejemplos del brainstorming (10 % y 20 %), el mejor con menos de 60 jornadas, el mejor del grupo, posventa.
 - Calibración: tandas, menos de 8 min, menos de 30 casos, tareas que no se miden, valor a mano que no se toca.
 
 ### 14.2 Servidor
