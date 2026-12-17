@@ -4872,14 +4872,14 @@ export const ETIQUETA_GRUPO: Record<string, string> = { REPARACION: 'Reparación
   - las de periodo llevan `CLASE_COLOR[colorCifra(valor, f.nivel, f.objetivo)]`;
   - «Este mes» y «Esta semana» llevan su `flecha` frente al anterior, en pequeño.
 - **La fila del técnico** es un `<button>` en la celda del nombre (nombre accesible = el nombre). Debajo del nombre, en gris pequeño:
-  - `«usa la mediana del taller»` si `usaMediana` (sin jornadas o «no cuenta»);
+  - `«usa la mediana del taller»` si `usaMediana` (sin jornadas con puntos o «no cuenta»);
   - si no, `«{fmt(jornadas, 0)}/{objetivos.minEquipo} jornadas: aún no cuenta en el equipo»` si `jornadas < objetivos.minEquipo`;
   - `«jornada reducida»` si `horarioPropio`.
 - **Al pulsar**, una fila desplegada debajo (`colSpan` entero) con:
   - **la fórmula, si `objetivo != null && !usaMediana`:** `«{fmt(nivel)} + {pesoMedia} % × ({fmt(mediaGrupo)} − {fmt(nivel)}) + {pesoMejor} % × ({fmt(mejorGrupo)} − {fmt(nivel)}) = {fmt(objetivo)}»`.
     - Cada término solo si su referencia existe y es mayor que el nivel.
     - Si no hay ningún término, «Es el mejor del grupo: su objetivo es su nivel».
-    - Si `usaMediana`: «Sin jornadas propias: se usa la mediana del taller».
+    - Si `usaMediana`: «Sin jornadas con puntos propias: se usa la mediana del taller».
     - Si `objetivo == null` y no `usaMediana`: «Con menos de {minObjetivo} jornadas aún no tiene objetivo».
     - Si `jornadas < minEquipo`: «Hasta {minEquipo} jornadas no cuenta en la media, el mejor ni la mediana del grupo».
   - **`mesPorCategoria`**, como lista «Pantalla 120,5 · Batería 60,0».

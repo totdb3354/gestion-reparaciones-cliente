@@ -189,7 +189,7 @@ verde 2, roja 2 (sube con la verde); cierra → las dos en 2. Si solo hubiera he
 - **100 % de hoy** = nivel × horas laborales de hoy / 8 (horario propio de la 1.11.0, con su media hora de comida). Sin jornada hoy:
   «—», como ahora.
 - **Técnico nuevo:** su 100 % es **lo suyo desde su primera jornada** (sus puntos entre sus jornadas) y se va ajustando solo. Solo
-  sin ninguna jornada en la ventana usa la **mediana del taller**, igual que «no cuenta» (decisión de Imad, 17/12).
+  sin ninguna jornada con puntos en la ventana usa la **mediana del taller**, igual que «no cuenta» (decisión de Imad, 17/12).
 - **Mediana del taller:** niveles de Reparación y Cristal con **60 jornadas o más** (unos 3 meses, el «mínimo para el equipo»);
   apoyo, posventa y «no cuenta» no entran. Si nadie llega a 60, la de Reparación y Cristal con nivel propio.
 - **Técnicos inactivos:** salen de todo (panel, vista, grupos, medias, mejor y mediana) desde el siguiente cálculo. Lo que hicieron
@@ -361,7 +361,7 @@ Ruta `/estadisticas/rendimiento`. Cuatro pestañas (en el móvil, un desplegable
    Columnas en puntos por jornada de 8 h: nivel (6 meses), objetivo del mes, este mes, mes anterior, esta semana, semana anterior
    (hasta ayer) y horas extra del mes. Cada cifra en verde si llega al objetivo, ámbar si está por encima de su nivel sin llegar y
    rojo si está por debajo; flecha con la diferencia frente al periodo anterior. Al pulsar un técnico, cómo sale su objetivo y sus
-   puntos del mes por tipo. Etiquetas: «usa la mediana» (sin jornadas o «no cuenta»), «N/60 jornadas: aún no cuenta en el equipo», «jornada reducida». Al pie de cada tabla, la fila
+   puntos del mes por tipo. Etiquetas: «usa la mediana» (sin jornadas con puntos o «no cuenta»), «N/60 jornadas: aún no cuenta en el equipo», «jornada reducida». Al pie de cada tabla, la fila
    **«Media del grupo»** con la media de cada columna entre quienes tienen 60 jornadas o más, para ver si mejora el grupo entero
    (pedido de Imad, 17/12).
 2. **Puntos por fila.** La tabla (§10.1) con columnas Puntos, Medido («46 min · 612 casos», «pocos casos», «no se mide por tiempo»),
