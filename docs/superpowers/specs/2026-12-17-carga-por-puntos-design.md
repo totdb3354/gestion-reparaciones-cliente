@@ -442,7 +442,8 @@ cada rol.
 1. Migración (antes del servidor). Vista previa con los valores actuales de `Dificultad_puntos`.
 2. Servidor y web.
 3. **Base inicial:** calibración, estimación y niveles y objetivos del mes en curso, una vez.
-4. Con Imad: grupo de cada técnico (posventa y apoyo) y decidir si «otro» se fija a mano en 0,75.
+4. Con Imad: grupo de cada técnico (posventa y apoyo) y a quién se da el rol RENDIMIENTO (casilla en Usuarios). «Otro» no se fija a
+   mano: se mide como el resto (decisión de Imad, 17/12).
 
 ## 16. Fuera de alcance
 
