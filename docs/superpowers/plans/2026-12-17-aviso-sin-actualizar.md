@@ -1,4 +1,4 @@
-# Aviso «Sin actualizar» en la etiqueta del pie (sin número) — plan de implementación
+# Aviso «Sin actualizar» en la etiqueta del pie (1.12.0) — plan de implementación
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

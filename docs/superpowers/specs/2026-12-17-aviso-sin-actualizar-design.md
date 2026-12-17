@@ -1,4 +1,4 @@
-# Listas: aviso «Sin actualizar» en la etiqueta del pie (sin número)
+# Listas: aviso «Sin actualizar» en la etiqueta del pie (1.12.0)
 
 Fecha: 17/12/2026 · Ramas: `docs_aviso_sin_actualizar` en la raíz; `dev_aviso_sin_actualizar` en la web (worktree `wt/web-aviso-sin-actualizar`). El servidor no cambia.
 Prototipo: [`assets/2026-12-17-aviso-sin-actualizar-prototipo.html`](assets/2026-12-17-aviso-sin-actualizar-prototipo.html).
@@ -215,7 +215,7 @@ con «Actualizado»); Imad lo acepta para esta versión (decisión 1).
 
 ## Versión
 
-Sin número todavía (se pone al salir; versión menor, cambia la interfaz). Solo web: CHANGELOG de la web y la nota de
+Sale como 1.12.0 (17/12, versión menor, cambia la interfaz; sin preprod por decisión de Imad). Solo web: CHANGELOG de la web y la nota de
 `refresco.ts` (el contrato de errores gana las dos líneas de §4). Documentación: `docs/modulos/` (estados de la etiqueta y
 reintento, con Mermaid) y una ficha en `docs/decisiones/` para el reintento automático de las consultas.
 

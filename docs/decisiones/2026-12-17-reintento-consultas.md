@@ -1,6 +1,6 @@
 # Las consultas reintentan una vez ante un corte; las escrituras, no
 
-Fecha: 17/12/2026 · Versión: sin número (aviso «Sin actualizar») · Módulo: [web-listas-y-refresco.md](../modulos/web-listas-y-refresco.md) ·
+Fecha: 17/12/2026 · Versión: 1.12.0 (aviso «Sin actualizar») · Módulo: [web-listas-y-refresco.md](../modulos/web-listas-y-refresco.md) ·
 Spec: [2026-12-17-aviso-sin-actualizar-design.md](../superpowers/specs/2026-12-17-aviso-sin-actualizar-design.md) §4
 
 ## Contexto
