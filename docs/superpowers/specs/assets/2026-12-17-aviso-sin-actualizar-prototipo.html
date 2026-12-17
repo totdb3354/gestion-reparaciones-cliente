@@ -219,7 +219,7 @@
     const et = $('etiqueta')
     if (fallo) {
       et.innerHTML = '<span class="aviso"><span aria-hidden="true">⚠ </span>Sin actualizar desde ' + hhmm(actualizadoEn) + ' · pulsa para reintentar</span>'
-      et.title = 'El último refresco automático de esta lista ha fallado: lo que ves puede estar atrasado.'
+      et.title = 'El último refresco de esta lista ha fallado: lo que ves puede estar atrasado.'
     } else {
       et.textContent = 'Actualizado ' + hhmm(actualizadoEn)
       et.removeAttribute('title')

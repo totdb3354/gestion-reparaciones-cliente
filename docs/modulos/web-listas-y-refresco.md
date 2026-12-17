@@ -31,9 +31,17 @@ Una vez agotado el reintento (contrato completo en el comentario de `refresco.ts
 | Recarga pulsada que falla | sí (la pidió el usuario) | si es corte | **ámbar** |
 | Refresco cancelado | no | no | sin cambios (no es un fallo) |
 | 401 / sesión de otra pestaña | no | no | no se llega a ver: lleva al login |
+| **Sin red en el PC** (evento `offline`: cable fuera, Wi-Fi caído del todo) | no | sí | **sin ámbar** (ver abajo) |
 
 El banner (`ConnectionBanner`) es **global**: se enciende en el primer intento fallido de cualquier petición y se apaga con
 el primer éxito de cualquiera. La etiqueta ámbar, en cambio, es **de esa lista**.
+
+**Sin red en el PC (evento `offline`) no hay ámbar; lo avisa el banner.** TanStack pausa el reintento mientras el navegador
+está sin red: la consulta queda en `fetchStatus: 'paused'`, sin error, y no llega a `isRefetchError`; al volver la red,
+reintenta. Con pérdida de paquetes (el caso real) el navegador sigue «online» y el ámbar sale. Decidido el 17/12: no se usa
+`networkMode: 'always'`. Con la **pestaña oculta** el reintento también se pausa: si una carga inicial falla en segundo
+plano, la capa «Cargando…» desaparece (`useIsFetching` no cuenta las consultas pausadas) y queda la lista vacía, sin
+diálogo, hasta volver a la pestaña.
 
 ## 3. La etiqueta del pie
 
@@ -53,15 +61,20 @@ stateDiagram-v2
     Normal --> SinActualizar: refresco con 4xx (sin reintento)
     SinActualizar --> SinActualizar: siguen fallando (la hora no se mueve, no se vuelve a anunciar)
     SinActualizar --> Normal: un refresco sale bien (automático o pulsado)
+    SinActualizar --> Normal: pintado optimista de una escritura (hasta su recarga; la hora no cambia)
 ```
 
 - **La hora** es la del último refresco bueno y se queda parada mientras falle. Si no es de hoy lleva la fecha:
-  «desde 16/12 18:05».
+  «desde 16/12 18:05». Mientras dura el aviso la etiqueta se repinta cada minuto, así que con el ámbar toda la noche la
+  fecha aparece sola al cruzar la medianoche (la región viva solo se vuelve a anunciar entonces).
+- **Pintado optimista** (casilla «Auto» de Stock y reasignar técnico en Asignaciones): `setQueryData` deja la consulta en
+  `success`, así que **apaga el ámbar hasta la siguiente recarga** (la de la propia escritura, que lo vuelve a encender si
+  falla). La hora no cambia: el pintado y su vuelta atrás conservan el `dataUpdatedAt` de antes (`updatedAt`).
 - **Ámbar** = los colores del banner (`banner-bg`, `banner-text`), en un `<span>` dentro del botón: el botón conserva sus
   clases y el estado normal no cambia ni un píxel. En ámbar el texto pasa a 12 px y la línea crece 3 px.
 - **Lector de pantalla:** una región viva (`role="status"`, `sr-only`) montada siempre al lado del botón. Vacía si todo va
   bien; al pasar a ámbar dice «Lista sin actualizar desde las 10:42.» una vez; al volver se vacía.
-- **Tooltip** en ámbar: «El último refresco automático de esta lista ha fallado: lo que ves puede estar atrasado.»
+- **Tooltip** en ámbar: «El último refresco de esta lista ha fallado: lo que ves puede estar atrasado.»
 
 ### Pantallas con etiqueta (8)
 
@@ -95,10 +108,13 @@ título queda para otra versión).
 
 ## 6. Pruebas
 
-- `queryClient.test.tsx`: reintento (corte → acierto, dos cortes → un diálogo, 4xx y mutaciones sin reintento,
-  `retry: false` de los tests).
-- `EtiquetaActualizado.test.tsx`: estado normal idéntico, ámbar, fecha de otro día, región viva, consulta real.
+- `queryClient.test.tsx`: reintento (corte → acierto, dos cortes → un diálogo, corte de red y timeout, 4xx y mutaciones sin
+  reintento, `retry: false` de los tests).
+- `EtiquetaActualizado.test.tsx`: estado normal idéntico, ámbar, fecha de otro día (también al cruzar la medianoche),
+  región viva, consulta real.
+- `stock/api.test.tsx` y `asignaciones/api.test.tsx`: el pintado optimista y su vuelta atrás conservan la hora.
 - El test de cada una de las 8 pantallas: un refresco fallido pinta el aviso en su pie.
 - `tests/local/movil-pendientes.spec.ts`: el aviso no desborda a 390 px. `tests/local/escritorio-intacto.spec.ts`: 0 píxeles.
-- Preprod con datos reales: con la lista abierta, cortar la red del PC hasta el siguiente refresco → ámbar con la hora
-  parada; reconectar → vuelve sola. También en un móvil.
+- Preprod con datos reales: con la lista abierta, bloquear la URL de la lista con el bloqueo de peticiones de DevTools o
+  parar el backend de preprod hasta el siguiente refresco → ámbar con la hora parada; desbloquear o arrancar → vuelve sola.
+  **Nunca** con el modo «Offline» ni quitando la red (no saldría ámbar, ver §2). En el móvil, parando el backend.

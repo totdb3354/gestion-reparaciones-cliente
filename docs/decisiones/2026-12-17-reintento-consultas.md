@@ -42,5 +42,5 @@ La segunda (Imad, 17/12, al aprobar el prototipo). `reintentarConsulta(fallos, e
   reintento acierta: puede parpadear ≈1 s, como ya hacía.
 - **Peor caso: ≈31 s** (15 s + 1 s + 15 s) hasta que una consulta con dos timeouts cuenta como fallida. En la carga inicial,
   la capa «Cargando…» dura eso. Con un corte de red o un 5xx el fallo es inmediato y solo se añade ≈1 s.
-- Con la pestaña oculta o sin red, TanStack pausa el reintento hasta que la pestaña vuelve a verse o vuelve la red.
+- Con la pestaña oculta o sin red en el PC (evento `offline`), TanStack pausa el reintento hasta que la pestaña vuelve a verse o vuelve la red: sin red no hay ámbar, lo avisa el banner. No se usa `networkMode: 'always'` (Imad, 17/12).
 - El «Deshacer» de la columna Técnico (`filaParaDeshacer`) espera ≈1 s más cuando el servidor está caído.

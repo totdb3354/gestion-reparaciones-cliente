@@ -37,16 +37,23 @@ falla, nadie se entera: la lista se queda con los datos de antes y parece al dí
 - **La hora** es la del último refresco bueno (`dataUpdatedAt`), la misma que enseña hoy. Mientras sigan fallando los
   refrescos se queda parada: es justo lo que hay que ver.
 - **Si el último refresco bueno no es de hoy** (pestaña abierta de un día para otro), la hora lleva delante la fecha:
-  `⚠ Sin actualizar desde 16/12 18:05 · pulsa para reintentar`. «Actualizado HH:mm» no cambia.
+  `⚠ Sin actualizar desde 16/12 18:05 · pulsa para reintentar`. «Actualizado HH:mm» no cambia. Mientras dura el aviso la
+  etiqueta se repinta cada minuto (un `setInterval` que solo existe con el ámbar puesto), así que con el aviso toda la noche
+  la fecha aparece sola al cruzar la medianoche; la región viva solo cambia (y se vuelve a anunciar) cuando aparece la fecha.
 - **Al pulsarla** hace lo mismo que hoy: `refetch({ throwOnError: true })`; si falla, el diálogo de siempre («Sin conexión
   con el servidor: <detalle>»); si sale bien, la etiqueta vuelve a «Actualizado HH:mm» con la hora nueva.
 - **Vuelve sola**: en cuanto un refresco (automático o pulsado) sale bien, recupera el aspecto normal.
-- Tooltip (`title`) en el estado ámbar: «El último refresco automático de esta lista ha fallado: lo que ves puede estar
+- Tooltip (`title`) en el estado ámbar: «El último refresco de esta lista ha fallado: lo que ves puede estar
   atrasado.»
 - El aviso es **de esa lista**: no depende del banner ni de otras consultas. Si Pendientes falla y la campana acierta, la
   etiqueta de Pendientes sigue en ámbar.
 - Mientras se reintenta (pulsada o automático) se queda en ámbar; TanStack mantiene `status: 'error'` hasta que un refresco
   sale bien, así que no parpadea entre intento e intento.
+- **Pintado optimista** (casilla «Auto» de Stock, `useMarcarAutoPedido`; reasignar técnico en Asignaciones, `useReasignar`):
+  `setQueryData` pone la consulta en `status: 'success'`, así que **apaga el ámbar hasta la siguiente recarga** (la del
+  `onSettled` de la propia escritura, que lo vuelve a encender si falla). Lo que no hace es poner una hora falsa: el pintado
+  y su vuelta atrás pasan `updatedAt` = el `dataUpdatedAt` que ya tenía la consulta, y la etiqueta sigue con la hora del
+  último refresco bueno.
 
 Cómo se ve: la etiqueta sigue en su sitio y con su alineación; lo ámbar es un `<span>` dentro del botón, ajustado al texto
 (no una franja de todo el ancho). En el estado ámbar el texto pasa de 10 a 12 px y la línea crece 3 px (15 → 18 px): solo
@@ -137,8 +144,14 @@ reintenta una vez.
 - El **banner** sí se enciende en el primer intento fallido (lo enciende el cliente HTTP, `reportarFallo`, no TanStack) y se
   apaga si el reintento sale bien (`reportarExito`). Eso no cambia: ya parpadeaba con cada fallo.
 - La **recarga al pulsar** (`refetch({ throwOnError: true })`) también reintenta una vez antes de rechazar y abrir el diálogo.
-- **Pestaña oculta o sin red:** TanStack pausa el reintento (`fetchStatus: 'paused'`) hasta que la pestaña vuelve a verse o
-  vuelve la red; entonces reintenta. Mientras, la etiqueta no se pone en ámbar (todavía no ha fallado del todo).
+- **Sin red en el PC (evento `offline` del navegador: cable fuera, Wi-Fi caído del todo): no hay ámbar; lo avisa el
+  banner.** TanStack pausa el reintento (`retryer.js`: `canContinue` exige `onlineManager.isOnline()`), la consulta se
+  queda en `fetchStatus: 'paused'` sin error y no llega a `isRefetchError`; el banner sí se enciende por el primer intento
+  fallido. Al volver la red, reintenta. Con pérdida de paquetes (el caso real del 17/12) el navegador sigue «online» y el
+  ámbar sale como se describe. Decisión (Imad, 17/12): **no** usar `networkMode: 'always'`.
+- **Pestaña oculta:** el reintento también se pausa hasta que la pestaña vuelve a verse. Efecto (solo informativo): si una
+  carga inicial falla con la pestaña en segundo plano, la capa «Cargando…» desaparece (`useIsFetching` no cuenta las
+  consultas en `'paused'`) y queda la lista vacía, sin diálogo, hasta volver a la pestaña; entonces reintenta.
 - **Límite de 15 s por petición (`TIMEOUT_MS`): no se sube ni hay excepciones.** Cada intento tiene sus 15 s, así que en el
   peor caso (timeout y timeout) un fallo tarda **≈ 31 s** en contar (15 s + 1 s + 15 s): en la carga inicial, la capa de
   «Cargando…» y el diálogo salen a los ≈ 31 s en vez de a los 15 s. Con un corte de red o un 5xx el fallo es inmediato y solo
@@ -172,7 +185,8 @@ con «Actualizado»); Imad lo acepta para esta versión (decisión 1).
 - **Unitarias** (`EtiquetaActualizado.test.tsx`):
   - sin `sinActualizar` (o `false`) el botón tiene **exactamente** las clases de hoy y el texto «Actualizado 09:21»;
   - con `sinActualizar` el nombre es «Sin actualizar desde 09:21 · pulsa para reintentar», lleva `bg-banner-bg`/`text-banner-text` y el «⚠» está oculto al lector;
-  - fecha de otro día: «desde 16/12 18:05»;
+  - fecha de otro día: «desde 16/12 18:05»; con el ámbar puesto, al cruzar la medianoche aparece sola (relojes falsos) y la
+    región viva no se toca mientras su texto no cambia; el `setInterval` solo existe mientras hay aviso;
   - la región `role="status"` existe siempre, vacía sin aviso y con «Lista sin actualizar desde las 09:21.» con aviso;
   - consulta real de TanStack: primera carga bien → refetch que falla (ConexionError) → aviso con la hora de la carga buena →
     refetch bien → «Actualizado» con la hora nueva y región vacía; y uno con un 422 (decisión 2);
@@ -181,17 +195,23 @@ con «Actualizado»); Imad lo acepta para esta versión (decisión 1).
   - un 503 seguido de un 200: dos peticiones, datos en pantalla, sin diálogo;
   - siempre 503 en la carga inicial: dos peticiones y **un solo** diálogo (`errorUpdateCount` 1);
   - con datos, un refresco que falla dos veces deja `isRefetchError`; uno que falla una vez y acierta, no;
+  - un corte de red (el `fetch` rechaza con `TypeError`) y un timeout de 15 s: también con un reintento;
   - un 422 (y un 403): una sola petición;
-  - una mutación con 503: una sola petición;
+  - una mutación con 503: una sola petición, y sale el diálogo «Sin conexión con el servidor»;
   - `crearQueryClient({ retry: false })`: una sola petición (los tests siguen pudiendo apagarlo).
 - **Pedidos** (`api.test.tsx`): `isRefetchError` de `useLineasPedido` se enciende si falla cualquiera de las dos.
+- **Pintado optimista** (`stock/api.test.tsx`, `asignaciones/api.test.tsx`): con la lista en ámbar y hora X, el pintado y su
+  vuelta atrás conservan `dataUpdatedAt` X.
 - **De pantalla**: en **cada una de las 8**, un refetch fallido pinta el aviso en su pie (en el test de cada pantalla).
 - **Prueba visual de escritorio** (`tests/local/escritorio-intacto.spec.ts`) contra la versión anterior: **0 píxeles**. La API
   falsa responde bien, así que la etiqueta está en su estado normal, que no cambia ni un píxel (y la región viva es `sr-only`).
 - **Móvil** (`tests/local/movil-pendientes.spec.ts`): sin cambios; añadir un caso que falle el refresco y mire que el aviso
   no desborda a 390 px.
-- **Preprod con datos reales:** con la lista abierta, cortar la red del PC (o parar el servidor un momento) hasta el siguiente
-  refresco → ámbar con la hora parada; volver a conectar → vuelve sola. Mirarlo también en un móvil.
+- **Preprod con datos reales:** con la lista abierta, **bloquear la URL de la lista** con el bloqueo de peticiones de DevTools
+  (Network › clic derecho › «Block request URL») **o parar el backend de preprod** un momento, hasta el siguiente refresco
+  (o pulsar la etiqueta) → ámbar con la hora parada; desbloquear o arrancar → vuelve sola. **Nunca** con el modo «Offline»
+  de DevTools ni quitando la red del PC: el navegador pasa a `offline`, TanStack pausa el reintento y no sale ámbar (solo el
+  banner; ver §4). Mirarlo también en un móvil (parando el backend).
 
 ## Versión
 

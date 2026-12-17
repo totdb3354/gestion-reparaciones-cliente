@@ -16,7 +16,7 @@
 - El estado normal de la etiqueta no cambia **ni un píxel** (mismas clases, mismo texto): prueba visual de escritorio a 0 píxeles contra la 1.11.1.
 - Reintento: **solo consultas**, **una vez**, **solo `ConexionError`**. Mutaciones sin reintento. `TIMEOUT_MS` (15 s) no se sube ni tiene excepciones.
 - Colores: solo `banner-bg` / `banner-text` (ya en `tokens.css`). Ningún ancho fijo nuevo sin `max-md:`.
-- Textos en castellano, exactos: «Actualizado 10:42», «⚠ Sin actualizar desde 10:42 · pulsa para reintentar», «Lista sin actualizar desde las 10:42.», tooltip «El último refresco automático de esta lista ha fallado: lo que ves puede estar atrasado.»
+- Textos en castellano, exactos: «Actualizado 10:42», «⚠ Sin actualizar desde 10:42 · pulsa para reintentar», «Lista sin actualizar desde las 10:42.», tooltip «El último refresco de esta lista ha fallado: lo que ves puede estar atrasado.»
 - TDD: primero el test que falla, luego el código. Suite con `VITEST_MAX_WORKERS=3`.
 - Commits pequeños, en español, sin `Co-Authored-By`. Nada de push, merge ni tags sin que Imad lo diga. Ni preprod ni producción.
 - Repos públicos: nada de nombres reales del taller, clientes ni IMEIs reales.
@@ -132,3 +132,12 @@ mutations: { retry: opciones.retry ?? false },
 - [ ] `CHANGELOG.md` de la web: sección «Sin número (aviso «Sin actualizar»)».
 - [ ] `Apuntes/versiones.md`: estado de la línea «*(sin número)*» del aviso.
 - [ ] Commits en las dos ramas.
+
+### Task 8: Ronda de arreglos tras la revisión independiente (17/12, aprobada por Imad)
+
+- [ ] **Sin red (evento `offline`)**: no se cambia código (ni `networkMode`). Documentar en la spec §4, en el contrato de `refresco.ts` y en el módulo: «sin red en el PC no hay ámbar; lo avisa el banner». La prueba de preprod pasa a bloquear la URL de la lista (DevTools) o parar el backend, nunca el modo Offline. Anotar el efecto de la pestaña oculta en una carga inicial.
+- [ ] **Pintado optimista** (`stock/api.ts` `useMarcarAutoPedido`, `asignaciones/api.ts` `useReasignar`): `setQueryData(…, { updatedAt: qc.getQueryState(CLAVE)?.dataUpdatedAt })` en el pintado y en la vuelta atrás. TDD: con la lista en ámbar a la hora X, los dos conservan X.
+- [ ] **Fecha al cruzar la medianoche**: `EtiquetaActualizado` se repinta cada 60 s mientras hay aviso (`setInterval` que se limpia al apagarse o desmontar). TDD con relojes falsos; la región viva no se toca mientras su texto no cambia.
+- [ ] **Tooltip** sin «automático»: «El último refresco de esta lista ha fallado: lo que ves puede estar atrasado.»
+- [ ] **Tests que faltaban** en `queryClient.test.tsx` (cliente de producción): corte de red (`TypeError`) y timeout, los dos con un reintento; y la mutación sin reintento enseña el diálogo «Sin conexión con el servidor».
+- [ ] Comprobaciones de la Task 6 otra vez.
