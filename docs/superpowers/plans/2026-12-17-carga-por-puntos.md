@@ -35,7 +35,10 @@
 - **Valores v7 de partida** (`Dificultad_puntos`, `DECIMAL(5,3)`): bateria 1 · chasis 3 · pantalla 1,5 · glass 0,625 · marco 0,625 · puerto_carga 1,5 · camara 0,7 · face_id 1 · digitalizador 1 · tapa 1 · otro 0,75 · pulido 0,75 · laser 0,25 · abrir 0,375 · cerrar 0,375 · revision 0,2 · comb_segunda 0,5 · comb_bateria_chasis 0,25 · comb_tope_otro 1,5 · comb_tope_telefono 4 · union_dias 3.
 - **Estimación de partida** (`Carga_estimacion`): NORMAL 1,14 · CHASIS 3,38 · GLASS 1,43 · PULIDO 0,75.
 - **Objetivo:** `nivel + pesoMedia % × (media del resto del grupo − nivel, si es mayor) + pesoMejor % × (mejor del grupo − nivel, si es mayor)`.
-  - Valores por defecto: pesoMedia 10, pesoMejor 20, minMejor 40 jornadas, minObjetivo 20 jornadas.
+  - Valores por defecto: pesoMedia 10, pesoMejor 20, minEquipo 60 jornadas, minObjetivo 20 jornadas.
+  - Cambio del 17/12, después de escribir las Tareas 7-13 (spec 6233f0d): el nivel es lo suyo desde la primera jornada (mediana solo sin
+    jornadas o «no cuenta»); `minMejor` (40) pasa a `minEquipo` (60, `OBJ_MIN_EQUIPO`): con menos no entra en la media del resto, el
+    mejor, la mediana (Reparación y Cristal) ni la fila «Media del grupo». El código de esas tareas aquí es el de antes del cambio.
   - Sin tope.
 - **Ventana del nivel:** 6 meses antes del día 1 del mes, nunca antes del **06/07/2026** (`Niveles.SUELO`). Jornada = 8 h. Solo horario laboral (salida + 15 min). Sábados, domingos, festivos y días que no trabaja son hora extra.
 - **Hora de Madrid** para todo. La BD guarda las fechas en UTC: se convierten con `Jornada.aMadrid(Timestamp)`.
@@ -4707,10 +4710,10 @@ const VISTA: VistaTecnicos = {
     papel: 'REPARACION', media: 16.9, mejor: 20.2,
     equipo: { nivel: 16.9, objetivo: 17.8, esteMes: 17.1, mesAnterior: 16.2, estaSemana: 17.5, semanaAnterior: 16.8, horasExtraMes: 1.5 },
     filas: [
-      { idTec: 1, nombre: 'Técnico A', nivel: 15.4, jornadas: 50, usaMediana: false, objetivo: 16.6, esteMes: 17.0, mesAnterior: 15.0,
+      { idTec: 1, nombre: 'Técnico A', nivel: 15.4, jornadas: 80, usaMediana: false, objetivo: 16.6, esteMes: 17.0, mesAnterior: 15.0,
         estaSemana: 16.0, semanaAnterior: null, horasExtraMes: 3, horarioPropio: true, mediaGrupo: 17.6, mejorGrupo: 20.2,
         mesPorCategoria: [{ categoria: 'Pantalla', puntos: 120.5 }, { categoria: 'Batería', puntos: 60 }] },
-      { idTec: 2, nombre: 'Técnico B', nivel: 16.9, jornadas: 12, usaMediana: true, objetivo: null, esteMes: null, mesAnterior: null,
+      { idTec: 2, nombre: 'Técnico B', nivel: 12.3, jornadas: 12, usaMediana: false, objetivo: null, esteMes: null, mesAnterior: null,
         estaSemana: null, semanaAnterior: null, horasExtraMes: 0, horarioPropio: false, mediaGrupo: null, mejorGrupo: null, mesPorCategoria: [] },
     ],
   }],
@@ -4719,7 +4722,7 @@ const VISTA: VistaTecnicos = {
 describe('pestaña Técnicos', () => {
   beforeEach(() => server.use(
     http.get('*/api/rendimiento/tecnicos', () => HttpResponse.json(VISTA)),
-    http.get('*/api/rendimiento/objetivos', () => HttpResponse.json({ pesoMedia: 10, pesoMejor: 20, minMejor: 40, minObjetivo: 20 })),
+    http.get('*/api/rendimiento/objetivos', () => HttpResponse.json({ pesoMedia: 10, pesoMejor: 20, minEquipo: 60, minObjetivo: 20 })),
   ))
   it('el taller arriba, una tabla por grupo con su media y su mejor, y la fila «Media del grupo»', async () => {
     renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
@@ -4730,9 +4733,9 @@ describe('pestaña Técnicos', () => {
     expect(screen.getByText('Media del grupo')).toBeInTheDocument()
     expect(screen.getByText(/media 16,9 · mejor 20,2/)).toBeInTheDocument()
   })
-  it('las etiquetas: usa la mediana, no puede ser el mejor y jornada reducida', async () => {
+  it('las etiquetas: aún no cuenta en el equipo y jornada reducida', async () => {
     renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
-    expect(await screen.findByText('12 jornadas · usa la mediana')).toBeInTheDocument()
+    expect(await screen.findByText('12/60 jornadas: aún no cuenta en el equipo')).toBeInTheDocument()
     expect(screen.getByText('jornada reducida')).toBeInTheDocument()
   })
   it('al pulsar un técnico, cómo sale su objetivo y sus puntos del mes por tipo', async () => {
@@ -4869,16 +4872,18 @@ export const ETIQUETA_GRUPO: Record<string, string> = { REPARACION: 'Reparación
   - las de periodo llevan `CLASE_COLOR[colorCifra(valor, f.nivel, f.objetivo)]`;
   - «Este mes» y «Esta semana» llevan su `flecha` frente al anterior, en pequeño.
 - **La fila del técnico** es un `<button>` en la celda del nombre (nombre accesible = el nombre). Debajo del nombre, en gris pequeño:
-  - `«{fmt(jornadas, 0)} jornadas · usa la mediana»` si `usaMediana`;
-  - si no, `«{fmt(jornadas, 0)} jornadas: no puede ser el mejor»` si `jornadas < objetivos.minMejor`;
+  - `«usa la mediana del taller»` si `usaMediana` (sin jornadas o «no cuenta»);
+  - si no, `«{fmt(jornadas, 0)}/{objetivos.minEquipo} jornadas: aún no cuenta en el equipo»` si `jornadas < objetivos.minEquipo`;
   - `«jornada reducida»` si `horarioPropio`.
 - **Al pulsar**, una fila desplegada debajo (`colSpan` entero) con:
   - **la fórmula, si `objetivo != null && !usaMediana`:** `«{fmt(nivel)} + {pesoMedia} % × ({fmt(mediaGrupo)} − {fmt(nivel)}) + {pesoMejor} % × ({fmt(mejorGrupo)} − {fmt(nivel)}) = {fmt(objetivo)}»`.
     - Cada término solo si su referencia existe y es mayor que el nivel.
     - Si no hay ningún término, «Es el mejor del grupo: su objetivo es su nivel».
-    - Si `usaMediana`: «Con menos de {minObjetivo} jornadas se usa la mediana del taller».
+    - Si `usaMediana`: «Sin jornadas propias: se usa la mediana del taller».
+    - Si `objetivo == null` y no `usaMediana`: «Con menos de {minObjetivo} jornadas aún no tiene objetivo».
+    - Si `jornadas < minEquipo`: «Hasta {minEquipo} jornadas no cuenta en la media, el mejor ni la mediana del grupo».
   - **`mesPorCategoria`**, como lista «Pantalla 120,5 · Batería 60,0».
-- **Al pie de cada tabla**, la fila «Media del grupo» con `equipo` (mismas columnas, en cursiva, sin color).
+- **Al pie de cada tabla**, la fila «Media del grupo» con `equipo` (mismas columnas, en cursiva, sin color). El servidor ya la calcula solo con quienes tienen `minEquipo` jornadas o más; la pantalla no recalcula nada.
 - **Posventa:** sin columna Objetivo ni fórmula, con la nota «sin objetivo: no se compara con nadie».
 
 - [ ] **Step 4: Comprobar que pasa**
@@ -5230,8 +5235,8 @@ git commit -m "feat(rendimiento): tablas de puntos por fila y de estimacion (ERP
 ```tsx
 describe('pestaña Objetivos', () => {
   it('enseña los cuatro valores y la fórmula', async () => {
-    // GET objetivos → {10,20,40,20}; campos «Peso de la media del grupo (%)» 10, «Peso del mejor (%)» 20,
-    // «Jornadas para poder ser el mejor» 40, «Jornadas para tener objetivo propio» 20;
+    // GET objetivos → {pesoMedia:10,pesoMejor:20,minEquipo:60,minObjetivo:20}; campos «Peso de la media del grupo (%)» 10, «Peso del mejor (%)» 20,
+    // «Jornadas para contar en el equipo» 60, «Jornadas para tener objetivo propio» 20;
     // texto «objetivo = nivel + 10 % × (media − nivel) + 20 % × (mejor − nivel), cada parte solo si es mayor que su nivel»
   })
   it('al cambiar un valor sale la vista previa (sin guardar nada)', async () => {
@@ -5280,7 +5285,7 @@ export function useGuardarObjetivos() {
 - **Arriba, el texto de cómo funciona:**
   - «Cada día 1 se calcula el objetivo del mes de cada técnico con su nivel (puntos por jornada de 8 h en los últimos 6 meses, solo en su horario):»;
   - la fórmula con los pesos actuales;
-  - «Para ser el mejor del grupo hacen falta {minMejor} jornadas; con menos de {minObjetivo}, el técnico usa la mediana del taller. Sin tope.».
+  - «El nivel de cada técnico es lo suyo desde su primera jornada. Con {minObjetivo} jornadas tiene objetivo; con {minEquipo} cuenta en la media, el mejor y la mediana del grupo, así un nuevo no rebaja la media. Sin tope.».
 - **Los cuatro campos:** `<input inputMode="numeric">` con su `<label>`. Se guardan en un estado local, copia de `useObjetivos().data`.
 - **Validación**, la misma del servidor:
   - pesos de 0 a 100 → si no, «Los pesos van de 0 a 100.»;
