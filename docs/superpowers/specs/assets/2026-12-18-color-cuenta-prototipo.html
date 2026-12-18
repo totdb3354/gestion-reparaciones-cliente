@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Prototipo · Color de la cuenta (v2)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --noche: #001232; --noche-hover: #0A2040; --sel-brd: #3D5070; --sel-suave: #EAF1FF;
+    --crema: #F6F6F6; --medio: #2C3B54; --gris: #586376; --amarillo: #F1E356;
+  }
+  [data-tema="verde"]     { --noche:#1E3B2F; --noche-hover:#28493B; --sel-brd:#4A6B5A; --sel-suave:#E8F2EC; }
+  [data-tema="petroleo"]  { --noche:#0E3A40; --noche-hover:#174850; --sel-brd:#3F6B70; --sel-suave:#E4F1F2; }
+  [data-tema="granate"]   { --noche:#4A1E2A; --noche-hover:#5A2835; --sel-brd:#7A4A56; --sel-suave:#F6EBEE; }
+  [data-tema="berenjena"] { --noche:#33213F; --noche-hover:#402B4E; --sel-brd:#5E4A6E; --sel-suave:#EFE9F5; }
+  [data-tema="grafito"]   { --noche:#2A2E35; --noche-hover:#363B43; --sel-brd:#5A606A; --sel-suave:#ECEEF1; }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, 'Segoe UI', sans-serif; color: var(--medio); background: #eef0f3; }
+  .pagina { max-width: 1180px; margin: 0 auto; padding: 18px 20px 40px; }
+  h1 { font-size: 19px; margin: 0 0 4px; color: #222; }
+  h2 { font-size: 15px; margin: 26px 0 4px; color: #222; }
+  .paso { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; background: #222; color: #fff; font-size: 12px; align-items: center; justify-content: center; margin-right: 6px; }
+  p.expl { font-size: 13.5px; color: #444; margin: 2px 0 12px; }
+
+  /* Barra superior real */
+  .topbar { display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 20px; background: var(--noche); color: var(--crema); transition: background-color .25s; }
+  .logo { font-weight: 900; font-size: 18px; color: var(--amarillo); }
+  .logo small { font-size: 9px; color: var(--crema); font-weight: 600; margin-left: 4px; }
+  .t { font-size: 13px; font-weight: 700; }
+  .flex1 { flex: 1; }
+  .usuario { display: flex; align-items: center; gap: 10px; padding: 4px 8px; border-radius: 8px; color: var(--crema); font-size: 12px; font-weight: 700; }
+  .usuario.marcado { background: rgba(255,255,255,.12); outline: 2px dashed rgba(255,255,255,.5); outline-offset: 2px; }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; background: #F6F6F6; color: #001232; display: flex; align-items: center; justify-content: center; }
+
+  /* 1. Las 6 cuentas */
+  .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+  .mini { border-radius: 8px; overflow: hidden; border: 2px solid transparent; background: #fff; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .mini:hover { border-color: #9aa3b0; }
+  .mini.elegida { border-color: #222; }
+  .mini .topbar { height: 52px; padding: 0 14px; }
+  .mini .pie { display: flex; justify-content: space-between; font-size: 12.5px; padding: 7px 12px; color: #333; }
+  .mini .pie b { font-weight: 700; }
+
+  /* 2. La app con ese color */
+  .app { position: relative; border: 1px solid #c9cdd4; border-radius: 8px; overflow: hidden; background: #DDE1E7; }
+  .cuerpo { display: flex; min-height: 330px; }
+  .lateral { width: 200px; background: #fff; padding: 8px 18px 8px 8px; flex-shrink: 0; }
+  .grupo { margin-top: 8px; padding: 4px 16px; font-size: 10.5px; font-weight: 800; text-transform: uppercase; color: var(--gris); }
+  .enlace { padding: 10px 16px; border-radius: 24px; font-size: 13px; font-weight: 700; color: var(--medio); }
+  .enlace.activo { background: var(--noche); color: #FAFAFA; transition: background-color .25s; }
+  main { flex: 1; padding: 18px 20px; min-width: 0; }
+  .cab { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .cab h3 { margin: 0; font-size: 18px; color: var(--noche); }
+  .btn-prim { border: 0; border-radius: 24px; padding: 8px 16px; font: 700 12px system-ui, sans-serif; background: var(--noche); color: #FAFAFA; }
+  .btn-sec { border: 1px solid var(--noche); border-radius: 24px; padding: 7px 15px; font: 700 12px system-ui, sans-serif; background: var(--crema); color: var(--noche); }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; font-size: 12.5px; }
+  th { text-align: left; padding: 9px 10px; background: var(--crema); color: var(--gris); font-size: 11px; text-transform: uppercase; border-bottom: 1px solid #C2C8D0; }
+  td { padding: 9px 10px; border-bottom: 1px solid #C2C8D0; }
+  tr.sel td { background: var(--sel-suave); }
+  tr.sel td:first-child { box-shadow: inset 4px 0 0 var(--sel-brd); }
+  .flechita { font-size: 11px; font-weight: 700; color: #b00; white-space: nowrap; }
+  .etiquetas { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12.5px; color: #333; }
+  .etiquetas span::before { content: '●'; color: var(--noche); margin-right: 5px; }
+
+  /* 3. El menú */
+  .menu-demo { position: relative; height: 330px; border: 1px solid #c9cdd4; border-radius: 8px; overflow: hidden; background: #DDE1E7; }
+  .menu { position: absolute; top: 58px; right: 14px; width: 200px; background: #fff; border: 1px solid #D4D8DE; border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.14); padding: 4px; font-size: 13px; }
+  .item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 4px; cursor: pointer; }
+  .item:hover, .item.activo { background: #E8EAF0; }
+  .sep { height: 1px; background: #D4D8DE; margin: 4px -4px; }
+  .sub { position: absolute; top: 62px; right: 218px; width: 200px; background: #fff; border: 1px solid #D4D8DE; border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.14); padding: 4px; font-size: 13px; }
+  .muestra { width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
+  .check { margin-left: auto; font-weight: 800; }
+  .flecha { margin-left: auto; color: #586376; }
+  .nota { position: absolute; left: 20px; bottom: 16px; max-width: 420px; font-size: 13px; color: #333; background: #fff; border-radius: 8px; padding: 10px 12px; border: 1px dashed #9aa3b0; }
+</style>
+</head>
+<body>
+<div class="pagina">
+  <h1>Color de la cuenta</h1>
+  <p class="expl">Cada persona elige el color de su cuenta. Así, en un PC compartido, se ve de un vistazo con qué cuenta se está trabajando.</p>
+
+  <h2><span class="paso">1</span>Los 6 colores</h2>
+  <p class="expl">Pulsa uno para verlo aplicado en la app de abajo. Quien no elija nada sigue en azul, como hoy.</p>
+  <div class="rejilla" id="rejilla"></div>
+
+  <h2><span class="paso">2</span>Qué cambia de color en la app</h2>
+  <p class="expl">Solo cambian las partes de color marino de hoy. El resto de la app (el fondo, el texto, las tablas y los colores de estado de las filas) se queda como está.</p>
+  <div class="app" id="app">
+    <header class="topbar">
+      <span class="logo">FS<small>FONESTORE</small></span><span class="t">FSGR:</span><span class="t" style="font-weight:400">Gestión de Stock y Reparaciones</span>
+      <div class="flex1"></div>
+      <span class="usuario"><span class="avatar">●</span><span id="saludo">Hola, ana</span></span>
+    </header>
+    <div class="cuerpo">
+      <nav class="lateral">
+        <div class="grupo">Reparaciones</div>
+        <div class="enlace activo">Pendientes</div>
+        <div class="enlace">Asignaciones</div>
+        <div class="enlace">Historial</div>
+        <div class="grupo">Teléfonos</div>
+        <div class="enlace">Stock</div>
+        <div class="enlace">Pedidos</div>
+      </nav>
+      <main>
+        <div class="cab"><h3>Pendientes</h3><div class="flex1"></div><button class="btn-sec">Exportar</button><button class="btn-prim">+ Nueva reparación</button></div>
+        <table>
+          <thead><tr><th>IMEI</th><th>Modelo</th><th>Trabajo</th><th>Técnico</th><th></th></tr></thead>
+          <tbody>
+            <tr><td>350000000000017</td><td>iPhone 13 128 GB</td><td>Pantalla</td><td>ana</td><td></td></tr>
+            <tr class="sel"><td>350000000000025</td><td>iPhone 12 64 GB</td><td>Batería</td><td>ana</td><td class="flechita">← fila seleccionada</td></tr>
+            <tr><td>350000000000033</td><td>iPhone 14 Pro 256 GB</td><td>Cámara trasera</td><td>ana</td><td></td></tr>
+          </tbody>
+        </table>
+        <div class="etiquetas"><span>Barra de arriba</span><span>Pestaña activa de la columna</span><span>Botones</span><span>Título</span><span>Fila seleccionada (tono suave)</span></div>
+      </main>
+    </div>
+  </div>
+
+  <h2><span class="paso">3</span>Dónde se elige</h2>
+  <p class="expl">En el menú de «Hola, …» (arriba a la derecha), en una opción nueva: «Color de la cuenta». Pulsa un color del submenú y se aplica al momento.</p>
+  <div class="menu-demo" id="demo">
+    <header class="topbar">
+      <span class="logo">FS<small>FONESTORE</small></span><span class="t">FSGR:</span>
+      <div class="flex1"></div>
+      <span class="usuario marcado"><span class="avatar">●</span><span id="saludo2">Hola, ana</span></span>
+    </header>
+    <div class="menu">
+      <div class="item">Descargar CSV</div>
+      <div class="item">Cambiar contraseña</div>
+      <div class="item activo"><span class="muestra" id="muestraActual"></span>Color de la cuenta<span class="flecha">‹</span></div>
+      <div class="sep"></div>
+      <div class="item">Cerrar Sesión</div>
+    </div>
+    <div class="sub" id="sub"></div>
+    <div class="nota">La pantalla de inicio de sesión sigue siempre en azul: el color aparece al entrar, porque es el de esa cuenta.</div>
+  </div>
+</div>
+
+<script>
+  const TEMAS = [
+    { id: 'azul', nombre: 'Azul marino', base: '#001232', quien: 'ana', extra: ' (por defecto)' },
+    { id: 'verde', nombre: 'Verde bosque', base: '#1E3B2F', quien: 'luis' },
+    { id: 'petroleo', nombre: 'Petróleo', base: '#0E3A40', quien: 'pablo' },
+    { id: 'granate', nombre: 'Granate', base: '#4A1E2A', quien: 'marta' },
+    { id: 'berenjena', nombre: 'Berenjena', base: '#33213F', quien: 'sara' },
+    { id: 'grafito', nombre: 'Grafito', base: '#2A2E35', quien: 'diego' },
+  ]
+  let actual = 'azul'
+  function elegir(id) {
+    actual = id
+    const t = TEMAS.find(x => x.id === id)
+    for (const el of [document.getElementById('app'), document.getElementById('demo')]) {
+      if (id === 'azul') el.removeAttribute('data-tema'); else el.setAttribute('data-tema', id)
+    }
+    document.getElementById('saludo').textContent = 'Hola, ' + t.quien
+    document.getElementById('saludo2').textContent = 'Hola, ' + t.quien
+    document.getElementById('muestraActual').style.background = t.base
+    document.querySelectorAll('.mini').forEach(m => m.classList.toggle('elegida', m.dataset.id === id))
+    document.getElementById('sub').innerHTML = TEMAS.map(x =>
+      `<div class="item" data-id="${x.id}"><span class="muestra" style="background:${x.base}"></span>${x.nombre}<span class="check">${x.id === id ? '✓' : ''}</span></div>`).join('')
+  }
+  document.getElementById('rejilla').innerHTML = TEMAS.map(t => `
+    <div class="mini" data-id="${t.id}" ${t.id === 'azul' ? '' : `data-tema="${t.id}"`}>
+      <div class="topbar"><span class="logo">FS<small>FONESTORE</small></span><span class="t">FSGR:</span><div class="flex1"></div>
+        <span class="usuario"><span class="avatar">●</span>Hola, ${t.quien}</span></div>
+      <div class="pie"><b>${t.nombre}${t.extra || ''}</b><span>cuenta de ${t.quien}</span></div>
+    </div>`).join('')
+  document.getElementById('rejilla').addEventListener('click', e => { const m = e.target.closest('.mini'); if (m) elegir(m.dataset.id) })
+  document.getElementById('sub').addEventListener('click', e => { const i = e.target.closest('[data-id]'); if (i) elegir(i.dataset.id) })
+  elegir('azul')
+</script>
+</body>
+</html>
