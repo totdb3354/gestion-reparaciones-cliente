@@ -5334,6 +5334,16 @@ los **valores v7** (los del programa externo) y no con la tabla calibrada. El sc
   - `List<RitmoTecnico> RendimientoService.ritmo(LocalDate desde, LocalDate hasta, boolean v7)`: rango de hasta 400 días, si no 422;
   - `GET /api/rendimiento/ritmo?desde=AAAA-MM-DD&hasta=AAAA-MM-DD&v7=true` (RENDIMIENTO).
 
+**Añadido el 18/12 (decisión de Imad): comprobar la escala de glass.** Los valores de glass, marco y láser no se miden por tiempo:
+v7 los fijó para que «un día completo valga lo mismo en todas las líneas» (12 cristales en 8 h ≈ un día de reparación; el 04/11
+quedaron Cristal 16,4 = Reparación 16,4 puntos por jornada en 6 meses). Reparación se recalibra cada mes y glass no, así que pueden
+separarse. Antes de decidir nada, el script lo mide:
+- `RitmoTecnico` lleva también `String papel` (el grupo actual del técnico), después de `nombre`. Ajustar la prueba y el endpoint.
+- `comparar-carga.py` imprime al final una tabla «Escala por grupo»: para Cristal y para Reparación, puntos por jornada de cada mes y
+  de los últimos 6 meses (suma de puntos / suma de jornadas del grupo, solo técnicos con 60 jornadas o más en esos 6 meses), con los
+  valores v7 (`v7=true`) y con la tabla calibrada (`v7=false`), y la diferencia Cristal − Reparación en %. No marca nada como «SIN
+  EXPLICAR»: es información para decidir con Imad.
+
 - [ ] **Step 1: Prueba (debe fallar)**
 
 `RendimientoRitmoTest.java`: mismo montaje que `RendimientoServiceTest`, más:
