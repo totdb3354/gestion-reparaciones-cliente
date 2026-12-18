@@ -4,7 +4,7 @@
 |---|---|
 | **Fecha** | 15/12/2026 |
 | **Estado** | Aprobado en brainstorming. Pendiente de revisión del documento y del prototipo |
-| **Versión** | Se reserva en `Apuntes/versiones.md` al hacer el plan. Va **después de la 1.10.0** (horario por técnico), de la que depende |
+| **Versión** | **1.14.0** (reservada en `Apuntes/versiones.md`; antes 1.12.0 y 1.13.0, renumerada). Va **después de la 1.10.0** (horario por técnico), de la que depende |
 | **Ramas** | `docs_estadisticas_base` (raíz). Las de código las crea el plan |
 | **Prototipo** | [assets/2026-12-15-estadisticas-base-prototipo.html](assets/2026-12-15-estadisticas-base-prototipo.html), comprobado con Playwright a 1280 y 390 px (sin errores ni desplazamiento lateral). Pendiente de aprobación |
 | **Referencia** | El programa externo «Calidad del taller» v10 (24-nov-2026). Copia sin datos en `Apuntes/calidad-taller-programa-v10/`. Análisis y cifras en `Apuntes/calidad-taller-migracion-analisis.md` |
