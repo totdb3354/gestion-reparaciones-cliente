@@ -4,8 +4,9 @@
 |---|---|
 | **Fecha** | 17/12/2026 |
 | **Versión** | Número al salir (registro de versiones). Va después de la 1.11.x (horario por técnico) |
-| **Estado** | Aprobado en brainstorming con prototipo. Pendiente de revisión del documento |
-| **Prototipo** | [`assets/2026-12-17-carga-por-puntos-prototipo.html`](assets/2026-12-17-carga-por-puntos-prototipo.html) (datos inventados) |
+| **Estado** | Aprobado en brainstorming con prototipo (17/12); cambios del 18/12 aprobados con su prototipo. Pendiente de revisión del documento |
+| **Prototipo** | [`assets/2026-12-17-carga-por-puntos-prototipo.html`](assets/2026-12-17-carga-por-puntos-prototipo.html) y, para horario y ausencias, [`assets/2026-12-18-ausencias-prototipo.html`](assets/2026-12-18-ausencias-prototipo.html) (datos inventados) |
+| **Cambios del 18/12** | Un solo equipo con la escala de glass igualada cada mes; grupos Taller y Apoyo; días que no viene (§9.3, §10.3, §17) |
 | **Relación** | Adelanta de la versión de **Estadísticas base** (spec `2026-12-15-estadisticas-base-design.md`, rama `docs_estadisticas_base`) el cálculo de puntos v7, la tabla de valores y el papel del técnico. Esa versión los reutiliza (§13) |
 
 ## 1. Problema
@@ -26,14 +27,17 @@
 | D1 | **Barra verde = puntos exactos** de las filas hechas hoy, con la valoración v7 y sus reglas de combinación (§5) |
 | D2 | **Barra de arriba = estimación**. Cada asignación abierta vale lo mayor entre la **estimación de su tipo** y lo que ya lleva hecho; al cerrarla, solo lo hecho. Nunca queda por debajo de la verde (§6) |
 | D3 | **El 100 % de cada técnico es su propio nivel**: puntos por jornada de 8 h en sus últimos 6 meses, solo en horario laboral, escalado a sus horas de hoy (§7) |
-| D4 | **Objetivo mensual**: nivel + 10 % de lo que le falta para la media del resto de su grupo + 20 % de lo que le falta para el mejor del grupo. Sin tope. Se fija el día 1 (§8) |
+| D4 | **Objetivo mensual**: nivel + 10 % de lo que le falta para la media del resto del equipo + 20 % de lo que le falta para el mejor del equipo. Sin tope. Se fija el día 1 (§8) |
 | D5 | **Rol nuevo RENDIMIENTO**. Ve los puntos (vista de Rendimiento y cifras del panel). Incompatible con TECNICO. El ADMIN lo tiene. Logística solo ve porcentajes (§9) |
 | D6 | **Dos tablas que se calculan solas**: la de puntos por fila y la de estimación por asignación. Un valor puesto a mano manda y se queda fijo hasta que se quita; entonces vuelve el del ERP (§10) |
 | D7 | Las «otras acciones» se interpretan **por su texto**, con palabras clave. **Sin desplegable** en el formulario |
 | D8 | **El pulido cuenta** en la carga: 0,75 fijo, sin estimación |
 | D9 | **«Por cerrar» se queda como anotación** (etiqueta, menú, bloqueo del cambio de tipo, CSV) y **no afecta a los puntos** |
 | D10 | Todo se calcula en el **servidor**. Los puntos solo salen hacia quien tiene RENDIMIENTO |
-| D11 | El reparto automático de glass **no cambia** en esta versión: sigue con su cálculo actual |
+| D11 | El reparto automático de glass sigue con su cálculo actual; solo deja fuera a quien no viene ese día (§17) |
+| D12 | **Un solo equipo** (Imad, 18/12): hay técnicos que hacen glass y reparación, así que no se separan en grupos Reparación y Cristal. Todos se comparan juntos y, para que sea justo, el ERP **iguala cada mes la escala de glass, marco y láser**: un día completo de glass vale lo mismo que uno de reparación (§10.3) |
+| D13 | **Grupos: Taller y Apoyo.** El apoyo es como las horas extra: fuera del rendimiento del equipo, dentro de lo que genera el taller. Se marca a mano; solo el ADMIN lo cambia (§9.3) |
+| D14 | **Días que no viene** (Imad, 18/12): días enteros, marcados a mano por ADMIN o RENDIMIENTO en la ventana del horario. Ese día sale como «Ausente» en el panel, no recibe glass automática y no es jornada. Una reparación registrada ese día desde el formulario quita la marca sola (§17) |
 
 ## 3. Glosario
 
@@ -42,7 +46,9 @@
 - **Jornada:** 8 horas de horario laboral. Un lunes de 9 h son 1,125 jornadas; un viernes de 6 h, 0,75.
 - **Horario laboral:** el horario de cada técnico de la 1.11.0 (o el del taller), con 15 min de margen después de la salida. Fuera de
   él, y sábados, domingos y festivos (`Calendario_festivo`), son horas extra.
-- **Grupo:** el papel del técnico (§9.3). Las medias y el mejor se calculan dentro de su grupo.
+- **Equipo:** los técnicos activos del grupo Taller. Las medias, el mejor y la mediana se calculan entre ellos (§9.3).
+- **Apoyo:** técnico que repara de vez en cuando. Lo suyo cuenta en lo que genera el taller, no en su rendimiento (§9.3).
+- **Día que no viene:** día entero marcado en la ventana del horario (§17).
 
 ## 4. Visión general
 
@@ -72,9 +78,9 @@ esté encendido a una hora fija:
 
 | Cuándo | Qué |
 |---|---|
-| El mes en curso aún no tiene niveles (el día 1, o al desplegar) | Calibración de la tabla de puntos por fila; nivel y objetivo de cada técnico para el mes |
+| El mes en curso aún no tiene niveles (el día 1, o al desplegar) | Calibración de la tabla de puntos por fila, después la igualación de glass (§10.3); nivel y objetivo de cada técnico para el mes |
 | La estimación no se ha calculado hoy | Estimación por asignación: media real de 6 meses por tipo |
-| Al guardar la tabla de puntos o cambiar el grupo de un técnico | Nivel y objetivo del mes en curso, otra vez |
+| Al guardar la tabla de puntos, cambiar el grupo de un técnico o marcar o quitar un día pasado que no vino | Nivel y objetivo del mes en curso, otra vez |
 
 Al desplegar, la primera vuelta deja la base inicial sola.
 
@@ -183,36 +189,38 @@ verde 2, roja 2 (sube con la verde); cierra → las dos en 2. Si solo hubiera he
   horario laboral, ponderado por sus horas. Los días sin trabajo (vacaciones, baja, libre) no cuentan.
 - **Ventana:** los 6 meses anteriores al cálculo, pero **nunca antes del 06/07/2026**: antes el ERP no tenía todas las reparaciones
   (glass y pulidos están completos desde el 15/06). Hasta el 06/01/2027 la ventana será algo menor.
-- Se **fija el día 1 de cada mes** y no se mueve en el mes, salvo que se guarde la tabla de puntos o cambie el grupo de un técnico.
-- Las ausencias de días enteros no bajan el nivel: ese día no es jornada. Un medio día sí cuenta como jornada entera (lo arreglaría
-  el calendario de ausencias, §16).
+- Se **fija el día 1 de cada mes** y no se mueve en el mes, salvo que se guarde la tabla de puntos, cambie el grupo de un técnico o
+  se marque o quite un día pasado que no vino.
+- Los días sin trabajo ya no eran jornada. Un **día que no viene** (§17) tampoco lo es, y lo que tenga ese día (solo puede venir de
+  editar reparaciones) no entra en su nivel, aunque sí en lo que genera el taller. Un medio día sigue contando como jornada entera.
 - **100 % de hoy** = nivel × horas laborales de hoy / 8 (horario propio de la 1.11.0, con su media hora de comida). Sin jornada hoy:
   «—», como ahora.
 - **Técnico nuevo:** su 100 % es **lo suyo desde su primera jornada** (sus puntos entre sus jornadas) y se va ajustando solo. Solo
-  sin ninguna jornada con puntos en la ventana usa la **mediana del taller**, igual que «no cuenta» (decisión de Imad, 17/12).
-- **Mediana del taller:** niveles de Reparación y Cristal con **60 jornadas o más** (unos 3 meses, el «mínimo para el equipo»);
-  apoyo, posventa y «no cuenta» no entran. Si nadie llega a 60, la de Reparación y Cristal con nivel propio.
-- **Técnicos inactivos:** salen de todo (panel, vista, grupos, medias, mejor y mediana) desde el siguiente cálculo. Lo que hicieron
-  sigue contando en la línea «Taller» del periodo en que lo hicieron.
+  sin ninguna jornada con puntos en la ventana usa la **mediana del taller**, igual que el apoyo (decisión de Imad, 17/12).
+- **Mediana del taller:** niveles del equipo (grupo Taller) con **60 jornadas o más** (unos 3 meses, el «mínimo para el equipo»);
+  el apoyo no entra. Si nadie llega a 60, la del equipo con nivel propio.
+- **Apoyo:** no tiene nivel; su 100 % de hoy sale de la mediana del taller.
+- **Técnicos inactivos:** salen de todo (panel, vista, equipo, medias, mejor y mediana) desde el siguiente cálculo. Lo que hicieron
+  sigue contando en la línea «Taller» y en el ritmo del periodo en que lo hicieron.
 - Las barras saturan al 100 %, como ahora; el número sigue.
 
 ## 8. Objetivo del mes
 
-Se calcula el día 1 con los niveles de ese día, solo para técnicos de los grupos Reparación y Cristal:
+Se calcula el día 1 con los niveles de ese día, solo para técnicos del equipo (grupo Taller):
 
 > objetivo = nivel + **10 %** × (media del resto − nivel), si la media es mayor + **20 %** × (mejor − nivel), si el mejor es mayor
 
 - **Mínimo para el equipo: 60 jornadas** (unos 3 meses). Hasta entonces un técnico no entra en la media del resto, ni en el mejor, ni
-  en la mediana, ni en la fila «Media del grupo»: así un nuevo no rebaja la media ni una racha corta sube el listón (Imad, 17/12).
-- **Media del resto:** media de los niveles de su grupo, sin él, de quienes tienen 60 jornadas o más.
-- **Mejor:** el nivel más alto de su grupo, sin él, entre quienes tienen 60 jornadas o más.
+  en la mediana, ni en la fila «Media del equipo»: así un nuevo no rebaja la media ni una racha corta sube el listón (Imad, 17/12).
+- **Media del resto:** media de los niveles del equipo, sin él, de quienes tienen 60 jornadas o más.
+- **Mejor:** el nivel más alto del equipo, sin él, entre quienes tienen 60 jornadas o más.
 - **Sin tope** de subida (decisión de Imad).
-- El mejor del grupo tiene como objetivo mantener su nivel.
-- Sin objetivo: posventa, «no cuenta», apoyo y quien tiene menos de 20 jornadas (con 20 ya tiene objetivo, comparado con los de 60).
+- El mejor del equipo tiene como objetivo mantener su nivel.
+- Sin objetivo: el apoyo y quien tiene menos de 20 jornadas (con 20 ya tiene objetivo, comparado con los de 60).
 - Los porcentajes (10 y 20) y los mínimos (20 para el objetivo y 60 para el equipo) se cambian en la vista; el cambio se aplica el día 1 siguiente.
 - **Objetivo del día** (para el panel) = objetivo × horas laborales de hoy / 8.
 
-Ejemplo (grupo con media del resto 17,6 y mejor 20,2): nivel 15,4 → 15,4 + 0,10 × 2,2 + 0,20 × 4,8 = **16,6**.
+Ejemplo (equipo con media del resto 17,6 y mejor 20,2): nivel 15,4 → 15,4 + 0,10 × 2,2 + 0,20 × 4,8 = **16,6**.
 
 **Riesgo conocido:** un objetivo solo de puntos premia la rapidez. Las incidencias por mala reparación y la rotura se tratarán más
 adelante. Mientras tanto, el objetivo no debe usarse solo, sin mirar la calidad, para premiar o penalizar.
@@ -234,31 +242,29 @@ adelante. Mientras tanto, el objetivo no debe usarse solo, sin mirar la calidad,
 | Puntos en el panel (hecho / 100 %, objetivo del día) | no | no | sí |
 | Vista Estadísticas › Rendimiento | no | no | sí |
 | Editar tablas y parámetros | no | no | sí |
+| Gestión › Usuarios: horario y días que no viene (⏱) | no | no | sí |
+| Gestión › Usuarios: roles, grupo, altas, activar, contraseñas | no | no | solo ADMIN |
 
 El servidor no envía los campos de puntos a quien no tiene RENDIMIENTO (no basta con ocultarlos en la web).
 
 ### 9.3 Grupo del técnico
 
-- Columna nueva `Tecnico.PAPEL_ESTADISTICA ENUM('REPARACION','CRISTAL','POSVENTA','APOYO','NO_CUENTA') NOT NULL DEFAULT 'REPARACION'`,
-  la misma que define el spec de Estadísticas base (§7.2 de aquel).
-- Relleno inicial: `ES_ESTADISTICA = 0` → NO_CUENTA; si no, `ES_GLASS = 1` → CRISTAL; si no, REPARACION. Posventa y apoyo se ponen a
-  mano después de desplegar.
-- En Gestión › Usuarios, desplegable **«Grupo»** en cada usuario con TECNICO. El cambio va al Log y rehace el nivel y el objetivo
-  del mes.
-- **Por qué Cristal va aparte:** el objetivo compara a cada uno con la media y el mejor de su grupo. En reparación los puntos salen de
-  tiempo medido (calibración: 15 min = 1 punto); glass, marco y láser no se miden por tiempo y siguen con los valores fijos v7, así que
-  los puntos por jornada de cristal no están en la misma escala. Juntos, el objetivo de uno dependería de la escala del otro. El
-  programa externo también los compara aparte.
-- **Quién es Cristal:** el grupo dice con quién se le compara, no qué cuenta: todos sus trabajos puntúan igual. El relleno inicial
-  toma la casilla «glass» de Usuarios (hoy significa «puede recibir glass automática»), así que un técnico de reparación con esa
-  casilla empezaría en Cristal: los grupos iniciales se revisan con Imad al desplegar (§15).
+- Columna nueva `Tecnico.PAPEL_ESTADISTICA ENUM('TALLER','APOYO') NOT NULL DEFAULT 'TALLER'`. Todos empiezan en Taller; el apoyo se
+  marca **a mano** (Imad, 18/12). `ES_ESTADISTICA` hoy solo copia activo/inactivo, así que no aporta nada al relleno.
+- **Por qué no hay grupos Reparación y Cristal** (Imad, 18/12): hay técnicos que hacen glass y reparación. Con un grupo fijo por
+  persona, sus reparaciones se compararían con la línea de glass o al revés, y se pierde precisión. La causa era que glass, marco y
+  láser no tienen la misma escala que las reparaciones; se arregla igualando la escala cada mes (§10.3) y comparando a todos juntos.
+- **Apoyo** = alguien que no es técnico a jornada completa y repara de vez en cuando. Se trata **como las horas extra**: no cuenta en
+  el rendimiento del equipo (nivel, media, mejor, mediana, objetivo, puntos por jornada) pero sí en lo que genera el taller (teléfonos
+  y puntos totales, aparte, §12.2).
+- Posventa queda fuera hasta que el ERP tenga las revisiones; «no cuenta» se funde con apoyo (Imad, 18/12).
+- El grupo se cambia en Gestión › Usuarios, en **«Cambiar roles» (✎), solo el ADMIN**, en los usuarios con TECNICO. El cambio va al
+  Log y rehace el nivel y el objetivo del mes.
 
-| Grupo | Carga | Media y mejor | Objetivo |
-|---|---|---|---|
-| Reparación / Cristal | su nivel | entra en los de su grupo | sí |
-| Posventa | su nivel | no | no |
-| Apoyo | su nivel | no | no |
-| No cuenta | mediana del taller | no | no |
+| Grupo | Panel (su 100 %) | Media, mejor y mediana | Objetivo | Lo que genera el taller |
+|---|---|---|---|---|
+| Taller | su nivel | sí, con 60 jornadas o más | sí, con 20 jornadas o más | sí |
+| Apoyo | mediana del taller | no | no | sí, aparte |
 
 ## 10. Las dos tablas: las calcula el ERP, se pueden fijar a mano
 
@@ -273,8 +279,8 @@ de un 15 %, cuánto («±20 %»).
   más) y mediana de esas medianas; se descartan técnicos que anotan en tanda (más del 40 % de sus teléfonos a 2 min o menos del
   anterior) y medianas por debajo de 8 min. Puntos = minutos / 15, con dos decimales.
 - **Con menos de 30 casos** se queda el último valor.
-- **No se miden por tiempo** (siempre a mano, arrancan con la v7): glass, marco, láser y revisión. Tampoco las reglas (50 %, 0,25, 1,5,
-  4, 3 días).
+- **No se miden por tiempo:** glass, marco y láser (se igualan, §10.3), revisión (a mano) y las reglas (50 %, 0,25, 1,5, 4, 3 días,
+  a mano).
 - **Arranque:** automático desde el despliegue (decisión de Imad). Ojo: «otro» se midió en 18 min (1,2) y la v7 lo dejó en 0,75 a
   propósito, porque es lo más fácil de inflar. Si nadie lo fija, subirá.
 - **Al guardar** (a mano o con «×») se recalculan el nivel y el objetivo del mes en curso y, con ellos, el panel. El historial no se
@@ -288,6 +294,26 @@ de un 15 %, cuánto («±20 %»).
 - Cambiarla no recalcula nada: solo cambia lo que queda de las asignaciones abiertas.
 - Cada cambio a mano va al Log (`ESTIMACION_CARGA`).
 
+### 10.3 Igualación de glass, marco y láser (el día 1, después de la calibración)
+
+El principio de la v7: **un día completo vale lo mismo en todas las líneas**. La línea de glass trabaja en tandas y no se puede medir
+por tiempo, así que en vez de medirla se iguala con la de reparación:
+
+- **Día de reparación:** un día de un técnico del equipo, en horario laboral, de 0,5 jornadas o más, con el 10 % o menos de sus
+  puntos en glass, marco o láser.
+- **Día de glass:** igual, pero con el 90 % o más de sus puntos en glass, marco, láser y lo que acompaña a un trabajo G (abrir,
+  cerrar).
+- Los días mixtos no entran en la medida, pero puntúan con los valores que salgan: por eso da igual cómo reparta cada uno su día.
+- **R** = puntos / jornadas de los días de reparación (con la tabla recién calibrada). **G** = lo mismo en los días de glass, con
+  los valores **v7** de glass (0,625), marco (0,625) y láser (0,25). **Factor** = R / G.
+- Valores del ERP: glass = 0,625 × factor, marco = 0,625 × factor, láser = 0,25 × factor, con tres decimales. Siempre sobre la v7,
+  nunca sobre el mes anterior, para que no se acumule.
+- Con menos de 30 días de cada tipo en la ventana, se queda el último valor. Un valor puesto a mano manda, como en el resto (§10).
+- En la pestaña «Puntos por fila», la columna «Medido» de esas tres dice «igualado: día de glass 15,1 → día de reparación 16,4
+  (factor 1,09; 184 y 412 días)». Va al Log del día 1 con antes y después.
+- **Límite conocido:** iguala líneas, no personas. Si toda la línea de glass fuera más lenta, no se vería: es lo que acepta la v7.
+  La Tarea de comparación (§14.3) enseña R y G de cada mes para vigilarlo.
+
 ## 11. Servidor
 
 ### 11.1 Base de datos (`sql/migracion-carga-puntos.sql`, aditiva)
@@ -298,8 +324,9 @@ de un 15 %, cuánto («±20 %»).
 | `Dificultad_puntos` | `PUNTOS` pasa a `DECIMAL(5,3)` (0,625 y 0,375 no caben en dos decimales). Columnas nuevas: `PUNTOS_ERP DECIMAL(5,3) NULL` (último cálculo; NULL si no se mide), `A_MANO BOOLEAN NOT NULL DEFAULT FALSE`, `MINUTOS DECIMAL(5,1) NULL`, `CASOS INT NULL`, `CALCULADO_AT DATETIME NULL`. `PUNTOS` es siempre el valor vigente. Claves nuevas: `laser`, `puerto_carga`, `face_id`, `digitalizador`, `revision`, `comb_segunda`, `comb_bateria_chasis`, `comb_tope_otro`, `comb_tope_telefono`, `union_dias`. Valores v7 en las existentes. Las mismas claves que el spec de Estadísticas base (§7.1 de aquel) |
 | `Tecnico.PAPEL_ESTADISTICA` | §9.3 |
 | `Carga_estimacion` (nueva) | `TIPO ENUM('NORMAL','CHASIS','GLASS','PULIDO')` PK, `PUNTOS DECIMAL(5,3)`, `PUNTOS_ERP DECIMAL(5,3) NULL`, `A_MANO BOOLEAN`, `CASOS INT`, `CALCULADO_AT DATETIME` |
-| `Objetivo_mes` (nueva) | `MES CHAR(7)` + `ID_TEC` PK, `PAPEL` (el grupo de ese día), `PUNTOS DECIMAL(8,2)` (de la ventana), `NIVEL DECIMAL(5,2)`, `JORNADAS DECIMAL(6,2)`, `USA_MEDIANA BOOLEAN`, `MEDIA_GRUPO`, `MEJOR_GRUPO DECIMAL(5,2) NULL`, `OBJETIVO DECIMAL(5,2) NULL`, `CALCULADO_AT` |
-| `Parametro` | `OBJ_PESO_MEDIA` 10, `OBJ_PESO_MEJOR` 20, `OBJ_MIN_MEJOR` 40, `OBJ_MIN_OBJETIVO` 20 |
+| `Objetivo_mes` (nueva) | `MES CHAR(7)` + `ID_TEC` PK, `PAPEL` (el grupo de ese día), `PUNTOS DECIMAL(8,2)` (de la ventana), `NIVEL DECIMAL(5,2)`, `JORNADAS DECIMAL(6,2)`, `USA_MEDIANA BOOLEAN`, `MEDIA_GRUPO`, `MEJOR_GRUPO DECIMAL(5,2) NULL` (del equipo; se mantienen los nombres), `OBJETIVO DECIMAL(5,2) NULL`, `CALCULADO_AT` |
+| `Parametro` | `OBJ_PESO_MEDIA` 10, `OBJ_PESO_MEJOR` 20, `OBJ_MIN_EQUIPO` 60, `OBJ_MIN_OBJETIVO` 20 |
+| `Ausencia` (nueva) | `ID_TEC` + `FECHA` PK, `CREADO_POR` (ID_USU), `CREADO_AT`. Índice por `FECHA` (§17) |
 
 Vista previa (valores actuales de `Dificultad_puntos` de producción, que pueden no ser los de la semilla), migración y comprobación,
 como las demás. La vuelta atrás es la versión anterior sin tocar la base: las columnas y tablas nuevas no le molestan; los valores
@@ -334,7 +361,11 @@ antiguos de `Dificultad_puntos` quedan en el Log de la migración para restaurar
 | `POST /api/rendimiento/objetivos/previa` | RENDIMIENTO, ADMIN | Objetivos que saldrían con otros pesos y mínimos (no guarda) |
 | `POST /api/rendimiento/calculadora` | RENDIMIENTO, ADMIN | Puntos de un teléfono con las piezas pulsadas |
 | `GET /api/rendimiento/ritmo?desde&hasta&v7` | RENDIMIENTO, ADMIN | Puntos y jornadas de cada técnico en un rango (para comparar con el programa externo, §14.3) |
-| `PUT /api/usuarios/{idUsu}/papel-estadistica` | ADMIN | Grupo del técnico (mismo endpoint que prevé Estadísticas base) |
+| `PUT /api/usuarios/{idUsu}/papel-estadistica` | ADMIN | Grupo del técnico: `TALLER` o `APOYO` |
+| `GET /api/usuarios` | ADMIN, RENDIMIENTO | La lista de Usuarios (la misma para los dos; el resto de `/api/usuarios/**` sigue siendo solo ADMIN) |
+| `GET`/`PUT`/`DELETE /api/usuarios/{idUsu}/horario…` | ADMIN, RENDIMIENTO | El horario de la 1.11.0, ahora también para RENDIMIENTO |
+| `GET /api/usuarios/{idUsu}/ausencias?desde&hasta` | ADMIN, RENDIMIENTO | Días que no viene y, para pintar el calendario, días con trabajo (hora de su primera línea), festivos y días sin horario (§17) |
+| `PUT /api/usuarios/{idUsu}/ausencias` | ADMIN, RENDIMIENTO | `{marcar: [fechas], quitar: [fechas]}`. 422 si una fecha es festivo, no tiene horario o ese día ya registró reparaciones |
 
 - El modal «Asignar trabajos» usa el mismo `carga-tecnicos`: su % de Pedidos pasa a puntos sin cambiar la pantalla.
 - `GET /api/reparaciones/estadisticas/puntos` y `PuntosCalculo` **se retiran** (la web no los usa; comprobarlo en el plan).
@@ -350,21 +381,26 @@ antiguos de `Dificultad_puntos` quedan en el Log de la migración para restaurar
 - Burbuja (con RENDIMIENTO): hecho y pendiente estimado en puntos, su 100 % y de dónde sale (su media o la mediana del taller) y el
   objetivo del día.
 - No hay marca del objetivo en la barra: la barra satura al 100 % y el objetivo suele estar por encima.
+- **Quien no viene hoy** (para todos los roles): abajo, bajo «No vienen hoy», atenuado, sin barras ni %, con «Ausente». La burbuja
+  dice que el reparto automático de glass no le da nada hoy y que se le puede asignar a mano. El servidor lo manda en `ausente`.
 
 ### 12.2 Estadísticas › Rendimiento
 
 Grupo «Estadísticas» del menú, solo para RENDIMIENTO y ADMIN (hoy lleva a un «pendiente de migrar»).
 Ruta `/estadisticas/rendimiento`. Cuatro pestañas (en el móvil, un desplegable):
 
-1. **Técnicos.** Arriba, la línea **«Taller»**: puntos de todo el taller por día laborable (sin horas extra), este mes frente al
-   anterior y esta semana frente a la anterior. Una tabla por grupo (Reparación, Cristal; Posventa aparte sin objetivo), con la media y el mejor del grupo arriba.
+1. **Técnicos.** Arriba, la línea **«Taller»**: puntos del equipo por día laborable (sin horas extra ni apoyo), este mes frente al
+   anterior y esta semana frente a la anterior; debajo, **lo que genera el taller** este mes: puntos y teléfonos en horario normal,
+   más los de horas extra y los del apoyo, aparte («1.240 puntos · + 96 de horas extra · + 21,5 de apoyo»). **Una sola tabla** para
+   el equipo, con la media y el mejor arriba. El apoyo va en una sección aparte, «Apoyo», solo con teléfonos y puntos de este mes,
+   el anterior, esta semana y la anterior (sin nivel, objetivo ni colores).
    Columnas en puntos por jornada de 8 h: nivel (6 meses), objetivo del mes, este mes, mes anterior, esta semana, semana anterior
    (hasta ayer) y horas extra del mes. Cada cifra en verde si llega al objetivo, ámbar si está por encima de su nivel sin llegar y
    rojo si está por debajo; flecha con la diferencia frente al periodo anterior. Al pulsar un técnico, cómo sale su objetivo y sus
-   puntos del mes por tipo. Etiquetas: «usa la mediana» (sin jornadas con puntos o «no cuenta»), «N/60 jornadas: aún no cuenta en el equipo», «jornada reducida». Al pie de cada tabla, la fila
-   **«Media del grupo»** con la media de cada columna entre quienes tienen 60 jornadas o más, para ver si mejora el grupo entero
+   puntos del mes por tipo. Etiquetas: «usa la mediana» (sin jornadas con puntos), «N/60 jornadas: aún no cuenta en el equipo», «jornada reducida». Al pie de la tabla, la fila
+   **«Media del equipo»** con la media de cada columna entre quienes tienen 60 jornadas o más, para ver si mejora el equipo entero
    (pedido de Imad, 17/12).
-2. **Puntos por fila.** La tabla (§10.1) con columnas Puntos, Medido («46 min · 612 casos», «pocos casos», «no se mide por tiempo»),
+2. **Puntos por fila.** La tabla (§10.1) con columnas Puntos, Medido («46 min · 612 casos», «pocos casos», «igualado: …» (§10.3), «no se mide por tiempo»),
    Principal y Cómo la reconoce el ERP; las reglas; una **calculadora** (se pulsan piezas y sale el total con el detalle de cada
    línea); el registro de cambios. Guardar pide confirmar con la lista de cambios y el aviso del recálculo.
 3. **Estimación por asignación.** La tabla (§10.2) con el número de asignaciones de cada tipo.
@@ -377,14 +413,26 @@ salga esa versión.
 
 - Casilla **RENDIMIENTO** junto a TECNICO y LOGISTICA. Desactivada (con el motivo) si tiene TECNICO, y TECNICO desactivada si tiene
   RENDIMIENTO.
-- Desplegable **«Grupo»** en los usuarios con TECNICO.
+- Selector **«Grupo»** (Taller / Apoyo) en «Cambiar roles» de los usuarios con TECNICO, solo ADMIN.
+- **Quien tiene RENDIMIENTO** (sin ser ADMIN) entra en Gestión › Usuarios y ve **la misma tabla** que el ADMIN, pero en Acciones solo
+  el reloj ⏱ de cada técnico: no cambia roles ni grupo, ni activa, elimina o restablece contraseñas. El menú le enseña Gestión ›
+  Usuarios (no Logs).
+- **La ventana del reloj** lleva arriba un interruptor **«⏱ Horario» / «📅 Días que no viene»** (con el número de días marcados de
+  hoy en adelante). «Horario» es la ventana de la 1.11.x sin cambios (ya sin «Copiar el lunes»). «Días que no viene» es el
+  calendario del §17.
+- Bajo el nombre del técnico, junto a la etiqueta del horario propio, sale «No viene hoy» o «No viene 22/12 – 05/01» (el próximo
+  tramo).
+- **Tooltip de la etiqueta del horario** (ratón, teclado o toque): «Horario propio desde el 01/09/2026», cada día con sus horas
+  («Miércoles: 8:30–13:00 · 4,5 h»), los días que no trabaja y el total de la semana frente a las 40 h del taller.
 
 ### 12.4 En el móvil
 
 - Panel: abajo a todo el ancho, como ahora; la cifra en puntos no sale (solo los %) para no apretar la fila.
 - Rendimiento: pestañas en desplegable; las tablas se desplazan dentro de su marco con la columna del técnico fija; la calculadora y
   las reglas, una debajo de otra.
-- Usuarios: las casillas y el grupo, como el resto de la ficha en el móvil.
+- Usuarios: las casillas y el grupo, como el resto de la ficha en el móvil. La ventana del reloj ocupa toda la pantalla; el
+  calendario se adapta al ancho (siete columnas fluidas). El tooltip del horario se abre al tocar la etiqueta.
+- Panel: la fila «Ausente» va abajo, como en escritorio.
 - Ningún ancho fijo nuevo sin su `max-md:`. Prueba visual de escritorio a 0 píxeles. Si alguna de sus capturas tiene el panel con
   RENDIMIENTO, la diferencia es a propósito y se renueva esa referencia.
 
@@ -396,7 +444,10 @@ decimales y sus claves, y `Tecnico.PAPEL_ESTADISTICA`. Al retomar Estadísticas 
 - quitar de su plan las tareas de esas tres cosas y usar el paquete `puntos`;
 - usar la tabla con valor del ERP y valor a mano (§10) en lugar de «editable por ADMIN»;
 - mostrar sus pestañas dentro de Estadísticas › Rendimiento y abrirlas al rol RENDIMIENTO, no solo a ADMIN;
-- su pestaña «Equipo» y la de «Técnicos» de aquí se solapan: decidir allí si se juntan.
+- su pestaña «Equipo» y la de «Técnicos» de aquí se solapan: decidir allí si se juntan;
+- **los grupos cambian** (18/12): `PAPEL_ESTADISTICA` es solo `TALLER` / `APOYO` y no hay «Línea de cristal» aparte (la escala se
+  iguala, §10.3); posventa volverá con las revisiones;
+- usar `Ausencia` (§17) para los días que no viene.
 
 Avisar a la sesión de Estadísticas base al aprobar este spec.
 
@@ -409,9 +460,13 @@ Avisar a la sesión de Estadísticas base al aprobar este spec.
   «otro» = 4; batería sola = 1; abrir lunes + cerrar martes = 0,75 y un teléfono; batería y abrir lunes + cerrar martes = 1); orden de
   guardado indiferente; la verde nunca baja al añadir una fila.
 - Estimación: lo que queda con 0, una y varias filas; pasarse de la estimación; cerrar; en espera de pieza; «por cerrar» no cambia nada.
-- Nivel: ventana con el suelo del 06/07/2026, días sin trabajo, horas extra fuera, jornada reducida, festivos, lo suyo desde la primera jornada, mediana sin jornadas, mínimo de 60 para media, mejor, mediana y fila del grupo, inactivos fuera.
-- Objetivo: la tabla de ejemplos del brainstorming (10 % y 20 %), el mejor con menos de 60 jornadas, el mejor del grupo, posventa.
+- Nivel: ventana con el suelo del 06/07/2026, días sin trabajo, horas extra fuera, jornada reducida, festivos, lo suyo desde la primera jornada, mediana sin jornadas, mínimo de 60 para media, mejor, mediana y fila del equipo, inactivos fuera, apoyo sin nivel, día que no viene.
+- Objetivo: la tabla de ejemplos del brainstorming (10 % y 20 %), el mejor con menos de 60 jornadas, el mejor del equipo, apoyo sin
+  objetivo, un técnico mixto comparado con todo el equipo.
 - Calibración: tandas, menos de 8 min, menos de 30 casos, tareas que no se miden, valor a mano que no se toca.
+- Igualación (§10.3): días de reparación, de glass y mixtos; factor sobre la v7 (no se acumula); menos de 30 días; valor a mano.
+- Días que no viene: no es jornada; lo editado ese día fuera del nivel; festivo, sin horario y día con reparaciones rechazados; la
+  reparación desde el formulario la quita y editar no; panel y reparto de glass sin él.
 
 ### 14.2 Servidor
 
@@ -423,18 +478,23 @@ Avisar a la sesión de Estadísticas base al aprobar este spec.
 
 Script en Apuntes que compara, con la misma copia del ERP, los puntos por técnico y mes y los puntos por jornada del ERP con los del
 programa externo. Deben cuadrar salvo las diferencias conocidas (§5.2: rotura propia y revisiones; ventana desde el 06/07/2026).
+Como el programa externo usa la v7, se compara con `v7=true`. Al final enseña **R y G por mes** (§10.3) con la v7 y con la tabla del
+ERP, para ver cuánto se separaban las dos escalas y comprobar que la igualación las junta.
 
 ### 14.4 Web
 
 - Panel: con y sin RENDIMIENTO, alcance Pedidos/Total, sin jornada, mediana.
 - Rendimiento: las cuatro pestañas, celdas ERP / a mano / «×», guardar con confirmación, calculadora.
-- Usuarios: casillas incompatibles y grupo.
+- Usuarios: casillas incompatibles y grupo; RENDIMIENTO ve la tabla con solo ⏱; interruptor Horario / Días que no viene; calendario
+  (marcar, quitar, bloqueados, aviso del día con reparaciones, «Hoy no viene»); tooltip del horario.
+- Panel: fila «Ausente».
 - Prueba visual de escritorio (0 px) y la del móvil.
 
 ### 14.5 Preproducción
 
 E2E con datos creados por API y borrados al acabar (nunca en producción): asignar, guardar filas, ver la verde y la de arriba
-moverse; cerrar; cambiar un valor a mano y quitarlo. Y mirar con datos reales: niveles y objetivos de diciembre razonables, panel con
+moverse; cerrar; cambiar un valor a mano y quitarlo; marcar un día que no viene, verlo en el panel, registrar una reparación y ver
+que se quita. Y mirar con datos reales: niveles y objetivos de diciembre razonables, el factor de la igualación de glass, panel con
 cada rol.
 
 ## 15. Despliegue
@@ -442,8 +502,8 @@ cada rol.
 1. Migración (antes del servidor). Vista previa con los valores actuales de `Dificultad_puntos`.
 2. Servidor y web.
 3. **Base inicial:** calibración, estimación y niveles y objetivos del mes en curso, una vez.
-4. Con Imad: grupo de cada técnico (posventa y apoyo) y a quién se da el rol RENDIMIENTO (casilla en Usuarios). «Otro» no se fija a
-   mano: se mide como el resto (decisión de Imad, 17/12).
+4. Con Imad: quién es apoyo (todos empiezan en Taller) y a quién se da el rol RENDIMIENTO (casilla en Usuarios). «Otro» no se fija a
+   mano: se mide como el resto (decisión de Imad, 17/12). Marcar el apoyo rehace el mes; conviene hacerlo nada más desplegar.
 
 ## 16. Fuera de alcance
 
@@ -454,6 +514,30 @@ cada rol.
 - Pasar el reparto automático de glass a puntos (D11).
 - Las pestañas de Estadísticas base (Hoy/Ayer, Equipo, Productividad, Datos y método).
 - Comisiones.
-- **Calendario de ausencias** (vacaciones, bajas, avisos de última hora del mismo día): otra versión, porque toca los horarios, el
-  panel y la glass automática. Los días enteros sin trabajo ya no cuentan como jornada; el calendario arreglaría los medios días y
-  que quien no viene hoy salga del panel y del reparto de glass.
+- Medios días que no viene y el motivo de la ausencia (Imad, 18/12: solo días enteros, sin motivo).
+- Posventa (cuando el ERP tenga las revisiones).
+
+## 17. Días que no viene
+
+- **Quién:** ADMIN y RENDIMIENTO, en Gestión › Usuarios › ⏱ › «Días que no viene» (§12.3). Prototipo:
+  `assets/2026-12-18-ausencias-prototipo.html`.
+- **Qué:** días enteros, sin motivo (vacaciones, baja, no se presenta). Se marcan y quitan **día a día a mano** (Imad: rara vez pasan
+  de 10 días seguidos) y se guardan con «Guardar»; «Descartar» deshace lo no guardado. Hacia delante y hacia atrás.
+- **«Hoy no viene»:** marca hoy y lo guarda al momento. Desactivado, con el motivo, si hoy no trabaja según su horario, si ya está
+  marcado o si ya registró una reparación hoy.
+- **Bloqueados** (rayados, no se pueden marcar): festivos (`Calendario_festivo`), fines de semana y días sin horario según su horario
+  de ese día (1.11.x).
+- **Un día con reparaciones no se puede marcar:** «Ya ha registrado una reparación el 18/12 a las 9:15: ese día sí vino». El
+  calendario enseña en cada día pasado con trabajo la hora de su primera línea.
+- **Se quita sola:** si se registra desde el formulario una reparación, glass o pulido a su nombre en un día marcado, la marca de
+  ese día se borra en la misma transacción y va al Log («ERP quitó que Técnico 5 no viene el 18/12: ha registrado una reparación a
+  las 10:42»). **Editar** una reparación ya hecha no la quita.
+- **Efectos ese día:**
+  - Panel: abajo, «Ausente», sin barras (§12.1).
+  - Reparto automático de glass (`PrediccionGlass`): no le da nada. Sigue siendo técnico de glass y se le puede asignar a mano.
+  - Nivel: no es jornada, y lo editado ese día no entra en su nivel (§7). Si es un día pasado, rehace el mes (§4).
+  - Lo que genera el taller: lo que tenga ese día cuenta igual.
+- **Factor humano:** marcar y quitar se puede hacer cuando sea, tiene efecto en la siguiente actualización del panel y todo va al Log
+  (`AUSENCIA`: quién, técnico, días marcados y quitados, agrupados en tramos). Lo que el reparto de glass ya dio a otros mientras
+  estaba marcado se queda donde está.
+- **Inactivos:** salen de todo como ahora; sus días marcados no importan.
