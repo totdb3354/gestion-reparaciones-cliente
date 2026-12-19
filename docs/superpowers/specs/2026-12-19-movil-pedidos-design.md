@@ -82,15 +82,19 @@ Una por fila de `vistas` (las filas ya filtradas y ordenadas), en el mismo orden
 Mensajes sin filas: los mismos textos que hoy («No hay pedidos en este periodo.», «Ningún pedido coincide con la búsqueda.», «Ningún
 pedido cumple los filtros…», etc.).
 
-**Muchas filas:** por encima de `UMBRAL_VENTANA` se pintan solo las tarjetas visibles, con `@tanstack/react-virtual` (ya está en
-el proyecto) sobre el desplazamiento de la lista. El alto de cada tarjeta se mide (no es fijo).
+**Muchas filas:** por encima de **200 tarjetas** (`UMBRAL_TARJETAS`; una tarjeta pesa más que una fila de la tabla, cuyo umbral es
+5.000) se pintan solo las visibles, con `@tanstack/react-virtual` (ya está en el proyecto) sobre el desplazamiento de la lista. El
+alto de cada tarjeta se mide (no es fijo).
+
+**Dónde empieza:** como la tabla, **al final** (lo más reciente). Al volver del detalle, en la tarjeta de «la fila en la que estás»
+(`filaAqui`).
 
 ### Detalle de la fila
 
-Al tocar una tarjeta: `filaElegida = idFila` (el mismo estado que abre el panel en el ordenador) y la vista del móvil pinta el
-**detalle a pantalla completa** en lugar de la lista (la lista no se desmonta del estado: al volver está igual). Arriba, fijo:
-**«← Pedidos»**, el número de pedido y su «n/m». El gesto de atrás del móvil también vuelve (una entrada de historial al abrir el
-detalle). Al volver, la lista se coloca en la misma tarjeta.
+Al tocar una tarjeta: `filaAqui = idFila` y la URL pasa a **`?fila=<idFila>`** (una entrada de historial: el gesto de atrás del móvil
+vuelve a la lista). Con `?fila=` la vista del móvil pinta el **detalle a pantalla completa** en lugar de la lista (filtros, búsqueda y
+periodo siguen en `estadoPedidos`: al volver está igual). `filaElegida` (el panel del escritorio) no se toca. Arriba, fijo:
+**«← Pedidos»**, el número de pedido y su «n/m». Al volver, la lista se coloca en la tarjeta de `filaAqui`.
 
 De arriba abajo:
 
@@ -106,7 +110,8 @@ De arriba abajo:
    **44 px** de alto (clases `max-md:`).
 4. **El historial** de la fila, al final (sin el alto máximo de 40vh: la página ya desplaza).
 
-Si la fila deja de estar entre las recibidas, el detalle se cierra (como el panel hoy) y se vuelve a la lista.
+Si la fila deja de estar entre las recibidas, se vuelve a la lista (como el panel hoy). «Siguiente sin IMEI →» sustituye la entrada
+del historial (atrás vuelve a la lista, no a la fila anterior).
 
 `PanelFila` se parte en piezas (cabecera, «El pedido», botones, «El móvil», historial) que usan el panel del ordenador y el detalle
 del móvil. El panel del ordenador sigue pintando lo mismo, en el mismo orden y con las mismas clases.
