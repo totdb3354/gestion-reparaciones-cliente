@@ -40,19 +40,25 @@ flowchart TD
 
 | Pantalla | Versión |
 |---|---|
-| (ninguna todavía; la 1.6.0 deja la base común) | — |
+| Pendientes de los técnicos (Reparaciones, Glass, Pulidos): tarjetas, hoja «⋯» (`HojaAcciones`), barra de Pulidos | 1.9.0 |
 
 ## Dónde está
 
 - Menú: `src/app/shell/MenuMovil.tsx` (y `GrupoLateral` en `SubNav.tsx`).
 - Ventanas: `src/shared/ui/dialog.tsx` (la ✕ fija arriba a la derecha: `max-md:fixed`; sin animación de zoom en el móvil).
-- Frontera en JavaScript: `src/shared/lib/movil.ts`.
-- API falsa para las pruebas locales: `tests/local/apiFalsa.ts`.
-- Pruebas: `tests/local/movil-base.spec.ts` (móvil, 390×844) y `tests/local/escritorio-intacto.spec.ts` (escritorio: 45
-  capturas, 15 por ancho: 10 pantallas, columna plegada, una ventana, panel de carga abierto y minimizado, y panel de
-  notificaciones). Las capturas de referencia están fuera del repo, en la carpeta que indica `ESCRITORIO_REF`.
+- Frontera en JavaScript: `src/shared/lib/movil.ts` (`esMovil()` y, desde la 1.9.0, el hook `useEsMovil()`, que vuelve a
+  pintar al girar el móvil: la pantalla pinta la tabla o las tarjetas, nunca las dos).
+- Hoja de acciones desde abajo (el «⋯» de las tarjetas): `src/shared/ui/HojaAcciones.tsx` (1.9.0).
+- Barras fijas abajo: llevan `data-barra-inferior`; con una en pantalla, la pastilla «Carga» sube encima (`PanelCarga.tsx`).
+- API falsa para las pruebas locales: `tests/local/apiFalsa.ts` (con sesión de técnico o supertécnico y pendientes
+  inventados en `tests/local/pendientesFalsos.ts`).
+- Pruebas: `tests/local/movil-base.spec.ts` y `tests/local/movil-pendientes.spec.ts` (móvil, 390×844; el desborde se mide
+  en `main`) y `tests/local/escritorio-intacto.spec.ts` (escritorio: 60 capturas desde la 1.9.0, 20 por ancho: lo de la
+  1.6.0 más las pestañas de Pendientes con filas y Pulidos como supertécnico). Las capturas de referencia están fuera del
+  repo, en la carpeta que indica `ESCRITORIO_REF`.
 - API falsa: lo del armazón responde datos vacíos válidos y lo de cada pantalla 404; `esperarCarga` acepta los diálogos «Error».
-- Spec: `docs/superpowers/specs/2026-12-14-movil-fase0-design.md`.
+- Specs: `docs/superpowers/specs/2026-12-14-movil-fase0-design.md` (1.6.0) y
+  `docs/superpowers/specs/2026-12-15-movil-pendientes-design.md` (1.9.0).
 
 ## Huecos conocidos y pruebas en preproducción
 

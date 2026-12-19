@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · Aviso «Sin actualizar» en la etiqueta de las listas</title>
+<style>
+  /* Tokens copiados de gestion-reparaciones-web/src/shared/styles/tokens.css (mismos nombres). */
+  :root{
+    --azul-noche:#001232; --azul-medio:#2C3B54; --azul-gris:#586376; --crema:#F6F6F6; --superficie:#FFFFFF;
+    --fondo-vista:#DDE1E7; --borde-input:#D4D8DE; --pill-borde:#C8CDD5; --pill-bg:#F0F2F5; --fila-sep:#C2C8D0;
+    --texto-sub:#8A94A6; --texto-vacio:#A0A0A0; --texto-nav-activo:#FAFAFA; --azul-noche-hover:#0A2040;
+    --banner-bg:#F6C453; --banner-text:#5A4500;
+    --fila-solicitud-brd:#C07800; --fila-incidencia-brd:#B83746;
+    --tipo-reparacion-bg:#E3F2FD; --tipo-reparacion-text:#1565C0; --tipo-glass-bg:#E0F2F1; --tipo-glass-text:#00796B;
+    --urgente-bg:#FDDEDE; --fila-urgente-brd:#C62828; --badge-neutro-bg:#E8EAF0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,'Segoe UI',sans-serif;background:#eceef2;color:#1d2433;line-height:1.5}
+
+  /* ---------- Barra del prototipo (no es de la app) ---------- */
+  .proto{background:#fff;border-bottom:3px dashed #9AA3B2;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:flex-start;font-size:12.5px}
+  .proto h1{font-size:15px;margin:0;color:var(--azul-noche)} .proto .sub{margin:0;color:var(--azul-gris);font-size:12px}
+  .grupo{display:flex;flex-direction:column;gap:4px}
+  .grupo > span{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--azul-gris);font-weight:700}
+  .botones{display:flex;gap:6px;flex-wrap:wrap}
+  .botones button{font:inherit;font-size:12px;font-weight:600;border:1px solid var(--pill-borde);background:#fff;color:var(--azul-medio);border-radius:16px;padding:4px 11px;cursor:pointer}
+  .botones button[aria-pressed="true"]{background:var(--azul-noche);color:var(--crema);border-color:var(--azul-noche)}
+  .reloj{font-variant-numeric:tabular-nums;font-weight:700;color:var(--azul-noche)}
+  .registro{font-size:11.5px;color:var(--azul-gris);background:#F7F8FA;border:1px solid var(--borde-input);border-radius:6px;padding:4px 8px;width:330px;height:66px;overflow:auto}
+  .registro div{white-space:nowrap} .registro .sr{color:#7B1FA2;font-weight:600}
+  details.probar{font-size:12.5px;max-width:420px} details.probar summary{cursor:pointer;font-weight:700;color:var(--azul-noche)}
+  details.probar ol{margin:6px 0 0;padding-left:18px} details.probar li{margin-bottom:3px}
+
+  /* ---------- Imitación de la app ---------- */
+  .lienzo{display:flex;justify-content:center;padding:0}
+  .app{container-type:inline-size;width:100%;background:var(--fondo-vista);min-height:calc(100vh - 110px)}
+  .app.estrecha{width:390px;border-left:1px solid #999;border-right:1px solid #999}
+  .navbar{height:64px;background:var(--azul-noche);display:flex;align-items:center;gap:12px;padding:0 20px;color:var(--crema)}
+  .navbar .logo{font-size:11px;font-weight:700;border:1px dashed rgba(246,246,246,.45);border-radius:6px;padding:7px 9px}
+  .navbar .version{font-size:12px;color:#B8C0CC} .navbar .sp{flex:1} .navbar .hola{font-size:12px;font-weight:700}
+  .navbar .ham{display:none;font-size:22px;width:40px;text-align:center}
+  .cuerpo{display:flex}
+  .lateral{width:200px;flex-shrink:0;background:var(--azul-noche);min-height:calc(100vh - 174px);padding:12px 10px;display:flex;flex-direction:column;gap:4px}
+  .lateral a{display:block;color:#C9D1DD;font-size:12.5px;font-weight:600;padding:8px 10px;border-radius:8px;text-decoration:none}
+  .lateral a.on{background:var(--azul-noche-hover);color:var(--texto-nav-activo)}
+  main{flex:1;min-width:0}
+  .vista{padding:40px}
+  .toggles{display:inline-flex;background:#fff;border:1px solid var(--pill-borde);border-radius:22px;padding:3px;margin-bottom:14px}
+  .toggles button{border:0;background:none;font:inherit;font-size:12px;font-weight:700;color:var(--azul-gris);border-radius:18px;padding:6px 14px}
+  .toggles button.on{background:var(--azul-noche);color:#fff}
+  .titulo{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .titulo h2{margin:0;font-size:24px;color:var(--azul-medio)}
+  .pildora{background:var(--pill-bg);border:1px solid var(--pill-borde);border-radius:12px;font-size:12px;font-weight:700;color:var(--azul-medio);padding:2px 10px}
+  .filtros{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px}
+  .imei{height:40px;width:260px;border:1px solid var(--borde-input);background:#F3F3F3;border-radius:8px;padding:0 12px;font-size:13px;display:flex;align-items:center;color:var(--texto-sub)}
+  .multi{height:40px;min-width:130px;border-radius:24px;background:var(--azul-noche);color:var(--texto-nav-activo);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+  .limpiar{height:40px;border:1px solid var(--pill-borde);background:#fff;border-radius:20px;padding:0 16px;font:inherit;font-size:12px;font-weight:700;color:var(--azul-medio)}
+  .tabla{background:var(--superficie);border-radius:6px;overflow:hidden}
+  table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
+  th{background:var(--crema);color:var(--azul-medio);font-weight:700;text-align:left;padding:9px 8px;border-bottom:1px solid var(--fila-sep)}
+  td{padding:0 8px;height:40px;border-bottom:1px solid var(--fila-sep);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  td:first-child{border-left:8px solid transparent} tr.sol td:first-child{border-left-color:var(--fila-solicitud-brd)} tr.inc td:first-child{border-left-color:var(--fila-incidencia-brd)}
+  .badge{display:inline-block;font-size:11px;font-weight:700;border-radius:10px;padding:1px 8px}
+  .b-rep{background:var(--tipo-reparacion-bg);color:var(--tipo-reparacion-text)} .b-glass{background:var(--tipo-glass-bg);color:var(--tipo-glass-text)}
+  .b-urg{background:var(--urgente-bg);color:var(--fila-urgente-brd)} .b-norm{background:var(--badge-neutro-bg);color:var(--azul-gris)}
+  .anadir{border:0;border-radius:16px;background:var(--azul-noche);color:#fff;font:inherit;font-size:11.5px;font-weight:700;padding:5px 12px}
+  .tarjetas{display:none}
+  .tarjeta{background:#fff;border-radius:10px;border:1px solid var(--fila-sep);border-left-width:7px;border-left-color:transparent;padding:10px 12px 11px;margin-bottom:9px}
+  .tarjeta.sol{border-left-color:var(--fila-solicitud-brd)} .tarjeta.inc{border-left-color:var(--fila-incidencia-brd)}
+  .tarjeta .l1{display:flex;gap:6px;align-items:center} .tarjeta .id{font-size:12px;color:var(--azul-gris);font-weight:600} .tarjeta .fecha{margin-left:auto;font-size:11.5px;color:var(--texto-sub)}
+  .tarjeta .im{font-size:16px;font-weight:800;color:var(--azul-noche);margin:6px 0 1px;letter-spacing:.02em}
+  .tarjeta .mod{font-size:13.5px} .tarjeta .meta{font-size:12px;color:var(--azul-gris);margin-top:3px}
+  .tarjeta .acc{display:flex;gap:8px;margin-top:10px} .tarjeta .prim{flex:1;height:40px;border:0;border-radius:8px;background:var(--azul-noche);color:#fff;font:inherit;font-size:13.5px;font-weight:700}
+  .tarjeta .mas{width:44px;height:40px;border:1px solid var(--pill-borde);border-radius:8px;background:#fff;font-size:20px;font-weight:800;color:var(--azul-medio)}
+
+  /* ---------- La etiqueta: calco de EtiquetaActualizado ---------- */
+  /* Estado normal: idéntico al de hoy (mt-1 block w-full text-right text-[10px] text-texto-vacio hover:underline). */
+  .etiqueta{margin-top:4px;display:block;width:100%;cursor:pointer;text-align:right;font-size:10px;color:var(--texto-vacio);background:none;border:0;padding:0;font-family:inherit;line-height:1.5}
+  .etiqueta:hover{text-decoration:underline}
+  /* Estado «sin actualizar»: solo cambia lo de DENTRO del botón (un span), con los tokens del banner de conexión. */
+  .etiqueta .aviso{display:inline;border-radius:2px;background:var(--banner-bg);color:var(--banner-text);font-size:12px;font-weight:700;padding:0 6px;
+    -webkit-box-decoration-break:clone;box-decoration-break:clone}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+  /* Diálogo (calco del AlertaProvider: «Sin conexión con el servidor: …») */
+  .velo{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:50}
+  .velo.on{display:flex}
+  .dialogo{background:#fff;border-radius:10px;width:min(420px,92vw);padding:20px 22px;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+  .dialogo h3{margin:0 0 8px;font-size:16px;color:var(--azul-noche)} .dialogo p{margin:0 0 16px;font-size:13px;color:var(--azul-medio)}
+  .dialogo button{float:right;border:0;border-radius:20px;background:var(--azul-noche);color:#fff;font:inherit;font-size:12.5px;font-weight:700;padding:7px 18px}
+  .dialogo::after{content:"";display:block;clear:both}
+
+  /* ---------- Móvil (por debajo de 768 px de la app, como max-md:) ---------- */
+  @container (max-width: 767px){
+    .navbar{padding:0 12px;gap:6px} .navbar .ham{display:block} .navbar .version,.navbar .hola{display:none}
+    .lateral{display:none}
+    .vista{padding:12px}
+    .toggles{display:flex} .toggles button{flex:1}
+    .titulo h2{font-size:17px}
+    .imei{width:100%;flex-basis:100%} .multi{flex:1}
+    .filtros{gap:8px}
+    .tabla{display:none} .tarjetas{display:block}
+  }
+</style>
+</head>
+<body>
+
+<div class="proto" aria-label="Controles del prototipo">
+  <div class="grupo" style="max-width:300px">
+    <h1>Aviso «Sin actualizar» · prototipo</h1>
+    <p class="sub">Etiqueta del pie de las listas. Datos inventados. Esta barra no es de la app.</p>
+  </div>
+  <div class="grupo">
+    <span>Siguiente refresco automático</span>
+    <div class="botones" id="botonesEstado">
+      <button type="button" data-accion="bien" aria-pressed="true">Refresco bien</button>
+      <button type="button" data-accion="fallido" aria-pressed="false">Refresco fallido</button>
+      <button type="button" data-accion="vuelve" aria-pressed="false">Vuelve a funcionar</button>
+    </div>
+    <label style="font-size:12px"><input type="checkbox" id="redCaida"> La red sigue fallando al pulsar la etiqueta</label>
+  </div>
+  <div class="grupo">
+    <span>Reloj del PC</span>
+    <div class="reloj" id="reloj">10:42</div>
+    <div class="botones">
+      <button type="button" id="ancho" aria-pressed="false">Ver a 390 px (móvil)</button>
+    </div>
+  </div>
+  <div class="grupo">
+    <span>Registro (en morado, lo que lee el lector de pantalla)</span>
+    <div class="registro" id="registro"></div>
+  </div>
+  <details class="probar" id="probar">
+    <summary>Qué probar</summary>
+    <ol>
+      <li>Con «Refresco bien», la etiqueta es la de hoy: «Actualizado HH:mm», gris y pequeña. La hora avanza con cada refresco.</li>
+      <li>Pulsa «Refresco fallido»: la etiqueta pasa a ámbar y dice «⚠ Sin actualizar desde 10:42 · pulsa para reintentar». El lector la anuncia una vez.</li>
+      <li>Pulsa «Refresco fallido» otra vez (más refrescos que fallan): el reloj avanza, pero la hora de la etiqueta se queda parada y no se vuelve a anunciar.</li>
+      <li>Marca «La red sigue fallando» y pulsa la etiqueta: reintenta, falla y abre el diálogo de siempre. Desmárcala y púlsala: vuelve a «Actualizado» con la hora nueva.</li>
+      <li>«Vuelve a funcionar»: el siguiente refresco automático sale bien y la etiqueta vuelve a gris sola.</li>
+      <li>«Ver a 390 px»: lo mismo en el móvil, al final de las tarjetas. El texto cabe en una línea.</li>
+    </ol>
+  </details>
+</div>
+
+<div class="lienzo">
+  <div class="app" id="app">
+    <header class="navbar">
+      <span class="ham" aria-hidden="true">☰</span>
+      <span class="logo">LOGO</span>
+      <span class="version">Gestión de Stock y Reparaciones V.1.x.x</span>
+      <span class="sp"></span>
+      <span class="hola">Hola, Técnico A</span>
+    </header>
+    <div class="cuerpo">
+      <nav class="lateral" aria-label="Lateral (imitación)">
+        <a href="#" class="on">Pendientes</a><a href="#">Historial</a><a href="#">IMEIs</a><a href="#">Stock actual</a><a href="#">Pedidos</a>
+      </nav>
+      <main>
+        <div class="vista">
+          <div class="toggles"><button class="on">Reparaciones 4</button><button>Glass 1</button><button>Pulidos 0</button></div>
+          <div class="titulo"><h2>Mis asignaciones pendientes</h2><span class="pildora">4 pendientes</span></div>
+          <div class="filtros">
+            <div class="imei">Filtrar por IMEI</div>
+            <div class="multi">Tipo <span aria-hidden="true">▾</span></div>
+            <button class="limpiar" type="button">Limpiar filtros</button>
+          </div>
+
+          <div class="tabla">
+            <table>
+              <colgroup><col style="width:98px"><col style="width:90px"><col style="width:125px"><col><col style="width:115px"><col style="width:85px"><col style="width:80px"><col style="width:95px"><col style="width:80px"><col style="width:145px"></colgroup>
+              <thead><tr><th>Id Asignación</th><th>Tipo</th><th>IMEI</th><th>Modelo</th><th>Fecha asignación</th><th>Comentario</th><th>Cliente</th><th>Asignado por</th><th>Estado</th><th></th></tr></thead>
+              <tbody>
+                <tr><td>A0001_12</td><td><span class="badge b-rep">Reparación</span></td><td>350000000000017</td><td>Modelo X Pro</td><td>17/12 09:12</td><td>—</td><td>Cliente 1</td><td>Técnico B</td><td><span class="badge b-urg">Urgente</span></td><td><button class="anadir" type="button">Añadir reparación</button></td></tr>
+                <tr class="sol"><td>A0001_13</td><td><span class="badge b-rep">Reparación</span></td><td>350000000000025</td><td>Modelo Y</td><td>17/12 09:40</td><td>pantalla</td><td></td><td>Técnico B</td><td><span class="badge b-norm">Normal</span></td><td><button class="anadir" type="button">Añadir reparación</button></td></tr>
+                <tr><td>AG0001_4</td><td><span class="badge b-glass">Glass</span></td><td>350000000000033</td><td>Modelo Z Mini</td><td>17/12 10:05</td><td>—</td><td>Cliente 2</td><td>Técnico C</td><td><span class="badge b-norm">Normal</span></td><td><button class="anadir" type="button">Añadir glass</button></td></tr>
+                <tr class="inc"><td>A0001_15</td><td><span class="badge b-rep">Reparación</span></td><td>350000000000041</td><td>Modelo X</td><td>17/12 10:31</td><td>batería</td><td></td><td>Técnico B</td><td><span class="badge b-norm">Normal</span></td><td><button class="anadir" type="button">Añadir reparación</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="tarjetas">
+            <div class="tarjeta"><div class="l1"><span class="badge b-rep">Reparación</span><span class="id">A0001_12</span><span class="fecha">17/12 09:12</span></div><div class="im">350000000000017</div><div class="mod">Modelo X Pro</div><div class="meta">Asignado por Técnico B · Cliente 1</div><div class="acc"><button class="prim" type="button">Añadir reparación</button><button class="mas" type="button">⋯</button></div></div>
+            <div class="tarjeta sol"><div class="l1"><span class="badge b-rep">Reparación</span><span class="id">A0001_13</span><span class="fecha">17/12 09:40</span></div><div class="im">350000000000025</div><div class="mod">Modelo Y</div><div class="meta">Asignado por Técnico B</div><div class="acc"><button class="prim" type="button">Añadir reparación</button><button class="mas" type="button">⋯</button></div></div>
+            <div class="tarjeta"><div class="l1"><span class="badge b-glass">Glass</span><span class="id">AG0001_4</span><span class="fecha">17/12 10:05</span></div><div class="im">350000000000033</div><div class="mod">Modelo Z Mini</div><div class="meta">Asignado por Técnico C · Cliente 2</div><div class="acc"><button class="prim" type="button">Añadir glass</button><button class="mas" type="button">⋯</button></div></div>
+          </div>
+
+          <!-- La etiqueta: el botón de siempre + una región viva montada siempre (vacía si todo va bien). -->
+          <button type="button" class="etiqueta" id="etiqueta"></button>
+          <span class="sr-only" role="status" aria-live="polite" id="vivo"></span>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<div class="velo" id="velo" role="dialog" aria-modal="true" aria-labelledby="dlgTit">
+  <div class="dialogo"><h3 id="dlgTit">Error</h3><p>Sin conexión con el servidor: tiempo de espera agotado</p><button type="button" id="cerrarDlg">Aceptar</button></div>
+</div>
+
+<script>
+  // Estado simulado de la consulta de TanStack: dataUpdatedAt (último refresco bueno) y si el último intento falló
+  // (isRefetchError = status 'error' con datos en pantalla).
+  let reloj = 10 * 60 + 42            // minutos del día
+  let actualizadoEn = reloj           // dataUpdatedAt
+  let fallo = false                   // isRefetchError
+  let siguienteBien = true            // qué hará el próximo refresco automático
+
+  const $ = (id) => document.getElementById(id)
+  const hhmm = (m) => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')
+  function log(texto, sr) {
+    const d = document.createElement('div'); if (sr) d.className = 'sr'
+    d.textContent = hhmm(reloj) + ' · ' + texto; $('registro').prepend(d)
+  }
+
+  function pintar() {
+    $('reloj').textContent = hhmm(reloj)
+    const et = $('etiqueta')
+    if (fallo) {
+      et.innerHTML = '<span class="aviso"><span aria-hidden="true">⚠ </span>Sin actualizar desde ' + hhmm(actualizadoEn) + ' · pulsa para reintentar</span>'
+      et.title = 'El último refresco de esta lista ha fallado: lo que ves puede estar atrasado.'
+    } else {
+      et.textContent = 'Actualizado ' + hhmm(actualizadoEn)
+      et.removeAttribute('title')
+    }
+    // Región viva: solo cambia de texto al pasar a «sin actualizar» (la hora parada no cambia mientras siga fallando,
+    // así que no se repite). En los refrescos buenos está vacía: no se lee nada.
+    const texto = fallo ? 'Lista sin actualizar desde las ' + hhmm(actualizadoEn) + '.' : ''
+    if ($('vivo').textContent !== texto) {
+      $('vivo').textContent = texto
+      if (texto) log('Lector: «' + texto + '»', true)
+    }
+  }
+
+  function refrescoAutomatico() {
+    reloj += 5
+    if (siguienteBien) { actualizadoEn = reloj; fallo = false; log('Refresco automático: bien') }
+    else { fallo = true; log('Refresco automático: FALLA (la lista se queda como estaba)') }
+    pintar()
+  }
+
+  document.querySelectorAll('#botonesEstado button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('#botonesEstado button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+    siguienteBien = b.dataset.accion !== 'fallido'
+    refrescoAutomatico()
+  }))
+
+  $('etiqueta').addEventListener('click', () => {
+    log('Clic en la etiqueta: recarga…')
+    setTimeout(() => {
+      if ($('redCaida').checked) { fallo = true; log('La recarga falla: diálogo de siempre'); $('velo').classList.add('on'); $('cerrarDlg').focus() }
+      else { actualizadoEn = reloj; fallo = false; log('La recarga sale bien') }
+      pintar()
+    }, 500)
+  })
+  $('cerrarDlg').addEventListener('click', () => { $('velo').classList.remove('on'); $('etiqueta').focus() })
+
+  $('ancho').addEventListener('click', () => {
+    const on = $('app').classList.toggle('estrecha')
+    $('ancho').setAttribute('aria-pressed', String(on))
+    $('ancho').textContent = on ? 'Ver a todo el ancho' : 'Ver a 390 px (móvil)'
+  })
+
+  // ?estado=fallido para las capturas
+  const p = new URLSearchParams(location.search)
+  if (p.get('estado') === 'fallido') {
+    reloj += 15; fallo = true; siguienteBien = false
+    document.querySelectorAll('#botonesEstado button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.accion === 'fallido')))
+  }
+  if (p.get('probar') === '1') $('probar').open = true
+  pintar()
+</script>
+</body>
+</html>
