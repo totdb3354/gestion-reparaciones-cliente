@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Fecha** | 15/12/2026 |
-| **Estado** | Aprobado en brainstorming. Pendiente de revisión del documento y del prototipo |
+| **Estado** | **Hecho y probado en preproducción (19/12/2026).** La referencia viva es el módulo [`modulos/estadisticas.md`](../../modulos/estadisticas.md); la decisión de la foto, [`decisiones/2026-12-15-estadisticas-foto-en-memoria.md`](../../decisiones/2026-12-15-estadisticas-foto-en-memoria.md). Cambios después de este documento: el aspecto pasó a ser el del dashboard del programa externo (prototipo [assets/2026-12-19-estadisticas-aspecto-html-prototipo.html](assets/2026-12-19-estadisticas-aspecto-html-prototipo.html), 19/12) y en el móvil las pestañas se deslizan de lado en vez de ir en un desplegable; el día sin acabar no entra en el rendimiento del día ni en la calibración; quien está inactivo no se espera pero su historial cuenta |
 | **Versión** | **1.15.0** (reservada en `Apuntes/versiones.md`; antes 1.12.0, 1.13.0 y 1.14.0, renumerada). Va **después de la 1.10.0** (horario por técnico), de la que depende |
 | **Ramas** | `docs_estadisticas_base` (raíz). Las de código las crea el plan |
 | **Prototipo** | [assets/2026-12-15-estadisticas-base-prototipo.html](assets/2026-12-15-estadisticas-base-prototipo.html), comprobado con Playwright a 1280 y 390 px (sin errores ni desplazamiento lateral). Pendiente de aprobación |
