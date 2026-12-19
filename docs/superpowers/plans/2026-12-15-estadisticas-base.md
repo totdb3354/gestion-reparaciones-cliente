@@ -1,4 +1,4 @@
-# Estadísticas, subproyecto 1: la base (1.14.0) — plan de implementación
+# Estadísticas, subproyecto 1: la base (1.15.0) — plan de implementación
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -21,7 +21,7 @@
 
 ## Global Constraints
 
-- **Versión 1.14.0**, reservada en `C:\Users\dev\Documents\Apuntes\versiones.md`. Solo la web lleva el número (`package.json`); el servidor se marca con el tag.
+- **Versión 1.15.0**, reservada en `C:\Users\dev\Documents\Apuntes\versiones.md`. Solo la web lleva el número (`package.json`); el servidor se marca con el tag.
 - **Depende de la 1.10.0** (horario por técnico: `util/Horario`, `util/Periodos`, `dao/HorarioDAO`, `administracion/HorarioController`, `UsuarioVista.horarioDesde/horarioDias`). Las ramas salen de un `main` que ya la tenga. Si no está en `main`, parar y avisar a Imad.
 - **Datos desde el 11/06/2026** (`EstadisticasDAO.INICIO`). Nada anterior.
 - **Hora de Madrid** para todo: la BD guarda `FECHA_FIN` en UTC (`Jornada.MADRID`).
@@ -93,13 +93,13 @@
 ```bash
 cd /c/Users/dev/Documents/ProgramaReparaciones
 git -C gestion-reparaciones-servidor fetch -q && git -C gestion-reparaciones-web fetch -q && git fetch -q
-grep -n "^| 1.14.0" /c/Users/dev/Documents/Apuntes/versiones.md
+grep -n "^| 1.15.0" /c/Users/dev/Documents/Apuntes/versiones.md
 git -C gestion-reparaciones-servidor show origin/main:src/main/java/com/reparaciones/servidor/util/Periodos.java | head -3
 git -C gestion-reparaciones-servidor show origin/main:src/main/java/com/reparaciones/servidor/dao/HorarioDAO.java | grep -n "public Map<Integer, Periodos> todos"
 git -C gestion-reparaciones-web show origin/main:src/shared/api/client.ts | grep -n "PeriodoHorario"
 ```
 Expected:
-- la línea de la 1.14.0 reservada para esta sesión;
+- la línea de la 1.15.0 reservada para esta sesión;
 - `Periodos.java` existe en `origin/main`;
 - `todos()` está en `HorarioDAO`;
 - `PeriodoHorario` sale en `client.ts`.
@@ -148,7 +148,7 @@ Si algún nombre cambió al mergear la 1.10.0, usar el de `main` en todo este pl
 
 ```sql
 -- ══════════════════════════════════════════════════════════════════════════════
--- migracion-estadisticas-base.sql — 1.14.0, Estadísticas subproyecto 1
+-- migracion-estadisticas-base.sql — 1.15.0, Estadísticas subproyecto 1
 -- (spec 2026-12-15-estadisticas-base-design §7). Aditiva salvo los valores de puntos: la vista previa los saca antes,
 -- para poder volver atrás. Se puede relanzar entera salvo el ALTER ... ADD COLUMN (da error si ya existe la columna).
 -- 1) Vista previa: COPIAR SU SALIDA AL GUION (son los valores de vuelta atrás).
@@ -226,7 +226,7 @@ Expected: verde (`crear_bd.sql` no lo usa ninguna prueba, pero el contexto sí a
 
 ```bash
 git add sql/migracion-estadisticas-base.sql sql/crear_bd.sql
-git commit -m "feat(estadisticas): migracion de la 1.14.0 (puntos v7 con tres decimales, papel en estadisticas, festivos de 2026)"
+git commit -m "feat(estadisticas): migracion de la 1.15.0 (puntos v7 con tres decimales, papel en estadisticas, festivos de 2026)"
 ```
 
 ---
@@ -374,7 +374,7 @@ public record Valores(Map<String, Double> mapa) {
         return (int) Math.round(de("union_dias"));
     }
 
-    /** Los valores de la migración de la 1.14.0. Para las pruebas. */
+    /** Los valores de la migración de la 1.15.0. Para las pruebas. */
     public static Valores v7() {
         return new Valores(Map.ofEntries(
                 Map.entry("bateria", 1.0), Map.entry("chasis", 3.0), Map.entry("pantalla", 1.5), Map.entry("glass", 0.625),
@@ -3905,7 +3905,7 @@ Los campos que pueden ir a null (`Double` de `Kpi`, `objetivo`, `color`, `cumple
 En `OpenApiContractTest`, una prueba nueva con el mismo patrón que la de la 1.10.0 (`elContratoPublicaElHorario`). Además de las rutas, comprueba que están los nombres de la tabla anterior (`components.schemas` tiene `EstEquipo`, `KpiEstadisticas`, `FilaRitmo`, `FilaCalibracion` y `FilaAnotacion`):
 
 ```java
-    /** 1.14.0: Estadísticas, subproyecto 1. */
+    /** 1.15.0: Estadísticas, subproyecto 1. */
     @Test void elContratoPublicaLasEstadisticas() throws Exception {
         String token = jwtUtil.generateToken(new UsuarioPrincipal(1, "admin", "", "ADMIN", null));
         var res = mvc.perform(get("/v3/api-docs").header("Authorization", "Bearer " + token)).andReturn().getResponse();
@@ -4060,7 +4060,7 @@ Expected: COMPILATION ERROR (constructores y métodos nuevos).
 
 ```java
 /** Una persona en Gestión › Usuarios (1.4.0): sus roles marcados (ADMIN sin la LOGISTICA que incluye) y, si tiene ficha
- *  de técnico, su marca de glass y su papel en estadísticas (1.14.0). Desde la 1.10.0, si hoy tiene un horario propio,
+ *  de técnico, su marca de glass y su papel en estadísticas (1.15.0). Desde la 1.10.0, si hoy tiene un horario propio,
  *  desde cuándo y sus días. */
 public record UsuarioVista(int idUsu, String nombre, String nombreUsuario, List<String> roles, boolean activo,
                            @Schema(nullable = true) Integer idTec,
@@ -4213,7 +4213,7 @@ Expected: salen los tres.
 En `src/shared/api/client.ts`, junto a `UsuarioVista`:
 
 ```ts
-// Estadísticas › Rendimiento (1.14.0)
+// Estadísticas › Rendimiento (1.15.0)
 export type KpiEst = components['schemas']['KpiEstadisticas']
 export type EstPeriodo = components['schemas']['EstPeriodo']
 export type EstPeriodos = components['schemas']['EstPeriodos']
@@ -4247,7 +4247,7 @@ import { describe, expect, it } from 'vitest'
 import { kpi, periodo } from './test/datos'
 import { avisoPeriodo, fechaLarga, fmt, fmtPct, haceCuanto, losMismos, ritmo, telefonosConExtra } from './formato'
 
-describe('formato de Estadísticas (1.14.0)', () => {
+describe('formato de Estadísticas (1.15.0)', () => {
   it('números en castellano y guion para lo que no hay', () => {
     expect(fmt(15.14)).toBe('15,1')
     expect(fmt(1.5, 2)).toBe('1,50')
@@ -4318,7 +4318,7 @@ export function fila(p: Partial<EstFilaTecnico> = {}): EstFilaTecnico {
 ```ts
 import type { EstPeriodo, KpiEst } from '@/shared/api/client'
 
-/** Formato de cifras y textos de Estadísticas (1.14.0): los del programa externo «Calidad del taller». */
+/** Formato de cifras y textos de Estadísticas (1.15.0): los del programa externo «Calidad del taller». */
 
 export function fmt(v: number | null | undefined, d = 1): string {
   if (v == null || Number.isNaN(v)) return '–'
@@ -4463,7 +4463,7 @@ Expected: sin errores; 5 pruebas en verde.
 
 ```bash
 git add api/openapi.json src/shared/api src/modules/estadisticas src/modules/gestion
-git commit -m "feat(estadisticas): contrato de la 1.14.0, formato de cifras y hooks de Estadisticas"
+git commit -m "feat(estadisticas): contrato de la 1.15.0, formato de cifras y hooks de Estadisticas"
 ```
 
 ---
@@ -4517,7 +4517,7 @@ beforeEach(() => {
 const montar = (ruta: string, sesion = SESION_ADMIN) =>
   renderConProviders(<EstadisticasPage />, { sesion, ruta, patron: '/estadisticas/:pestana' })
 
-describe('Estadísticas › Rendimiento (1.14.0)', () => {
+describe('Estadísticas › Rendimiento (1.15.0)', () => {
   it('cuatro pestañas y el selector de días en Hoy/Ayer', async () => {
     montar('/estadisticas/dia')
     for (const n of ['Hoy / Ayer', 'Equipo', 'Productividad', 'Datos y método']) expect(screen.getByRole('link', { name: n })).toBeInTheDocument()
@@ -4572,14 +4572,14 @@ Expected: fallan (no existen los ficheros; el menú aún enseña Estadísticas a
   ]
   const telefonos = enlacesTelefonos(sesion)
   if (telefonos.length > 0) grupos.splice(2, 0, { id: 'telefonos', titulo: 'Teléfonos', enlaces: telefonos })
-  // 1.14.0: Estadísticas › Rendimiento enseña el rendimiento de cada persona: solo para el admin (spec D3).
+  // 1.15.0: Estadísticas › Rendimiento enseña el rendimiento de cada persona: solo para el admin (spec D3).
   if (tiene(sesion, 'ADMIN')) {
     grupos.splice(grupos.length - 1, 0, { id: 'estadisticas', titulo: 'Estadísticas', enlaces: [{ to: '/estadisticas', label: 'Rendimiento', icono: ChartColumn }] })
     grupos.push({ id: 'gestion', … })   // lo que ya había
   }
 ```
 
-Actualizar el comentario de `gruposNav` («Estadísticas, solo para el admin desde la 1.14.0»).
+Actualizar el comentario de `gruposNav` («Estadísticas, solo para el admin desde la 1.15.0»).
 
 `src/modules/estadisticas/rutas.tsx` (copia del patrón de `gestion/rutas.tsx`, porque un módulo no importa de otro):
 
@@ -4591,7 +4591,7 @@ import { useSession } from '@/shared/session/SessionProvider'
 import { tiene } from '@/shared/session/roles'
 import { useAlerta } from '@/shared/ui/AlertaProvider'
 
-/** Estadísticas › Rendimiento (1.14.0): solo ADMIN, como en el servidor. Quien llega por la dirección recibe el aviso
+/** Estadísticas › Rendimiento (1.15.0): solo ADMIN, como en el servidor. Quien llega por la dirección recibe el aviso
  *  genérico y vuelve a /reparaciones. */
 export function RequiereAdminEstadisticas() {
   const { sesion } = useSession()
@@ -4609,7 +4609,7 @@ export function RequiereAdminEstadisticas() {
 
 ```tsx
           {
-            // 1.14.0: Estadísticas › Rendimiento, solo ADMIN (el servidor también lo comprueba).
+            // 1.15.0: Estadísticas › Rendimiento, solo ADMIN (el servidor también lo comprueba).
             element: <RequiereAdminEstadisticas />,
             children: [
               { path: '/estadisticas', element: <Navigate to="/estadisticas/dia" replace /> },
@@ -4630,7 +4630,7 @@ import { Link } from 'react-router'
 import type { ControlDatos } from '@/shared/api/client'
 import { cn } from '@/shared/lib/utils'
 
-/** Piezas de las pestañas de Estadísticas (1.14.0), con el aspecto del prototipo aprobado. */
+/** Piezas de las pestañas de Estadísticas (1.15.0), con el aspecto del prototipo aprobado. */
 
 export const CLASE_COLOR = { bueno: 'bg-[#d8f0dc] font-bold text-[#2f7d3b]', malo: 'bg-[#fde3e1] font-bold text-[#b42318]' } as const
 
@@ -4742,7 +4742,7 @@ const PESTANAS = [
 type IdPestana = (typeof PESTANAS)[number]['id']
 const GRUPOS_PERIODO: [string, string][] = [['ult7', 'Últimos 7 días'], ['semana', 'Semanas'], ['bloque', 'Bloques de 2 semanas'], ['mes', 'Meses'], ['ult6m', '6 meses']]
 
-/** Estadísticas › Rendimiento (1.14.0, spec §4 y §9). El periodo y el día van en la dirección y se conservan al
+/** Estadísticas › Rendimiento (1.15.0, spec §4 y §9). El periodo y el día van en la dirección y se conservan al
  *  cambiar de pestaña. Solo ADMIN (RequiereAdminEstadisticas en el router). */
 export function EstadisticasPage() {
   const { pestana } = useParams()
@@ -4888,7 +4888,7 @@ const dia: EstDia = {
   sinTrabajo: ['Cristal C'], festivosDespues: [], revisar: [],
 }
 
-describe('Hoy / Ayer (1.14.0)', () => {
+describe('Hoy / Ayer (1.15.0)', () => {
   it('hoy en vivo, comparado hasta la misma hora, con quién hizo qué', async () => {
     server.use(http.get('*/api/estadisticas/dia', () => HttpResponse.json(dia)))
     renderConProviders(<PestanaDia />, { sesion: SESION_ADMIN })
@@ -4931,7 +4931,7 @@ const equipo: EstEquipo = {
   apoyo: [], evolucion: { agrupacion: 'semana', etiquetas: ['2-nov', '9-nov'], series: [{ nombre: 'Técnico A', valores: [16, 15] }] }, revisar: [],
 }
 
-describe('Equipo (1.14.0)', () => {
+describe('Equipo (1.15.0)', () => {
   it('avisa del festivo, compara por día laborable y pinta cada técnico frente a su objetivo', async () => {
     server.use(http.get('*/api/estadisticas/equipo', () => HttpResponse.json(equipo)))
     renderConProviders(<PestanaEquipo periodo="semana:2026-12-07" agrupacion="semana" onAgrupacion={() => {}} />, { sesion: SESION_ADMIN })
@@ -5327,7 +5327,7 @@ const prod: EstProductividad = {
   revisar: [],
 }
 
-describe('Productividad (1.14.0)', () => {
+describe('Productividad (1.15.0)', () => {
   it('tarjetas, por técnico, de dónde salen los puntos, horas extra y ritmo del día', async () => {
     server.use(http.get('*/api/estadisticas/productividad', () => HttpResponse.json(prod)))
     renderConProviders(<PestanaProductividad periodo="semana:2026-12-07" agrupacion="semana" onAgrupacion={() => {}} />, { sesion: SESION_ADMIN })
@@ -5583,7 +5583,7 @@ import { ejemplos, fmtValor, leerNumero, NOMBRES_COMBINACION, NOMBRES_TAREAS } f
 
 const V7 = { bateria: 1, chasis: 3, pantalla: 1.5, otro: 0.75, comb_segunda: 0.5, comb_bateria_chasis: 0.25, comb_tope_otro: 1.5, comb_tope_telefono: 4 }
 
-describe('valores de puntos (1.14.0)', () => {
+describe('valores de puntos (1.15.0)', () => {
   it('los ejemplos de la valoración v7', () => {
     expect(ejemplos(V7)).toEqual({ bateriaPantalla: 2, chasisBateria: 3.25, chasisPantallaTresOtros: 4 })
     expect(ejemplos({ ...V7, chasis: 2.5 }).chasisBateria).toBe(2.75)
@@ -5620,7 +5620,7 @@ const valores = Object.entries({ bateria: 1, chasis: 3, pantalla: 1.5, glass: 0.
   digitalizador: 1, tapa: 1, otro: 0.75, pulido: 0.75, laser: 0.25, abrir: 0.375, cerrar: 0.375, revision: 0.2, comb_segunda: 0.5,
   comb_bateria_chasis: 0.25, comb_tope_otro: 1.5, comb_tope_telefono: 4, union_dias: 3 }).map(([clave, puntos]) => ({ clave, puntos }))
 
-describe('valores editables (1.14.0)', () => {
+describe('valores editables (1.15.0)', () => {
   it('cambiar el chasis dice qué cambia, recalcula los ejemplos y guarda solo eso', async () => {
     let cuerpo: unknown = null
     server.use(
@@ -5681,7 +5681,7 @@ const metodo: EstMetodo = {
   proximosFestivos: [{ fecha: '2026-12-25', nombre: 'Natividad del Senor' }],
 }
 
-describe('Datos y método (1.14.0)', () => {
+describe('Datos y método (1.15.0)', () => {
   it('controles, objetivos, calibración, cómo anota, festivos y glosario', async () => {
     server.use(http.get('*/api/estadisticas/metodo', () => HttpResponse.json(metodo)), http.get('*/api/valores-dificultad', () => HttpResponse.json([])))
     renderConProviders(<PestanaMetodo />, { sesion: SESION_ADMIN })
@@ -5708,7 +5708,7 @@ Expected: FAIL.
 `src/modules/estadisticas/valores.ts`:
 
 ```ts
-/** Valores de puntos de la valoración v7 (1.14.0, spec §5.4). Un punto son 15 minutos de trabajo estándar. */
+/** Valores de puntos de la valoración v7 (1.15.0, spec §5.4). Un punto son 15 minutos de trabajo estándar. */
 
 export const NOMBRES_TAREAS: [string, string, string?][] = [
   ['bateria', 'Batería'], ['chasis', 'Chasis'], ['pantalla', 'Pantalla'], ['glass', 'Glass'], ['marco', 'Marco'],
@@ -6022,7 +6022,7 @@ Expected: FAIL.
 `textos.ts`:
 
 ```ts
-/** 1.14.0: papel de cada técnico en Estadísticas › Rendimiento (spec §4.6). */
+/** 1.15.0: papel de cada técnico en Estadísticas › Rendimiento (spec §4.6). */
 export const PAPELES: [string, string][] = [
   ['REPARACION', 'Reparación'], ['CRISTAL', 'Línea de cristal'], ['POSVENTA', 'Posventa'], ['APOYO', 'Apoyo'], ['NO_CUENTA', 'No cuenta'],
 ]
@@ -6032,7 +6032,7 @@ export const MSG_ERROR_PAPEL = 'No se pudo cambiar el papel en estadísticas.'
 `api.ts`:
 
 ```ts
-/** 1.14.0: cambia el papel en estadísticas. El servidor lo apunta en el Log y las estadísticas se recalculan. */
+/** 1.15.0: cambia el papel en estadísticas. El servidor lo apunta en el Log y las estadísticas se recalculan. */
 export function useCambiarPapel(): UseMutationResult<void, Error, { idUsu: number; papel: string }> {
   const recargar = useRecargaUsuarios()
   return useMutation({
@@ -6107,7 +6107,7 @@ Lleva nombres de técnicos y cifras de la empresa: vive en `C:\Users\dev\Documen
 - [ ] **Step 1: Escribir `comparar.py`**
 
 ```python
-"""Compara las Estadísticas de la 1.14.0 con el programa externo «Calidad del taller» (spec §10.3).
+"""Compara las Estadísticas de la 1.15.0 con el programa externo «Calidad del taller» (spec §10.3).
 
 Uso:
     python -I comparar.py --kpi RUTA/kpi.csv --erp https://preprod... --usuario ADMIN --semanas 20
@@ -6238,13 +6238,13 @@ No hay commit: es fuera del repo.
 ### Task 20: Versión, E2E, prueba visual y cierre
 
 **Files:**
-- Modify: `package.json` (`"version": "1.14.0"`), `.env.e2e.example`
+- Modify: `package.json` (`"version": "1.15.0"`), `.env.e2e.example`
 - Create: `tests/e2e/estadisticas.spec.ts`
 - Modify (raíz, rama `docs_estadisticas_base`): `docs/superpowers/specs/2026-12-15-estadisticas-base-design.md` (cambios que salieron al hacer el plan)
 
 - [ ] **Step 1: Versión**
 
-En `package.json`, `"version": "1.14.0"`. Run: `npm run typecheck` (sin errores).
+En `package.json`, `"version": "1.15.0"`. Run: `npm run typecheck` (sin errores).
 
 - [ ] **Step 2: La E2E**
 
@@ -6255,7 +6255,7 @@ import { expect, test, type APIRequestContext } from '@playwright/test'
 import { credenciales } from './credenciales.ts'
 
 /**
- * Estadísticas › Rendimiento (1.14.0, spec 2026-12-15-estadisticas-base). Solo contra PREPRODUCCIÓN (letrero).
+ * Estadísticas › Rendimiento (1.15.0, spec 2026-12-15-estadisticas-base). Solo contra PREPRODUCCIÓN (letrero).
  * ESCRIBE y lo deja como estaba (afterAll):
  * - con ADMIN_USER sube 0,25 el valor del pulido y comprueba que las estadísticas se recalculan al momento;
  * - pone a E2E_TEC_PRUEBA el papel APOYO y comprueba que sale en el apoyo.
@@ -6358,7 +6358,7 @@ test('el papel APOYO saca al técnico de su grupo', async () => {
 En `.env.e2e.example`, tras el bloque de `horario-tecnico.spec.ts`:
 
 ```
-# estadisticas.spec.ts ESCRIBE (1.14.0): con ADMIN_USER sube 0,25 el valor del pulido y pone a E2E_TEC_PRUEBA el papel APOYO;
+# estadisticas.spec.ts ESCRIBE (1.15.0): con ADMIN_USER sube 0,25 el valor del pulido y pone a E2E_TEC_PRUEBA el papel APOYO;
 # afterAll lo deja todo como estaba. Con E2E_USER comprueba el 403 de un técnico. Solo contra preproducción.
 ```
 
@@ -6383,7 +6383,7 @@ Con servidor y web en local contra una base de prueba (o en preprod con su turno
 cd /c/Users/dev/Documents/wt/servidor-estadisticas-base && mvn -q test 2>&1 | tail -5
 cd /c/Users/dev/Documents/wt/web-estadisticas-base && npm run check 2>&1 | tail -8
 git add package.json .env.e2e.example tests/e2e/estadisticas.spec.ts
-git commit -m "chore: 1.14.0 (Estadisticas, subproyecto 1) y su E2E de preproduccion"
+git commit -m "chore: 1.15.0 (Estadisticas, subproyecto 1) y su E2E de preproduccion"
 ```
 Expected: servidor verde; web verde (salvo los preexistentes de la Tarea 0).
 
@@ -6398,12 +6398,12 @@ En el worktree `C:\Users\dev\Documents\wt\docs-estadisticas-base`, `docs/superpo
 ```bash
 cd /c/Users/dev/Documents/wt/docs-estadisticas-base
 git add docs/superpowers/specs/2026-12-15-estadisticas-base-design.md
-git commit -m "docs(estadisticas): ajustes del spec al hacer la 1.14.0 (festivo informativo, nombres del contrato, tablas)"
+git commit -m "docs(estadisticas): ajustes del spec al hacer la 1.15.0 (festivo informativo, nombres del contrato, tablas)"
 ```
 
 - [ ] **Step 6: Apuntar el estado**
 
-En `C:\Users\dev\Documents\Apuntes\versiones.md`, la línea de la 1.14.0: «**En rama (fecha)**: servidor `<sha>`, web `<sha>`, sin subir. Falta: revisión, merge (después de la 1.10.0), turno de preprod (migración + E2E `estadisticas.spec.ts` + comparación con el programa externo) y papeles iniciales con Imad». Sin merge, push ni tags: eso lo decide Imad.
+En `C:\Users\dev\Documents\Apuntes\versiones.md`, la línea de la 1.15.0: «**En rama (fecha)**: servidor `<sha>`, web `<sha>`, sin subir. Falta: revisión, merge (después de la 1.10.0), turno de preprod (migración + E2E `estadisticas.spec.ts` + comparación con el programa externo) y papeles iniciales con Imad». Sin merge, push ni tags: eso lo decide Imad.
 
 ---
 
@@ -6426,7 +6426,7 @@ En `C:\Users\dev\Documents\Apuntes\versiones.md`, la línea de la 1.14.0: «**En
      Contraseña en `ERP_PASSWORD`.
   2. Copiar `H:\Unidades compartidas\Reparaciones\Calidad taller\programa\calidad_taller\datos` (histórico de revisiones) a la copia del programa.
   3. En un entorno virtual con su `requirements.txt`: `python run.py --corte <día de la copia>`.
-  4. `python -I comparar.py --kpi <salida>/tablas/kpi.csv --erp <url de preprod> --usuario <admin> --horario-propio "<quien tenga horario propio>"`. Tiene que acabar con **0 sin explicar**. Lo que no se explique es un error del ERP, de la 1.14.0 o del script: se mira uno a uno antes de producción.
+  4. `python -I comparar.py --kpi <salida>/tablas/kpi.csv --erp <url de preprod> --usuario <admin> --horario-propio "<quien tenga horario propio>"`. Tiene que acabar con **0 sin explicar**. Lo que no se explique es un error del ERP, de la 1.15.0 o del script: se mira uno a uno antes de producción.
 - **Guion de producción** (`Apuntes/prod-v1140.md`):
   1. copia (`backup-erp.sh`);
   2. migración (guardar la salida de la vista previa: son los valores para volver atrás);
