@@ -170,6 +170,48 @@ un horario sin más: [decisiones/2026-12-16-horario-por-periodos.md](../decision
 
 En el móvil: el diálogo ocupa la pantalla entera y la tabla se desplaza de lado para llegar a las acciones.
 
+### Color de la cuenta
+
+Cada persona elige el color de su propia cuenta en «Hola, …» › «Color de la cuenta» (azul marino, verde bosque, petróleo,
+granate, berenjena o grafito). Sirve para distinguir cuentas en un PC compartido. Cambia solo los tokens de marca (barra,
+pestaña activa de la columna, botones, fila seleccionada); los colores de estado de las filas no cambian. Dos cuentas
+pueden tener el mismo color, y nadie elige el de otro (tampoco el admin).
+
+- **Dónde se guarda:** columna `Usuario.COLOR` (`VARCHAR(20)`, nula = azul), en `sql/migracion-color-cuenta.sql`, que va
+  **antes** del servidor nuevo. Vuelta atrás, con el servidor anterior ya puesto (quitar la columna antes rompe el login): `ALTER TABLE Usuario DROP COLUMN COLOR`. El servidor valida contra los seis
+  ids de `ColoresCuenta`; «azul» se guarda como nulo.
+- **Login:** `LoginResponse.color` (nulo si no eligió). La web lo guarda en la sesión y pone `data-tema` en `<html>`; el
+  login y la pantalla sin sesión siempre van en azul. Con varias pestañas abiertas el cambio se propaga por el evento
+  `storage`, sin recargar y con el mismo token.
+- **Cambio:** `PUT /api/usuarios/yo/color` con `{ "color": "granate" }`. Responde 204; 422 «Color no válido.» si no es uno
+  de los seis. El usuario sale del token, nunca de la URL ni del cuerpo: solo se puede cambiar el propio. No deja registro
+  en Logs.
+- **En la web:** el menú aplica el color al instante y guarda; si el guardado falla (y nada cambió entretanto), vuelve al color anterior y avisa «No
+  se ha podido guardar el color. Inténtalo de nuevo.». Código: `gestion-reparaciones-web/src/shared/tema/colores.ts` y
+  `gestion-reparaciones-web/src/shared/styles/colores-cuenta.css`.
+
+```mermaid
+sequenceDiagram
+    actor U as Usuario
+    participant M as Menú «Hola, …»
+    participant S as Sesión (localStorage)
+    participant H as html data-tema
+    participant API as PUT /api/usuarios/yo/color
+    U->>M: elige «Granate»
+    M->>S: cambiarColor(granate)
+    S->>H: data-tema = granate
+    M->>API: { color: granate }
+    alt 204
+        API-->>M: guardado (Usuario.COLOR)
+    else error
+        API-->>M: fallo
+        M->>S: cambiarColor(anterior)
+        M-->>U: aviso «No se ha podido guardar el color…»
+    end
+```
+
+Por qué en el servidor y por cuenta: [decisiones/2026-12-18-color-de-la-cuenta.md](../decisiones/2026-12-18-color-de-la-cuenta.md).
+
 ## 5. Qué mirar cuando algo falla
 
 | Síntoma | Qué mirar |
