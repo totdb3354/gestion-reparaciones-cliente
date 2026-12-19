@@ -29,5 +29,5 @@ estado de las filas. Sin elegir, azul marino, como hasta ahora; el login siempre
 - La migración solo añade una columna nula y va antes del servidor nuevo; sin ella el login falla (500) para todos. Vuelta
   atrás: quitar la columna, con el servidor anterior ya puesto (quitarla antes rompe el login).
 - Quien no elige nada no ve ningún cambio; el escritorio en azul se verificó idéntico a la 1.12.0 (0 px de diferencia).
-- Si falla el guardado, la web vuelve al color anterior y avisa, para que lo que se ve sea siempre lo que hay guardado.
+- Si falla el guardado (y entretanto no se ha elegido otro color ni ha entrado otra cuenta), la web vuelve al color anterior y avisa, para que lo que se ve sea siempre lo que hay guardado.
 - No hay registro en Logs: no es un dato de negocio.

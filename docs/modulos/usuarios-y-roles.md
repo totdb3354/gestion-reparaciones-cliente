@@ -186,7 +186,7 @@ pueden tener el mismo color, y nadie elige el de otro (tampoco el admin).
 - **Cambio:** `PUT /api/usuarios/yo/color` con `{ "color": "granate" }`. Responde 204; 422 «Color no válido.» si no es uno
   de los seis. El usuario sale del token, nunca de la URL ni del cuerpo: solo se puede cambiar el propio. No deja registro
   en Logs.
-- **En la web:** el menú aplica el color al instante y guarda; si el guardado falla, vuelve al color anterior y avisa «No
+- **En la web:** el menú aplica el color al instante y guarda; si el guardado falla (y nada cambió entretanto), vuelve al color anterior y avisa «No
   se ha podido guardar el color. Inténtalo de nuevo.». Código: `gestion-reparaciones-web/src/shared/tema/colores.ts` y
   `gestion-reparaciones-web/src/shared/styles/colores-cuenta.css`.
 

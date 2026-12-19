@@ -85,7 +85,7 @@ Los dos colores escritos a mano que se parecen al azul (`COLOR_BARRA_PEDIDO` de 
 - **Menú «Hola, …»** (`UserMenu`): entre «Cambiar contraseña» y el separador, **«Color de la cuenta»**, con la muestra del
   actual, y un submenú (`DropdownMenuSub` de Radix) con los 6: círculo de color, nombre y ✓ en el actual
   (`DropdownMenuRadioGroup`, se maneja con el teclado).
-- **Elegir uno**: se aplica al momento (sesión guardada + atributo) y se manda el `PUT`. Si falla, vuelve al color anterior y
+- **Elegir uno**: se aplica al momento (sesión guardada + atributo) y se manda el `PUT`. Si falla (y nada cambió entretanto: otro color u otra cuenta), vuelve al color anterior y
   sale el aviso breve «No se ha podido guardar el color. Inténtalo de nuevo.»; si va bien, no hay aviso (el cambio ya se ve).
   Elegir el que ya tiene no hace nada.
 
