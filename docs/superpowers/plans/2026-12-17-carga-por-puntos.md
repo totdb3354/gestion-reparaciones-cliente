@@ -26,6 +26,10 @@
 **Prototipo aprobado:** `docs/superpowers/specs/assets/2026-12-17-carga-por-puntos-prototipo.html` del mismo worktree. Ábrelo en el navegador (o léelo) antes de cualquier tarea de web. Textos, colores, orden de columnas y comportamiento salen de ahí.
 **Reglas v7, en caso de duda:** el programa externo, copiado sin datos en `C:\Users\dev\Documents\Apuntes\calidad-taller-programa-v10\`. Manda su código, salvo lo que el spec deja fuera: pantalla rota propia y revisiones.
 
+> **Cambios del 18/12** (spec `3cb47c7`): un solo equipo con grupos Taller y Apoyo, igualación de glass, marco y láser, y días que
+> no viene. Las **Tareas 22-28** adaptan el código ya hecho en las 0-20; no se rehace nada. Orden: 22 → 28 y la **21 la última**.
+> Prototipo de los días que no viene: `docs/superpowers/specs/assets/2026-12-18-ausencias-prototipo.html`.
+
 ## Global Constraints
 
 - **Versión:** número al salir. Se reserva en `C:\Users\dev\Documents\Apuntes\versiones.md` justo antes de preprod (Tarea 21). Hasta entonces, ni `package.json` ni tags.
@@ -34,12 +38,25 @@
   - **No se toca ese worktree.** Solo se lee.
 - **Valores v7 de partida** (`Dificultad_puntos`, `DECIMAL(5,3)`): bateria 1 · chasis 3 · pantalla 1,5 · glass 0,625 · marco 0,625 · puerto_carga 1,5 · camara 0,7 · face_id 1 · digitalizador 1 · tapa 1 · otro 0,75 · pulido 0,75 · laser 0,25 · abrir 0,375 · cerrar 0,375 · revision 0,2 · comb_segunda 0,5 · comb_bateria_chasis 0,25 · comb_tope_otro 1,5 · comb_tope_telefono 4 · union_dias 3.
 - **Estimación de partida** (`Carga_estimacion`): NORMAL 1,14 · CHASIS 3,38 · GLASS 1,43 · PULIDO 0,75.
-- **Objetivo:** `nivel + pesoMedia % × (media del resto del grupo − nivel, si es mayor) + pesoMejor % × (mejor del grupo − nivel, si es mayor)`.
+- **Objetivo:** `nivel + pesoMedia % × (media del resto del equipo − nivel, si es mayor) + pesoMejor % × (mejor del equipo − nivel, si es mayor)`.
   - Valores por defecto: pesoMedia 10, pesoMejor 20, minEquipo 60 jornadas, minObjetivo 20 jornadas.
   - Cambio del 17/12, después de escribir las Tareas 7-13 (spec 6233f0d): el nivel es lo suyo desde la primera jornada (mediana solo sin
     jornadas o «no cuenta»); `minMejor` (40) pasa a `minEquipo` (60, `OBJ_MIN_EQUIPO`): con menos no entra en la media del resto, el
     mejor, la mediana (Reparación y Cristal) ni la fila «Media del grupo». El código de esas tareas aquí es el de antes del cambio.
   - Sin tope.
+- **Cambios del 18/12 (Tareas 22-28; spec `3cb47c7`, D12-D14 y §17):**
+  - **Un solo equipo.** `Tecnico.PAPEL_ESTADISTICA ENUM('TALLER','APOYO') DEFAULT 'TALLER'`. Todos empiezan en Taller y el apoyo
+    se marca a mano. Ya no hay Reparación, Cristal, Posventa ni «no cuenta».
+  - **El apoyo es como las horas extra.** No tiene nivel propio (usa la mediana), ni objetivo, ni entra en media, mejor, mediana ni
+    en la línea «Taller». Sí cuenta en «lo que genera el taller», aparte.
+  - **Igualación de glass, marco y láser el día 1**, después de la calibración. Valores = v7 × R/G, siempre sobre la v7, con 30 días o
+    más de cada tipo. Lo puesto a mano manda.
+  - **Días que no viene** (tabla `Ausencia`). No son jornada, salen «Ausente» en el panel y la glass automática no les da nada. Se
+    quitan solos al registrar desde el formulario.
+  - **RENDIMIENTO entra en Gestión › Usuarios.** Ve la lista y el reloj ⏱ (horario y días que no viene); lo demás sigue siendo
+    solo ADMIN.
+  - **Toda `@SpringBootTest` lleva `@MockBean AusenciaDAO`.** Si no, se cuelga 30 s buscando la base.
+  - **La Tarea 21 va la última.**
 - **Ventana del nivel:** 6 meses antes del día 1 del mes, nunca antes del **06/07/2026** (`Niveles.SUELO`). Jornada = 8 h. Solo horario laboral (salida + 15 min). Sábados, domingos, festivos y días que no trabaja son hora extra.
 - **Hora de Madrid** para todo. La BD guarda las fechas en UTC: se convierten con `Jornada.aMadrid(Timestamp)`.
 - **Roles:**
@@ -89,6 +106,10 @@ Las pruebas van en las carpetas de prueba equivalentes.
 | `ren/RendimientoController.java`, `ren/VistasRendimiento.java`, `ren/TextosPuntos.java` | API de la vista | 13 |
 | `administracion/UsuarioVista.java`, `UsuariosDAO.java`, `UsuariosController.java` | Papel en Usuarios | 14 |
 | `ren/RendimientoService.java`, `ren/RendimientoController.java` (ritmo por rango) | Comparación con el programa externo | 20 |
+| `est/Papel.java`, `ren/Niveles.java`, `ren/RendimientoService.java`, `ren/VistaTecnicos.java`, `administracion/UsuarioVista.java`, migración | Un solo equipo; grupos Taller y Apoyo | 22 |
+| `dao/AusenciaDAO.java`, `administracion/{Ausencias,AusenciaController}.java`, `service/AusenciaAlRegistrar.java`, `UsuariosController`, `HorarioController`, `GuardadoReparacion`, `PulidoController`, migración | Días que no viene; Usuarios y horario para RENDIMIENTO | 23 |
+| `ren/DiasAusente.java`, `ren/Niveles.java`, `ren/RendimientoService.java`, `service/CargaAsignacionesService.java`, `model/CargaTecnicosRespuesta.java`, `controller/{ReparacionController,GlassController}.java` | Efectos del día que no viene | 24 |
+| `ren/IgualacionGlass.java`, `ren/{RendimientoService,RendimientoDAO,VistasRendimiento,RendimientoController}.java`, `dao/DificultadPuntosDAO.java`, `controller/DificultadController.java`, migración | Igualación de glass y escala de glass | 25 |
 | `docs/modulos/rendimiento-y-carga.md`, `docs/decisiones/2026-12-17-carga-por-puntos.md` | Documentación | 21 |
 | Se borran: `util/PuntosCalculo.java`, `model/PuntoEstadisticaPuntos.java`, `ReparacionDAO.getEstadisticasPuntos`, el GET de `ReparacionController`, y sus pruebas | Endpoint de puntos antiguo | 14 |
 
@@ -102,11 +123,14 @@ Las pruebas van en las carpetas de prueba equivalentes.
 | `src/app/shell/navegacion.ts`, `src/app/router.tsx`, `src/modules/estadisticas/rutas.tsx`, `src/modules/estadisticas/rendimiento/{RendimientoPage.tsx,api.ts,formato.ts,TabTecnicos.tsx}` | Menú, ruta, página y pestaña Técnicos | 17 |
 | `src/modules/estadisticas/rendimiento/{CeldaValor.tsx,cambios.ts,DialogoConfirmarCambios.tsx,TabPuntosFila.tsx,Calculadora.tsx,TabEstimacion.tsx}` | Tablas con valor del ERP o a mano | 18 |
 | `src/modules/estadisticas/rendimiento/TabObjetivos.tsx` | Pesos y mínimos con vista previa | 19 |
+| `api/openapi.json`, `schema.d.ts`, `client.ts`, `src/modules/estadisticas/rendimiento/{formato.ts,TabTecnicos.tsx,TabPuntosFila.tsx}`, `gestion/usuarios/{validacion.ts,CambiarRolesDialog.tsx}` | Contrato; un solo equipo, apoyo y lo que genera el taller; grupo Taller/Apoyo; «igualado» | 26 |
+| `src/modules/gestion/usuarios/{ausencias.ts,DiasNoViene.tsx,ChipHorario.tsx,columnas.tsx,UsuariosPage.tsx,HorarioDialog.tsx,api.ts,textos.ts}`, `gestion/rutas.tsx`, `app/router.tsx`, `app/shell/navegacion.ts` | Usuarios para RENDIMIENTO; etiquetas; calendario de días que no viene | 27 |
+| `src/modules/taller/asignaciones/{carga.ts,panel/FilaTecnico.tsx,panel/PanelCarga.tsx}` | Fila «Ausente» en el panel | 28 |
 | `tests/e2e/carga-puntos.spec.ts` | E2E | 21 |
 
 **Documentación** (repo raíz, worktree `C:\Users\dev\Documents\wt\docs-carga-puntos`): doc de módulo `docs/modulos/rendimiento-y-carga.md` (con Mermaid), decisión `docs/decisiones/2026-12-17-carga-por-puntos.md`, plan (este fichero). Tarea 21.
 
-**Fuera de los repos:** `C:\Users\dev\Documents\Apuntes\calidad-taller-comparar\comparar-carga.py` (Tarea 20), que lleva nombres.
+**Fuera de los repos:** `C:\Users\dev\Documents\Apuntes\calidad-taller-comparar\comparar-carga.py` (Tarea 20; R y G de la igualación, Tarea 25), que lleva nombres.
 
 ---
 
@@ -5559,7 +5583,2655 @@ Expected: sale la ayuda. No hay commit: está fuera del repo.
 
 ---
 
+## Cambios del 18/12 (Tareas 22-28)
+
+Las Tareas 0-20 se hicieron con el spec del 17/12. El 18/12 Imad cambió tres cosas (spec `3cb47c7`: D12-D14, §7, §8, §9.2,
+§9.3, §10.1, §10.3, §11.1, §11.4, §12.1-§12.4, §13-§15 y §17):
+
+1. **Un solo equipo.** Los grupos pasan a ser **Taller** y **Apoyo**. El apoyo se trata como las horas extra: no cuenta en el
+   rendimiento del equipo, pero sí en lo que genera el taller.
+2. **Igualación de glass, marco y láser.** Se hace el día 1, después de la calibración.
+3. **Días que no viene.** Tabla, API y calendario en Gestión › Usuarios. RENDIMIENTO entra en Gestión › Usuarios, pero solo con el reloj ⏱.
+
+Las Tareas 22-28 **cambian el código ya hecho**: no se rehace nada. Cada una dice qué tareas anteriores toca. La migración
+(`sql/migracion-carga-puntos.sql`) no se ha desplegado en ningún sitio, así que se corrige en su sitio.
+
+**Orden:** 22 → 23 → 24 → 25 → 26 → 27 → 28 → **21** (la última).
+
+**Dependencias:**
+- La 24 usa el `AusenciaDAO` de la 23.
+- La 25 usa `Papel.TALLER` (22) y `DiasAusente` (24).
+- La 26 sincroniza el contrato de todo lo del servidor (22-25).
+- La 27 y la 28 usan los tipos que trae la 26.
+
+**Regla para todas las pruebas `@SpringBootTest` del servidor (desde la 23):** el `AusenciaDAO` nuevo es un bean real. Sin base de
+datos, la primera consulta se queda colgada unos 30 s (`initialization-fail-timeout=-1`). Por eso, toda clase con `@SpringBootTest`
+lleva `@MockBean AusenciaDAO ausenciaDao;`. Si llega a `GET /api/usuarios` o a los días que no viene, lleva también
+`@MockBean CalendarioLaboral calendario;`. Para encontrarlas:
+
+```bash
+grep -rl "@SpringBootTest" src/test/java
+```
+
+### Task 22: Un solo equipo y grupos Taller y Apoyo (servidor)
+
+**Cambia código de:** Tarea 1 (migración y `crear_bd.sql`), 2 (`Papel`), 7 (`Niveles`), 11 (`RendimientoService.vistaTecnicos`,
+`VistaTecnicos`), 14 (`UsuarioVista`) y 20 (`ritmo`, papel por defecto).
+
+**Files:**
+- Modify: `est/Papel.java`, `ren/Niveles.java`, `ren/RendimientoService.java`, `ren/VistaTecnicos.java`,
+  `src/main/java/com/reparaciones/servidor/administracion/UsuarioVista.java`, `sql/migracion-carga-puntos.sql`, `sql/crear_bd.sql`
+- Test: `rendimiento/NivelesTest.java`, `rendimiento/RendimientoServiceTest.java`, `rendimiento/RendimientoRitmoTest.java`,
+  `rendimiento/RendimientoCambiosTest.java`, `rendimiento/RendimientoControllerTest.java`, `rendimiento/RendimientoDAOTest.java`,
+  `administracion/PapelEstadisticaTest.java`, `controller/CargaTecnicosControllerTest.java`
+
+**Interfaces:**
+- Consumes: `Niveles` (Tarea 7), `RendimientoService` (Tareas 11, 13 y 20), `RendimientoDAO.papeles()` (Tarea 10).
+- Produces:
+  - `enum Papel { TALLER, APOYO; boolean cuentaEnEquipo() }`. Desaparecen `cuentaEnRitmo()` y `grupo()`.
+  - `Niveles.calcular` y `Niveles.medianaTaller` con la misma firma; solo entra TALLER.
+  - `record VistaTecnicos(LocalDate hasta, Taller taller, Produccion produccion, Double media, Double mejor, List<FilaTecnico> filas, Equipo equipo, List<FilaApoyo> apoyo)`:
+    - `record Produccion(double puntos, int telefonos, double puntosExtra, int telefonosExtra, double puntosApoyo, int telefonosApoyo)`;
+    - `record FilaApoyo(int idTec, String nombre, double puntosMes, int telefonosMes, double puntosMesAnterior, int telefonosMesAnterior, double puntosSemana, int telefonosSemana, double puntosSemanaAnterior, int telefonosSemanaAnterior)`;
+    - `Grupo` desaparece;
+    - `Taller`, `Equipo`, `FilaTecnico` y `PorCategoria` no cambian.
+  - `UsuarioVista.papelEstadistica` con `allowableValues = {"TALLER", "APOYO"}`. `Objetivo_mes.PAPEL` guarda `TALLER` o `APOYO`.
+  - `PUT /api/usuarios/{idUsu}/papel-estadistica` acepta solo `TALLER` y `APOYO`; con cualquier otro valor, 422 «Grupo no válido.».
+
+- [ ] **Step 1: Pruebas de `Niveles` que fallan**
+
+En `NivelesTest`, sustituir `Papel.REPARACION` y `Papel.CRISTAL` por `Papel.TALLER` en las pruebas que quedan. Borrar las que solo
+tenían sentido con grupos separados: posventa con nivel propio sin objetivo, cristal aparte de reparación y «no cuenta». Añadir:
+
+```java
+    @Test void todoElEquipoSeComparaJunto() {
+        Map<Integer, Niveles.Ritmo> rit = Map.of(1, r(15.4, 70), 2, r(15.0, 65), 3, r(20.2, 80));
+        Map<Integer, Papel> pap = Map.of(1, Papel.TALLER, 2, Papel.TALLER, 3, Papel.TALLER);
+        var t1 = de(Niveles.calcular(rit, pap, P), 1);
+        assertEquals(17.6, t1.mediaGrupo(), 1e-9);
+        assertEquals(15.4 + 0.10 * 2.2 + 0.20 * 4.8, t1.objetivo(), 1e-9);   // 16,58
+    }
+
+    @Test void elApoyoNoTieneNivelNiObjetivoYUsaLaMediana() {
+        Map<Integer, Niveles.Ritmo> rit = Map.of(1, r(15.0, 70), 2, r(17.0, 70), 3, r(30.0, 70));
+        Map<Integer, Papel> pap = Map.of(1, Papel.TALLER, 2, Papel.TALLER, 3, Papel.APOYO);
+        var l = Niveles.calcular(rit, pap, P);
+        var apoyo = de(l, 3);
+        assertTrue(apoyo.usaMediana());
+        assertEquals(16.0, apoyo.nivel(), 1e-9);              // mediana de 15 y 17: el apoyo no entra
+        assertNull(apoyo.objetivo());
+        assertNull(apoyo.mediaGrupo());
+        assertNull(apoyo.mejorGrupo());
+        assertEquals(70, apoyo.jornadas(), 1e-9);
+        assertEquals(17.0, de(l, 1).mejorGrupo(), 1e-9);     // el apoyo (30) no es el mejor
+        assertEquals(17.0, de(l, 1).mediaGrupo(), 1e-9);     // ni entra en la media del resto
+    }
+
+    @Test void laMedianaDelTallerNoCuentaElApoyo() {
+        var propios = List.of(new Niveles.Propio(Papel.TALLER, 15, 70), new Niveles.Propio(Papel.TALLER, 17, 70),
+                new Niveles.Propio(Papel.APOYO, 30, 70));
+        assertEquals(16.0, Niveles.medianaTaller(propios, 60), 1e-9);
+    }
+```
+
+Run: `cd /c/Users/dev/Documents/wt/servidor-carga-puntos && mvn -q test -Dtest=NivelesTest 2>&1 | tail -20`
+Expected: no compila (`Papel.TALLER` no existe).
+
+- [ ] **Step 2: `Papel` y `Niveles`**
+
+`est/Papel.java`, entero:
+
+```java
+package com.reparaciones.servidor.estadisticas;
+
+/** Grupo del técnico en estadísticas (Tecnico.PAPEL_ESTADISTICA; spec §9.3, decisión de Imad del 18/12): todos en un solo
+ *  equipo (Taller) y el apoyo aparte, como las horas extra. */
+public enum Papel {
+    TALLER, APOYO;
+
+    /** Entra en el rendimiento del equipo: nivel propio, media, mejor, mediana, objetivo y colores. */
+    public boolean cuentaEnEquipo() { return this == TALLER; }
+}
+```
+
+`ren/Niveles.java`:
+- En `medianaTaller`, el filtro pasa a `x.papel().cuentaEnEquipo() && x.jornadas() > 0 && x.nivel() > 0`. El javadoc dice
+  «niveles del equipo (Taller) con minEquipo jornadas o más; si nadie llega, los del equipo con nivel propio. El apoyo nunca entra».
+- En `calcular`, las dos primeras ramas se juntan en una:
+
+```java
+            if (n == null || !papel.cuentaEnEquipo()) {
+                out.add(new Nivel(id, papel, mediana, jornadas, true, null, null, null));
+                continue;
+            }
+```
+
+- El «resto» queda `papeles.get(o) == Papel.TALLER`, con el mismo filtro de `minEquipo`.
+- En el javadoc del record `Nivel`: «Media, mejor y objetivo solo en el equipo (Taller)».
+
+Run: `mvn -q test -Dtest=NivelesTest 2>&1 | tail -20`
+Expected: no compila todavía `RendimientoService` (usa `Papel.REPARACION`). Se arregla en el paso 4.
+
+- [ ] **Step 3: Prueba de la vista que falla**
+
+En `RendimientoServiceTest`:
+- En `montar()`, `when(dao.papeles()).thenReturn(Map.of(1, "TALLER", 2, "APOYO"));`.
+- En todas las pruebas, `"REPARACION"` y `"POSVENTA"` pasan a `"TALLER"` y `"APOYO"` en los `NivelGuardado`.
+- `v.grupos().get(0).media()` pasa a `v.media()`.
+- La prueba `laVistaAgrupaPorPapelYSeGuardaHastaQueSeInvalida` pasa a llamarse `laVistaSeGuardaHastaQueSeInvalida`, con solo la parte de la caché.
+
+Añadir:
+
+```java
+    @Test void laVistaTieneUnaSolaTablaYElApoyoAparte() {
+        when(dao.niveles(DIC)).thenReturn(Map.of(
+                1, new RendimientoDAO.NivelGuardado(1, "TALLER", 1120, 70, 16.0, false, null, null, 16.0),
+                2, new RendimientoDAO.NivelGuardado(2, "APOYO", 0, 10, 16.0, true, null, null, null)));
+        LocalDate mar = LocalDate.of(2026, 12, 15);
+        when(dao.filas(any(), any())).thenReturn(List.of(
+                new RendimientoDAO.Fila(new FilaTrabajo("R1", 1, A, mar.atTime(10, 0), "bati13", null), false),
+                new RendimientoDAO.Fila(new FilaTrabajo("R2", 1, "350000000000002", mar.atTime(20, 30), "bati13", null), false),
+                new RendimientoDAO.Fila(new FilaTrabajo("R3", 2, "350000000000003", mar.atTime(11, 0), "lcdi13", null), false)));
+        var v = s.vistaTecnicos();
+        assertEquals(List.of(1), v.filas().stream().map(VistaTecnicos.FilaTecnico::idTec).toList());
+        assertEquals(List.of(2), v.apoyo().stream().map(VistaTecnicos.FilaApoyo::idTec).toList());
+        assertEquals(16.0, v.media(), 1e-9);
+        var p = v.produccion();
+        assertEquals(1.0, p.puntos(), 1e-9);            // la batería de las 10:00
+        assertEquals(1, p.telefonos());
+        assertEquals(1.0, p.puntosExtra(), 1e-9);       // la de las 20:30
+        assertEquals(1, p.telefonosExtra());
+        assertEquals(1.5, p.puntosApoyo(), 1e-9);       // la pantalla del apoyo
+        assertEquals(1, p.telefonosApoyo());
+        assertEquals(1.0 / 11, v.taller().esteMes(), 1e-9);   // del 1 al 15/12, 11 días laborables; sin extra ni apoyo
+        var ap = v.apoyo().get(0);
+        assertEquals(1.5, ap.puntosMes(), 1e-9);
+        assertEquals(1, ap.telefonosMes());
+        assertEquals(1.5, ap.puntosSemana(), 1e-9);
+        assertEquals(0, ap.telefonosMesAnterior());
+    }
+
+    @Test void unTelefonoConLineasEnHorarioYFueraCuentaEnHorario() {
+        LocalDate mar = LocalDate.of(2026, 12, 15);
+        when(dao.filas(any(), any())).thenReturn(List.of(
+                new RendimientoDAO.Fila(new FilaTrabajo("R1", 1, A, mar.atTime(10, 0), "bati13", null), false),
+                new RendimientoDAO.Fila(new FilaTrabajo("R2", 1, A, mar.atTime(20, 30), "lcdi13", null), false)));
+        var p = s.vistaTecnicos().produccion();
+        assertEquals(1, p.telefonos());
+        assertEquals(0, p.telefonosExtra());
+        assertTrue(p.puntosExtra() > 0);
+    }
+```
+
+En `RendimientoRitmoTest`, `RendimientoCambiosTest`, `RendimientoControllerTest`, `RendimientoDAOTest` y `CargaTecnicosControllerTest`:
+- los papeles en texto pasan a `"TALLER"` y `"APOYO"`;
+- el `VistaTecnicos` de ejemplo del controlador se construye con el record nuevo.
+
+Para encontrarlos: `grep -rn "REPARACION\|CRISTAL\|POSVENTA\|NO_CUENTA\|Grupo(" src/test/java/com/reparaciones/servidor/{rendimiento,administracion} src/test/java/com/reparaciones/servidor/controller/CargaTecnicosControllerTest.java`.
+Los `"REPARACION"` de `nsys/` y `pedidos/` son de otras cosas y no se tocan.
+
+En `PapelEstadisticaTest`, los papeles pasan a `TALLER` y `APOYO`, y se añade:
+
+```java
+    @Test void posventaYaNoEsUnGrupo() {
+        when(dao.estado(11)).thenReturn(Optional.of(new UsuariosDAO.Estado(11, "Persona A", Set.of(Rol.TECNICO), true, 21)));
+        var e = assertThrows(ResponseStatusException.class,
+                () -> ctl.cambiarPapel(11, new UsuariosController.PapelRequest("POSVENTA"), admin));
+        assertEquals(422, e.getStatusCode().value());
+        assertEquals("Grupo no válido.", e.getReason());
+        verify(dao, never()).cambiarPapel(anyInt(), any());
+    }
+```
+
+- [ ] **Step 4: `VistaTecnicos` y `RendimientoService`**
+
+`ren/VistaTecnicos.java`: se cambia el record de fuera y se quita `Grupo`. Los demás records se dejan igual.
+
+```java
+/** Pestaña «Técnicos» (spec §12.2, cambios del 18/12): un solo equipo (grupo Taller), con su media y su mejor, y el apoyo
+ *  aparte, solo con teléfonos y puntos. Todo hasta ayer. */
+public record VistaTecnicos(LocalDate hasta, Taller taller, Produccion produccion,
+                            @Schema(nullable = true) Double media, @Schema(nullable = true) Double mejor,
+                            List<FilaTecnico> filas, Equipo equipo, List<FilaApoyo> apoyo) {
+
+    /** Lo que genera el taller este mes (hasta ayer): en horario laboral, en horas extra y del apoyo, cada cosa aparte.
+     *  Teléfonos: reparaciones distintas (técnico + reparación); si una tiene líneas en horario y fuera, cuenta en horario. */
+    public record Produccion(double puntos, int telefonos, double puntosExtra, int telefonosExtra,
+                             double puntosApoyo, int telefonosApoyo) {}
+
+    /** Una fila de la sección «Apoyo»: todo lo suyo (en horario o no), sin nivel, objetivo ni colores. */
+    public record FilaApoyo(int idTec, String nombre, double puntosMes, int telefonosMes,
+                            double puntosMesAnterior, int telefonosMesAnterior,
+                            double puntosSemana, int telefonosSemana,
+                            double puntosSemanaAnterior, int telefonosSemanaAnterior) {}
+    // Taller, Equipo, FilaTecnico y PorCategoria: igual que antes
+}
+```
+
+`ren/RendimientoService.java`:
+- `papeles()`: por defecto `Papel.TALLER.name()`.
+- `calibrar()`: el filtro de técnicos pasa a `.filter(e -> e.getValue().cuentaEnEquipo())`.
+- `ritmo(...)`: el papel por defecto pasa a `Papel.TALLER.name()`.
+- `vistaTecnicos()`: el bucle por grupos se sustituye por una sola lista y el apoyo aparte. Lo que cambia, desde
+  `List<VistaTecnicos.Grupo> grupos` hasta el `new VistaTecnicos(...)`:
+
+```java
+        // apoyo: también los inactivos, porque su trabajo pasado sigue fuera de la línea «Taller»
+        Set<Integer> apoyo = dao.papeles().entrySet().stream().filter(e -> Papel.APOYO.name().equals(e.getValue()))
+                .map(Map.Entry::getKey).collect(Collectors.toSet());
+        Predicate<Evento> delEquipo = e -> !apoyo.contains(e.idTec());
+        java.text.Collator orden = java.text.Collator.getInstance(new Locale("es"));
+        List<VistaTecnicos.FilaTecnico> filas = new ArrayList<>();
+        List<VistaTecnicos.FilaApoyo> filasApoyo = new ArrayList<>();
+        for (Tecnico t : tecnicos) {
+            int id = t.getIdTec();
+            if (pap.get(id) == Papel.APOYO) {
+                Predicate<Evento> suyo = e -> e.idTec() == id;
+                filasApoyo.add(new VistaTecnicos.FilaApoyo(id, t.getNombre(),
+                        puntos(ev, suyo, iniMes, ayer), telefonos(ev, suyo, iniMes, ayer).size(),
+                        puntos(ev, suyo, iniMesAnt, iniMes.minusDays(1)), telefonos(ev, suyo, iniMesAnt, iniMes.minusDays(1)).size(),
+                        puntos(ev, suyo, iniSem, ayer), telefonos(ev, suyo, iniSem, ayer).size(),
+                        puntos(ev, suyo, iniSemAnt, iniSem.minusDays(1)), telefonos(ev, suyo, iniSemAnt, iniSem.minusDays(1)).size()));
+                continue;
+            }
+            RendimientoDAO.NivelGuardado n = niv.get(id);
+            filas.add(new VistaTecnicos.FilaTecnico(/* igual que antes */));
+        }
+        filas.sort(Comparator.comparing(VistaTecnicos.FilaTecnico::nombre, orden));
+        filasApoyo.sort(Comparator.comparing(VistaTecnicos.FilaApoyo::nombre, orden));
+        List<VistaTecnicos.FilaTecnico> cuentan = cuentanEnEquipo(filas, p.minEquipo());
+        Double media = media(cuentan.stream().map(f -> (Double) f.nivel()).toList());
+        Double mejor = cuentan.stream().map(VistaTecnicos.FilaTecnico::nivel).max(Double::compare).orElse(null);
+        List<Evento> evEquipo = ev.stream().filter(delEquipo).toList();
+        VistaTecnicos.Taller taller = new VistaTecnicos.Taller(
+                porDiaLaborable(evEquipo, iniMes, ayer, fest), porDiaLaborable(evEquipo, iniMesAnt, iniMes.minusDays(1), fest),
+                porDiaLaborable(evEquipo, iniSem, ayer, fest), porDiaLaborable(evEquipo, iniSemAnt, iniSem.minusDays(1), fest));
+        Set<String> telHorario = telefonos(ev, delEquipo.and(e -> !e.extra()), iniMes, ayer);
+        Set<String> telExtra = new HashSet<>(telefonos(ev, delEquipo.and(Evento::extra), iniMes, ayer));
+        telExtra.removeAll(telHorario);
+        Predicate<Evento> deApoyo = e -> apoyo.contains(e.idTec());
+        VistaTecnicos.Produccion produccion = new VistaTecnicos.Produccion(
+                puntos(ev, delEquipo.and(e -> !e.extra()), iniMes, ayer), telHorario.size(),
+                puntos(ev, delEquipo.and(Evento::extra), iniMes, ayer), telExtra.size(),
+                puntos(ev, deApoyo, iniMes, ayer), telefonos(ev, deApoyo, iniMes, ayer).size());
+        VistaTecnicos out = new VistaTecnicos(ayer, taller, produccion, media, mejor, filas, equipo(filas, p.minEquipo()), filasApoyo);
+```
+
+Las dos ayudas nuevas, junto a `porDiaLaborable`:
+
+```java
+    /** Puntos de los eventos que pasan el filtro entre dos días (incluidos); 0 si el periodo está vacío. */
+    static double puntos(List<Evento> ev, Predicate<Evento> filtro, LocalDate desde, LocalDate hasta) {
+        double s = 0;
+        for (Evento e : ev) if (filtro.test(e) && !e.dia().isBefore(desde) && !e.dia().isAfter(hasta)) s += e.puntos();
+        return s;
+    }
+
+    /** Teléfonos (reparaciones distintas: técnico + reparación) de los eventos que pasan el filtro entre dos días. */
+    static Set<String> telefonos(List<Evento> ev, Predicate<Evento> filtro, LocalDate desde, LocalDate hasta) {
+        Set<String> out = new HashSet<>();
+        for (Evento e : ev)
+            if (filtro.test(e) && !e.dia().isBefore(desde) && !e.dia().isAfter(hasta))
+                out.add(e.idTec() + "|" + (e.repTec() != null ? e.repTec() : e.imei() + "|" + e.dia()));
+        return out;
+    }
+```
+
+`porDiaLaborable` no cambia: recibe ya los eventos sin el apoyo.
+
+`UsuarioVista`: `allowableValues = {"TALLER", "APOYO"}`.
+
+Run: `mvn -q test -Dtest='NivelesTest,RendimientoServiceTest,RendimientoRitmoTest,RendimientoCambiosTest,RendimientoControllerTest,RendimientoDAOTest,PapelEstadisticaTest,CargaTecnicosControllerTest' 2>&1 | tail -30`
+Expected: verde.
+
+- [ ] **Step 5: Migración y `crear_bd.sql`**
+
+`sql/migracion-carga-puntos.sql`:
+- La columna pasa a:
+
+```sql
+ALTER TABLE Tecnico ADD COLUMN PAPEL_ESTADISTICA
+    ENUM('TALLER','APOYO') NOT NULL DEFAULT 'TALLER' AFTER ES_GLASS;
+-- Todos empiezan en Taller; el apoyo se marca a mano en Gestión › Usuarios (spec §9.3, Imad 18/12).
+```
+
+- Se borra el `UPDATE Tecnico SET PAPEL_ESTADISTICA = CASE ...`.
+- En la vista previa se borra `SELECT ES_ESTADISTICA, ES_GLASS, COUNT(*) ...`: ya no se usa para rellenar.
+- En la comprobación, `SELECT PAPEL_ESTADISTICA, COUNT(*) ...` lleva el comentario `-- todos TALLER`.
+
+`sql/crear_bd.sql`, línea 81: `PAPEL_ESTADISTICA ENUM('TALLER','APOYO') NOT NULL DEFAULT 'TALLER',`.
+
+Run:
+```bash
+grep -rn "REPARACION','CRISTAL\|NO_CUENTA" sql src/main
+mvn -q test 2>&1 | tail -15
+```
+Expected: el grep no encuentra nada, y la suite entera en verde. Si alguna prueba lee `crear_bd.sql`, también.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add -A src sql
+git commit -m "feat(rendimiento): un solo equipo y grupos Taller y Apoyo; el apoyo cuenta aparte, como las horas extra"
+```
+
+---
+
+### Task 23: Días que no viene: tabla, API, acceso de RENDIMIENTO y se quita sola (servidor)
+
+**Cambia código de:**
+- Tarea 1: migración y `crear_bd.sql`.
+- Tarea 14 y la 1.11.0: `UsuariosController`, `UsuarioVista`, `HorarioController`.
+- Formulario y pulidos (anteriores a esta versión): `GuardadoReparacion`, `ReparacionDAO.completarPulido*` y `PulidoController`.
+
+**Files:**
+- Create:
+  - `src/main/java/com/reparaciones/servidor/dao/AusenciaDAO.java`
+  - `src/main/java/com/reparaciones/servidor/administracion/Ausencias.java`
+  - `src/main/java/com/reparaciones/servidor/administracion/AusenciaController.java`
+  - `src/main/java/com/reparaciones/servidor/service/AusenciaAlRegistrar.java`
+- Modify:
+  - `sql/migracion-carga-puntos.sql`, `sql/crear_bd.sql`
+  - `administracion/UsuariosController.java`, `administracion/UsuarioVista.java`, `administracion/UsuariosDAO.java` (el `new UsuarioVista`)
+  - `administracion/HorarioController.java`
+  - `service/GuardadoReparacion.java`, `dao/ReparacionDAO.java`, `controller/PulidoController.java`
+- Test:
+  - Create: `administracion/AusenciasTest.java`, `administracion/AusenciaControllerTest.java`, `administracion/UsuariosRendimientoTest.java`, `service/AusenciaAlRegistrarTest.java`
+  - Modify: `service/GuardadoReparacionTest.java`, `service/GuardadoReparacionTransaccionTest.java`, `administracion/PapelEstadisticaTest.java`, `administracion/HorarioControllerTest.java`, `controller/FiltroTecnicoControllersTest.java`, y todas las clases `@SpringBootTest` (ver la regla de arriba)
+
+**Interfaces:**
+- Consumes: `HorarioDAO.periodos(idTec)` y `todos()` (1.11.0), `CalendarioLaboral.festivos()` y `esLaborable`, `RendimientoService.hoy()` y `rehacerMes`, `LogDAO.insertar` y `insertarIntento`.
+- Produces:
+  - Tabla `Ausencia (ID_TEC, FECHA)`.
+  - `AusenciaDAO`:
+    - `Set<LocalDate> deTecnico(int idTec, LocalDate desde, LocalDate hasta)`
+    - `Map<Integer, Set<LocalDate>> entre(LocalDate desde, LocalDate hasta)`
+    - `Set<Integer> ausentesEl(LocalDate dia)`
+    - `void cambiar(int idTec, Collection<LocalDate> marcar, Collection<LocalDate> quitar, int idUsu)`
+    - `boolean quitarUno(int idTec, LocalDate dia)`
+    - `Map<LocalDate, LocalTime> trabajados(int idTec, LocalDate desde, LocalDate hasta)`
+    - `String nombre(int idTec)`
+  - `Ausencias` (puro):
+    - `record Tramo(LocalDate desde, LocalDate hasta, int dias)`
+    - `record DiaTrabajado(LocalDate fecha, String primera)`
+    - `record Calendario(List<LocalDate> ausencias, List<DiaTrabajado> trabajados, List<LocalDate> festivos, List<LocalDate> sinHorario, List<Tramo> tramos, int desdeHoy)`
+    - `record Cambio(List<LocalDate> marcar, List<LocalDate> quitar)`
+    - `Predicate<LocalDate> laborable(Periodos, Set<LocalDate>)`
+    - `List<Tramo> tramos(Collection<LocalDate>, Predicate<LocalDate>)`
+    - `Tramo proximo(List<Tramo>, LocalDate hoy)`
+    - `String texto(List<Tramo>)`
+  - API:
+    - `GET /api/usuarios/{idUsu}/ausencias?desde&hasta` → `Ausencias.Calendario`
+    - `PUT /api/usuarios/{idUsu}/ausencias` con `Ausencias.Cambio` → 204
+    - las dos para ADMIN y RENDIMIENTO
+  - `GET /api/usuarios` y `/api/usuarios/{idUsu}/horario…` abiertos a RENDIMIENTO.
+  - `UsuarioVista` gana, al final, `boolean ausenteHoy, @Schema(nullable = true) LocalDate ausenciaDesde, @Schema(nullable = true) LocalDate ausenciaHasta`.
+  - `AusenciaAlRegistrar.alRegistrar(int idTec)`.
+  - `GuardadoReparacion(ReparacionDAO, TallerReparaciones, AusenciaAlRegistrar)` y `GuardadoReparacion.completarPulidos(List<String> ids)`.
+  - `ReparacionDAO.completarPulido` devuelve `int` (el ID_TEC) y `completarPulidoLote` devuelve `Set<Integer>`.
+  - Acción de Log `AUSENCIA`.
+
+- [ ] **Step 1: Tabla**
+
+Al final de la migración de `sql/migracion-carga-puntos.sql`, antes de la comprobación:
+
+```sql
+-- Días enteros que no viene un técnico (spec §17). Se marcan a mano en Gestión › Usuarios › ⏱.
+CREATE TABLE Ausencia (
+    ID_TEC     INT      NOT NULL,
+    FECHA      DATE     NOT NULL,
+    CREADO_POR INT      NULL,                              -- ID_USU de quien lo marcó
+    CREADO_AT  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (ID_TEC, FECHA),
+    KEY idx_ausencia_fecha (FECHA),
+    CONSTRAINT FK_AUSENCIA_TEC FOREIGN KEY (ID_TEC) REFERENCES Tecnico (ID_TEC) ON DELETE CASCADE
+);
+```
+
+En la comprobación: `SELECT COUNT(*) AS AUSENCIAS FROM Ausencia;  -- 0`. El mismo `CREATE TABLE` va en `sql/crear_bd.sql`, después
+de `Objetivo_mes`.
+
+- [ ] **Step 2: Pruebas de `Ausencias` que fallan**
+
+`src/test/java/com/reparaciones/servidor/administracion/AusenciasTest.java`:
+
+```java
+package com.reparaciones.servidor.administracion;
+
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Predicate;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Días que no viene: tramos y textos (spec 2026-12-17-carga-por-puntos §17). */
+class AusenciasTest {
+
+    static LocalDate d(int a, int m, int dia) { return LocalDate.of(a, m, dia); }
+    static final Set<LocalDate> FESTIVOS = Set.of(d(2026, 12, 25), d(2027, 1, 1));
+    static final Predicate<LocalDate> TALLER = x -> x.getDayOfWeek().getValue() <= 5 && !FESTIVOS.contains(x);
+
+    @Test void lasNavidadesSonUnSoloTramoDeNueveDias() {
+        var dias = List.of(d(2026, 12, 22), d(2026, 12, 23), d(2026, 12, 24), d(2026, 12, 28), d(2026, 12, 29),
+                d(2026, 12, 30), d(2026, 12, 31), d(2027, 1, 4), d(2027, 1, 5));
+        var t = Ausencias.tramos(dias, TALLER);
+        assertEquals(List.of(new Ausencias.Tramo(d(2026, 12, 22), d(2027, 1, 5), 9)), t);
+        assertEquals("del 22/12 al 05/01 (9 días)", Ausencias.texto(t));
+    }
+
+    @Test void unDiaLaborableSinMarcarCortaElTramo() {
+        var t = Ausencias.tramos(List.of(d(2026, 12, 15), d(2026, 12, 10), d(2026, 12, 11)), TALLER);
+        assertEquals(2, t.size());
+        assertEquals("del 10/12 al 11/12 (2 días), el 15/12", Ausencias.texto(t));
+    }
+
+    @Test void conSuHorarioDeLunesAJuevesElJuevesYElLunesVanJuntos() {
+        Predicate<LocalDate> lunAJue = x -> x.getDayOfWeek().getValue() <= 4;
+        var t = Ausencias.tramos(List.of(d(2026, 12, 17), d(2026, 12, 21)), lunAJue);
+        assertEquals(List.of(new Ausencias.Tramo(d(2026, 12, 17), d(2026, 12, 21), 2)), t);
+    }
+
+    @Test void elProximoEsElDeHoyOElSiguiente() {
+        var t = Ausencias.tramos(List.of(d(2026, 12, 10), d(2026, 12, 22), d(2026, 12, 23)), TALLER);
+        assertEquals(d(2026, 12, 22), Ausencias.proximo(t, d(2026, 12, 18)).desde());
+        assertEquals(d(2026, 12, 22), Ausencias.proximo(t, d(2026, 12, 23)).desde());
+        assertNull(Ausencias.proximo(t, d(2026, 12, 24)));
+    }
+}
+```
+
+Run: `mvn -q test -Dtest=AusenciasTest 2>&1 | tail -20`
+Expected: no compila (`Ausencias` no existe).
+
+- [ ] **Step 3: `Ausencias` y `AusenciaDAO`**
+
+`administracion/Ausencias.java`:
+
+```java
+package com.reparaciones.servidor.administracion;
+
+import com.reparaciones.servidor.pedidos.CalendarioLaboral;
+import com.reparaciones.servidor.util.Periodos;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+import java.util.function.Predicate;
+
+/** Días que no viene (spec 2026-12-17-carga-por-puntos §17): tramos, textos y lo que viaja por la API. Puro. */
+public final class Ausencias {
+
+    private Ausencias() {}
+
+    static final DateTimeFormatter DM = DateTimeFormatter.ofPattern("dd/MM");
+
+    /** Días marcados seguidos: entre uno y el siguiente solo hay días que no trabaja. */
+    public record Tramo(LocalDate desde, LocalDate hasta, int dias) {}
+
+    /** Un día con trabajo: la hora (Madrid) de su primera línea, «9:15». */
+    public record DiaTrabajado(LocalDate fecha, String primera) {}
+
+    /** Lo que pinta el calendario de un rango. tramos y desdeHoy no dependen del rango: tramos desde 90 días atrás (la lista
+     *  «Días marcados») y desdeHoy = días marcados de hoy en adelante (el número del interruptor). sinHorario incluye los
+     *  fines de semana. */
+    public record Calendario(List<LocalDate> ausencias, List<DiaTrabajado> trabajados, List<LocalDate> festivos,
+                             List<LocalDate> sinHorario, List<Tramo> tramos, int desdeHoy) {}
+
+    /** Cuerpo del PUT: días a marcar y a quitar. */
+    public record Cambio(@Schema(nullable = true) List<LocalDate> marcar, @Schema(nullable = true) List<LocalDate> quitar) {}
+
+    /** ¿Trabaja ese día? De lunes a viernes, no festivo, y con franja en su horario de esa fecha (1.11.x). */
+    public static Predicate<LocalDate> laborable(Periodos periodos, Set<LocalDate> festivos) {
+        return d -> CalendarioLaboral.esLaborable(d, festivos) && periodos.en(d).franjaDe(d.getDayOfWeek()) != null;
+    }
+
+    public static List<Tramo> tramos(Collection<LocalDate> dias, Predicate<LocalDate> laborable) {
+        List<LocalDate> s = new ArrayList<>(new TreeSet<>(dias));
+        List<Tramo> out = new ArrayList<>();
+        int i = 0;
+        while (i < s.size()) {
+            int j = i;
+            while (j + 1 < s.size() && soloNoLaborables(s.get(j), s.get(j + 1), laborable)) j++;
+            out.add(new Tramo(s.get(i), s.get(j), j - i + 1));
+            i = j + 1;
+        }
+        return out;
+    }
+
+    private static boolean soloNoLaborables(LocalDate a, LocalDate b, Predicate<LocalDate> laborable) {
+        for (LocalDate d = a.plusDays(1); d.isBefore(b); d = d.plusDays(1)) if (laborable.test(d)) return false;
+        return true;
+    }
+
+    /** El tramo que incluye hoy o el siguiente; null si no hay ninguno. */
+    public static Tramo proximo(List<Tramo> tramos, LocalDate hoy) {
+        return tramos.stream().filter(t -> !t.hasta().isBefore(hoy)).findFirst().orElse(null);
+    }
+
+    /** «el 15/12», «del 22/12 al 05/01 (9 días)», separados por «, ». Para el Log. */
+    public static String texto(List<Tramo> tramos) {
+        StringJoiner j = new StringJoiner(", ");
+        for (Tramo t : tramos)
+            j.add(t.dias() == 1 && t.desde().equals(t.hasta()) ? "el " + t.desde().format(DM)
+                    : "del " + t.desde().format(DM) + " al " + t.hasta().format(DM) + " (" + t.dias() + " días)");
+        return j.toString();
+    }
+}
+```
+
+`dao/AusenciaDAO.java`. Las fechas de `Ausencia` son `DATE` y no tienen zona. `FECHA_FIN` de `Reparacion` va en UTC y se pasa a Madrid.
+
+```java
+package com.reparaciones.servidor.dao;
+
+import com.reparaciones.servidor.util.Jornada;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.*;
+import java.util.*;
+
+/** Tabla Ausencia: días enteros que no viene un técnico (spec 2026-12-17-carga-por-puntos §17). */
+@Repository
+public class AusenciaDAO {
+
+    private final JdbcTemplate jdbc;
+
+    public AusenciaDAO(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+
+    private static Timestamp inicio(LocalDate dia) {
+        return Timestamp.from(dia.atStartOfDay(Jornada.MADRID).toInstant());
+    }
+
+    public Set<LocalDate> deTecnico(int idTec, LocalDate desde, LocalDate hasta) {
+        return new TreeSet<>(jdbc.query("SELECT FECHA FROM Ausencia WHERE ID_TEC = ? AND FECHA BETWEEN ? AND ?",
+                (rs, i) -> rs.getDate(1).toLocalDate(), idTec, Date.valueOf(desde), Date.valueOf(hasta)));
+    }
+
+    public Map<Integer, Set<LocalDate>> entre(LocalDate desde, LocalDate hasta) {
+        Map<Integer, Set<LocalDate>> out = new HashMap<>();
+        jdbc.query("SELECT ID_TEC, FECHA FROM Ausencia WHERE FECHA BETWEEN ? AND ?",
+                rs -> { out.computeIfAbsent(rs.getInt(1), k -> new TreeSet<>()).add(rs.getDate(2).toLocalDate()); },
+                Date.valueOf(desde), Date.valueOf(hasta));
+        return out;
+    }
+
+    public Set<Integer> ausentesEl(LocalDate dia) {
+        return new HashSet<>(jdbc.queryForList("SELECT ID_TEC FROM Ausencia WHERE FECHA = ?", Integer.class, Date.valueOf(dia)));
+    }
+
+    @Transactional
+    public void cambiar(int idTec, Collection<LocalDate> marcar, Collection<LocalDate> quitar, int idUsu) {
+        for (LocalDate d : marcar)
+            jdbc.update("INSERT IGNORE INTO Ausencia (ID_TEC, FECHA, CREADO_POR) VALUES (?, ?, ?)", idTec, Date.valueOf(d), idUsu);
+        for (LocalDate d : quitar)
+            jdbc.update("DELETE FROM Ausencia WHERE ID_TEC = ? AND FECHA = ?", idTec, Date.valueOf(d));
+    }
+
+    /** Quita la marca de un día. true si la había. */
+    public boolean quitarUno(int idTec, LocalDate dia) {
+        return jdbc.update("DELETE FROM Ausencia WHERE ID_TEC = ? AND FECHA = ?", idTec, Date.valueOf(dia)) > 0;
+    }
+
+    /** Días con trabajo (una reparación, glass o pulido terminado a su nombre) y la hora de Madrid de la primera línea. */
+    public Map<LocalDate, LocalTime> trabajados(int idTec, LocalDate desde, LocalDate hasta) {
+        Map<LocalDate, LocalTime> out = new TreeMap<>();
+        jdbc.query("SELECT FECHA_FIN FROM Reparacion WHERE ID_TEC = ?"
+                        + " AND (ID_REP LIKE 'R%' OR ID_REP LIKE 'G%' OR ID_REP LIKE 'P%') AND FECHA_FIN >= ? AND FECHA_FIN < ?",
+                rs -> {
+                    LocalDateTime t = Jornada.aMadrid(rs.getTimestamp(1)).toLocalDateTime();
+                    out.merge(t.toLocalDate(), t.toLocalTime(), (a, b) -> a.isBefore(b) ? a : b);
+                }, idTec, inicio(desde), inicio(hasta.plusDays(1)));
+        return out;
+    }
+
+    public String nombre(int idTec) {
+        List<String> n = jdbc.queryForList("SELECT NOMBRE FROM Tecnico WHERE ID_TEC = ?", String.class, idTec);
+        return n.isEmpty() ? "Técnico " + idTec : n.get(0);
+    }
+}
+```
+
+`Reparacion` tiene índice por `ID_TEC` y por `FECHA_FIN` (comprobarlo con `grep -n "INDEX\|KEY" sql/crear_bd.sql | grep -i reparacion`).
+La consulta recorre como mucho 62 días de un técnico.
+
+Run: `mvn -q test -Dtest=AusenciasTest 2>&1 | tail -20`
+Expected: verde.
+
+- [ ] **Step 4: Pruebas del controlador que fallan**
+
+`src/test/java/com/reparaciones/servidor/administracion/AusenciaControllerTest.java`. El esqueleto es el de `HorarioControllerTest`:
+`@SpringBootTest`, `@AutoConfigureMockMvc`, `@Import(UsuariosOperativosTestConfig.class)`, las mismas propiedades y `token(roles)`.
+
+```java
+    @MockBean UsuariosDAO usuariosDao;
+    @MockBean HorarioDAO horarioDao;
+    @MockBean AusenciaDAO ausenciaDao;
+    @MockBean CalendarioLaboral calendario;
+    @MockBean LogDAO logDao;
+    @MockBean RendimientoService rendimiento;
+
+    static final LocalDate HOY = LocalDate.of(2026, 12, 18);   // viernes
+
+    @BeforeEach void montar() {
+        when(rendimiento.hoy()).thenReturn(HOY);
+        when(calendario.festivos()).thenReturn(Set.of(LocalDate.of(2026, 12, 25), LocalDate.of(2027, 1, 1)));
+        when(horarioDao.periodos(21)).thenReturn(new Periodos(List.of()));
+        when(usuariosDao.estado(5)).thenReturn(Optional.of(new UsuariosDAO.Estado(5, "Técnico A", Set.of(Rol.TECNICO), true, 21)));
+    }
+
+    private String rendimiento() { return token(Set.of(Rol.RENDIMIENTO)); }
+
+    @Test void tecnicoYLogisticaNoEntran() throws Exception {
+        for (String t : List.of(token(Set.of(Rol.TECNICO)), token(Set.of(Rol.LOGISTICA)))) {
+            mvc.perform(get("/api/usuarios/5/ausencias?desde=2026-12-01&hasta=2026-12-31").header("Authorization", t))
+                    .andExpect(status().isForbidden());
+            mvc.perform(put("/api/usuarios/5/ausencias").header("Authorization", t).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"marcar\":[\"2026-12-22\"],\"quitar\":[]}")).andExpect(status().isForbidden());
+        }
+        verifyNoInteractions(ausenciaDao);
+    }
+
+    @Test void elCalendarioTraeLoMarcadoLoTrabajadoYLoBloqueado() throws Exception {
+        when(ausenciaDao.deTecnico(eq(21), any(), any())).thenReturn(Set.of(LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 22)));
+        when(ausenciaDao.trabajados(eq(21), any(), any())).thenReturn(Map.of(LocalDate.of(2026, 12, 17), LocalTime.of(9, 15)));
+        mvc.perform(get("/api/usuarios/5/ausencias?desde=2026-12-01&hasta=2026-12-31").header("Authorization", rendimiento()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ausencias", contains("2026-12-10", "2026-12-22")))
+                .andExpect(jsonPath("$.trabajados[0].fecha").value("2026-12-17"))
+                .andExpect(jsonPath("$.trabajados[0].primera").value("9:15"))
+                .andExpect(jsonPath("$.festivos", contains("2026-12-25")))
+                .andExpect(jsonPath("$.sinHorario", hasItem("2026-12-19")))      // sábado
+                .andExpect(jsonPath("$.desdeHoy").value(1))
+                .andExpect(jsonPath("$.tramos.length()").value(2));
+    }
+
+    @Test void masDe62DiasEs422() throws Exception {
+        var r = mvc.perform(get("/api/usuarios/5/ausencias?desde=2026-12-01&hasta=2027-02-15").header("Authorization", rendimiento()))
+                .andExpect(status().isUnprocessableEntity()).andReturn();
+        assertEquals("Rango de 1 a 62 días.", ((ResponseStatusException) r.getResolvedException()).getReason());
+    }
+
+    @Test void unFestivoUnFinDeSemanaOUnDiaConTrabajoNoSeMarcan() throws Exception {
+        when(ausenciaDao.trabajados(eq(21), any(), any())).thenReturn(Map.of(LocalDate.of(2026, 12, 17), LocalTime.of(9, 15)));
+        for (var caso : List.of(
+                new String[]{"2026-12-25", "El 25/12 es festivo."},
+                new String[]{"2026-12-19", "El 19/12 no trabaja según su horario."},
+                new String[]{"2026-12-17", "Ya ha registrado una reparación el 17/12 a las 9:15: ese día sí vino."})) {
+            var r = mvc.perform(put("/api/usuarios/5/ausencias").header("Authorization", rendimiento())
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"marcar\":[\"" + caso[0] + "\"],\"quitar\":[]}"))
+                    .andExpect(status().isUnprocessableEntity()).andReturn();
+            assertEquals(caso[1], ((ResponseStatusException) r.getResolvedException()).getReason());
+        }
+        verify(ausenciaDao, never()).cambiar(anyInt(), any(), any(), anyInt());
+    }
+
+    @Test void marcaYQuitaSoloLoQueCambiaLoApuntaYRehaceElMesSiTocaUnDiaPasado() throws Exception {
+        when(ausenciaDao.deTecnico(eq(21), any(), any())).thenReturn(Set.of(LocalDate.of(2026, 12, 17), LocalDate.of(2026, 12, 22)));
+        mvc.perform(put("/api/usuarios/5/ausencias").header("Authorization", rendimiento()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"marcar\":[\"2026-12-22\",\"2026-12-23\",\"2026-12-24\",\"2026-12-28\"],\"quitar\":[\"2026-12-17\",\"2026-12-21\"]}"))
+                .andExpect(status().isNoContent());
+        verify(ausenciaDao).cambiar(21, List.of(LocalDate.of(2026, 12, 23), LocalDate.of(2026, 12, 24), LocalDate.of(2026, 12, 28)),
+                List.of(LocalDate.of(2026, 12, 17)), 1);
+        verify(logDao).insertar(1, "AUSENCIA",
+                "marcó que Técnico A no viene del 23/12 al 28/12 (3 días); quitó que Técnico A no viene el 17/12");
+        verify(rendimiento).rehacerMes(YearMonth.of(2026, 12));
+    }
+
+    @Test void sinCambiosNoEscribeNada() throws Exception {
+        when(ausenciaDao.deTecnico(eq(21), any(), any())).thenReturn(Set.of(LocalDate.of(2026, 12, 22)));
+        mvc.perform(put("/api/usuarios/5/ausencias").header("Authorization", rendimiento()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"marcar\":[\"2026-12-22\"],\"quitar\":[\"2026-12-23\"]}")).andExpect(status().isNoContent());
+        verify(ausenciaDao, never()).cambiar(anyInt(), any(), any(), anyInt());
+        verifyNoInteractions(logDao);
+        verify(rendimiento, never()).rehacerMes(any());
+    }
+
+    @Test void sinTecnicoEs409() throws Exception {
+        when(usuariosDao.estado(6)).thenReturn(Optional.of(new UsuariosDAO.Estado(6, "Persona B", Set.of(Rol.LOGISTICA), true, null)));
+        mvc.perform(get("/api/usuarios/6/ausencias?desde=2026-12-01&hasta=2026-12-31").header("Authorization", rendimiento()))
+                .andExpect(status().isConflict());
+    }
+```
+
+`UsuarioPrincipal` lleva `idUsu = 1`, como en `HorarioControllerTest`. Los imports de Hamcrest (`contains`, `hasItem`) son los mismos que
+usan las otras pruebas de MockMvc.
+
+`HorarioControllerTest`, añadir:
+
+```java
+    @Test void rendimientoTambienVeYCambiaElHorario() throws Exception {
+        tecnico(5, 21, Set.of(Rol.TECNICO));
+        when(horarioDao.periodos(21)).thenReturn(new Periodos(List.of()));
+        mvc.perform(get("/api/usuarios/5/horario").header("Authorization", token(Set.of(Rol.RENDIMIENTO)))).andExpect(status().isOk());
+    }
+```
+
+`src/test/java/com/reparaciones/servidor/administracion/UsuariosRendimientoTest.java`, con el mismo esqueleto y los mismos
+`@MockBean` (más `UsuarioDAO`, `ReparacionDAO` y `EstadoUsuarioService` si el contexto los pide):
+
+```java
+    @Test void rendimientoVeLaListaPeroNadaMas() throws Exception {
+        when(usuariosDao.listar()).thenReturn(List.of());
+        String t = token(Set.of(Rol.RENDIMIENTO));
+        mvc.perform(get("/api/usuarios").header("Authorization", t)).andExpect(status().isOk());
+        mvc.perform(put("/api/usuarios/5/roles").header("Authorization", t).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"roles\":[\"TECNICO\"]}")).andExpect(status().isForbidden());
+        mvc.perform(put("/api/usuarios/5/papel-estadistica").header("Authorization", t).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"papel\":\"APOYO\"}")).andExpect(status().isForbidden());
+        mvc.perform(put("/api/usuarios/5/desactivar").header("Authorization", t)).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/usuarios/5").header("Authorization", t)).andExpect(status().isForbidden());
+    }
+
+    @Test void laListaDiceQuienNoVieneHoyYSuProximoTramo() throws Exception {
+        when(rendimiento.hoy()).thenReturn(LocalDate.of(2026, 12, 18));
+        when(usuariosDao.listar()).thenReturn(List.of(/* dos técnicos inventados, idTec 21 y 22, con el constructor de UsuarioVista */));
+        when(ausenciaDao.entre(any(), any())).thenReturn(Map.of(
+                21, Set.of(LocalDate.of(2026, 12, 18)),
+                22, Set.of(LocalDate.of(2026, 12, 22), LocalDate.of(2026, 12, 23))));
+        mvc.perform(get("/api/usuarios").header("Authorization", token(Set.of(Rol.ADMIN))))
+                .andExpect(jsonPath("$[0].ausenteHoy").value(true))
+                .andExpect(jsonPath("$[1].ausenteHoy").value(false))
+                .andExpect(jsonPath("$[1].ausenciaDesde").value("2026-12-22"))
+                .andExpect(jsonPath("$[1].ausenciaHasta").value("2026-12-23"));
+    }
+
+    @Test void siFallanLasAusenciasLaListaSaleIgual() throws Exception {
+        when(usuariosDao.listar()).thenReturn(List.of(/* un técnico */));
+        when(ausenciaDao.entre(any(), any())).thenThrow(new RuntimeException("sin base"));
+        mvc.perform(get("/api/usuarios").header("Authorization", token(Set.of(Rol.ADMIN))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].ausenteHoy").value(false));
+    }
+```
+
+Las rutas de roles, activar y borrar se copian tal cual de `UsuariosController`: comprobarlas antes de escribir la prueba.
+
+Run: `mvn -q test -Dtest='AusenciaControllerTest,HorarioControllerTest,UsuariosRendimientoTest' 2>&1 | tail -30`
+Expected: no compila (`AusenciaController` no existe).
+
+- [ ] **Step 5: `AusenciaController`, Usuarios y Horario**
+
+`administracion/AusenciaController.java`:
+
+```java
+@RestController
+@RequestMapping("/api/usuarios/{idUsu}/ausencias")
+@PreAuthorize("hasAnyRole('ADMIN','RENDIMIENTO')")
+public class AusenciaController {
+
+    private static final Logger log = LoggerFactory.getLogger(AusenciaController.class);
+    static final String MSG_NO_TECNICO = "Solo los técnicos tienen días que no viene.";
+    static final DateTimeFormatter HM = DateTimeFormatter.ofPattern("H:mm");
+    static final int DIAS_ATRAS_TRAMOS = 90, MAX_DIAS_RANGO = 62, MAX_DIAS_CAMBIO = 366;
+
+    // constructor con UsuariosDAO, HorarioDAO, AusenciaDAO, CalendarioLaboral, LogDAO y RendimientoService
+
+    @GetMapping
+    @ApiResponses({ @ApiResponse(responseCode = "200"), @ApiResponse(responseCode = "404", content = @Content),
+            @ApiResponse(responseCode = "409", content = @Content), @ApiResponse(responseCode = "422", content = @Content) })
+    public Ausencias.Calendario leer(@PathVariable int idUsu,
+                                     @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+                                     @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+        if (hasta.isBefore(desde) || desde.plusDays(MAX_DIAS_RANGO - 1).isBefore(hasta)) throw regla("Rango de 1 a 62 días.");
+        int idTec = tecnico(exigir(idUsu));
+        LocalDate hoy = rendimiento.hoy();
+        Set<LocalDate> fest = calendario.festivos();
+        Predicate<LocalDate> lab = Ausencias.laborable(horarioDao.periodos(idTec), fest);
+        LocalDate ini = min(desde, hoy.minusDays(DIAS_ATRAS_TRAMOS)), fin = max(hasta, hoy.plusDays(MAX_DIAS_CAMBIO));
+        Set<LocalDate> marcadas = ausenciaDao.deTecnico(idTec, ini, fin);
+        List<LocalDate> enRango = marcadas.stream().filter(d -> !d.isBefore(desde) && !d.isAfter(hasta)).sorted().toList();
+        List<Ausencias.Tramo> tramos = Ausencias.tramos(
+                marcadas.stream().filter(d -> !d.isBefore(hoy.minusDays(DIAS_ATRAS_TRAMOS))).toList(), lab);
+        List<Ausencias.DiaTrabajado> trab = hoy.isBefore(desde) ? List.of()
+                : ausenciaDao.trabajados(idTec, desde, min(hasta, hoy)).entrySet().stream()
+                        .map(e -> new Ausencias.DiaTrabajado(e.getKey(), e.getValue().format(HM))).toList();
+        List<LocalDate> festivos = new ArrayList<>(), sinHorario = new ArrayList<>();
+        for (LocalDate d = desde; !d.isAfter(hasta); d = d.plusDays(1)) {
+            if (fest.contains(d)) festivos.add(d);
+            else if (!lab.test(d)) sinHorario.add(d);
+        }
+        int desdeHoy = (int) marcadas.stream().filter(d -> !d.isBefore(hoy)).count();
+        return new Ausencias.Calendario(enRango, trab, festivos, sinHorario, tramos, desdeHoy);
+    }
+
+    @PutMapping
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ApiResponses({ @ApiResponse(responseCode = "204", content = @Content), @ApiResponse(responseCode = "404", content = @Content),
+            @ApiResponse(responseCode = "409", content = @Content), @ApiResponse(responseCode = "422", content = @Content) })
+    public void cambiar(@PathVariable int idUsu, @RequestBody Ausencias.Cambio c, @AuthenticationPrincipal UsuarioPrincipal principal) {
+        UsuariosDAO.Estado e = exigir(idUsu);
+        int idTec = tecnico(e);
+        List<LocalDate> marcar = c.marcar() == null ? List.of() : c.marcar();
+        List<LocalDate> quitar = c.quitar() == null ? List.of() : c.quitar();
+        if (marcar.contains(null) || quitar.contains(null)) throw regla("Falta una fecha.");
+        for (LocalDate d : marcar) if (quitar.contains(d)) throw regla("El " + d.format(Ausencias.DM) + " está para marcar y para quitar.");
+        LocalDate hoy = rendimiento.hoy();
+        List<LocalDate> todas = Stream.concat(marcar.stream(), quitar.stream()).sorted().toList();
+        if (todas.isEmpty()) return;
+        if (todas.get(0).isBefore(hoy.minusDays(MAX_DIAS_CAMBIO)) || todas.get(todas.size() - 1).isAfter(hoy.plusDays(MAX_DIAS_CAMBIO)))
+            throw regla("Solo se puede marcar hasta un año antes o después de hoy.");
+        Set<LocalDate> fest = calendario.festivos();
+        Predicate<LocalDate> lab = Ausencias.laborable(horarioDao.periodos(idTec), fest);
+        List<LocalDate> aMarcar = marcar.stream().distinct().sorted().toList();
+        for (LocalDate d : aMarcar) {
+            if (fest.contains(d)) throw regla("El " + d.format(Ausencias.DM) + " es festivo.");
+            if (!lab.test(d)) throw regla("El " + d.format(Ausencias.DM) + " no trabaja según su horario.");
+        }
+        if (!aMarcar.isEmpty()) {
+            Map<LocalDate, LocalTime> trab = ausenciaDao.trabajados(idTec, aMarcar.get(0), aMarcar.get(aMarcar.size() - 1));
+            for (LocalDate d : aMarcar)
+                if (trab.containsKey(d)) throw regla("Ya ha registrado una reparación el " + d.format(Ausencias.DM)
+                        + " a las " + trab.get(d).format(HM) + ": ese día sí vino.");
+        }
+        Set<LocalDate> ya = ausenciaDao.deTecnico(idTec, todas.get(0), todas.get(todas.size() - 1));
+        List<LocalDate> nuevos = aMarcar.stream().filter(d -> !ya.contains(d)).toList();
+        List<LocalDate> quitados = quitar.stream().distinct().filter(ya::contains).sorted().toList();
+        if (nuevos.isEmpty() && quitados.isEmpty()) return;
+        ausenciaDao.cambiar(idTec, nuevos, quitados, principal.getIdUsu());
+        StringJoiner det = new StringJoiner("; ");
+        if (!nuevos.isEmpty()) det.add("marcó que " + e.nombre() + " no viene " + Ausencias.texto(Ausencias.tramos(nuevos, lab)));
+        if (!quitados.isEmpty()) det.add("quitó que " + e.nombre() + " no viene " + Ausencias.texto(Ausencias.tramos(quitados, lab)));
+        logDao.insertar(principal.getIdUsu(), "AUSENCIA", det.toString());
+        if (Stream.concat(nuevos.stream(), quitados.stream()).anyMatch(d -> d.isBefore(hoy))) {
+            try {
+                rendimiento.rehacerMes(YearMonth.from(hoy));   // un día pasado cambia jornadas (spec §7); también invalida la vista
+            } catch (RuntimeException ex) {
+                log.warn("Días que no viene: no se pudo rehacer el mes; lo hará la tarea de cada hora", ex);
+            }
+        }
+    }
+    // exigir(idUsu): 404 si no existe, como HorarioController.exigir; tecnico(e): 409 MSG_NO_TECNICO si e.idTec() == null;
+    // regla(msg): 422; min y max de LocalDate.
+}
+```
+
+En el `Ausencias.tramos(quitados, lab)` del Log, un día quitado que no es laborable (se dejó de trabajar ese día) sale suelto.
+Está bien así.
+
+Aunque `rehacerMes` tarda menos de 5 s (§11.3), va dentro de la petición. Es como el cambio de grupo de la Tarea 14.
+
+`UsuarioVista`: se añaden al final `boolean ausenteHoy, @Schema(nullable = true) LocalDate ausenciaDesde,
+@Schema(nullable = true) LocalDate ausenciaHasta` y este método:
+
+```java
+    public UsuarioVista conAusencia(boolean hoy, LocalDate desde, LocalDate hasta) {
+        return new UsuarioVista(/* todos los campos de antes */, hoy, desde, hasta);
+    }
+```
+
+`conHorario` copia también los tres campos. `UsuariosDAO.listar()` los construye con `false, null, null`. Hay que actualizar todo
+`new UsuarioVista(` en las pruebas; para encontrarlos: `grep -rn "new UsuarioVista(" src`.
+
+`UsuariosController`:
+- El constructor gana, al final, `AusenciaDAO ausenciaDao, CalendarioLaboral calendario`. Se actualiza la construcción en
+  `PapelEstadisticaTest` y en `UsuariosControllerTest` si lo construye a mano.
+- `listar()` lleva `@PreAuthorize("hasAnyRole('ADMIN','RENDIMIENTO')")` en el método: así manda sobre el de la clase, que sigue siendo ADMIN.
+- Después de `conHorario`, si el usuario tiene `idTec`:
+
+```java
+        LocalDate hoy = rendimiento.hoy();
+        Map<Integer, Set<LocalDate>> aus;
+        Set<LocalDate> fest;
+        try {
+            aus = ausenciaDao.entre(hoy, hoy.plusDays(AusenciaController.MAX_DIAS_CAMBIO));
+            fest = aus.isEmpty() ? Set.of() : calendario.festivos();
+        } catch (RuntimeException e) {
+            log.warn("Usuarios: no se pudieron leer los días que no viene; la lista sale sin ellos", e);
+            aus = Map.of();
+            fest = Set.of();
+        }
+        // dentro del map de cada usuario, con su idTec y sus días d (si hay):
+        //   Ausencias.Tramo t = Ausencias.proximo(Ausencias.tramos(d, Ausencias.laborable(periodos, fest)), hoy);
+        //   u = u.conAusencia(d.contains(hoy), t == null ? null : t.desde(), t == null ? null : t.hasta());
+```
+
+Los `periodos` de cada técnico salen de `horarioDao.todos()`; si no tiene, `new Periodos(List.of())`. `listar()` ya lee los
+horarios para `conHorario`: se reutiliza esa lectura.
+
+`HorarioController`: la anotación de la clase pasa a `@PreAuthorize("hasAnyRole('ADMIN','RENDIMIENTO')")`. El log de
+`CAMBIAR_HORARIO` y `BORRAR_HORARIO` ya apunta el usuario que lo hace.
+
+Run: `mvn -q test -Dtest='AusenciaControllerTest,HorarioControllerTest,UsuariosRendimientoTest,PapelEstadisticaTest,UsuariosControllerTest,RolesUsuariosTest' 2>&1 | tail -30`
+Expected: verde.
+
+- [ ] **Step 6: Se quita sola al registrar (pruebas que fallan)**
+
+`src/test/java/com/reparaciones/servidor/service/AusenciaAlRegistrarTest.java`:
+
+```java
+class AusenciaAlRegistrarTest {
+
+    final AusenciaDAO dao = mock(AusenciaDAO.class);
+    final LogDAO logDao = mock(LogDAO.class);
+    final Clock reloj = Clock.fixed(LocalDate.of(2026, 12, 18).atTime(10, 42).atZone(Jornada.MADRID).toInstant(), Jornada.MADRID);
+    final AusenciaAlRegistrar a = new AusenciaAlRegistrar(dao, logDao, reloj);
+
+    @Test void siEstabaMarcadoHoyLoQuitaYLoApunta() {
+        when(dao.quitarUno(21, LocalDate.of(2026, 12, 18))).thenReturn(true);
+        when(dao.nombre(21)).thenReturn("Técnico A");
+        a.alRegistrar(21);
+        verify(logDao).insertarIntento("ERP", "AUSENCIA",
+                "quitó que Técnico A no viene el 18/12: ha registrado una reparación a las 10:42");
+    }
+
+    @Test void siNoEstabaMarcadoNoApuntaNada() {
+        a.alRegistrar(21);
+        verify(dao).quitarUno(21, LocalDate.of(2026, 12, 18));
+        verifyNoInteractions(logDao);
+    }
+
+    @Test void siFallaElLogElGuardadoSigue() {
+        when(dao.quitarUno(anyInt(), any())).thenReturn(true);
+        doThrow(new RuntimeException("sin log")).when(logDao).insertarIntento(any(), any(), any());
+        assertDoesNotThrow(() -> a.alRegistrar(21));
+    }
+}
+```
+
+En `GuardadoReparacionTest`: el montaje pasa a `new GuardadoReparacion(dao, taller, ausencias)`, con
+`final AusenciaAlRegistrar ausencias = mock(AusenciaAlRegistrar.class);`. Se añade:
+
+```java
+    @Test void terminarSuAsignacionQuitaLaMarcaDeHoy() {
+        guardado.insertarCompleta(List.of(fila()), IMEI, 21, null, "A1", "NORMAL", 1);
+        verify(ausencias).alRegistrar(21);
+    }
+
+    @Test void unaCorreccionSinAsignacionNoLaQuita() {
+        guardado.insertarCompleta(List.of(fila()), IMEI, 21, null, null, "NORMAL", 1);
+        verify(ausencias, never()).alRegistrar(anyInt());
+    }
+
+    @Test void guardarUnaFilaLaQuita() {
+        when(dao.guardarFilaIndividual(any(), any(), anyInt(), any(), any())).thenReturn("R1");
+        guardado.guardarFilaIndividual(List.of(fila()), IMEI, 21, null, "A1", 1);
+        verify(ausencias).alRegistrar(21);
+    }
+
+    @Test void completarPulidosLaQuitaACadaTecnico() {
+        when(dao.completarPulidoLote(List.of("AP1", "AP2"))).thenReturn(new LinkedHashSet<>(List.of(21, 22)));
+        guardado.completarPulidos(List.of("AP1", "AP2"));
+        verify(ausencias).alRegistrar(21);
+        verify(ausencias).alRegistrar(22);
+    }
+
+    @Test void editarNoLaQuita() {
+        // con el montaje que ya usan las pruebas de editarReparacion
+        verify(ausencias, never()).alRegistrar(anyInt());
+    }
+```
+
+`fila()` e `IMEI` son los ayudantes que ya tiene la prueba; si se llaman de otra forma, se usan esos.
+
+Run: `mvn -q test -Dtest='AusenciaAlRegistrarTest,GuardadoReparacionTest' 2>&1 | tail -20`
+Expected: no compila.
+
+- [ ] **Step 7: `AusenciaAlRegistrar`, `GuardadoReparacion` y pulidos**
+
+`service/AusenciaAlRegistrar.java`:
+
+```java
+/** Si un técnico registra trabajo en un día marcado como que no viene, la marca se quita en la misma transacción y va al Log
+ *  (spec 2026-12-17-carga-por-puntos §17). Solo la de hoy: lo que se registra desde el formulario es de ahora. */
+@Service
+public class AusenciaAlRegistrar {
+
+    private static final Logger log = LoggerFactory.getLogger(AusenciaAlRegistrar.class);
+    private static final DateTimeFormatter DM = DateTimeFormatter.ofPattern("dd/MM"), HM = DateTimeFormatter.ofPattern("H:mm");
+
+    private final AusenciaDAO dao;
+    private final LogDAO logDao;
+    private final Clock clock;
+
+    @Autowired
+    public AusenciaAlRegistrar(AusenciaDAO dao, LogDAO logDao) { this(dao, logDao, Clock.system(Jornada.MADRID)); }
+
+    AusenciaAlRegistrar(AusenciaDAO dao, LogDAO logDao, Clock clock) { this.dao = dao; this.logDao = logDao; this.clock = clock; }
+
+    @Transactional
+    public void alRegistrar(int idTec) {
+        LocalDateTime ahora = LocalDateTime.now(clock.withZone(Jornada.MADRID));
+        if (!dao.quitarUno(idTec, ahora.toLocalDate())) return;
+        try {
+            logDao.insertarIntento(RendimientoService.ACTOR, "AUSENCIA", "quitó que " + dao.nombre(idTec) + " no viene el "
+                    + ahora.format(DM) + ": ha registrado una reparación a las " + ahora.format(HM));
+        } catch (RuntimeException e) {
+            log.warn("Días que no viene: no se pudo apuntar en el Log que se quitó la marca de hoy", e);
+        }
+    }
+}
+```
+
+`GuardadoReparacion`:
+- El constructor gana `AusenciaAlRegistrar ausencias`.
+- En `insertarCompleta`, después de `taller.aplicar(...)`: `if (idAsignacion != null) ausencias.alRegistrar(idTec);`. Sin
+  asignación es la corrección de LOGISTICA (una edición) y no quita la marca (spec §17).
+- En `guardarFilaIndividual`, antes del `return`: `ausencias.alRegistrar(idTec);`.
+- Método nuevo:
+
+```java
+    /** «Completar» de Pulidos: cierra los pulidos y quita la marca de hoy de cada técnico (spec §17). */
+    @Transactional
+    public void completarPulidos(List<String> ids) {
+        for (int idTec : dao.completarPulidoLote(ids)) ausencias.alRegistrar(idTec);
+    }
+```
+
+`ReparacionDAO`:
+- `completarPulido` devuelve `((Number) row.get("ID_TEC")).intValue()`.
+- `completarPulidoLote` devuelve los técnicos en orden:
+
+```java
+    @Transactional
+    public Set<Integer> completarPulidoLote(List<String> ids) {
+        Set<Integer> tecs = new LinkedHashSet<>();
+        for (String idAP : ids) tecs.add(completarPulido(idAP));
+        return tecs;
+    }
+```
+
+Si `completarPulidoLote` no tenía `@Transactional`, se deja como estaba: la transacción la abre `completarPulidos`.
+
+`PulidoController`:
+- El constructor gana, al final, `GuardadoReparacion guardado`.
+- `completarLote` llama a `guardado.completarPulidos(req.ids())` en vez de `dao.completarPulidoLote(req.ids())`.
+- `FiltroTecnicoControllersTest` construye el controlador con `mock(GuardadoReparacion.class)` al final.
+
+`GuardadoReparacionTransaccionTest`: el bean de su `@Configuration` se construye con `mock(AusenciaAlRegistrar.class)`.
+
+**Glass del formulario:** comprobar con `grep -n "insertarCompleta\|guardarFilaIndividual" src/main/java -r` que el glass se
+guarda por los mismos dos caminos, con su asignación AG. Si hubiera otro camino de guardado desde el formulario, se le añade la
+misma llamada. La glass automática «Abrir» (0.9.11) no la quita: la crea el ERP, no el técnico.
+
+Run: `mvn -q test -Dtest='AusenciaAlRegistrarTest,GuardadoReparacion*,FiltroTecnicoControllersTest,ReparacionDAO*' 2>&1 | tail -20`
+Expected: verde.
+
+- [ ] **Step 8: `@MockBean` en las `@SpringBootTest` y suite**
+
+Aplicar la regla de arriba a cada clase que sale de `grep -rl "@SpringBootTest" src/test/java`. Después:
+
+Run: `mvn -q test 2>&1 | tail -15`
+Expected: verde, y que no tarde más que antes. Si una clase tarda 30 s más, le falta un `@MockBean`.
+
+- [ ] **Step 9: Commit**
+
+```bash
+git add -A src sql
+git commit -m "feat(usuarios): dias que no viene (tabla, API y Log), Usuarios y horario para RENDIMIENTO, y la marca de hoy se quita al registrar"
+```
+
+---
+
+### Task 24: Lo que hace un día que no viene: panel, glass automática y nivel (servidor)
+
+**Cambia código de:** Tarea 7 (`Niveles.ritmo`), 11 (`RendimientoService`: constructor, `rehacerMes` y `vistaTecnicos`), 12
+(`CargaTecnicosRespuesta`, `ReparacionController.filas`), 20 (`ritmo`) y la 3b (`GlassController.predecir`,
+`CargaAsignacionesService`).
+
+**Files:**
+- Create: `ren/DiasAusente.java`
+- Modify: `ren/Niveles.java`, `ren/RendimientoService.java`, `service/CargaAsignacionesService.java`,
+  `model/CargaTecnicosRespuesta.java`, `controller/ReparacionController.java`, `controller/GlassController.java`
+- Test: `rendimiento/NivelesTest.java`, `rendimiento/RendimientoServiceTest.java` (y `RendimientoRitmoTest` y
+  `RendimientoCambiosTest`, que construyen el servicio), `controller/CargaTecnicosControllerTest.java`,
+  `controller/PrediccionGlassControllerTest.java`
+
+**Interfaces:**
+- Consumes: `AusenciaDAO.entre` y `ausentesEl` (Tarea 23).
+- Produces:
+  - `interface DiasAusente { boolean en(int idTec, LocalDate dia); DiasAusente NINGUNO; static DiasAusente de(Map<Integer, Set<LocalDate>>) }`.
+  - `Niveles.ritmo(marcados, horarios, festivos, desde, hasta, DiasAusente)`. La firma de antes queda y llama a esta con `NINGUNO`.
+  - `RendimientoService(..., LogDAO logDao, AusenciaDAO ausenciaDao)` y el de paquete `(..., AusenciaDAO ausenciaDao, Clock clock)`.
+  - `DiasAusente RendimientoService.ausencias(LocalDate desde, LocalDate hasta)`, de paquete.
+  - `CargaAsignacionesService.Estado` gana `Set<Integer> ausentes`, al final.
+  - `CargaTecnicosRespuesta.FilaCarga` gana `boolean ausente`, al final.
+
+- [ ] **Step 1: Prueba de `Niveles` que falla**
+
+En `NivelesTest`:
+
+```java
+    @Test void unDiaQueNoVieneNoEsJornadaYSusPuntosNoEntranEnElNivel() {
+        var ev = List.of(e(1, LUN.atTime(10, 0), 1.0, false), e(1, VIE.atTime(10, 0), 3.0, false));
+        DiasAusente aus = DiasAusente.de(Map.of(1, Set.of(VIE)));
+        var r = Niveles.ritmo(ev, TALLER, Set.of(), LUN, VIE, aus).get(1);
+        assertEquals(1.0, r.puntos(), 1e-9);
+        assertEquals(1.125, r.jornadas(), 1e-9);        // solo el lunes (9 h)
+        assertEquals(3.0, r.puntosExtra(), 1e-9);       // lo editado ese día: fuera del nivel, como lo de fuera de horario
+        assertEquals(0.0, r.horasExtra(), 1e-9);        // y no suma horas extra
+    }
+```
+
+Run: `mvn -q test -Dtest=NivelesTest 2>&1 | tail -20`
+Expected: no compila.
+
+- [ ] **Step 2: `DiasAusente` y `Niveles.ritmo`**
+
+`ren/DiasAusente.java`:
+
+```java
+package com.reparaciones.servidor.rendimiento;
+
+import java.time.LocalDate;
+import java.util.Map;
+import java.util.Set;
+
+/** Días que no viene cada técnico (spec §17), para el cálculo del nivel. Puro. */
+@FunctionalInterface
+public interface DiasAusente {
+
+    boolean en(int idTec, LocalDate dia);
+
+    DiasAusente NINGUNO = (t, d) -> false;
+
+    static DiasAusente de(Map<Integer, Set<LocalDate>> dias) {
+        return (t, d) -> dias.getOrDefault(t, Set.of()).contains(d);
+    }
+}
+```
+
+`Niveles.ritmo`. La firma de cinco argumentos llama a la nueva con `DiasAusente.NINGUNO`. La nueva:
+
+```java
+    /** Ritmo por técnico entre dos días (incluidos). Un día que no viene (spec §7 y §17) no es jornada, y lo que tenga ese
+     *  día (solo puede venir de editar) no entra en su nivel ni en sus horas extra: sus puntos van a puntosExtra, que es lo
+     *  que no cuenta en el nivel pero sí en lo que genera el taller. */
+    public static Map<Integer, Ritmo> ritmo(List<Evento> marcados, Jornadas.Horarios horarios, Set<LocalDate> festivos,
+                                            LocalDate desde, LocalDate hasta, DiasAusente ausente) {
+        List<Evento> cuentan = new ArrayList<>();
+        Map<Integer, double[]> acc = new HashMap<>();
+        for (Evento e : marcados) {
+            if (e.dia().isBefore(desde) || e.dia().isAfter(hasta)) continue;
+            double[] a = acc.computeIfAbsent(e.idTec(), k -> new double[4]);
+            if (ausente.en(e.idTec(), e.dia()) || e.extra()) a[2] += e.puntos();
+            else a[0] += e.puntos();
+            if (!ausente.en(e.idTec(), e.dia())) cuentan.add(e);
+        }
+        for (Jornadas.DiaJornada d : Jornadas.jornadas(cuentan, horarios))
+            acc.computeIfAbsent(d.idTec(), k -> new double[4])[1] += d.jornadas();
+        for (Jornadas.HorasExtra h : Jornadas.horasExtra(cuentan, horarios, festivos))
+            acc.computeIfAbsent(h.idTec(), k -> new double[4])[3] += h.horas();
+        Map<Integer, Ritmo> out = new HashMap<>();
+        acc.forEach((id, a) -> out.put(id, new Ritmo(a[0], a[1], a[2], a[3])));
+        return out;
+    }
+```
+
+Run: `mvn -q test -Dtest=NivelesTest 2>&1 | tail -20`
+Expected: verde.
+
+- [ ] **Step 3: `RendimientoService` con los días que no viene**
+
+Prueba en `RendimientoServiceTest`. El montaje gana `final AusenciaDAO ausenciaDao = mock(AusenciaDAO.class);` y el servicio se
+construye con él antes del reloj. Lo mismo en `RendimientoRitmoTest` y `RendimientoCambiosTest`.
+
+```java
+    @Test void rehacerElMesLeeLosDiasQueNoVieneDeLaVentana() {
+        s.rehacerMes(DIC);
+        verify(ausenciaDao).entre(LocalDate.of(2026, 7, 6), LocalDate.of(2026, 11, 30));
+    }
+
+    @Test void unDiaQueNoVieneNoCuentaEnElEsteMesDeLaVista() {
+        LocalDate lun = LocalDate.of(2026, 12, 14), mar = LocalDate.of(2026, 12, 15);
+        when(dao.filas(any(), any())).thenReturn(List.of(
+                new RendimientoDAO.Fila(new FilaTrabajo("R1", 1, A, lun.atTime(10, 0), "bati13", null), false),
+                new RendimientoDAO.Fila(new FilaTrabajo("R2", 1, "350000000000002", mar.atTime(10, 0), "bati13", null), false)));
+        when(ausenciaDao.entre(any(), any())).thenReturn(Map.of(1, Set.of(mar)));
+        var f = s.vistaTecnicos().filas().stream().filter(x -> x.idTec() == 1).findFirst().orElseThrow();
+        assertEquals(1.0 / 1.125, f.estaSemana(), 1e-9);   // solo el lunes es jornada
+        assertEquals(2.0, s.vistaTecnicos().produccion().puntos(), 1e-9);   // lo que genera el taller cuenta los dos
+    }
+```
+
+En la vista, `produccion.puntos` es de los eventos en horario. Un día que no viene no cambia si un evento es en horario o no, así
+que cuenta igual (spec §17).
+
+Implementación:
+- `RendimientoService` guarda `AusenciaDAO ausenciaDao`, el último antes del reloj.
+- Método nuevo:
+
+```java
+    DiasAusente ausencias(LocalDate desde, LocalDate hasta) {
+        return DiasAusente.de(ausenciaDao.entre(desde, hasta));
+    }
+```
+
+- `rehacerMes`: si `!hasta.isBefore(desde)`, `Niveles.ritmo(ev, h, fest, desde, hasta, ausencias(desde, hasta))`.
+- `vistaTecnicos`: una sola lectura, `DiasAusente aus = ausencias(iniMesAnt.isBefore(iniSemAnt) ? iniMesAnt : iniSemAnt, ayer);`,
+  y los cuatro `Niveles.ritmo(...)` con `aus`.
+- `ritmo(desde, hasta, v7)`: también con `ausencias(desde, hasta)`. Con la v7, el programa externo no conoce los días que no
+  viene. La diferencia solo aparece si se edita una reparación de un día marcado, y el script la enseña como diferencia.
+
+Run: `mvn -q test -Dtest='RendimientoServiceTest,RendimientoRitmoTest,RendimientoCambiosTest,NivelesTest' 2>&1 | tail -20`
+Expected: verde.
+
+- [ ] **Step 4: Panel y glass automática (pruebas que fallan)**
+
+`CargaTecnicosControllerTest` (ya tiene `@MockBean AusenciaDAO` por la Tarea 23):
+
+```java
+    @Test void quienNoVieneHoySaleAusenteSinPorcentajesNiPuntos() throws Exception {
+        when(ausenciaDao.ausentesEl(any())).thenReturn(Set.of(2));
+        // técnicos activos 1 y 2, como en las otras pruebas de esta clase; token con LOGISTICA y RENDIMIENTO
+        mvc.perform(get("/api/reparaciones/carga-tecnicos").header("Authorization", tokenRendimiento()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total[?(@.idTec == 2)].ausente", hasItem(true)))
+                .andExpect(jsonPath("$.total[?(@.idTec == 2)].pctHecho", hasItem(0.0)))
+                .andExpect(jsonPath("$.total[?(@.idTec == 2)].puntosCien", hasItem(nullValue())))
+                .andExpect(jsonPath("$.total[?(@.idTec == 1)].ausente", hasItem(false)))
+                .andExpect(jsonPath("$.pedidos[?(@.idTec == 2)].ausente", hasItem(true)));
+    }
+```
+
+`PrediccionGlassControllerTest`:
+
+```java
+    @Test void laGlassAutomaticaNoLeDaNadaAQuienNoViene() throws Exception {
+        // dos técnicos de glass activos, 1 y 2, sin carga; el 1 no viene hoy
+        when(ausenciaDao.ausentesEl(any())).thenReturn(Set.of(1));
+        mvc.perform(post("/api/glass/prediccion").header("Authorization", tokenLogistica())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"imei\":\"350000000000001\",\"conCliente\":false,\"verdes\":[]}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.idTec").value(2));
+    }
+```
+
+Los ayudantes de token y de técnicos son los que ya tienen esas clases: si se llaman de otra forma, se usan esos.
+
+Run: `mvn -q test -Dtest='CargaTecnicosControllerTest,PrediccionGlassControllerTest' 2>&1 | tail -20`
+Expected: falla (`ausente` no existe; la glass va al 1).
+
+- [ ] **Step 5: Implementación**
+
+`CargaAsignacionesService`:
+- El constructor gana `AusenciaDAO ausenciaDao`.
+- `Estado` gana `Set<Integer> ausentes` al final, con este javadoc: «quién no viene hoy (spec §17); vacío si esa consulta falla».
+- En `cargar()`, con la misma degradación que los horarios:
+
+```java
+        Set<Integer> ausentes;
+        try {
+            ausentes = ausenciaDao.ausentesEl(LocalDate.now(Jornada.MADRID));
+        } catch (RuntimeException e) {
+            // degradación deliberada: sin los días que no viene, el panel y la glass siguen como antes
+            log.warn("AusenciaDAO.ausentesEl() falló; la carga sale sin los días que no viene", e);
+            ausentes = Set.of();
+        }
+        return new Estado(abiertas, cerradasHoy, corte.toLocalDateTime(), horarios, ausentes);
+```
+
+`CargaTecnicosRespuesta.FilaCarga` gana `boolean ausente` al final, y el javadoc dice: «ausente: hoy no viene (spec §12.1); va con
+los % a 0 y sin puntos».
+
+`ReparacionController.filas(...)`:
+
+```java
+                    boolean ausente = estado.ausentes().contains(t.getIdTec());
+                    boolean conPuntos = verPuntos && p != null && !ausente;
+                    ...
+                    return new CargaTecnicosRespuesta.FilaCarga(
+                            t.getIdTec(), t.getNombre(), ausente ? 0 : pctHecho, ausente ? 0 : pctPendiente,
+                            /* el resto igual */, ausente);
+```
+
+El desglose (los recuentos del tooltip) se deja como está: lo hecho hoy por un técnico que no viene es raro, y si lo hay, la
+marca se habrá quitado sola (Tarea 23).
+
+`GlassController.predecir`:
+
+```java
+        List<Tecnico> presentes = tecnicoDao.getAllActivos().stream()
+                .filter(t -> !estado.ausentes().contains(t.getIdTec())).toList();   // spec §17: sigue siendo de glass, a mano sí
+        Tecnico t = PrediccionGlass.elegir(presentes, estado.abiertas(), ...);
+```
+
+`PrediccionGlass` no cambia.
+
+Hay que buscar quién más construye `CargaAsignacionesService.Estado` o `FilaCarga` (en el código y en las pruebas) y
+añadirles el campo nuevo:
+
+```bash
+grep -rn "Estado(\|new CargaTecnicosRespuesta.FilaCarga(\|new FilaCarga(" src --include=*.java | grep -v "UsuariosDAO\|EstadoUsuario"
+```
+
+Run: `mvn -q test 2>&1 | tail -15`
+Expected: verde.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add -A src
+git commit -m "feat(rendimiento): el dia que no viene no es jornada, sale Ausente en la carga y la glass automatica no le da nada"
+```
+
+---
+
+### Task 25: Igualación de glass, marco y láser y su escala (servidor y script)
+
+**Cambia código de:**
+- Tarea 1 (migración): tabla `Igualacion_glass`.
+- Tarea 6: `DificultadPuntosDAO` y `DificultadController`.
+- Tarea 10: `RendimientoDAO`.
+- Tarea 11: `RendimientoService.tareaHoraria` y `calibradoEsteMes`.
+- Tarea 13: `tablaPuntos`, `cambiarPuntos`, `VistasRendimiento.FilaPuntosVista`, el controlador y el registro.
+- Tarea 20: el script.
+
+**Files:**
+- Create: `ren/IgualacionGlass.java`
+- Modify:
+  - `ren/RendimientoService.java`, `ren/RendimientoDAO.java`, `ren/VistasRendimiento.java`, `ren/RendimientoController.java`
+  - `dao/DificultadPuntosDAO.java`, `controller/DificultadController.java`
+  - `sql/migracion-carga-puntos.sql`, `sql/crear_bd.sql`
+- Modify (fuera de los repos): `C:\Users\dev\Documents\Apuntes\calidad-taller-comparar\comparar-carga.py` y su `LEEME.md`
+- Test:
+  - Create: `rendimiento/IgualacionGlassTest.java`
+  - Modify: `rendimiento/RendimientoServiceTest.java`, `rendimiento/RendimientoCambiosTest.java`, `rendimiento/RendimientoControllerTest.java`, `rendimiento/RendimientoDAOTest.java`
+
+**Interfaces:**
+- Consumes: `CalibracionFilas.MEDIBLES` (Tarea 8), `DiasAusente` (Tarea 24), `Papel.cuentaEnEquipo()` (Tarea 22), `Valores.v7()`.
+- Produces:
+  - `IgualacionGlass`:
+    - constantes `CLAVES` (`glass`, `marco`, `laser`) y `MIN_DIAS = 30`;
+    - `record Medida(Double r, Double g, int diasR, int diasG)` con `Double factor()`;
+    - `Medida medir(List<Evento>, Jornadas.Horarios, Set<Integer> equipo, DiasAusente, LocalDate desde, LocalDate hasta)`;
+    - `Map<String, Double> valores(double factor)`;
+    - `boolean calculaElErp(String clave)`.
+  - Tabla `Igualacion_glass` y, en `RendimientoDAO`, `boolean hayIgualacion(YearMonth)`, `void guardarIgualacion(YearMonth, IgualacionGlass.Medida)` e `IgualacionGlass.Medida ultimaIgualacion()`.
+  - `DificultadPuntosDAO.guardarIgualado(String clave, double puntos)`.
+  - `RendimientoService.igualarGlass(YearMonth)` y `RendimientoService.escalaGlass(LocalDate desde, LocalDate hasta, boolean v7)`.
+  - `VistasRendimiento.FilaPuntosVista` gana, al final, `@Schema(nullable = true) String igualado`.
+  - `record VistasRendimiento.EscalaGlass(Double r, Double g, int diasR, int diasG, Double factor)`.
+  - `GET /api/rendimiento/escala-glass?desde&hasta&v7` → `EscalaGlass` (RENDIMIENTO, ADMIN; de 1 a 400 días, si no 422).
+  - Acción de Log `IGUALACION_GLASS`, también en el registro de la pestaña.
+
+**Por qué un endpoint aparte y no ampliar `/ritmo`:** `/ritmo` suma por técnico y periodo. R y G salen de otra cosa: de cada día
+de cada técnico, con la parte de sus puntos que es de glass. Además, el endpoint usa el mismo `IgualacionGlass.medir` que el día 1,
+así que lo que enseña el script es justo lo que calcula el ERP.
+
+- [ ] **Step 1: Pruebas de `IgualacionGlass` que fallan**
+
+`src/test/java/com/reparaciones/servidor/rendimiento/IgualacionGlassTest.java`:
+
+```java
+package com.reparaciones.servidor.rendimiento;
+
+import com.reparaciones.servidor.estadisticas.Evento;
+import com.reparaciones.servidor.estadisticas.Jornadas;
+import com.reparaciones.servidor.estadisticas.Tarea;
+import com.reparaciones.servidor.util.Horario;
+import org.junit.jupiter.api.Test;
+
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.util.*;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Igualación de glass, marco y láser (spec 2026-12-17-carga-por-puntos §10.3). */
+class IgualacionGlassTest {
+
+    static final Jornadas.Horarios TALLER = (tec, dia) -> Horario.TALLER;
+    static final LocalDate INI = LocalDate.of(2026, 9, 7);   // lunes, sin festivos en la prueba
+
+    static Evento ev(int tec, LocalDate d, Tarea t, char clase, double puntos) {
+        return new Evento(tec, "35000000000000" + tec, d.atTime(11, 0), t, null, null, clase, null, "R" + tec + d, null, false, puntos);
+    }
+
+    /** Los primeros n días de lunes a viernes desde INI. */
+    static List<LocalDate> laborables(int n) {
+        List<LocalDate> out = new ArrayList<>();
+        for (LocalDate d = INI; out.size() < n; d = d.plusDays(1))
+            if (d.getDayOfWeek().getValue() <= 5) out.add(d);
+        return out;
+    }
+
+    static double jornadas(List<LocalDate> dias) {
+        return dias.stream().mapToDouble(d -> Horario.TALLER.horasDe(d.getDayOfWeek()) / 8).sum();
+    }
+
+    @Test void midelLosDiasDeReparacionYLosDeGlassYDejaFueraLosMixtos() {
+        List<LocalDate> dias = laborables(30);
+        List<Evento> e = new ArrayList<>();
+        for (LocalDate d : dias) {
+            e.add(ev(1, d, Tarea.BATERIA, 'R', 10));                                // día de reparación
+            e.add(ev(2, d, Tarea.GLASS, 'G', 9));                                   // día de glass: glass + abrir de la G
+            e.add(ev(2, d, Tarea.ABRIR, 'G', 0.5));
+            e.add(ev(3, d, Tarea.BATERIA, 'R', 5));                                 // mixto (50 %): no entra
+            e.add(ev(3, d, Tarea.GLASS, 'G', 5));
+        }
+        var m = IgualacionGlass.medir(e, TALLER, Set.of(1, 2, 3), DiasAusente.NINGUNO, INI, dias.get(29));
+        assertEquals(30, m.diasR());
+        assertEquals(30, m.diasG());
+        assertEquals(300 / jornadas(dias), m.r(), 1e-9);
+        assertEquals(285 / jornadas(dias), m.g(), 1e-9);
+        assertEquals(300.0 / 285, m.factor(), 1e-9);
+    }
+
+    @Test void conMenosDeTreintaDiasDeAlgunoNoHayFactor() {
+        List<LocalDate> dias = laborables(30);
+        List<Evento> e = new ArrayList<>();
+        for (LocalDate d : dias) e.add(ev(1, d, Tarea.BATERIA, 'R', 10));
+        for (LocalDate d : dias.subList(0, 29)) e.add(ev(2, d, Tarea.GLASS, 'G', 9));
+        var m = IgualacionGlass.medir(e, TALLER, Set.of(1, 2), DiasAusente.NINGUNO, INI, dias.get(29));
+        assertEquals(29, m.diasG());
+        assertNull(m.factor());
+    }
+
+    @Test void elApoyoLasHorasExtraYLosDiasQueNoVieneNoEntran() {
+        List<LocalDate> dias = laborables(30);
+        List<Evento> e = new ArrayList<>();
+        for (LocalDate d : dias) {
+            e.add(ev(1, d, Tarea.BATERIA, 'R', 10));
+            e.add(ev(4, d, Tarea.BATERIA, 'R', 40));                               // apoyo: fuera del equipo
+        }
+        e.add(ev(1, dias.get(0), Tarea.BATERIA, 'R', 99).conExtra(true));         // hora extra
+        var m = IgualacionGlass.medir(e, TALLER, Set.of(1), DiasAusente.de(Map.of(1, Set.of(dias.get(1)))), INI, dias.get(29));
+        assertEquals(29, m.diasR());
+        assertEquals(290 / (jornadas(dias) - jornadas(List.of(dias.get(1)))), m.r(), 1e-9);
+    }
+
+    @Test void losValoresSalenDeLaV7PorElFactorConTresDecimales() {
+        var v = IgualacionGlass.valores(16.4 / 15.1);
+        assertEquals(0.679, v.get("glass"), 1e-9);
+        assertEquals(0.679, v.get("marco"), 1e-9);
+        assertEquals(0.272, v.get("laser"), 1e-9);
+        assertEquals(Set.of("glass", "marco", "laser"), v.keySet());
+    }
+
+    @Test void elErpCalculaLasMediblesYLasIgualadas() {
+        assertTrue(IgualacionGlass.calculaElErp("bateria"));
+        assertTrue(IgualacionGlass.calculaElErp("glass"));
+        assertFalse(IgualacionGlass.calculaElErp("revision"));
+        assertFalse(IgualacionGlass.calculaElErp("comb_segunda"));
+    }
+}
+```
+
+Si las claves de `Valores.v7().mapa()` no se llaman así, se usan las de la Tarea 2.
+
+Run: `mvn -q test -Dtest=IgualacionGlassTest 2>&1 | tail -20`
+Expected: no compila.
+
+- [ ] **Step 2: `IgualacionGlass`**
+
+`ren/IgualacionGlass.java`:
+
+```java
+package com.reparaciones.servidor.rendimiento;
+
+import com.reparaciones.servidor.estadisticas.Evento;
+import com.reparaciones.servidor.estadisticas.Jornadas;
+import com.reparaciones.servidor.estadisticas.Tarea;
+import com.reparaciones.servidor.estadisticas.Valores;
+
+import java.time.LocalDate;
+import java.util.*;
+
+/**
+ * Igualación de glass, marco y láser con la línea de reparación (spec 2026-12-17-carga-por-puntos §10.3): un día completo vale
+ * lo mismo en todas las líneas. R = puntos por jornada de los días de reparación; G = lo mismo en los días de glass; factor = R/G.
+ * Puro.
+ */
+public final class IgualacionGlass {
+
+    private IgualacionGlass() {}
+
+    public static final List<String> CLAVES = List.of("glass", "marco", "laser");
+    public static final double MIN_JORNADAS_DIA = 0.5;
+    public static final double MAX_GLASS_EN_REPARACION = 0.10;
+    public static final double MIN_LINEA_GLASS = 0.90;
+    public static final int MIN_DIAS = 30;
+
+    public record Medida(Double r, Double g, int diasR, int diasG) {
+        /** R / G; null con menos de MIN_DIAS de alguno de los dos tipos (se queda el último valor). */
+        public Double factor() {
+            return r == null || g == null || g <= 0 || diasR < MIN_DIAS || diasG < MIN_DIAS ? null : r / g;
+        }
+    }
+
+    /** ¿El ERP le calcula un valor? Las medibles por tiempo (§10.1) y las tres igualadas (§10.3). Las demás solo a mano. */
+    public static boolean calculaElErp(String clave) {
+        return CalibracionFilas.MEDIBLES.containsKey(clave) || CLAVES.contains(clave);
+    }
+
+    static boolean esGlass(Evento e) {
+        return e.tarea() == Tarea.GLASS || e.tarea() == Tarea.MARCO || e.tarea() == Tarea.LASER;
+    }
+
+    /** Línea de glass: glass, marco, láser y lo que acompaña a un trabajo G (abrir, cerrar). */
+    static boolean deLineaGlass(Evento e) {
+        return esGlass(e) || e.clase() == 'G';
+    }
+
+    /** Días de un técnico del equipo en horario laboral, de MIN_JORNADAS_DIA o más, sin los días que no viene. Un día de
+     *  reparación tiene el 10 % o menos de sus puntos en glass, marco o láser; uno de glass, el 90 % o más en la línea de
+     *  glass. Los mixtos no entran. */
+    public static Medida medir(List<Evento> marcados, Jornadas.Horarios horarios, Set<Integer> equipo, DiasAusente ausente,
+                               LocalDate desde, LocalDate hasta) {
+        Map<String, List<Evento>> porDia = new LinkedHashMap<>();
+        for (Evento e : marcados)
+            if (!e.extra() && equipo.contains(e.idTec()) && !e.dia().isBefore(desde) && !e.dia().isAfter(hasta)
+                    && !ausente.en(e.idTec(), e.dia()))
+                porDia.computeIfAbsent(e.idTec() + "|" + e.dia(), k -> new ArrayList<>()).add(e);
+        double pR = 0, jR = 0, pG = 0, jG = 0;
+        int dR = 0, dG = 0;
+        for (List<Evento> dia : porDia.values()) {
+            Evento uno = dia.get(0);
+            double jornadas = horarios.de(uno.idTec(), uno.dia()).horasDe(uno.dia().getDayOfWeek()) / Jornadas.HORAS_JORNADA;
+            if (jornadas < MIN_JORNADAS_DIA) continue;
+            double total = 0, glass = 0, linea = 0;
+            for (Evento e : dia) {
+                total += e.puntos();
+                if (esGlass(e)) glass += e.puntos();
+                if (deLineaGlass(e)) linea += e.puntos();
+            }
+            if (total <= 0) continue;
+            if (glass / total <= MAX_GLASS_EN_REPARACION) { pR += total; jR += jornadas; dR++; }
+            else if (linea / total >= MIN_LINEA_GLASS) { pG += total; jG += jornadas; dG++; }
+        }
+        return new Medida(jR > 0 ? pR / jR : null, jG > 0 ? pG / jG : null, dR, dG);
+    }
+
+    /** Valores del ERP: los v7 por el factor, con tres decimales. Siempre sobre la v7, para que no se acumule mes a mes. */
+    public static Map<String, Double> valores(double factor) {
+        Map<String, Double> v7 = Valores.v7().mapa();
+        Map<String, Double> out = new LinkedHashMap<>();
+        for (String c : CLAVES) out.put(c, Math.round(v7.get(c) * factor * 1000) / 1000.0);
+        return out;
+    }
+}
+```
+
+Run: `mvn -q test -Dtest=IgualacionGlassTest 2>&1 | tail -20`
+Expected: verde.
+
+- [ ] **Step 3: Tabla, DAO y servicio (pruebas que fallan)**
+
+Migración: al final de la migración de `sql/migracion-carga-puntos.sql` y en `crear_bd.sql`:
+
+```sql
+-- Igualación de glass, marco y láser del día 1 (spec §10.3): la medida de cada mes, para la pestaña «Puntos por fila».
+CREATE TABLE Igualacion_glass (
+    MES          CHAR(7)      NOT NULL PRIMARY KEY,   -- '2026-12'
+    R            DECIMAL(6,3) NULL,                   -- puntos por jornada de los días de reparación
+    G            DECIMAL(6,3) NULL,                   -- lo mismo en los días de glass (con la v7)
+    DIAS_R       INT          NOT NULL,
+    DIAS_G       INT          NOT NULL,
+    FACTOR       DECIMAL(6,4) NULL,                   -- NULL: pocos días; se quedó el valor anterior
+    CALCULADO_AT DATETIME     NOT NULL
+);
+```
+
+En la comprobación: `SELECT COUNT(*) AS IGUALACIONES FROM Igualacion_glass;  -- 0 (la primera la hace la tarea de cada hora)`.
+
+En `RendimientoServiceTest`:
+- El montaje añade `when(dao.hayIgualacion(any())).thenReturn(true);`. Así las pruebas que ya hay no cuentan llamadas de más.
+
+```java
+    @Test void elDiaUnoIgualaDespuesDeCalibrarYRehaceElMes() {
+        when(dao.hayNiveles(DIC)).thenReturn(true);
+        when(dao.hayIgualacion(DIC)).thenReturn(false);
+        when(dao.estimacionCalculadaEl()).thenReturn(HOY);
+        when(puntosDao.getFilas()).thenReturn(List.of(new DificultadPuntosDAO.FilaPuntos("bateria", 1, 1.0, false, 20.0, 40,
+                LocalDateTime.of(2026, 12, 1, 7, 0))));
+        s.tareaHoraria();
+        verify(dao).guardarIgualacion(eq(DIC), any());
+        verify(logDao).insertarIntento(eq("ERP"), eq("IGUALACION_GLASS"), contains("pocos días"));
+        verify(puntosDao, never()).guardarIgualado(any(), anyDouble());     // sin datos: se quedan los valores
+        verify(dao).guardarNiveles(eq(DIC), any(), anyMap());              // aunque ya hubiera niveles
+    }
+
+    @Test void conNivelesCalibracionEIgualacionDelMesNoRehaceNada() {
+        when(dao.hayNiveles(DIC)).thenReturn(true);
+        when(dao.estimacionCalculadaEl()).thenReturn(HOY);
+        when(puntosDao.getFilas()).thenReturn(List.of(new DificultadPuntosDAO.FilaPuntos("bateria", 1, 1.0, false, 20.0, 40,
+                LocalDateTime.of(2026, 12, 1, 0, 30))));   // 00:30 de Madrid del día 1
+        s.tareaHoraria();
+        verify(logDao, never()).insertarIntento(any(), eq("CALIBRACION_PUNTOS"), any());
+        verify(dao, never()).guardarNiveles(any(), any(), any());
+    }
+
+    @Test void calibradoEsteMesSoloMiraLasMedibles() {
+        when(puntosDao.getFilas()).thenReturn(List.of(new DificultadPuntosDAO.FilaPuntos("glass", 0.679, 0.679, false, null, null,
+                LocalDateTime.of(2026, 12, 1, 7, 0))));
+        assertFalse(s.calibradoEsteMes());
+    }
+
+    @Test void laTablaDiceComoSeIguala() {
+        when(puntosDao.getFilas()).thenReturn(List.of(new DificultadPuntosDAO.FilaPuntos("glass", 0.679, 0.679, false, null, null, null)));
+        when(dao.ultimaIgualacion()).thenReturn(new IgualacionGlass.Medida(16.4, 15.1, 412, 184));
+        var f = s.tablaPuntos().filas().stream().filter(x -> x.clave().equals("glass")).findFirst().orElseThrow();
+        assertTrue(f.medible());
+        assertEquals("igualado: día de glass 15,1 → día de reparación 16,4 (factor 1,09; 184 y 412 días)", f.igualado());
+    }
+
+    @Test void laEscalaDeGlassValidaElRango() {
+        var e = assertThrows(ResponseStatusException.class,
+                () -> s.escalaGlass(LocalDate.of(2026, 1, 1), LocalDate.of(2027, 3, 1), true));
+        assertEquals("Rango de 1 a 400 días.", e.getReason());
+    }
+```
+
+En `RendimientoCambiosTest`:
+
+```java
+    @Test void elGlassSePuedeQuitarDeAManoPorqueElErpLoCalcula() {
+        // glass a mano 0,7 con valor del ERP 0,679
+        s.cambiarPuntos(List.of(new VistasRendimiento.CambioValor("glass", null)), 1);
+        verify(puntosDao).quitarAMano("glass");
+    }
+```
+
+En `RendimientoControllerTest`: `GET /api/rendimiento/escala-glass?desde=2026-11-01&hasta=2026-11-30&v7=true` da 200 con
+RENDIMIENTO y 403 con LOGISTICA. En `RendimientoDAOTest`: el registro incluye `IGUALACION_GLASS`, siguiendo la forma de la
+prueba que ya hay para las otras acciones.
+
+Run: `mvn -q test -Dtest='RendimientoServiceTest,RendimientoCambiosTest,RendimientoControllerTest,RendimientoDAOTest' 2>&1 | tail -30`
+Expected: no compila.
+
+- [ ] **Step 4: Implementación**
+
+`DificultadPuntosDAO`:
+- `getFilas()` pasa `CALCULADO_AT` a hora de Madrid: `ts == null ? null : Jornada.aMadrid(ts).toLocalDateTime()`. La base va en
+  UTC, y sin esto el día 1 entre las 00:00 y la 01:00 cuenta como el mes anterior.
+- Método nuevo:
+
+```java
+    /** Valor del ERP de glass, marco o láser tras la igualación (spec §10.3). No toca minutos ni casos (no se miden). */
+    public void guardarIgualado(String clave, double puntos) {
+        jdbc.update("UPDATE Dificultad_puntos SET PUNTOS_ERP = ?, CALCULADO_AT = NOW(), PUNTOS = IF(A_MANO, PUNTOS, ?)"
+                + " WHERE CLAVE = ?", puntos, puntos, clave);
+    }
+```
+
+`RendimientoDAO`:
+
+```java
+    public boolean hayIgualacion(YearMonth mes) {
+        Integer n = jdbc.queryForObject("SELECT COUNT(*) FROM Igualacion_glass WHERE MES = ?", Integer.class, mes.toString());
+        return n != null && n > 0;
+    }
+
+    public void guardarIgualacion(YearMonth mes, IgualacionGlass.Medida m) {
+        jdbc.update("REPLACE INTO Igualacion_glass (MES, R, G, DIAS_R, DIAS_G, FACTOR, CALCULADO_AT) VALUES (?,?,?,?,?,?,NOW())",
+                mes.toString(), m.r(), m.g(), m.diasR(), m.diasG(), m.factor());
+    }
+
+    /** La última medida (el mes más reciente); null si aún no hay ninguna. */
+    public IgualacionGlass.Medida ultimaIgualacion() {
+        List<IgualacionGlass.Medida> l = jdbc.query("SELECT R, G, DIAS_R, DIAS_G FROM Igualacion_glass ORDER BY MES DESC LIMIT 1",
+                (rs, i) -> new IgualacionGlass.Medida(dbl(rs, "R"), dbl(rs, "G"), rs.getInt("DIAS_R"), rs.getInt("DIAS_G")));
+        return l.isEmpty() ? null : l.get(0);
+    }
+```
+
+En `registro(...)`, añadir `'IGUALACION_GLASS'` y `'AUSENCIA'` a la lista `IN (...)`. Así la pestaña «Puntos por fila» enseña
+también los días que no viene, que cambian niveles.
+
+`RendimientoService`:
+
+```java
+    /** Igualación del día 1 (spec §10.3), después de la calibración. Ventana: la del nivel (6 meses, desde el suelo). Equipo:
+     *  los técnicos activos del grupo Taller. Tabla: la vigente, con glass, marco y láser en su v7 (G se mide en v7; en los
+     *  días de reparación casi no pesan). Con factor, guarda el valor del ERP de las tres (sin tocar las puestas a mano). La
+     *  medida se guarda siempre y va al Log con antes y después. */
+    public IgualacionGlass.Medida igualarGlass(YearMonth mes) {
+        LocalDate desde = Niveles.desde(mes), hasta = Niveles.hasta(mes);
+        Map<String, Double> m = new HashMap<>(puntosDao.getValores());
+        Map<String, Double> v7 = Valores.v7().mapa();
+        for (String c : IgualacionGlass.CLAVES) m.put(c, v7.get(c));
+        Valores v = new Valores(m);
+        Jornadas.Horarios h = horarios();
+        Set<LocalDate> fest = calendario.festivos();
+        List<Evento> ev = hasta.isBefore(desde) ? List.of() : datos(desde.minusDays(v.unionDias()), hasta, v, h, fest).eventos();
+        IgualacionGlass.Medida med = IgualacionGlass.medir(ev, h, equipo(), ausencias(desde, hasta), desde, hasta);
+        List<DificultadPuntosDAO.FilaPuntos> antes = puntosDao.getFilas();
+        if (med.factor() != null) IgualacionGlass.valores(med.factor()).forEach(puntosDao::guardarIgualado);
+        dao.guardarIgualacion(mes, med);
+        logDao.insertarIntento(ACTOR, "IGUALACION_GLASS", detalleIgualacion(med, antes, puntosDao.getFilas()));
+        return med;
+    }
+
+    /** Técnicos activos del grupo Taller. */
+    Set<Integer> equipo() {
+        return papeles().entrySet().stream().filter(e -> e.getValue().cuentaEnEquipo()).map(Map.Entry::getKey)
+                .collect(Collectors.toSet());
+    }
+
+    /** R y G de un rango para el script de comparación (spec §14.3): con v7, todo en v7; sin ella, con la tabla vigente
+     *  (ya igualada), para ver si la igualación junta las dos escalas. */
+    public VistasRendimiento.EscalaGlass escalaGlass(LocalDate desde, LocalDate hasta, boolean v7) {
+        if (hasta.isBefore(desde) || desde.plusDays(399).isBefore(hasta)) throw regla("Rango de 1 a 400 días.");
+        Valores v = v7 ? Valores.v7() : valores();
+        Jornadas.Horarios h = horarios();
+        List<Evento> ev = datos(desde.minusDays(v.unionDias()), hasta, v, h, calendario.festivos()).eventos();
+        IgualacionGlass.Medida m = IgualacionGlass.medir(ev, h, equipo(), ausencias(desde, hasta), desde, hasta);
+        return new VistasRendimiento.EscalaGlass(m.r(), m.g(), m.diasR(), m.diasG(), m.factor());
+    }
+```
+
+`detalleIgualacion(med, antes, despues)` (estático y de paquete, como `detalleCalibracion`). Ejemplos:
+- Con factor: «Igualación de glass: día de glass 15,1 → día de reparación 16,4 (factor 1,09; 184 y 412 días). glass 0,625 →
+  0,679; marco 0,625 → 0,679; laser 0,25 → 0,272». Solo salen las claves cuyo valor vigente cambia; si está a mano, «glass 0,7
+  (a mano; el ERP calcula 0,679)».
+- Sin factor: «Igualación de glass: pocos días para igualar (12 de glass y 40 de reparación; hacen falta 30 de cada). Se quedan
+  los valores de antes».
+
+Las cifras van con `String.format(new Locale("es"), "%.1f", …)` (R y G) y `"%.2f"` (factor). Los puntos, con `Formato.num`.
+
+`tareaHoraria()`: la calibración y la igualación pasan a hacerse **fuera** del `if (!hayNiveles)`. Antes, si algo rehacía el mes
+el día 1 antes que la tarea (un cambio de grupo, por ejemplo), la calibración no se hacía ese mes.
+
+```java
+        boolean cambioTabla = false;
+        try {
+            if (!calibradoEsteMes()) { calibrar(); cambioTabla = calibradoEsteMes(); }   // sin casos no guarda nada
+        } catch (RuntimeException e) {
+            log.warn("Rendimiento: la calibración falló; se siguen usando los últimos valores", e);
+        }
+        try {
+            if (calibradoEsteMes() && !dao.hayIgualacion(mes)) { igualarGlass(mes); cambioTabla = true; }   // después de calibrar
+        } catch (RuntimeException e) {
+            log.warn("Rendimiento: la igualación de glass falló; se reintenta en una hora", e);
+        }
+        if (!hayNiveles || cambioTabla) {
+            try {
+                rehacerMes(mes);
+            } catch (RuntimeException e) {
+                log.warn("Rendimiento: el nivel del mes falló; se reintenta en una hora", e);
+            }
+        }
+        // estimación: igual que antes
+```
+
+`calibradoEsteMes()` solo mira las claves medibles:
+
+```java
+    boolean calibradoEsteMes() {
+        YearMonth mes = YearMonth.from(hoy());
+        return puntosDao.getFilas().stream().filter(f -> CalibracionFilas.MEDIBLES.containsKey(f.clave()))
+                .map(DificultadPuntosDAO.FilaPuntos::calculadoAt).anyMatch(t -> t != null && YearMonth.from(t).equals(mes));
+    }
+```
+
+Si la calibración no encuentra ningún caso, no guarda nada y `calibradoEsteMes()` sigue a false. Entonces se reintenta cada hora,
+la igualación espera y el mes no se rehace (`cambioTabla` sigue a false). Es lo que ya pasaba con la calibración.
+
+Con este cambio, `conNivelesYEstimacionDeAyerSoloRehaceLaEstimacion` (Tarea 11) calibra, porque `getFilas()` del montaje sale
+vacío. Sigue en verde (sin casos no rehace el mes). Si se quiere que no calibre, se le da una fila `bateria` calculada en
+diciembre, como en `conNivelesCalibracionEIgualacionDelMesNoRehaceNada`.
+
+`tablaPuntos()`:
+- `medible` pasa a `IgualacionGlass.calculaElErp(clave)`;
+- se añade el texto de `igualado`, que es null en las claves que no se igualan:
+
+```java
+        IgualacionGlass.Medida ig = dao.ultimaIgualacion();
+        // por cada clave:
+        String igualado = !IgualacionGlass.CLAVES.contains(clave) ? null
+                : ig == null ? "se iguala el día 1 con la línea de reparación"
+                : ig.factor() == null ? "igualado: pocos días (" + ig.diasG() + " de glass y " + ig.diasR() + " de reparación; hacen falta 30 de cada)"
+                : String.format(new Locale("es"), "igualado: día de glass %.1f → día de reparación %.1f (factor %.2f; %d y %d días)",
+                        ig.g(), ig.r(), ig.factor(), ig.diasG(), ig.diasR());
+```
+
+`cambiarPuntos()`: las dos veces que mira `CalibracionFilas.MEDIBLES.containsKey(c.clave())` pasan a
+`IgualacionGlass.calculaElErp(c.clave())`. El mensaje «no se mide por tiempo…» no cambia.
+`DificultadController`, línea 60: lo mismo.
+
+`VistasRendimiento`:
+- `FilaPuntosVista` gana `@Schema(nullable = true) String igualado` al final; hay que actualizar sus `new` en las pruebas.
+- Record nuevo:
+
+```java
+    /** R y G de un rango (spec §10.3 y §14.3). */
+    public record EscalaGlass(@Schema(nullable = true) Double r, @Schema(nullable = true) Double g, int diasR, int diasG,
+                              @Schema(nullable = true) Double factor) {}
+```
+
+`RendimientoController`:
+
+```java
+    @GetMapping("/escala-glass")
+    public VistasRendimiento.EscalaGlass escalaGlass(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+                                                     @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+                                                     @RequestParam(defaultValue = "false") boolean v7) {
+        return servicio.escalaGlass(desde, hasta, v7);
+    }
+```
+
+Lleva las mismas `@ApiResponses` que `/ritmo`.
+
+Run: `mvn -q test 2>&1 | tail -15`
+Expected: verde.
+
+- [ ] **Step 5: Commit (servidor)**
+
+```bash
+git add -A src sql
+git commit -m "feat(rendimiento): igualacion de glass, marco y laser el dia 1 (v7 por R/G, con Log) y escala de glass para la comparacion"
+```
+
+- [ ] **Step 6: Script de comparación (fuera de los repos, lleva nombres)**
+
+`C:\Users\dev\Documents\Apuntes\calidad-taller-comparar\comparar-carga.py`:
+- **Se borran:** `MIN_JORNADAS_6M`, `por_jornada_de_grupo`, `filtrar_seis_meses`, `escala`, `miembros` y `formatear_escala`, y en
+  `main` las llamadas `cal_mes`, `v7_6`, `cal_6` y el `print(miembros(...))`.
+- **Se quedan:** `diferencia_pct`, `seis_meses`, `meses`, `_n` y todo lo de la comparación por técnico.
+- **Se añade** `MIN_DIAS_IGUALAR = 30` y:
+
+```python
+def formatear_escala_glass(filas):
+    """R y G (spec §10.3) por mes y en la ventana de 6 meses, con la v7 y con la tabla del ERP. `filas`: [(periodo, v7, erp)],
+    cada uno el JSON de /api/rendimiento/escala-glass ({r, g, diasR, diasG, factor}).
+    >>> v7 = {"r": 16.4, "g": 15.1, "diasR": 412, "diasG": 184, "factor": 1.0861}
+    >>> erp = {"r": 16.4, "g": 16.3, "diasR": 412, "diasG": 184, "factor": 1.0061}
+    >>> pocos = {"r": 16.2, "g": 15.0, "diasR": 40, "diasG": 12, "factor": None}
+    >>> print(formatear_escala_glass([("2026-11", pocos, pocos), ("6 meses", v7, erp)]))  # doctest: +NORMALIZE_WHITESPACE
+    Escala de glass (spec §10.3): G = puntos por jornada de los días de glass; R = los de reparación
+    periodo  v7: G  v7: R  v7: dif %  v7: factor  ERP: G  ERP: R  ERP: dif %  días G/R
+    2026-11  15,00  16,20  -7,4  -  15,00  16,20  -7,4  12/40 (pocos)
+    6 meses  15,10  16,40  -7,9  1,09  16,30  16,40  -0,6  184/412
+    """
+    def dif(x):
+        return None if x["g"] is None or not x["r"] else diferencia_pct(x["g"], x["r"])
+    cab = ["periodo", "v7: G", "v7: R", "v7: dif %", "v7: factor", "ERP: G", "ERP: R", "ERP: dif %", "días G/R"]
+    lineas = ["Escala de glass (spec §10.3): G = puntos por jornada de los días de glass; R = los de reparación", "  ".join(cab)]
+    for p, v, e in filas:
+        dias = f"{v['diasG']}/{v['diasR']}" + (" (pocos)" if min(v["diasG"], v["diasR"]) < MIN_DIAS_IGUALAR else "")
+        lineas.append("  ".join([p, _n(v["g"]), _n(v["r"]), _n(dif(v), 1), _n(v["factor"]),
+                                 _n(e["g"]), _n(e["r"]), _n(dif(e), 1), dias]))
+    return "\n".join(lineas)
+```
+
+- En `main`, después de `v7_mes` (que se queda para la comparación por técnico):
+
+```python
+    def escala_glass(ini, fin, v7):
+        res = s.get(base + "/api/rendimiento/escala-glass", params={"desde": ini.isoformat(), "hasta": fin.isoformat(),
+                                                                    "v7": "true" if v7 else "false"}, timeout=120)
+        res.raise_for_status()
+        return res.json()
+
+    ini6, fin6 = seis_meses(date.today())
+    filas = [(mes, escala_glass(ini, fin, True), escala_glass(ini, fin, False)) for mes, ini, fin in tramos]
+    filas.append(("6 meses", escala_glass(ini6, fin6, True), escala_glass(ini6, fin6, False)))
+```
+
+  El `print(formatear_escala(...))` del final pasa a `print(formatear_escala_glass(filas))`.
+- La descripción de `argparse` y el docstring del módulo pasan de «mide la escala por grupo» a «enseña R y G de la igualación de
+  glass».
+- En `LEEME.md`, el apartado de la escala dice lo mismo.
+
+Run: `cd /c/Users/dev/Documents/Apuntes/calidad-taller-comparar && python -I comparar-carga.py --autoprueba`
+Expected: sin fallos en los doctest. `diferencia_pct(15.0, 16.2)` da −7,41 y `diferencia_pct(16.3, 16.4)` da −0,61. Si
+`diferencia_pct` redondea distinto, se ajusta el doctest, no la función. El script no está en git: no hay commit.
+
+---
+### Task 26: Contrato y vista de Rendimiento con un solo equipo (web)
+
+**Cambia código de:** Tarea 15 (contrato y `client.ts`), 16 (`validacion.ts`, `CambiarRolesDialog`), 17 (`TabTecnicos`,
+`formato.ts`), 18 (`TabPuntosFila`) y 19 (`TabObjetivos`).
+
+**Files:**
+- Modify: `api/openapi.json`, `src/shared/api/schema.d.ts`, `src/shared/api/client.ts`
+- Modify: `src/modules/estadisticas/rendimiento/{formato.ts,TabTecnicos.tsx,TabPuntosFila.tsx,TabObjetivos.tsx}`
+- Modify: `src/modules/gestion/usuarios/{validacion.ts,CambiarRolesDialog.tsx}`
+- Test: `src/modules/estadisticas/rendimiento/{TabTecnicos.test.tsx,TabPuntosFila.test.tsx,TabObjetivos.test.tsx,formato.test.ts}`, `src/modules/gestion/usuarios/{validacion.test.ts,UsuariosPage.test.tsx}` y cualquier otra prueba que use `grupos`, `REPARACION` o `CRISTAL`
+
+**Interfaces:**
+- Consumes: el contrato del servidor tras las Tareas 22-25.
+- Produces, en `client.ts`:
+  - `ProduccionRendimiento`, `FilaApoyoRendimiento` y `EscalaGlass`;
+  - `CalendarioAusencias`, `TramoAusencia`, `DiaTrabajado` y `CambioAusencias`, que se usan en la 27;
+  - `FilaCarga` con `ausente`, que se usa en la 28;
+  - `UsuarioVista` con `ausenteHoy`, `ausenciaDesde` y `ausenciaHasta`, que se usan en la 27;
+  - sale `GrupoRendimiento`.
+- Produces, en el resto:
+  - `PAPELES = ['TALLER', 'APOYO']`;
+  - `ETIQUETA_GRUPO = { TALLER: 'Taller', APOYO: 'Apoyo' }`.
+
+- [ ] **Step 1: Contrato**
+
+```bash
+cd /c/Users/dev/Documents/wt/servidor-carga-puntos && mvn -q test -Dtest=OpenApiContractTest 2>&1 | tail -5
+cp target/openapi.json /c/Users/dev/Documents/wt/web-carga-puntos/api/openapi.json
+cd /c/Users/dev/Documents/wt/web-carga-puntos && npm run api:types:offline
+```
+
+En `src/shared/api/client.ts`, junto a los alias de rendimiento:
+- se quita `GrupoRendimiento`;
+- se añaden los alias de abajo.
+
+Antes de escribirlos, los nombres exactos de los esquemas se buscan en `api/openapi.json`. Springdoc junta el record de fuera
+con el de dentro, como en `VistaTecnicosGrupo`:
+
+```ts
+export type ProduccionRendimiento = components['schemas']['VistaTecnicosProduccion']
+export type FilaApoyoRendimiento = components['schemas']['VistaTecnicosFilaApoyo']
+export type EscalaGlass = components['schemas']['VistasRendimientoEscalaGlass']
+export type CalendarioAusencias = components['schemas']['AusenciasCalendario']
+export type TramoAusencia = components['schemas']['AusenciasTramo']
+export type DiaTrabajado = components['schemas']['AusenciasDiaTrabajado']
+export type CambioAusencias = components['schemas']['AusenciasCambio']
+```
+
+Run: `npx tsc --noEmit 2>&1 | head -30`
+Expected: errores solo en lo que usa `grupos`, `GrupoRendimiento` o los papeles viejos. Se arreglan en los pasos siguientes.
+
+- [ ] **Step 2: Pruebas que fallan**
+
+En `TabTecnicos.test.tsx`, el `VISTA` de ejemplo pasa a la forma nueva:
+
+```ts
+const VISTA: VistaRendimiento = {
+  hasta: '2026-12-15',
+  taller: { esteMes: 15.2, mesAnterior: 14.8, estaSemana: 15.9, semanaAnterior: 14.1 },
+  produccion: { puntos: 1240, telefonos: 412, puntosExtra: 96, telefonosExtra: 30, puntosApoyo: 21.5, telefonosApoyo: 9 },
+  media: 16.3, mejor: 18.6,
+  filas: [/* las de antes del grupo Reparación, juntas con las de Cristal */],
+  equipo: { /* la de antes */ },
+  apoyo: [{ idTec: 9, nombre: 'Técnico Z', puntosMes: 21.5, telefonosMes: 9, puntosMesAnterior: 12, telefonosMesAnterior: 5,
+            puntosSemana: 4, telefonosSemana: 2, puntosSemanaAnterior: 0, telefonosSemanaAnterior: 0 }],
+}
+```
+
+Añadir:
+
+```tsx
+it('una sola tabla para el equipo, con su media, y el apoyo aparte', async () => {
+  renderTab()   // el ayudante que ya tiene la prueba
+  const equipo = await screen.findByRole('table', { name: 'Equipo' })
+  expect(within(equipo).getByText('Media del equipo')).toBeInTheDocument()
+  expect(screen.queryByRole('table', { name: 'Reparación' })).not.toBeInTheDocument()
+  const apoyo = screen.getByRole('table', { name: 'Apoyo' })
+  expect(within(apoyo).getByText('Técnico Z')).toBeInTheDocument()
+  expect(within(apoyo).getByText('21,5 (9)')).toBeInTheDocument()
+  expect(screen.getByText(/media 16,3 · mejor 18,6/)).toBeInTheDocument()
+})
+
+it('lo que genera el taller: horario, horas extra y apoyo aparte', async () => {
+  renderTab()
+  expect(await screen.findByText(
+    'Lo que genera el taller este mes: 1240,0 puntos y 412 teléfonos · + 96,0 de horas extra (30 teléfonos) · + 21,5 de apoyo (9 teléfonos)',
+  )).toBeInTheDocument()
+})
+
+it('sin apoyo no sale la sección', async () => {
+  renderTab({ ...VISTA, apoyo: [] })
+  await screen.findByRole('table', { name: 'Equipo' })
+  expect(screen.queryByRole('table', { name: 'Apoyo' })).not.toBeInTheDocument()
+})
+```
+
+En `TabPuntosFila.test.tsx`, una fila de glass con `igualado`:
+
+```tsx
+it('glass dice cómo se iguala en vez de «no se mide por tiempo»', async () => {
+  // fila glass: medible true, minutos null, igualado 'igualado: día de glass 15,1 → día de reparación 16,4 (factor 1,09; 184 y 412 días)'
+  renderTab()
+  expect(await screen.findByText('igualado: día de glass 15,1 → día de reparación 16,4 (factor 1,09; 184 y 412 días)')).toBeInTheDocument()
+})
+```
+
+En `validacion.test.ts` y en la prueba del diálogo de roles (`UsuariosPage.test.tsx` o la que tenga el selector «Grupo»):
+
+```tsx
+it('el grupo es Taller o Apoyo', async () => {
+  // abrir «Cambiar roles» de un técnico con papelEstadistica 'TALLER'
+  const grupo = await screen.findByRole('combobox', { name: 'Grupo' })
+  expect(within(grupo).getAllByRole('option').map((o) => o.textContent)).toEqual(['Taller', 'Apoyo'])
+})
+```
+
+El selector puede ser un `select` nativo o un `ComboNavy`; se consulta como lo hace la prueba que ya existe.
+
+Run: `npx vitest run src/modules/estadisticas/rendimiento src/modules/gestion/usuarios 2>&1 | tail -30`
+Expected: fallan las nuevas.
+
+- [ ] **Step 3: Implementación**
+
+`formato.ts`: `export const ETIQUETA_GRUPO: Record<string, string> = { TALLER: 'Taller', APOYO: 'Apoyo' }`.
+`TabObjetivos` la sigue usando sin más cambios.
+
+`TabTecnicos.tsx`:
+- Se quitan `posventa` y todas sus ramas: en `Explicacion`, `FilaTecnico` y `FilaEquipo`.
+- «Es el mejor del grupo» pasa a «Es el mejor del equipo».
+- La fila de abajo pasa a «Media del equipo».
+- `TablaGrupo` pasa a `TablaEquipo({ v, obj })`:
+  - título «Equipo» (`h2` y `aria-label` de la tabla);
+  - al lado, `media ${fmt(v.media)} · mejor ${fmt(v.mejor)}` si alguno no es null;
+  - filas `v.filas` y `FilaEquipo e={v.equipo}`.
+- Componente nuevo `TablaApoyo({ filas })`. Si no hay filas, no se pinta nada. Si las hay:
+  - la misma caja que `TablaEquipo`, con título «Apoyo»;
+  - al lado, en gris: «no cuenta en el rendimiento del equipo; sí en lo que genera el taller»;
+  - tabla con `aria-label="Apoyo"` y cabeceras «Técnico», «Este mes», «Mes anterior», «Esta semana» y «Semana anterior»;
+  - en cada cifra, `${fmt(puntos)} (${telefonos})`, sin colores ni flechas;
+  - debajo de la tabla, en gris pequeño: «puntos (teléfonos)».
+- `Produccion({ p })`, debajo de la línea «Taller»:
+
+```tsx
+function Produccion({ p }: { p: ProduccionRendimiento }) {
+  return (
+    <p className="text-[13px] text-azul-medio">
+      {`Lo que genera el taller este mes: ${fmt(p.puntos)} puntos y ${p.telefonos} teléfonos`}
+      {` · + ${fmt(p.puntosExtra)} de horas extra (${p.telefonosExtra} teléfonos)`}
+      {` · + ${fmt(p.puntosApoyo)} de apoyo (${p.telefonosApoyo} teléfonos)`}
+    </p>
+  )
+}
+```
+
+  Si `fmt` pinta con otro número de decimales, se ajustan la prueba y el texto a lo que pinte `fmt`. La cifra va sin separador
+  de miles, como el resto de la vista.
+- `TabTecnicos` pinta, por orden: la línea «Taller», `<Produccion>`, `<TablaEquipo>` y `<TablaApoyo>`. El javadoc dice «un solo
+  equipo (Taller) con su media, su mejor y la fila «Media del equipo», y el apoyo aparte».
+- Las cajas y las tablas no llevan anchos fijos nuevos. Las tablas se siguen desplazando dentro de `overflow-x-auto`, con la
+  primera columna `sticky`.
+
+`TabPuntosFila.tsx`, celda «Medido»:
+
+```tsx
+                  <td className={`${TD} text-azul-gris ${f.igualado ? 'whitespace-normal' : 'whitespace-nowrap'}`}>
+                    {f.igualado ?? (f.medible ? (f.minutos != null ? `${fmt(f.minutos, 0)} min · ${f.casos} casos` : 'pocos casos') : 'no se mide por tiempo')}
+                  </td>
+```
+
+`validacion.ts`:
+
+```ts
+export const PAPELES = ['TALLER', 'APOYO'] as const
+export type Papel = (typeof PAPELES)[number]
+export const ETIQUETA_PAPEL: Record<Papel, string> = { TALLER: 'Taller', APOYO: 'Apoyo' }
+```
+
+`CambiarRolesDialog.tsx`:
+- `papelAntes` sale con `'TALLER'` por defecto.
+- La ayuda del selector pasa a «Apoyo: no cuenta en el rendimiento del equipo, sí en lo que genera el taller».
+
+Para encontrar lo que queda: `grep -rn "REPARACION\|CRISTAL\|POSVENTA\|NO_CUENTA\|GrupoRendimiento\|grupos" src --include=*.ts --include=*.tsx`.
+Los `REPARACION` de otros módulos (tipos de trabajo, Pedidos) no son esto y no se tocan.
+
+Run:
+```bash
+npx tsc --noEmit && npx vitest run src/modules/estadisticas src/modules/gestion 2>&1 | tail -20
+```
+Expected: verde.
+
+- [ ] **Step 4: Comprobación a 390 px**
+
+Con `npm run dev` y la API de prueba (o msw), mirar Estadísticas › Rendimiento › Técnicos a 1280 y a 390 px:
+- a 390 no se desplaza la página de lado;
+- la línea de lo que genera el taller parte en varias líneas;
+- la tabla «Apoyo» se desplaza dentro de su marco.
+
+- [ ] **Step 5: Commit**
+
+```bash
+VITEST_MAX_WORKERS=3 npm run check 2>&1 | tail -8
+git add -A api src
+git commit -m "feat(rendimiento): contrato al dia, un solo equipo con lo que genera el taller y el apoyo aparte, grupo Taller o Apoyo e igualado en Puntos por fila"
+```
+
+---
+
+### Task 27: Gestión › Usuarios para RENDIMIENTO, etiquetas y «Días que no viene» (web)
+
+**Cambia código de:** Tarea 16 y la 1.11.0 (`columnas.tsx`, `UsuariosPage.tsx`, `HorarioDialog.tsx`, `api.ts`, `textos.ts`), la
+navegación y las rutas (Tarea 17 y la 0.9.14: `navegacion.ts`, `router.tsx`, `gestion/rutas.tsx`).
+
+**Files:**
+- Create:
+  - `src/modules/gestion/usuarios/ausencias.ts` y `ausencias.test.ts`
+  - `src/modules/gestion/usuarios/DiasNoViene.tsx` y `DiasNoViene.test.tsx`
+  - `src/modules/gestion/usuarios/ChipHorario.tsx`
+- Modify:
+  - `src/modules/gestion/usuarios/{columnas.tsx,UsuariosPage.tsx,HorarioDialog.tsx,api.ts,textos.ts}`
+  - `src/modules/gestion/rutas.tsx`, `src/app/router.tsx`, `src/app/shell/navegacion.ts`
+- Test (modify): `src/modules/gestion/usuarios/{columnas.test.tsx,UsuariosPage.test.tsx,HorarioDialog.test.tsx}`, `src/modules/gestion/rutas.test.tsx`, `src/app/shell/navegacion.test.ts` (o donde esté la prueba del menú)
+
+**Interfaces:**
+- Consumes:
+  - `GET` y `PUT /api/usuarios/{idUsu}/ausencias` (Tarea 23);
+  - `UsuarioVista.ausenteHoy`, `ausenciaDesde` y `ausenciaHasta`;
+  - los tipos de la 26.
+- Produces:
+  - `RequiereAdminORendimiento` en `gestion/rutas.tsx`;
+  - `columnasUsuarios({..., soloHorario})`;
+  - `ChipHorario`, `useAusencias(idUsu, mes)`, `useCambiarAusencias()` y `DiasNoViene`;
+  - en `ausencias.ts`: `mesDe`, `rangoMes`, `semanasDelMes`, `chipAusencia`, `textoTramo`, `resumenPendiente` y `motivoHoy`.
+
+**Lo que manda es el prototipo** (`docs/superpowers/specs/assets/2026-12-18-ausencias-prototipo.html`): sus textos, sus colores y
+cómo se comporta. Dos cosas del prototipo **no** se hacen (Imad): el rango con Mayúsculas y los campos «desde/hasta».
+
+Colores del prototipo, como clases arbitrarias de Tailwind:
+- ausencia: texto `#9a3412`, fondo `#fde4d3`, borde `#f4b48c`;
+- horario: texto `#0f766e`, fondo `#d5f3ef`.
+
+Si `tailwind.config` o `index.css` ya tienen nombres para ellos, se usan esos.
+
+- [ ] **Step 1: Pruebas de `ausencias.ts` que fallan**
+
+`src/modules/gestion/usuarios/ausencias.test.ts`:
+
+```ts
+import { describe, expect, it } from 'vitest'
+import { chipAusencia, motivoHoy, rangoMes, resumenPendiente, semanasDelMes, textoTramo } from './ausencias'
+
+describe('ausencias', () => {
+  it('rango del mes para la API', () => {
+    expect(rangoMes('2026-12')).toEqual({ desde: '2026-12-01', hasta: '2026-12-31' })
+  })
+
+  it('semanas de lunes a domingo, con huecos', () => {
+    const s = semanasDelMes('2026-12')          // el 1 es martes
+    expect(s[0]).toEqual([null, '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06'])
+    expect(s.at(-1)?.[3]).toBe('2026-12-31')    // jueves
+  })
+
+  it('etiqueta de la lista: hoy o el próximo tramo', () => {
+    expect(chipAusencia({ ausenteHoy: true, ausenciaDesde: '2026-12-18', ausenciaHasta: '2026-12-18' })).toBe('No viene hoy')
+    expect(chipAusencia({ ausenteHoy: false, ausenciaDesde: '2026-12-22', ausenciaHasta: '2027-01-05' })).toBe('No viene 22/12 – 05/01')
+    expect(chipAusencia({ ausenteHoy: false, ausenciaDesde: '2026-12-22', ausenciaHasta: '2026-12-22' })).toBe('No viene 22/12')
+    expect(chipAusencia({ ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null })).toBeNull()
+  })
+
+  it('tramos de la lista «Días marcados»', () => {
+    expect(textoTramo({ desde: '2026-12-22', hasta: '2027-01-05', dias: 9 }, '2026-12-18')).toBe('22/12 – 05/01 · 9 días')
+    expect(textoTramo({ desde: '2026-12-10', hasta: '2026-12-10', dias: 1 }, '2026-12-18')).toBe('10/12 · 1 día · pasado')
+    expect(textoTramo({ desde: '2026-12-18', hasta: '2026-12-18', dias: 1 }, '2026-12-18')).toBe('18/12 · 1 día · hoy')
+  })
+
+  it('resumen de lo pendiente', () => {
+    expect(resumenPendiente(new Set(['2026-12-22', '2026-12-23']), new Set(['2026-12-17']))).toBe('marcar 2 días · quitar 1')
+    expect(resumenPendiente(new Set(['2026-12-22']), new Set())).toBe('marcar 1 día')
+    expect(resumenPendiente(new Set(), new Set())).toBe('Sin cambios')
+  })
+
+  it('por qué no se puede «Hoy no viene»', () => {
+    const base = { ausencias: [], trabajados: [], festivos: [], sinHorario: [], tramos: [], desdeHoy: 0 }
+    expect(motivoHoy(base, '2026-12-18')).toBe('Lo marca y lo guarda al momento: sale del reparto de glass de hoy.')
+    expect(motivoHoy({ ...base, sinHorario: ['2026-12-18'] }, '2026-12-18')).toBe('Hoy no trabaja según su horario.')
+    expect(motivoHoy({ ...base, festivos: ['2026-12-18'] }, '2026-12-18')).toBe('Hoy no trabaja según su horario.')
+    expect(motivoHoy({ ...base, ausencias: ['2026-12-18'] }, '2026-12-18')).toBe('Hoy no viene. Para quitarlo, pulsa el 18 y guarda.')
+    expect(motivoHoy({ ...base, trabajados: [{ fecha: '2026-12-18', primera: '9:15' }] }, '2026-12-18'))
+      .toBe('Hoy ya ha registrado una reparación a las 9:15: sí ha venido.')
+  })
+})
+```
+
+Run: `npx vitest run src/modules/gestion/usuarios/ausencias.test.ts`
+Expected: falla (no existe el módulo).
+
+- [ ] **Step 2: `ausencias.ts`**
+
+Funciones puras, con fechas ISO (`'2026-12-18'`) sin `Date` con zona, para que no cambien de día:
+- `mesDe(iso)` → `'2026-12'`; `sumarMes(mes, n)`.
+- `rangoMes(mes)` → `{desde, hasta}`.
+- `semanasDelMes(mes)` → `(string | null)[][]`, de lunes a domingo.
+- `chipAusencia(u: Pick<UsuarioVista, 'ausenteHoy' | 'ausenciaDesde' | 'ausenciaHasta'>)` →
+  `'No viene hoy' | 'No viene dd/mm – dd/mm' | 'No viene dd/mm' | null`.
+- `textoTramo(t, hoy)`: sufijos « · pasado» si `t.hasta < hoy` y « · hoy» si `t.desde <= hoy <= t.hasta`. «1 día» o «N días».
+- `resumenPendiente(marcar, quitar)`.
+- `motivoHoy(cal, hoy)`. Devuelve el motivo y, aparte, si el botón está activo: `puedeHoyNoViene(cal, hoy): boolean`, true
+  solo cuando el texto es el de «Lo marca y lo guarda al momento…».
+
+Para las fechas se usa la aritmética de `horario.ts` (`fmtFecha`, `diaAntes`, `hoyIso`). Si hace falta sumar días, se escribe
+`sumarDias(iso, n)` con `Date.UTC`.
+
+Run: `npx vitest run src/modules/gestion/usuarios/ausencias.test.ts`
+Expected: verde.
+
+- [ ] **Step 3: API**
+
+En `api.ts`:
+
+```ts
+export const claveAusencias = (idUsu: number, mes: string) => [...CLAVE_USUARIOS, 'ausencias', idUsu, mes] as const
+
+export function useAusencias(idUsu: number, mes: string): UseQueryResult<CalendarioAusencias> {
+  return useQuery({
+    queryKey: claveAusencias(idUsu, mes),
+    queryFn: async () => {
+      const { desde, hasta } = rangoMes(mes)
+      const { data } = await api.GET('/api/usuarios/{idUsu}/ausencias', { params: { path: { idUsu }, query: { desde, hasta } } })
+      return data!
+    },
+    meta: { silenciarError: true },
+  })
+}
+
+/** Marcar y quitar días. Sin Idempotency-Key: repetirlo deja lo mismo (el servidor solo escribe lo que cambia). Recarga la
+ *  lista (las etiquetas) y el calendario, que cuelgan de CLAVE_USUARIOS. */
+export function useCambiarAusencias(): UseMutationResult<void, Error, { idUsu: number; marcar: string[]; quitar: string[] }> {
+  const recargar = useRecargaUsuarios()
+  return useMutation({
+    mutationFn: async ({ idUsu, marcar, quitar }) => {
+      await api.PUT('/api/usuarios/{idUsu}/ausencias', { params: { path: { idUsu } }, body: { marcar, quitar } })
+    },
+    meta: { silenciarError: true },
+    onSuccess: recargar,
+  })
+}
+```
+
+Al montar la página, la sesión RENDIMIENTO pide `GET /api/usuarios`, que desde la Tarea 23 le responde. Comprobar que
+`UsuariosPage` no pide nada más que sea solo de ADMIN: por ejemplo, `tiene-historial` solo se pide al pulsar la papelera, y
+RENDIMIENTO no la tiene.
+
+- [ ] **Step 4: Ruta, menú y tabla (pruebas que fallan)**
+
+En `rutas.test.tsx`:
+
+```tsx
+it('RENDIMIENTO entra en Usuarios pero no en Logs', async () => {
+  // con SESION_RENDIMIENTO: /gestion/usuarios pinta la página; /gestion/logs vuelve a /reparaciones con el aviso
+})
+```
+
+En la prueba de `navegacion.ts`:
+
+```ts
+it('RENDIMIENTO sin ADMIN ve Gestión con solo Usuarios', () => {
+  const g = gruposNav(SESION_RENDIMIENTO).find((x) => x.id === 'gestion')
+  expect(g?.enlaces.map((e) => e.label)).toEqual(['Usuarios'])
+})
+```
+
+En `UsuariosPage.test.tsx`, con `SESION_RENDIMIENTO` y dos usuarios de ejemplo. Uno es técnico, con horario propio y
+`ausenteHoy: true`; el otro es de logística.
+
+```tsx
+it('RENDIMIENTO ve la misma tabla con solo el reloj y sin el alta', async () => {
+  renderPagina(SESION_RENDIMIENTO)
+  const fila = (await screen.findByText('Técnico A')).closest('tr')!
+  expect(within(fila).getByRole('button', { name: 'Horario y días que no viene' })).toBeInTheDocument()
+  expect(within(fila).queryByRole('button', { name: /Cambiar roles/ })).not.toBeInTheDocument()
+  expect(within(fila).queryByRole('button', { name: 'Eliminar' })).not.toBeInTheDocument()
+  expect(within(fila).queryByRole('button', { name: /Desactivar|Activar/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Registrar' })).not.toBeInTheDocument()
+  expect(within(fila).getByText('No viene hoy')).toBeInTheDocument()
+})
+
+it('la etiqueta del horario explica el horario al pasar, al enfocar o al tocar', async () => {
+  const user = userEvent.setup()
+  renderPagina(SESION_ADMIN)
+  const chip = await screen.findByRole('button', { name: /Horario propio/ })
+  await user.click(chip)
+  expect(await screen.findByText('Horario propio desde el 01/09/2026')).toBeInTheDocument()
+  expect(screen.getByText(/Semana: \d+(,\d)? h \(el taller, 40 h\)/)).toBeInTheDocument()
+})
+```
+
+`renderPagina` es el ayudante que ya tenga la prueba; si no lo hay, se crea con `renderConProviders` y `server.use` para
+`GET */api/usuarios`. Los textos de la etiqueta de la tabla (`Técnico A`, la fecha y los días) son inventados.
+
+Run: `npx vitest run src/modules/gestion src/app/shell 2>&1 | tail -30`
+Expected: fallan las nuevas.
+
+- [ ] **Step 5: Ruta, menú, tabla y etiquetas**
+
+`gestion/rutas.tsx`: `RequiereAdminORendimiento`, igual que `RequiereAdmin` pero con
+`tiene(sesion, 'ADMIN') || tiene(sesion, 'RENDIMIENTO')`.
+
+`router.tsx`: `/gestion/usuarios` y la redirección de `/gestion/tecnicos` pasan a un bloque con `<RequiereAdminORendimiento />`.
+`/gestion/logs` se queda en `<RequiereAdmin />`.
+
+`navegacion.ts`:
+
+```ts
+  if (tiene(sesion, 'ADMIN')) {
+    grupos.push({ id: 'gestion', titulo: 'Gestión', enlaces: [
+      { to: '/gestion/usuarios', label: 'Usuarios', icono: UserCog },
+      { to: '/gestion/logs', label: 'Logs', icono: ScrollText },
+    ] })
+  } else if (tiene(sesion, 'RENDIMIENTO')) {
+    grupos.push({ id: 'gestion', titulo: 'Gestión', enlaces: [{ to: '/gestion/usuarios', label: 'Usuarios', icono: UserCog }] })
+  }
+```
+
+El javadoc de la cabecera dice «Gestión: ADMIN entero; RENDIMIENTO, solo Usuarios (spec §9.2)».
+
+`textos.ts`:
+- `TOOLTIP_HORARIO = 'Horario y días que no viene'`;
+- `MSG_ERROR_AUSENCIAS = 'No se pudieron guardar los días.'`;
+- los textos del prototipo que use más de un fichero.
+
+`columnas.tsx`:
+- `Acciones` gana `soloHorario?: boolean`. Con `soloHorario`, la celda de acciones solo pinta el reloj si el usuario tiene TECNICO,
+  y nada si no lo tiene. Sin `soloHorario`, todo como antes.
+- La celda del nombre pinta debajo, en una fila con `flex-wrap` y `gap-1`:
+  - `<ChipHorario u={u} />` si tiene horario propio;
+  - la etiqueta de ausencia si `chipAusencia(u)` no es null: `rounded-full px-2 text-[10.5px] font-bold` en los colores de
+    ausencia, con el icono `CalendarX` de lucide a 11 px.
+
+`ChipHorario.tsx`: la etiqueta de antes, ahora como `button type="button"` dentro de un `Popover` de `@/shared/ui/popover`:
+- se abre al pasar el ratón (`onPointerEnter` y `onPointerLeave`, solo con `pointerType === 'mouse'`), al enfocar y al pulsar;
+- `aria-label` = «Horario propio: {etiquetaHorario(dias)}»;
+- contenido:
+
+```tsx
+<PopoverContent className="w-auto max-w-[min(320px,calc(100vw-2rem))] p-3 text-[12px]">
+  <p className="font-bold">{`Horario propio desde el ${fmtFecha(u.horarioDesde)}`}</p>
+  {dias.map((f, i) => f && <p key={i}>{`${NOMBRES_DIA[i]}: ${f.entrada}–${f.salida} · ${fmtHoras(horasDia(f))}`}</p>)}
+  {libres.length > 0 && <p>{`No trabaja: ${libres.join(', ')}`}</p>}
+  <p className="mt-1 text-azul-gris">{`Semana: ${fmtHoras(horasSemana(dias))} (el taller, ${fmtHoras(HORAS_SEMANA_TALLER)})`}</p>
+</PopoverContent>
+```
+
+Las horas van como en el prototipo: «8:30–13:00 · 4,5 h». Si `fmtHoras` o la franja pintan con otro formato, se usa el de
+`horario.ts`, que ya es el de la 1.11.0.
+
+`UsuariosPage.tsx`:
+- `const admin = tiene(sesion, 'ADMIN')`.
+- El bloque del alta (campos, `CasillasRoles` y «Registrar») solo se pinta con `admin`. La línea `p role="alert"` de los errores
+  se queda fuera de esa condición.
+- `columnasUsuarios({ ..., soloHorario: !admin })`.
+
+Run: `npx vitest run src/modules/gestion src/app/shell 2>&1 | tail -20`
+Expected: verde.
+
+- [ ] **Step 6: «Días que no viene» (pruebas que fallan)**
+
+`src/modules/gestion/usuarios/DiasNoViene.test.tsx`, con `hoy = '2026-12-18'` (viernes) y msw:
+- `GET */api/usuarios/5/ausencias` responde, para diciembre:
+  - `ausencias ['2026-12-10']`;
+  - `trabajados [{fecha:'2026-12-17', primera:'9:15'}]`;
+  - `festivos ['2026-12-25']`;
+  - los sábados y domingos en `sinHorario`;
+  - `tramos [{desde:'2026-12-10', hasta:'2026-12-10', dias:1}]`;
+  - `desdeHoy 0`.
+- `PUT */api/usuarios/5/ausencias` guarda el cuerpo en una variable.
+
+```tsx
+it('marca días uno a uno, enseña lo pendiente y guarda con Guardar', async () => {
+  const user = userEvent.setup()
+  render()   // <DiasNoViene usuario={TEC} hoy="2026-12-18" onPendiente={vi.fn()} />
+  await user.click(await screen.findByRole('button', { name: /22 de diciembre/ }))
+  await user.click(screen.getByRole('button', { name: /23 de diciembre/ }))
+  await user.click(screen.getByRole('button', { name: /10 de diciembre/ }))   // estaba marcado: quitar
+  expect(screen.getByText('marcar 2 días · quitar 1')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Guardar' }))
+  await waitFor(() => expect(cuerpo).toEqual({ marcar: ['2026-12-22', '2026-12-23'], quitar: ['2026-12-10'] }))
+  expect(await screen.findByText('Guardado. El panel y el reparto de glass ya lo tienen en cuenta.')).toBeInTheDocument()
+})
+
+it('Descartar deshace lo no guardado', async () => {
+  const user = userEvent.setup()
+  render()
+  await user.click(await screen.findByRole('button', { name: /22 de diciembre/ }))
+  await user.click(screen.getByRole('button', { name: 'Descartar' }))
+  expect(screen.getByText('Sin cambios')).toBeInTheDocument()
+})
+
+it('los festivos y los días sin horario no se pueden pulsar', async () => {
+  render()
+  expect(await screen.findByRole('button', { name: /25 de diciembre/ })).toBeDisabled()
+  expect(screen.getByRole('button', { name: /19 de diciembre/ })).toBeDisabled()
+})
+
+it('un día con trabajo avisa y no se marca', async () => {
+  const user = userEvent.setup()
+  render()
+  await user.click(await screen.findByRole('button', { name: /17 de diciembre/ }))
+  expect(screen.getByRole('alert')).toHaveTextContent('Ya ha registrado una reparación el 17/12 a las 9:15: ese día sí vino.')
+  expect(screen.getByText('Sin cambios')).toBeInTheDocument()
+})
+
+it('«Hoy no viene» guarda hoy al momento', async () => {
+  const user = userEvent.setup()
+  render()
+  await user.click(await screen.findByRole('button', { name: 'Hoy no viene' }))
+  await waitFor(() => expect(cuerpo).toEqual({ marcar: ['2026-12-18'], quitar: [] }))
+  expect(await screen.findByText('Técnico A no viene hoy: sale del reparto de glass y en el panel como «Ausente».')).toBeInTheDocument()
+})
+
+it('el error del servidor sale en la línea roja', async () => {
+  // PUT responde 422 con el mensaje «El 22/12 es festivo.» (como en las otras pruebas de errores de esta carpeta)
+})
+```
+
+En `HorarioDialog.test.tsx`:
+
+```tsx
+it('el interruptor cambia de hoja y enseña los días marcados de hoy en adelante', async () => {
+  const user = userEvent.setup()
+  // GET ausencias con desdeHoy 3
+  render()
+  expect(await screen.findByRole('button', { name: /Días que no viene/ })).toHaveTextContent('3')
+  await user.click(screen.getByRole('button', { name: /Días que no viene/ }))
+  expect(screen.getByRole('button', { name: 'Hoy no viene' })).toBeInTheDocument()
+})
+
+it('cerrar con días sin guardar pregunta', async () => {
+  const user = userEvent.setup()
+  render()
+  await user.click(await screen.findByRole('button', { name: /Días que no viene/ }))
+  await user.click(await screen.findByRole('button', { name: /22 de diciembre/ }))
+  await user.keyboard('{Escape}')
+  expect(await screen.findByText('Hay días sin guardar. ¿Cerrar y descartarlos?')).toBeInTheDocument()
+})
+```
+
+Las pruebas que buscaban el título «Horario de …» pasan a buscar el nombre y la línea del prototipo:
+«{usuario} · se usa para su carga de trabajo, el reparto automático de glass y las estadísticas».
+
+Run: `npx vitest run src/modules/gestion/usuarios 2>&1 | tail -30`
+Expected: fallan las nuevas.
+
+- [ ] **Step 7: `DiasNoViene` y el interruptor**
+
+`DiasNoViene.tsx`:
+- **Props:** `{ usuario: UsuarioVista; hoy: string; onPendiente: (hay: boolean) => void }`.
+- **Estado:**
+  - `mes`, que empieza en `mesDe(hoy)`;
+  - `marcar` y `quitar`, dos `Set<string>`;
+  - `aviso`: la línea roja (`role="alert"`) para el aviso del día con trabajo y los errores del servidor;
+  - `hecho`: la línea verde de «Guardado…» y «… no viene hoy…».
+  - Cada vez que cambian `marcar` o `quitar` se llama a `onPendiente(marcar.size + quitar.size > 0)`.
+- **Datos:** `useAusencias(usuario.idUsu, mes)`. Al cambiar de mes con ‹ y ›, lo pendiente se queda: los `Set` guardan fechas, no
+  meses.
+- **De arriba abajo, como en el prototipo:**
+  1. La nota: «Días enteros que no viene (vacaciones, baja, no se presenta). Ese día sale como «Ausente» en el panel, el
+     reparto automático de glass no le da nada y no cuenta como jornada en su nivel.»
+  2. La fila «Hoy no viene»: botón (activo solo si `puedeHoyNoViene`) y `motivoHoy` al lado. Al pulsarlo hace
+     `PUT {marcar:[hoy], quitar:[]}`. Si va bien, pinta «{nombre} no viene hoy: sale del reparto de glass y en el panel como
+     «Ausente».» y quita `hoy` de lo pendiente si estaba.
+  3. La navegación del mes: ‹, «diciembre de 2026» y ›.
+  4. La rejilla: `grid grid-cols-7 gap-1`, sin anchos fijos (siete columnas fluidas), con cabeceras L M X J V S D. Cada día es un
+     `button`:
+     - `aria-label` con la fecha larga y su estado: «22 de diciembre, no viene», «17 de diciembre, trabajó a las 9:15»,
+       «25 de diciembre, festivo»…;
+     - `disabled` si es festivo o está en `sinHorario`;
+     - festivo y sin horario van rayados (`bg-[repeating-linear-gradient(...)]`), con «festivo» o «sin horario» en letra
+       pequeña; los fines de semana van sin texto;
+     - marcado: fondo y borde de ausencia y «no viene»;
+     - pendiente de marcar: borde discontinuo y «no viene»;
+     - pendiente de quitar: borde discontinuo y «quitar»;
+     - con trabajo: «● 9:15»;
+     - hoy: con contorno.
+  5. La leyenda del prototipo.
+  6. La lista «Días marcados»: `cal.tramos` con `textoTramo`. Si no hay ninguno, «Ninguno».
+  7. El pie:
+     - `resumenPendiente` a la izquierda;
+     - «Descartar», que vacía lo pendiente y el aviso;
+     - «Guardar», que hace `PUT` con `[...marcar].sort()` y `[...quitar].sort()`, deshabilitado sin cambios o mientras guarda;
+     - si va bien: vacía, pinta «Guardado. El panel y el reparto de glass ya lo tienen en cuenta.» y el calendario se recarga
+       solo (cuelga de `CLAVE_USUARIOS`);
+     - si va mal: `mensajeInline(e, MSG_ERROR_AUSENCIAS, [404, 409, 422])` en la línea roja.
+- **Al pulsar un día:**
+  - si tiene trabajo y no está marcado, pinta en la línea roja «Ya ha registrado una reparación el {dd/mm} a las {primera}: ese
+    día sí vino.» y no hace nada más;
+  - si está marcado, entra o sale de `quitar`;
+  - si no, entra o sale de `marcar`.
+  - En todos los casos se borra la línea verde.
+
+`HorarioDialog.tsx`:
+- **Cabecera:**
+  - el título pasa a `{usuario.nombre}`;
+  - la descripción es la del prototipo;
+  - debajo, el interruptor: dos botones con `aria-pressed`, «⏱ Horario» y «📅 Días que no viene», este último con una
+    insignia con `desdeHoy` si es mayor que 0. `desdeHoy` sale de `useAusencias(idUsu, mesDe(hoy))`, la misma consulta que usa
+    la hoja.
+- **Hojas:** las dos están montadas y la que no se ve lleva `hidden`. Así lo pendiente no se pierde al cambiar de hoja. La hoja
+  «Horario» es el contenido de antes, sin cambios.
+- **Cerrar:** `onOpenChange(false)` con días pendientes abre un `ConfirmDialog`: «Hay días sin guardar. ¿Cerrar y descartarlos?»,
+  con «Cerrar sin guardar» y «Seguir aquí».
+- **En el móvil:** `DialogContent` ocupa toda la pantalla, con
+  `max-md:h-dvh max-md:max-h-none max-md:w-screen max-md:max-w-none max-md:rounded-none`. El escritorio sigue con
+  `max-w-[min(560px,calc(100%-2rem))]`.
+
+Run:
+```bash
+npx tsc --noEmit && npx vitest run src/modules/gestion 2>&1 | tail -20
+```
+Expected: verde.
+
+- [ ] **Step 8: Comprobación visual**
+
+Con `npm run dev`, como ADMIN y como RENDIMIENTO, a 1280 y a 390 px. Abrir el prototipo al lado y comparar:
+- la tabla con las etiquetas;
+- el tooltip del horario, con el ratón, con Tab y tocando;
+- las dos hojas;
+- marcar, quitar, Guardar, Descartar y «Hoy no viene»;
+- el aviso del día con trabajo;
+- cerrar con días pendientes.
+
+A 390, el calendario no desborda y la ventana ocupa toda la pantalla.
+
+- [ ] **Step 9: Commit**
+
+```bash
+VITEST_MAX_WORKERS=3 npm run check 2>&1 | tail -8
+git add -A src
+git commit -m "feat(usuarios): Usuarios para RENDIMIENTO con solo el reloj, etiquetas de horario y ausencia, y calendario de dias que no viene"
+```
+
+---
+
+### Task 28: El panel: «Ausente» abajo (web)
+
+**Cambia código de:** Tarea 15 (`panel/FilaTecnico.tsx`, `panel/PanelCarga.tsx` y `carga.ts`).
+
+**Files:**
+- Modify: `src/modules/taller/asignaciones/{carga.ts,panel/FilaTecnico.tsx,panel/PanelCarga.tsx}`
+- Test: `src/modules/taller/asignaciones/{carga.test.ts,panel/PanelCarga.test.tsx,panel/FilaTecnico.test.tsx}` (los que ya haya)
+
+**Interfaces:**
+- Consumes: `FilaCarga.ausente` (Tareas 24 y 26).
+- Produces: `separarAusentes(filas): { presentes: FilaCarga[]; ausentes: FilaCarga[] }` y `TOOLTIP_AUSENTE` en `carga.ts`.
+
+- [ ] **Step 1: Pruebas que fallan**
+
+En `carga.test.ts`:
+
+```ts
+it('los ausentes van aparte y los presentes siguen ordenados por carga', () => {
+  const filas = [fila({ idTec: 1, pctHecho: 10 }), fila({ idTec: 2, ausente: true }), fila({ idTec: 3, pctHecho: 80 })]
+  const { presentes, ausentes } = separarAusentes(ordenarPorCarga(filas))
+  expect(presentes.map((f) => f.idTec)).toEqual(ordenarPorCarga(filas).filter((f) => !f.ausente).map((f) => f.idTec))
+  expect(ausentes.map((f) => f.idTec)).toEqual([2])
+})
+```
+
+`fila()` es el ayudante que ya tenga la prueba; si no lo hay, un `FilaCarga` de ejemplo con `ausente: false`.
+
+En `PanelCarga.test.tsx`:
+
+```tsx
+it('quien no viene hoy sale abajo, bajo «No vienen hoy», sin barras', async () => {
+  // carga-tecnicos con Técnico A (presente) y Técnico B (ausente: true), para LOGISTICA
+  renderPanel()
+  const lista = await screen.findByRole('list', { name: 'Carga por técnico' })
+  const items = within(lista).getAllByRole('listitem')
+  expect(items.at(-1)).toHaveTextContent('Técnico B')
+  expect(items.at(-1)).toHaveTextContent('Ausente')
+  expect(within(items.at(-1)!).getByText('No viene hoy')).toBeInTheDocument()
+  expect(screen.getByText('No vienen hoy')).toBeInTheDocument()
+})
+
+it('sin ausentes no sale el separador', async () => {
+  renderPanel()
+  await screen.findByRole('list', { name: 'Carga por técnico' })
+  expect(screen.queryByText('No vienen hoy')).not.toBeInTheDocument()
+})
+```
+
+Las pruebas que ya hay de `FilaCarga` necesitan `ausente: false` en sus datos de ejemplo. Para encontrarlas:
+`grep -rln "puntosCien\|sinJornada" src --include=*.test.*`.
+
+Run: `npx vitest run src/modules/taller/asignaciones 2>&1 | tail -20`
+Expected: fallan las nuevas.
+
+- [ ] **Step 2: Implementación**
+
+`carga.ts`:
+
+```ts
+/** Hoy no viene (spec §12.1 y §17): abajo, aparte, para todos los roles. */
+export function separarAusentes(filas: FilaCarga[]): { presentes: FilaCarga[]; ausentes: FilaCarga[] } {
+  return { presentes: filas.filter((f) => !f.ausente), ausentes: filas.filter((f) => f.ausente) }
+}
+
+export const TOOLTIP_AUSENTE = 'No viene hoy.\nEl reparto automático de glass no le da nada hoy.\nSe le puede asignar a mano.'
+```
+
+`cuantosAlta` y `altoMiniBarra` no cuentan a los ausentes. Sus filas llegan con los % a 0, pero se excluyen igualmente de forma
+explícita.
+
+`FilaTecnico.tsx`, con `fila.ausente`:
+- el nombre igual, en su `w-[100px]`;
+- en lugar de las dos barras, `<span className="flex-1 text-[12px] italic text-azul-gris">No viene hoy</span>`;
+- en lugar de la columna de cifras, la etiqueta «Ausente» (`rounded-full px-2 text-[10.5px] font-bold`, colores de ausencia),
+  dentro de la misma caja de ancho (`w-[58px]`, o `w-[96px] max-md:w-[58px]` con puntos) para que las columnas cuadren;
+- toda la fila con `opacity-55`;
+- el `title`: `TOOLTIP_AUSENTE`, más la línea de «Click: ver sus asignaciones» si es pulsable, como las demás.
+
+`PanelCarga.tsx`, en `Ventana`:
+- `const { presentes, ausentes } = separarAusentes(filas)`;
+- el `ul` pinta los presentes y, si hay ausentes, después:
+  - un `li` sin `FilaTecnico` con el separador
+    `<span className="text-[10px] font-semibold tracking-wide text-azul-gris uppercase">No vienen hoy</span>` y una raya
+    (`aria-hidden`);
+  - los ausentes con `FilaTecnico`.
+- El atenuado al pasar el ratón (`group-hover/carga`) no se aplica al `li` del separador.
+- En la pastilla minimizada, los ausentes van al final con la mini barra gris de 2 px.
+
+El modal «Asignar trabajos» no cambia: usa `carga-tecnicos` y un ausente sale con 0 %. Se le puede asignar a mano (spec §17).
+
+Run:
+```bash
+npx tsc --noEmit && npx vitest run src/modules/taller 2>&1 | tail -20
+```
+Expected: verde.
+
+- [ ] **Step 3: Comprobación visual y commit**
+
+Con `npm run dev` y un ausente de ejemplo (msw o la base local):
+- el panel a 1280 px, con y sin RENDIMIENTO, y a 390 px;
+- la fila «Ausente» abajo en los dos tamaños.
+
+Compararlo con el panel del prototipo `2026-12-18-ausencias-prototipo.html`.
+
+```bash
+VITEST_MAX_WORKERS=3 npm run check 2>&1 | tail -8
+git add -A src
+git commit -m "feat(carga): quien no viene hoy sale abajo como Ausente, bajo No vienen hoy"
+```
+
+---
+
+## Cierre
+
 ### Task 21: Documentación, E2E, prueba visual y estado
+
+**Orden:** se hace **la última**, después de la 28. Recoge también lo del 18/12 (Tareas 22-28).
 
 **Files:**
 - Create (servidor): `docs/modulos/rendimiento-y-carga.md`, `docs/decisiones/2026-12-17-carga-por-puntos.md`
@@ -5579,7 +8251,8 @@ Mirar primero cómo son los de otras versiones: `ls docs/modulos docs/decisiones
 `docs/modulos/rendimiento-y-carga.md`, sin nombres ni cifras de la empresa:
 - **Qué es:** la verde, la de arriba, el 100 %, el objetivo y la vista.
 - **De dónde sale cada número**, con las fórmulas de los §5-§8 del spec.
-- **Quién ve qué:** la tabla del §9.2.
+- **Quién ve qué:** la tabla del §9.2, con Gestión › Usuarios para RENDIMIENTO (solo ⏱).
+- **Días que no viene:** cómo se marcan y qué cambian (§17).
 - **Las tareas automáticas:** cada hora, la base del mes y la estimación de la noche.
 - **Las tablas:** valor del ERP o puesto a mano.
 - **La API.**
@@ -5593,10 +8266,14 @@ sequenceDiagram
     participant S as RendimientoService
     participant D as Base
     T->>S: tareaHoraria()
-    S->>D: ¿niveles del mes en curso?
-    alt no hay (despliegue o día 1)
+    alt sin calibrar este mes (despliegue o día 1)
         S->>D: calibración (13 semanas) → Dificultad_puntos (sin tocar lo puesto a mano)
-        S->>D: nivel y objetivo de cada técnico → Objetivo_mes
+    end
+    alt sin igualación este mes
+        S->>D: R y G (6 meses) → glass, marco y láser = v7 × R/G (sin tocar lo puesto a mano) → Igualacion_glass
+    end
+    alt sin niveles del mes, o la tabla acaba de cambiar
+        S->>D: nivel y objetivo de cada técnico (sin los días que no viene) → Objetivo_mes
     end
     S->>D: ¿estimación calculada hoy?
     alt no
@@ -5604,11 +8281,14 @@ sequenceDiagram
     end
 ```
 
-`docs/decisiones/2026-12-17-carga-por-puntos.md`: contexto, decisión y consecuencias, con D1-D11 del spec en una línea cada una, y:
+`docs/decisiones/2026-12-17-carga-por-puntos.md`: contexto, decisión y consecuencias, con D1-D14 del spec en una línea cada una, y:
 - por qué los porcentajes de la carga no se calculan si falla el cálculo en puntos (se usan los de antes);
 - por qué una tarea cada hora en vez de horas fijas;
-- por qué grupos separados (el cristal no se mide por tiempo, así que su escala no es la de reparación);
-- que las ausencias de días enteros no cuentan como jornada, y lo que queda para el calendario de ausencias (medios días y el panel de hoy).
+- por qué un solo equipo con la escala de glass igualada y no grupos separados: hay técnicos que hacen glass y reparación, y
+  un grupo fijo los compararía con la línea equivocada. Incluye el límite conocido: se igualan líneas, no personas (§10.3);
+- por qué el apoyo cuenta como las horas extra;
+- los días que no viene (§17): no son jornada, salen del reparto de glass, se quitan solos al registrar. Queda fuera: medios días
+  y el motivo.
 
 ```bash
 cd /c/Users/dev/Documents/wt/servidor-carga-puntos
@@ -5622,9 +8302,19 @@ git commit -m "docs(rendimiento): modulo de rendimiento y carga (con Mermaid) y 
 - `credenciales`, `sesion()` por API, letrero de PREPRODUCCIÓN;
 - `afterAll` que lo deja todo como estaba.
 
-Pruebas:
+Pruebas (la de los días que no viene, la primera, en `test.describe.serial`):
 
 ```ts
+test('un día que no viene: sale Ausente y se quita al registrar una reparación', async () => {
+  // adm: si E2E_TEC_PRUEBA ya registró algo hoy, el PUT da 422 («ese día sí vino»): test.skip con ese motivo.
+  // adm: PUT /api/usuarios/{idUsu de E2E_TEC_PRUEBA}/ausencias {marcar:[hoy], quitar:[]} → 204
+  // adm: GET /api/reparaciones/carga-tecnicos → su fila con ausente true y pctHecho 0
+  // tec (E2E_TEC_PRUEBA): asignarle un teléfono de prueba y guardar una fila de reparación con su asignación (como la prueba
+  //   de la verde) → GET ausencias del mes: hoy ya no está; GET /api/logs (o el registro de /api/rendimiento/puntos-fila)
+  //   con «quitó que … no viene el dd/mm: ha registrado una reparación a las …»
+  // afterAll: quitar la marca si quedó (PUT quitar:[hoy]) y borrar la reparación y la asignación de prueba
+})
+
 test('roles: el técnico no recibe la carga; logística sin puntos; el admin con puntos', async () => {
   // tec → GET /api/reparaciones/carga-tecnicos 403 y GET /api/rendimiento/tecnicos 403
   // sup (E2E_SUPER_USER, LOGISTICA) → 200 con puntosHecho null en todas las filas; /api/rendimiento/tecnicos 403
@@ -5646,20 +8336,21 @@ test('fijar a mano un valor y quitarlo', async () => {
 })
 
 test('la vista: cuatro pestañas', async ({ page }) => {
-  // login de ADMIN por la pantalla; /estadisticas → redirige a /estadisticas/rendimiento; ver la tabla «Reparación»,
-  // la línea «Taller»; pulsar «Puntos por fila», «Estimación por asignación» y «Objetivos» y ver su tabla
+  // login de ADMIN por la pantalla; /estadisticas → redirige a /estadisticas/rendimiento; ver la tabla «Equipo»,
+  // la línea «Taller» y «Lo que genera el taller»; pulsar «Puntos por fila» (glass dice «igualado: …» o «se iguala el día 1…»),
+  // «Estimación por asignación» y «Objetivos» y ver su tabla
 })
 ```
 
 Escribir cada prueba con lo que dicen sus comentarios, reutilizando las utilidades de las E2E que ya existen (buscar con `ls tests/e2e`). En `.env.e2e.example`:
 
 ```
-# carga-puntos.spec.ts ESCRIBE: asigna y repara un teléfono de prueba a E2E_TEC_PRUEBA (y lo borra), y fija y quita a
-# mano el valor de «pantalla». Solo contra preproducción.
+# carga-puntos.spec.ts ESCRIBE: marca que E2E_TEC_PRUEBA no viene hoy (se quita al repararle), asigna y repara un teléfono
+# de prueba a E2E_TEC_PRUEBA (y lo borra), y fija y quita a mano el valor de «pantalla». Solo contra preproducción.
 ```
 
 Run: `npx eslint tests/e2e/carga-puntos.spec.ts && npx playwright test --list tests/e2e/carga-puntos.spec.ts`
-Expected: sin errores; cuatro pruebas en la lista. Se corre de verdad en preprod, en su turno.
+Expected: sin errores; cinco pruebas en la lista. Se corre de verdad en preprod, en su turno.
 
 - [ ] **Step 3: Prueba visual de escritorio (0 px) y del móvil**
 
@@ -5667,8 +8358,15 @@ Con servidor y web en local contra una base de prueba (o en preprod, en su turno
 - **La prueba visual de escritorio de siempre:** procedimiento de `docs/superpowers/specs/2026-12-14-movil-fase0-design.md`, a 1280, 1366 y 1920 px.
   - Tiene que dar **0 px** en todo, salvo lo que cambia a propósito:
     - el panel de carga con un usuario con RENDIMIENTO (columna de 96 px y cifra en puntos);
-    - Gestión › Usuarios (tercera casilla).
+    - Gestión › Usuarios (tercera casilla, etiquetas de horario y de ausencia).
   - Esas referencias se renuevan y se dice en el commit.
+- **Referencias nuevas** (Tareas 26-28), a 1280 y a 390 px:
+  - el panel con un técnico ausente (fila «Ausente» abajo, bajo «No vienen hoy»);
+  - Gestión › Usuarios como ADMIN (con las dos etiquetas) y como RENDIMIENTO (solo ⏱, sin el alta);
+  - el tooltip del horario abierto;
+  - la ventana del reloj en sus dos hojas, «⏱ Horario» y «📅 Días que no viene», con días pendientes y el aviso del día con
+    trabajo. A 390 ocupa toda la pantalla.
+  - Estadísticas › Rendimiento › Técnicos: una sola tabla «Equipo», «Lo que genera el taller» y «Apoyo».
 - **Estadísticas › Rendimiento a 1280 y a 390 px**, las cuatro pestañas:
   - a 390, ninguna desplaza la página de lado y las pestañas son un desplegable;
   - las tablas se desplazan dentro de su marco con la columna del técnico fija;
@@ -5696,7 +8394,7 @@ Expected: verde en los dos; comparar los números con los de la Tarea 0.
 
 - [ ] **Step 5: Estado**
 
-En `C:\Users\dev\Documents\Apuntes\versiones.md`, la línea de la carga por puntos: «**En rama (fecha)**: servidor `<sha>`, web `<sha>`, raíz `<sha>`, sin subir. Falta: revisión de Imad, número y turno de preprod, merge, preprod (migración + E2E + comparación) y grupos iniciales con Imad». Sin merge, push, tags ni número: lo decide Imad.
+En `C:\Users\dev\Documents\Apuntes\versiones.md`, la línea de la carga por puntos: «**En rama (fecha)**: servidor `<sha>`, web `<sha>`, raíz `<sha>`, sin subir. Falta: revisión de Imad, número y turno de preprod, merge, preprod (migración + E2E + comparación con R y G) y quién es apoyo, con Imad». Sin merge, push, tags ni número: lo decide Imad.
 
 ---
 
@@ -5706,11 +8404,13 @@ En `C:\Users\dev\Documents\Apuntes\versiones.md`, la línea de la carga por punt
 - **Aviso a la sesión de Estadísticas base (1.13.0)**, con lo del §13 del spec:
   - sus Tareas 2-4 ya están hechas (mismo paquete `estadisticas`);
   - su migración ya no lleva `Dificultad_puntos` en v7 ni `PAPEL_ESTADISTICA`;
-  - sus pestañas van dentro de Estadísticas › Rendimiento y con el rol RENDIMIENTO.
+  - sus pestañas van dentro de Estadísticas › Rendimiento y con el rol RENDIMIENTO;
+  - `Papel` es ahora `TALLER` y `APOYO` (sin `cuentaEnRitmo()` ni `grupo()`), y `Niveles.ritmo` admite los días que no viene.
 - **Guion de preprod** (`Apuntes/preprod/carga-puntos-preprod.md`):
   1. la migración con su vista previa (copiar la salida al guion);
   2. servidor y web;
-  3. esperar a la primera vuelta de la tarea (tres minutos) y mirar el Log: `CALIBRACION_PUNTOS` y `Objetivo_mes` del mes;
+  3. esperar a la primera vuelta de la tarea (tres minutos) y mirar el Log: `CALIBRACION_PUNTOS`, `IGUALACION_GLASS` (R, G, el
+     factor y los días de cada tipo: ¿es razonable?) y `Objetivo_mes` del mes;
   4. la E2E `carga-puntos.spec.ts`;
   5. el panel con cada rol, en el PC y en el móvil;
   6. la comparación.
@@ -5725,10 +8425,8 @@ En `C:\Users\dev\Documents\Apuntes\versiones.md`, la línea de la carga por punt
   3. servidor y web;
   4. la base inicial la hace sola la tarea de cada hora: comprobarla en el Log;
   5. **con Imad:**
-     - el grupo de cada técnico (Cristal, Posventa, Apoyo, No cuenta);
+     - quién es Apoyo (todos empiezan en Taller; marcarlo rehace el mes, mejor nada más desplegar);
      - el rol Rendimiento a quien toque;
-     - decidir si «otro» se fija a mano en 0,75.
-- **Calendario de ausencias** (vacaciones, bajas, avisos el mismo día): otra sesión y otra versión. Toca los horarios, el panel de hoy y la glass automática.
-  - Los días enteros sin trabajo ya no cuentan como jornada.
-  - El calendario arreglaría dos cosas: los medios días (hoy cuentan como jornada entera) y que quien no viene salga del panel y del reparto de glass.
-  - Apuntarlo en `Apuntes/plan-futuro.md`.
+     - los días que no viene que ya se sepan (vacaciones de Navidad).
+- **Lo que queda de los días que no viene** (fuera de alcance, Imad 18/12): medios días (hoy cuentan como jornada entera) y el
+  motivo. Apuntarlo en `Apuntes/plan-futuro.md`.
