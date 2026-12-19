@@ -178,7 +178,7 @@ pestaña activa de la columna, botones, fila seleccionada); los colores de estad
 pueden tener el mismo color, y nadie elige el de otro (tampoco el admin).
 
 - **Dónde se guarda:** columna `Usuario.COLOR` (`VARCHAR(20)`, nula = azul), en `sql/migracion-color-cuenta.sql`, que va
-  **antes** del servidor nuevo. Vuelta atrás: `ALTER TABLE Usuario DROP COLUMN COLOR`. El servidor valida contra los seis
+  **antes** del servidor nuevo. Vuelta atrás, con el servidor anterior ya puesto (quitar la columna antes rompe el login): `ALTER TABLE Usuario DROP COLUMN COLOR`. El servidor valida contra los seis
   ids de `ColoresCuenta`; «azul» se guarda como nulo.
 - **Login:** `LoginResponse.color` (nulo si no eligió). La web lo guarda en la sesión y pone `data-tema` en `<html>`; el
   login y la pantalla sin sesión siempre van en azul. Con varias pestañas abiertas el cambio se propaga por el evento
@@ -187,8 +187,8 @@ pueden tener el mismo color, y nadie elige el de otro (tampoco el admin).
   de los seis. El usuario sale del token, nunca de la URL ni del cuerpo: solo se puede cambiar el propio. No deja registro
   en Logs.
 - **En la web:** el menú aplica el color al instante y guarda; si el guardado falla, vuelve al color anterior y avisa «No
-  se ha podido guardar el color. Inténtalo de nuevo.». Código: `src/shared/tema/colores.ts` y
-  `src/shared/styles/colores-cuenta.css`.
+  se ha podido guardar el color. Inténtalo de nuevo.». Código: `gestion-reparaciones-web/src/shared/tema/colores.ts` y
+  `gestion-reparaciones-web/src/shared/styles/colores-cuenta.css`.
 
 ```mermaid
 sequenceDiagram

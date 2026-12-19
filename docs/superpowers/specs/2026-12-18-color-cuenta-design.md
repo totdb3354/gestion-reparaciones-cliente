@@ -72,7 +72,7 @@ Los dos colores escritos a mano que se parecen al azul (`COLOR_BARRA_PEDIDO` de 
 ## Web
 
 - **`shared/tema/colores.ts`**: los 6 `{ id, nombre, base }` en el orden de la tabla (el submenú y los tests los toman de aquí).
-- **Tokens**: en `tokens.css`, un bloque por color, `:root[data-tema="verde"] { --color-azul-noche: …; … }` con las columnas
+- **Tokens**: en `src/shared/styles/colores-cuenta.css` (importado desde `globals.css` después de `tokens.css`), un bloque por color, `:root[data-tema="verde"] { --color-azul-noche: …; … }` con las columnas
   de la tabla. `azul` no tiene bloque.
 - **Aplicar**: con sesión, `document.documentElement.dataset.tema = sesion.color`; con `azul`, `null` o un id desconocido,
   se **quita** el atributo. Sin sesión no hay atributo: el login es siempre azul (el color aparece al entrar, porque es el de
@@ -103,7 +103,7 @@ ancho mínimo del menú, como el resto de `dropdown-menu`.
 ## Pruebas
 
 - **Servidor**: test del controlador (204 y lo guardado; 422 con un id que no existe; `azul` → `NULL`; solo cambia el usuario
-  del token; 401 sin sesión), test del login con y sin color, y el contrato OpenAPI (`OpenApiContractTest`) regenerado.
+  del token; el 401 sin sesión lo cubre `SecurityConfig` (`anyRequest().authenticated()`), sin test propio), test del login con y sin color, y el contrato OpenAPI (`OpenApiContractTest`) regenerado.
 - **Web (vitest)**: el submenú pinta los 6 con la ✓ en el actual; elegir aplica `data-tema` y llama al `PUT`; si falla vuelve
   al anterior y avisa; logout quita el atributo; el cambio desde otra pestaña (mismo token) cambia el color sin recargar; una
   sesión antigua sin `color` sale azul.
