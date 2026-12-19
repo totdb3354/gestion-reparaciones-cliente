@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estadísticas › Rendimiento · aspecto del HTML (prototipo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #071a3a; --fondo: #dfe3ea; --fondo-gestion: #f4f6fa; --tinta: #14213d; --gris: #6b7a90; --borde: #e3e7ee;
+    --azul-medio: #1f3b66; --azul-gris: #5b6b85; --error: #c62828; --crema: #fdf6e3;
+    --verde: #2f7d3b; --verde-bg: #d8f0dc; --rojo: #b42318; --rojo-bg: #fde3e1; --ambar-bg: #fdf3d7; --ambar: #8a5a00;
+    --teal: #0f766e; --slate: #94a3b8;
+    --c1: #1d4ed8; --c2: #0f766e; --c3: #a15c07; --c4: #7c3aed; --c5: #be185d; --c6: #475569; --c7: #65a30d; --c8: #0891b2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; font-size: 13px; color: var(--tinta); background: var(--fondo);
+         height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+  button, select, input { font-family: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+  .proto { min-height: 36px; flex: none; background: #3b0764; color: #fff; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 4px 12px; font-size: 12px; }
+  .proto .t { font-weight: 700; }
+  .proto .vistas { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  .proto .vistas button { background: transparent; border: 1px solid #7c3aed; color: #fff; border-radius: 6px; padding: 3px 10px; cursor: pointer; font-size: 12px; }
+  .proto .vistas button[aria-pressed="true"] { background: #7c3aed; }
+  .proto .guia { margin-left: auto; background: #5b21b6; border: 1px solid #7c3aed; color: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+
+  header { height: 56px; flex: none; background: var(--navy); color: #fff; display: flex; align-items: center; padding: 0 20px; gap: 14px; }
+  header .logo { width: 26px; height: 26px; border: 3px solid #fff; border-radius: 50% 50% 50% 0; }
+  header .app { font-weight: 700; } header .app span { font-weight: 400; }
+  header .usu { margin-left: auto; display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  header .usu i { width: 28px; height: 28px; border-radius: 50%; background: #fff; display: inline-block; }
+  .cuerpo { flex: 1; display: flex; min-height: 0; }
+  .cuerpo > nav { width: 196px; flex: none; background: #fff; padding: 12px 8px; overflow: hidden; }
+  .cuerpo > nav .sec { font-size: 11px; font-weight: 700; color: #3c4a63; letter-spacing: .04em; margin: 12px 10px 6px; }
+  .cuerpo > nav .it { padding: 8px 12px; border-radius: 10px; font-weight: 600; color: #22314f; }
+  .cuerpo > nav .it.on { background: var(--navy); color: #fff; }
+
+  main { flex: 1; min-width: 0; background: var(--fondo-gestion); overflow: auto; }
+  .vista { display: none; } .vista.on { display: block; }
+  .cab { display: flex; flex-direction: column; gap: 14px; padding: 24px 40px 6px; }
+  .tit { display: flex; align-items: center; gap: 14px; }
+  .tit .logo2 { width: 46px; height: 46px; border-radius: 12px; background: var(--navy); flex: none; }
+  .tit h1 { margin: 0; font-size: 18px; color: var(--azul-medio); }
+  .tit p { margin: 2px 0 0; font-size: 12px; color: var(--azul-gris); }
+
+  /* pestañas y periodo */
+  .barra { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .pestanas { flex: none; display: inline-flex; background: #fff; border: 1px solid var(--borde); border-radius: 10px; padding: 3px; gap: 2px; }
+  .pestanas a { padding: 7px 14px; border-radius: 8px; font-weight: 600; color: #22314f; text-decoration: none; cursor: pointer; white-space: nowrap; }
+  .pestanas a[aria-current="page"] { background: var(--navy); color: #fff; }
+  .sel-pest { display: none; }
+  .periodo-sel { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--azul-gris); }
+  select { height: 32px; border: 1px solid #cdd4df; border-radius: 8px; padding: 0 8px; font-size: 13px; background: #fff; max-width: 100%; }
+  .calc { font-size: 11.5px; color: var(--azul-gris); }
+
+  .contenido { padding: 6px 40px 48px; display: flex; flex-direction: column; gap: 12px; max-width: 1180px; }
+  h2 { margin: 14px 0 0; font-size: 14px; color: var(--azul-medio); }
+  h3 { margin: 8px 0 0; font-size: 13px; color: var(--azul-medio); }
+  .titd { font-size: 17px; font-weight: 700; color: var(--azul-medio); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .sub { margin: 0; color: var(--azul-gris); font-size: 12.5px; line-height: 1.5; }
+  .note { margin: 0; color: var(--azul-gris); font-size: 12px; line-height: 1.5; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; background: #eef1f6; color: var(--azul-gris); margin-left: 6px; white-space: nowrap; vertical-align: 1px; }
+  .pill.hoy { background: #d5f3ef; color: var(--teal); }
+  .aviso { background: var(--ambar-bg); color: var(--ambar); border-radius: 10px; padding: 9px 12px; font-size: 12.5px; line-height: 1.5; }
+  .aviso.rev { background: var(--rojo-bg); color: var(--rojo); }
+  .aviso b { font-weight: 700; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .card { background: #fff; border-radius: 12px; padding: 14px 16px; border: 1px solid var(--borde); display: flex; flex-direction: column; gap: 6px; }
+  .card .lbl { font-size: 12px; font-weight: 700; color: var(--azul-gris); }
+  .card .big { font-size: 26px; font-weight: 700; color: var(--azul-medio); display: flex; flex-direction: column; }
+  .card .big small { font-size: 11.5px; font-weight: 500; color: var(--azul-gris); margin-top: 2px; }
+  .card .cmp { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; font-size: 12px; border-top: 1px solid var(--borde); padding-top: 6px; }
+  .card .cmp span { color: var(--azul-gris); } .card .cmp b { color: var(--tinta); text-align: right; }
+
+  .scroll { overflow-x: auto; border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; }
+  th { text-align: right; font-size: 12px; color: #fff; background: var(--navy); padding: 8px 10px; font-weight: 600; white-space: nowrap; }
+  th:first-child, td:first-child, th.t, td.t { text-align: left; }
+  td { padding: 6px 10px; border-top: 1px solid var(--borde); text-align: right; white-space: nowrap; }
+  td.wrap { white-space: normal; min-width: 220px; }
+  tr.grupo td { background: #eef1f6; font-weight: 700; color: var(--azul-medio); text-align: left; }
+  tr.media td { font-weight: 700; background: #f8fafc; }
+  tr.clic { cursor: pointer; } tr.clic:hover td { background: #f6f8fb; }
+  tr.resaltado td { background: #fff7d6 !important; }
+  tr.muted td { color: #a0aab9; }
+  td.bueno { background: var(--verde-bg); color: var(--verde); font-weight: 700; }
+  td.malo { background: var(--rojo-bg); color: var(--rojo); font-weight: 700; }
+  .obj { display: block; font-size: 10.5px; font-weight: 500; color: var(--azul-gris); }
+  .muted { color: var(--azul-gris); }
+  .imei { color: #1d4ed8; text-decoration: underline; cursor: pointer; font-variant-numeric: tabular-nums; }
+  td, .big { font-variant-numeric: tabular-nums; }
+
+  .destacable { background: #fff; border: 1px solid var(--borde); border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .destacable p { margin: 0; font-size: 12.5px; line-height: 1.5; padding-left: 14px; position: relative; }
+  .destacable p::before { content: ""; position: absolute; left: 0; top: 7px; width: 7px; height: 7px; border-radius: 50%; }
+  .destacable p.mal::before { background: var(--rojo); } .destacable p.bien::before { background: var(--verde); }
+
+  details { background: #fff; border: 1px solid var(--borde); border-radius: 12px; padding: 10px 14px; }
+  details summary { cursor: pointer; font-weight: 700; color: var(--azul-medio); }
+  details[open] summary { margin-bottom: 10px; }
+
+  .grafico { background: #fff; border: 1px solid var(--borde); border-radius: 12px; padding: 10px 12px; }
+  .grafico svg { width: 100%; height: auto; display: block; }
+  .leyenda { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--azul-gris); margin-top: 6px; }
+  .leyenda i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+  .leyenda i.cuad { height: 10px; width: 10px; }
+
+  .barras { background: #fff; border: 1px solid var(--borde); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .barra-f { display: grid; grid-template-columns: 150px 1fr 48px; gap: 10px; align-items: center; }
+  .barra-f.sep { margin-top: 8px; }
+  .barra-f .n { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .barra-f.media .n { font-weight: 700; color: var(--azul-medio); }
+  .apilada { display: flex; height: 14px; border-radius: 4px; overflow: hidden; background: #eef1f6; }
+  .apilada span { height: 100%; }
+  .barra-f .v { text-align: right; font-weight: 700; }
+
+  .sparkline { width: 80px; height: 22px; display: inline-block; vertical-align: middle; }
+
+  /* valores editables */
+  .valores { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .bloque { background: #fff; border: 1px solid var(--borde); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .bloque h3 { margin: 0 0 4px; }
+  .campo { display: grid; grid-template-columns: 1fr 76px; gap: 10px; align-items: center; }
+  .campo label { font-size: 12.5px; } .campo label small { display: block; color: var(--azul-gris); font-size: 11px; }
+  .campo input { height: 30px; border: 1px solid #cdd4df; border-radius: 6px; padding: 0 8px; text-align: right; font-size: 13px; width: 100%; }
+  .campo input.cambiado { border-color: #1d4ed8; background: #eef4ff; }
+  .acciones { display: flex; justify-content: flex-end; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .acciones .que { margin-right: auto; font-size: 12px; color: var(--azul-gris); }
+  .btn-pri { height: 36px; border: 0; background: var(--navy); color: var(--crema); border-radius: 24px; padding: 0 22px; font-weight: 700; cursor: pointer; }
+  .btn-pri:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-sec { height: 34px; border: 1px solid #b8c2d3; background: #fff; border-radius: 8px; padding: 0 14px; font-weight: 600; color: #22314f; cursor: pointer; }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 10px 16px; border-radius: 10px; font-weight: 600; display: none; z-index: 20; max-width: calc(100vw - 32px); }
+  .toast.on { display: block; }
+
+  /* usuarios */
+  .et { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; margin-right: 4px; background: #dbe8ff; color: #1d4ed8; }
+  .et.LOG { background: #fdebc8; color: #a15c07; }
+  td select { height: 28px; font-size: 12.5px; }
+  td.nuevo { background: #f3f0ff; }
+
+  .guia-panel { position: fixed; right: 16px; top: 46px; width: 420px; max-width: calc(100vw - 32px); max-height: calc(100vh - 64px); overflow: auto; background: #fff; border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.2); padding: 14px 16px; display: none; z-index: 30; font-size: 12.5px; line-height: 1.5; }
+  .guia-panel.on { display: block; }
+  .guia-panel h3 { margin: 0 0 6px; }
+  .guia-panel ul { margin: 4px 0 8px; padding-left: 18px; }
+
+  /* En el móvil */
+  @media (max-width: 767px) {
+    .cuerpo > nav { display: none; }
+    header { padding: 0 12px; } header .app span { display: none; }
+    .cab { padding: 14px 14px 4px; gap: 10px; }
+    .tit .logo2 { width: 36px; height: 36px; }
+    .contenido { padding: 4px 14px 40px; }
+    .pestanas { display: none; }
+    .sel-pest { display: block; width: 100%; }
+    .barra { flex-direction: column; align-items: stretch; }
+    .periodo-sel { margin-left: 0; flex-direction: column; align-items: stretch; gap: 4px; }
+    .cards { grid-template-columns: 1fr; }
+    .valores { grid-template-columns: 1fr; }
+    .barra-f { grid-template-columns: 90px 1fr 40px; }
+    .proto .guia { margin-left: 0; }
+  }
+
+  .solo-html { display: none; } .est .solo-html { display: inline; } .est p.pie.solo-html { display: flex; }
+  /* ═════════ Aspecto del HTML de «Calidad del taller» (solo la página de Estadísticas) ═════════ */
+  .est { --paper: #EDEFEA; --panel: #E3E7E0; --ink: #1C2321; --slate: #5F6B66; --rule: #C6CDC4; --amber: #B87412; --alarm: #A5352C; --teal: #2F6A5C;
+         --good: #D6E8DF; --bad: #F1D8D3; --focus: #1F5FBF;
+         background: var(--paper); color: var(--ink); font-family: Archivo, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; line-height: 1.5; min-height: 100%; }
+  main:has(.est.on) { background: #EDEFEA; }
+  .est :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .est .cab { padding: 0; gap: 0; border-bottom: 2px solid var(--ink); background: var(--paper); position: sticky; top: 0; z-index: 5; }
+  .est .tit { order: 0; max-width: 1180px; width: 100%; margin: 0 auto; padding: 14px 20px 0; }
+  .est .tit .logo2 { display: none; }
+  .est .tit h1 { font-weight: 800; font-size: 18px; letter-spacing: -.01em; color: var(--ink); }
+  .est .tit p { font-weight: 500; font-size: 12.5px; color: var(--slate); }
+  .est .calc { display: none; }
+  .est .barra { order: 1; flex-direction: column; align-items: stretch; gap: 0; }
+  .est .periodo-sel { order: 0; margin: 0 auto; max-width: 1180px; width: 100%; padding: 12px 20px 14px; color: var(--ink); }
+  .est .periodo-sel #periodo-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .est select { font: inherit; font-size: 15px; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 8px 12px; height: auto; min-height: 40px; min-width: 390px; max-width: 100%; text-overflow: ellipsis; }
+  .est .pestanas { order: 1; display: flex; background: none; border: 0; border-top: 1px solid var(--rule); border-radius: 0; padding: 0 calc(max(0px, (100% - 1180px) / 2) + 12px); gap: 2px; overflow-x: auto; }
+  .est .pestanas a { background: none; border-bottom: 3px solid transparent; border-radius: 0; padding: 8px 12px; min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; color: var(--slate); }
+  .est .pestanas a:hover { color: var(--ink); }
+  .est .pestanas a[aria-current="page"] { background: none; color: var(--ink); border-bottom-color: var(--ink); }
+
+  .est .contenido { max-width: 1180px; margin: 0 auto; padding: 22px 20px 80px; gap: 0; display: block; }
+  .est .titd { font-size: 32px; line-height: 1.1; margin: 6px 0 4px; letter-spacing: -.02em; font-weight: 800; color: var(--ink); gap: 12px; }
+  .est .titd .pill { font-size: 12px; letter-spacing: 0; }
+  .est h2 { font-size: 19px; margin: 34px 0 10px; font-weight: 700; color: var(--ink); }
+  .est h3 { font-size: 16px; margin: 22px 0 8px; color: var(--ink); }
+  .est .sub { color: var(--slate); margin: 0 0 18px; max-width: 72ch; font-size: 15px; }
+  .est .note { font-size: 13px; color: var(--slate); margin-top: 6px; max-width: 90ch; }
+  .est .muted { color: var(--slate); }
+  .est .pill { font-size: 12px; font-weight: 400; padding: 2px 8px; border-radius: 99px; background: var(--rule); color: var(--ink); }
+  .est .pill.hoy { background: var(--good); color: var(--ink); font-weight: 600; }
+
+  /* avisos: rojo = revisar (una línea, con botón), ámbar = festivo o periodo en curso */
+  .est .aviso { background: var(--panel); color: var(--ink); border-left: 5px solid var(--amber); border-radius: 8px; padding: 10px 14px; margin: 12px 0; max-width: 90ch; font-size: 14px; }
+  .est .aviso.rev { background: var(--bad); color: var(--ink); border-left: 0; padding: 12px 14px; margin: 14px 0; font-size: 15px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .est .lnk { font: inherit; font-size: 13.5px; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: 99px; min-height: 34px; padding: 4px 12px; cursor: pointer; }
+  .est .lnk:hover { background: var(--ink); color: var(--paper); }
+
+  /* tarjetas */
+  .est .cards { grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 12px; margin: 14px 0 0; }
+  .est .card { background: var(--panel); border: 0; border-left: 5px solid var(--rule); border-radius: 8px; padding: 14px 16px; gap: 0; display: block; }
+  .est .card .lbl { font-size: 13.5px; color: var(--slate); font-weight: 500; }
+  .est .card .big { font-size: 30px; font-weight: 800; line-height: 1.1; margin: 4px 0; color: var(--ink); }
+  .est .card .big small { font-size: 13px; font-weight: 400; line-height: 1.35; color: var(--slate); margin-top: 4px; }
+  .est .card .cmp { border-top: 0; padding-top: 6px; font-size: 13px; gap: 1px 12px; }
+  .est .card .cmp span { color: var(--slate); } .est .card .cmp b { color: var(--ink); font-weight: 600; }
+
+  /* lo más destacable, como las «tips» del HTML */
+  .est .destacable { background: none; border: 0; padding: 0; display: grid; gap: 8px; }
+  .est .destacable p { background: var(--panel); border-radius: 8px; padding: 12px 14px; border-left: 5px solid var(--amber); max-width: 90ch; font-size: 15px; }
+  .est .destacable p::before { display: none; }
+  .est .destacable p.bien { border-left-color: var(--teal); }
+
+  /* tablas */
+  .est .scroll { border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); }
+  .est table { background: var(--panel); font-size: 14px; }
+  .est th { background: var(--paper); color: var(--slate); font-size: 12.5px; font-weight: 600; vertical-align: bottom; padding: 8px 10px; border-bottom: 1px solid var(--rule); }
+  .est td { padding: 8px 10px; border-top: 0; border-bottom: 1px solid var(--rule); }
+  .est tr.grupo td { background: var(--paper); font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--slate); padding-top: 16px; }
+  .est tr.media td { font-weight: 700; background: var(--panel); border-top: 2px solid var(--ink); }
+  .est tr.clic:hover td { background: var(--paper); }
+  .est tr.resaltado td { background: #F3E7C9 !important; }
+  .est td.bueno { background: var(--good); color: var(--ink); font-weight: 400; }
+  .est td.malo { background: var(--bad); color: var(--ink); font-weight: 400; }
+  .est .obj { font-size: 11.5px; color: var(--slate); line-height: 1.2; }
+  .est .imei { color: var(--ink); }
+
+  /* gráficos, barras, desplegables */
+  .est .grafico { background: none; border: 0; padding: 0; max-width: 780px; }
+  .est .grafico line { stroke: var(--rule); }
+  .est .leyenda { font-size: 13px; color: var(--slate); gap: 16px; }
+  .est .barras { background: none; border: 0; padding: 0; gap: 6px; margin: 6px 0; }
+  .est .barra-f { grid-template-columns: minmax(90px, 150px) 1fr 48px; font-size: 13.5px; }
+  .est .barra-f.media .n { color: var(--ink); }
+  .est .apilada { height: 16px; border-radius: 3px; background: var(--panel); }
+  .est .barra-f .v { font-weight: 600; }
+  .est .sparkline polyline { stroke: var(--ink); stroke-width: 1.2; }
+  .est details { background: none; border: 0; border-top: 2px solid var(--ink); border-radius: 0; padding: 0; margin-top: 34px; }
+  .est details summary { font-size: 17px; font-weight: 700; color: var(--ink); margin: 14px 0; }
+
+  /* Datos y método: valores editables */
+  .est .valores { gap: 18px; }
+  .est .bloque { background: var(--panel); border: 0; border-radius: 8px; padding: 14px 16px; }
+  .est .bloque h3 { margin: 0 0 6px; }
+  .est .campo label { font-size: 14px; } .est .campo label small { color: var(--slate); font-size: 12px; }
+  .est .campo input { font: inherit; font-size: 14px; height: 34px; background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; color: var(--ink); }
+  .est .campo input.cambiado { border-color: var(--focus); background: #E4ECF8; }
+  .est .acciones .que { font-size: 13px; color: var(--slate); }
+  .est .btn-pri { height: 40px; background: var(--ink); color: var(--paper); border-radius: 6px; padding: 0 18px; font-weight: 600; }
+  .est .btn-sec { height: 40px; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; color: var(--ink); }
+  .est .cards + h2, .est .aviso + h2 { margin-top: 34px; }
+  .est .pie { margin-top: 40px; font-size: 13px; color: var(--slate); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  /* En el móvil (el HTML hace lo mismo: pestañas que se deslizan, una tarjeta por fila) */
+  @media (max-width: 767px) {
+    .est .cab { position: static; }
+    .est .tit { padding: 12px 14px 0; }
+    .est .periodo-sel { padding: 10px 14px 12px; margin: 0; width: 100%; max-width: none; }
+    .est select { min-width: 0; width: 100%; }
+    .est .pestanas { display: flex; padding: 0 4px; }
+    .est .sel-pest { display: none; }
+    .est .contenido { padding: 16px 14px 60px; }
+    .est .titd { font-size: 26px; }
+    .est .cards { grid-template-columns: 1fr; }
+    .est .barra-f { grid-template-columns: 90px 1fr 40px; }
+  }
+</style>
+</head>
+<body>
+<div class="proto">
+  <span class="t">Prototipo · Estadísticas con el aspecto del HTML</span>
+  <span class="vistas" role="group" aria-label="Aspecto">
+    <button type="button" data-aspecto="html" aria-pressed="true">Como el HTML</button>
+    <button type="button" data-aspecto="erp" aria-pressed="false">Como ahora (1.14.0)</button>
+  </span>
+  <span class="vistas" role="group" aria-label="Pantalla del prototipo">
+    <button type="button" data-pantalla="est" aria-pressed="true">Estadísticas</button>
+    <button type="button" data-pantalla="usu" aria-pressed="false">Gestión › Usuarios</button>
+  </span>
+  <button type="button" class="guia" id="btn-guia">Qué mirar</button>
+</div>
+<div class="guia-panel" id="guia">
+  <h3>Qué mirar en este prototipo</h3>
+  <ul>
+    <li><b>Lo nuevo de este prototipo es solo el aspecto:</b> el de la herramienta «Calidad del taller» de Unidades compartidas (fondo color papel, letra Archivo, títulos grandes, tarjetas grises con borde a la izquierda, pestañas subrayadas, tablas sin cabecera azul). Las cifras y las pestañas son las mismas de la 1.14.0. Arriba, «Como ahora (1.14.0)» enseña lo de ahora para comparar.</li>
+    <li><b>Arriba:</b> el nombre, el periodo a la izquierda (ya no lo tapa el panel de carga) y las pestañas debajo; se queda fijo al bajar.</li>
+    <li><b>Datos a revisar:</b> una línea, «Hay 1 dato a revisar…», con el botón «Ver en Datos y método»; el detalle solo está allí.</li>
+    <li>El menú de la izquierda y la barra azul del ERP no cambian; Gestión › Usuarios tampoco.</li>
+    <li><b>Datos de ejemplo</b> con nombres inventados. Hoy es el martes 15/12/2026, hasta las 12:40.</li>
+    <li><b>Hoy / Ayer</b> abre en «hoy, en vivo». En el desplegable, cualquiera de los 10 últimos días con trabajo. Cada día se compara con los mismos días de la semana de las 8 semanas anteriores.</li>
+    <li><b>Equipo</b>: verde = cumple su objetivo; rojo = un 15 % o más por debajo de sus 6 meses. Prueba la semana del 7 al 13 de diciembre (con festivo).</li>
+    <li><b>Productividad</b>: de dónde salen los puntos, horas extra y ritmo a lo largo del día.</li>
+    <li><b>Datos y método</b>: cambia un valor de puntos y pulsa «Guardar»; todo se recalcula al momento.</li>
+    <li><b>Gestión › Usuarios</b>: la columna nueva «Papel en estadísticas».</li>
+    <li>Pulsar un técnico lo resalta; pulsar un IMEI abriría su historial.</li>
+    <li>La rotura, lo que vuelve, las revisiones, los proveedores y la ficha llegan en los subproyectos 3 a 6: aquí no salen.</li>
+    <li>Para ver el móvil, estrecha la ventana por debajo de 768 px.</li>
+  </ul>
+</div>
+<header><i class="logo"></i><span class="app">FSGR <span>· Gestión de reparaciones</span></span><span class="usu">Admin <i></i></span></header>
+<div class="cuerpo">
+  <nav aria-label="Menú">
+    <div class="sec">TALLER</div><div class="it">Asignaciones</div><div class="it">Historial</div>
+    <div class="sec">TELÉFONOS</div><div class="it">Stock</div><div class="it">Pedidos</div>
+    <div class="sec">ESTADÍSTICAS</div><div class="it on" id="nav-est">Rendimiento</div>
+    <div class="sec">GESTIÓN</div><div class="it" id="nav-usu">Usuarios</div>
+  </nav>
+  <main>
+    <section class="vista on est" id="v-est">
+      <div class="cab">
+        <div class="tit"><i class="logo2"></i><div><h1>Rendimiento del taller</h1><p>Solo administradores · se calcula con los datos del ERP desde el 11/06/2026<span class="solo-html"> · calculado a las 12:40, se actualiza cada 5 minutos</span></p></div></div>
+        <div class="barra">
+          <nav class="pestanas" aria-label="Pestañas" id="pestanas">
+            <a data-m="dia" aria-current="page">Hoy / Ayer</a><a data-m="equipo">Equipo</a><a data-m="productividad">Productividad</a><a data-m="metodo">Datos y método</a>
+          </nav>
+          <select class="sel-pest" id="sel-pest" aria-label="Pestaña">
+            <option value="dia">Hoy / Ayer</option><option value="equipo">Equipo</option><option value="productividad">Productividad</option><option value="metodo">Datos y método</option>
+          </select>
+          <label class="periodo-sel" id="periodo-caja"><span id="periodo-lbl">Día</span><select id="periodo"></select></label>
+        </div>
+        <div class="calc" id="calc">Calculado a las 12:40 · se actualiza cada 5 minutos o al cambiar valores, papeles, festivos u horarios</div>
+      </div>
+      <div class="contenido" id="contenido"></div>
+    </section>
+
+    <section class="vista" id="v-usu">
+      <div class="cab"><div class="tit"><i class="logo2"></i><div><h1>Usuarios</h1><p>Quién entra en el ERP, con qué roles, su horario y cómo cuenta en las estadísticas</p></div></div></div>
+      <div class="contenido">
+        <div class="scroll"><table id="tabla-usu"></table></div>
+        <p class="note">«Papel en estadísticas» sustituye a la casilla de excluir. <b>Reparación</b> y <b>Línea de cristal</b> son los dos grupos de comparación; <b>Posventa</b> está en reparación sin comparar su ritmo; <b>Apoyo</b> cuenta en los teléfonos del taller pero no en jornadas ni medias; <b>No cuenta</b> queda fuera (y avisa si cierra trabajos). El cambio queda en el Log y recalcula las estadísticas.</p>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ───────────── datos de ejemplo ───────────── */
+const TEC = [
+  {id: "ana", n: "Ana", papel: "CRISTAL", base: 15.8, tel: 12.6},
+  {id: "bruno", n: "Bruno", papel: "CRISTAL", base: 14.1, tel: 11.4},
+  {id: "carla", n: "Carla", papel: "REPARACION", base: 17.9, tel: 9.6},
+  {id: "dani", n: "Dani", papel: "REPARACION", base: 15.2, tel: 8.9, reducida: true},
+  {id: "elena", n: "Elena", papel: "REPARACION", base: 16.6, tel: 9.9},
+  {id: "fran", n: "Fran", papel: "REPARACION", base: 13.2, tel: 8.1},
+  {id: "gabi", n: "Gabi", papel: "REPARACION", base: 18.4, tel: 10.7},
+  {id: "hugo", n: "Hugo", papel: "POSVENTA", base: 8.2, tel: 5.1},
+  {id: "ines", n: "Inés", papel: "APOYO", base: 9.0, tel: 6.0},
+];
+const GRUPOS = [{id: "cristal", n: "Línea de cristal", papeles: ["CRISTAL"]}, {id: "reparacion", n: "Reparación (batería, chasis y posventa)", papeles: ["REPARACION", "POSVENTA"]}];
+const FESTIVOS = {"2026-12-08": "Inmaculada Concepción", "2026-11-09": "La Almudena", "2026-11-02": "Todos los Santos (trasladado)", "2026-10-12": "Fiesta Nacional", "2026-12-25": "Navidad", "2027-01-01": "Año Nuevo", "2027-01-06": "Epifanía del Señor"};
+const HOY = "2026-12-15", HORA = "12:40";
+const DS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"], DSP = ["domingos", "lunes", "martes", "miércoles", "jueves", "viernes", "sábados"];
+const MES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const VALORES = {bateria: 1, chasis: 3, pantalla: 1.5, glass: 0.625, marco: 0.625, puerto_carga: 1.5, camara: 0.7, face_id: 1, digitalizador: 1, tapa: 1, otro: 0.75, pulido: 0.75, laser: 0.25, abrir: 0.375, cerrar: 0.375, revision: 0.2,
+  comb_segunda: 0.5, comb_bateria_chasis: 0.25, comb_tope_otro: 1.5, comb_tope_telefono: 4, union_dias: 3};
+const NOMBRES_VAL = {bateria: "Batería", chasis: "Chasis", pantalla: "Pantalla", glass: "Glass", marco: "Marco", puerto_carga: "Puerto de carga", camara: "Cámara", face_id: "Face ID", digitalizador: "Digitalizador", tapa: "Tapa trasera", otro: "Otro (lavado, altavoz…)", pulido: "Pulido", laser: "Láser", abrir: "Abrir", cerrar: "Cerrar", revision: "Revisión NSYS"};
+const NOTAS_VAL = {abrir: "solo si no hay otro trabajo en la reparación", cerrar: "ídem", revision: "se usará con el subproyecto 4", otro: "máximo por teléfono, abajo"};
+const COMB = [["comb_segunda", "Segunda tarea principal", "factor: 0,5 = a la mitad"], ["comb_bateria_chasis", "Batería o tapa con chasis", "puntos que añade"], ["comb_tope_otro", "Máximo de «otro» por reparación", "puntos"], ["comb_tope_telefono", "Máximo por reparación", "puntos"], ["union_dias", "Días de hueco para que sea la misma reparación", "días"]];
+let factorPuntos = 1;   // sube o baja al guardar valores, para que se vea el recálculo
+
+/* ───────────── utilidades ───────────── */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const fmt = (v, d = 1) => v == null || Number.isNaN(v) ? "–" : Number(v).toLocaleString("es-ES", {minimumFractionDigits: d, maximumFractionDigits: d});
+function hash(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return ((h >>> 0) % 10000) / 10000; }
+const ruido = (k, amp) => (hash(k) - 0.5) * 2 * amp;
+const fecha = s => new Date(s + "T12:00:00");
+const iso = d => d.toISOString().slice(0, 10);
+const masDias = (s, n) => { const d = fecha(s); d.setDate(d.getDate() + n); return iso(d); };
+const dow = s => fecha(s).getDay();
+const fdiaL = s => { const d = fecha(s); return `${DS[d.getDay()]} ${d.getDate()} de ${MES[d.getMonth()]}`; };
+const fcorta = s => { const d = fecha(s); return `${d.getDate()}-${MES[d.getMonth()].slice(0, 3)}`; };
+const mayus = s => s.charAt(0).toUpperCase() + s.slice(1);
+const nom = id => TEC.find(t => t.id === id)?.n ?? id;
+const horasDia = (s, t) => { const w = dow(s); if (w === 0 || w === 6 || FESTIVOS[s]) return 0; if (t?.reducida) return 6; return [0, 9, 9, 8, 8, 6, 0][w]; };
+
+/* ───────────── periodos ───────────── */
+function lunesDe(s) { const w = dow(s); return masDias(s, w === 0 ? -6 : 1 - w); }
+function periodos() {
+  const out = {dia: [], ult7: [], semana: [], bloque: [], mes: [], ult6m: []};
+  let d = HOY; const dias = [];
+  while (dias.length < 10) { if (dow(d) !== 0 && !FESTIVOS[d]) dias.push(d); d = masDias(d, -1); }
+  out.dia = dias.map(x => ({id: x, desde: x, hasta: x, et: x === HOY ? `Hoy, ${fdiaL(x)} (en vivo)` : mayus(fdiaL(x))}));
+  out.ult7 = [{id: "ult7", desde: masDias(HOY, -6), hasta: HOY, et: `Últimos 7 días (${fcorta(masDias(HOY, -6))} a ${fcorta(HOY)})`}];
+  let l = lunesDe(HOY);
+  for (let i = 0; i < 8; i++) { const h = masDias(l, 6), en = h >= HOY; out.semana.push({id: "s" + l, desde: l, hasta: en ? HOY : h, et: `Semana del ${fcorta(l)} al ${fcorta(h)}${en ? " (en curso)" : ""}`}); l = masDias(l, -7); }
+  for (let i = 0; i < 4; i++) { const a = out.semana[2 * i], b = out.semana[2 * i + 1]; out.bloque.push({id: "b" + b.desde, desde: b.desde, hasta: a.hasta, et: `Bloque del ${fcorta(b.desde)} al ${fcorta(masDias(a.desde, 6))}${i === 0 ? " (en curso)" : ""}`}); }
+  out.mes = [["2026-12-01", HOY, "Diciembre de 2026 (en curso)"], ["2026-11-01", "2026-11-30", "Noviembre de 2026"], ["2026-10-01", "2026-10-31", "Octubre de 2026"], ["2026-09-01", "2026-09-30", "Septiembre de 2026"], ["2026-08-01", "2026-08-31", "Agosto de 2026"], ["2026-07-01", "2026-07-31", "Julio de 2026"], ["2026-06-01", "2026-06-30", "Junio de 2026 (incompleto: el ERP empieza el 11/06)"]].map(([a, b, e]) => ({id: "m" + a, desde: a, hasta: b, et: e}));
+  out.ult6m = [{id: "ult6m", desde: masDias(lunesDe(HOY), -175), hasta: HOY, et: "Últimos 6 meses (26 semanas)"}];
+  for (const tipo of ["ult7", "semana", "bloque", "mes", "ult6m"]) for (const p of out[tipo]) p.festivos = festivosEntre(p.desde, p.hasta);
+  return out;
+}
+function festivosEntre(a, b) { return Object.keys(FESTIVOS).filter(f => f >= a && f <= b && dow(f) % 6 !== 0).sort(); }
+function laborables(a, b) { let n = 0; for (let d = a; d <= b; d = masDias(d, 1)) if (dow(d) % 6 !== 0 && !FESTIVOS[d]) n++; return n; }
+const P = periodos();
+const buscaPer = id => Object.entries(P).flatMap(([tipo, l]) => l.map(p => ({...p, tipo}))).find(p => p.id === id);
+function anterior(p) {
+  if (p.tipo === "dia") return null;
+  const lista = P[p.tipo], i = lista.findIndex(x => x.id === p.id);
+  if (p.tipo === "ult7") return {id: "ult7a", desde: masDias(p.desde, -7), hasta: masDias(p.desde, -1), tipo: "ult7"};
+  return lista[i + 1] ? {...lista[i + 1], tipo: p.tipo} : null;
+}
+
+/* ───────────── indicadores de ejemplo ───────────── */
+function K(t, p) {
+  // t: objeto técnico; p: {desde, hasta, id}
+  const dias = []; for (let d = p.desde; d <= p.hasta; d = masDias(d, 1)) dias.push(d);
+  let tel = 0, telX = 0, pts = 0, ptsX = 0, jor = 0, hx = 0, dT = 0;
+  for (const d of dias) {
+    const h = horasDia(d, t), sem = dow(d) === 6, hoy = d === HOY;
+    if (t.id === "dani" && d === "2026-12-11") continue;              // un día de permiso
+    if (t.id === "hugo" && dow(d) === 2 && d === HOY) continue;      // hoy sin nada anotado
+    if (h > 0) {
+      const f = hoy ? 0.45 : 1, j = h / 8 * f;
+      const ppj = (t.base + ruido(t.id + d, 2.4)) * factorPuntos, tpj = t.tel + ruido("t" + t.id + d, 1.6);
+      if (t.papel !== "APOYO") jor += j;
+      pts += ppj * j; tel += Math.round(tpj * j); dT++;
+    }
+    if ((sem || (h > 0 && hash("x" + t.id + d) > 0.86)) && t.papel !== "POSVENTA" && d !== HOY) {
+      const horas = sem ? 3 + hash("s" + t.id + d) * 3 : 0.5 + hash("e" + t.id + d) * 1.5;
+      hx += horas; telX += Math.round(horas * 1.2); ptsX += horas * (1.5 + hash("p" + t.id) * 0.9) * factorPuntos;
+    }
+  }
+  if (t.papel === "APOYO") { tel = Math.round(tel * 0.3); pts *= 0.3; jor = 0; }
+  return {tel, telX, telTot: tel + telX, jor, pts, ptsX, hx, dias: dT,
+          ppj: jor ? pts / jor : null, tpj: jor ? tel / jor : null, ppt: tel ? pts / tel : null};
+}
+function sumar(lista) {
+  const s = lista.reduce((a, k) => { for (const c of ["tel", "telX", "telTot", "jor", "pts", "ptsX", "hx"]) a[c] += k[c]; a.dias = Math.max(a.dias, k.dias); return a; }, {tel: 0, telX: 0, telTot: 0, jor: 0, pts: 0, ptsX: 0, hx: 0, dias: 0});
+  s.ppj = s.jor ? s.pts / s.jor : null; s.tpj = s.jor ? s.tel / s.jor : null; s.ppt = s.tel ? s.pts / s.tel : null; return s;
+}
+const enGrupo = g => TEC.filter(t => g.papeles.includes(t.papel));
+const ritmoDe = g => enGrupo(g).filter(t => t.papel !== "POSVENTA");
+function KG(g, p) { const s = sumar(ritmoDe(g).map(t => K(t, p))); const todos = sumar(enGrupo(g).map(t => K(t, p))); return {...s, tel: todos.tel, telX: todos.telX, telTot: todos.telTot}; }
+function KT(p) { const s = sumar(TEC.filter(t => t.papel !== "APOYO").map(t => K(t, p))); const ap = sumar(TEC.filter(t => t.papel === "APOYO").map(t => K(t, p))); s.telApoyo = ap.telTot; s.telTot += ap.telTot; s.dias = laborables(p.desde, p.hasta) - (p.hasta === HOY ? 0 : 0); return s; }
+const SEIS = () => P.ult6m[0];
+function objetivo(t) {
+  if (t.papel !== "REPARACION" && t.papel !== "CRISTAL") return null;
+  const p = SEIS(), g = GRUPOS.find(g => g.papeles.includes(t.papel));
+  const yo = K(t, p).ppj, resto = sumar(ritmoDe(g).filter(x => x.id !== t.id).map(x => K(x, p))).ppj;
+  if (yo == null || resto == null) return null;
+  return {nivel: yo, resto, obj: yo < resto ? (yo + resto) / 2 : yo, mantener: yo >= resto};
+}
+function color(t, k) {
+  const o = objetivo(t); if (!o || k.jor < 2 || k.ppj == null) return "";
+  if (k.ppj >= o.obj) return "bueno";
+  if (k.ppj <= 0.85 * o.nivel) return "malo";
+  return "";
+}
+
+/* ───────────── piezas de pantalla ───────────── */
+function card(lbl, big, cnt, cmp) {
+  return `<div class="card"><div class="lbl">${esc(lbl)}</div><div class="big">${big}<small>${cnt}</small></div><div class="cmp">${cmp.map(([a, b]) => `<span>${esc(a)}</span><b>${b}</b>`).join("")}</div></div>`;
+}
+function spark(vals) {
+  const v = vals.filter(x => x != null); if (v.length < 2) return "–";
+  const mn = Math.min(...v), mx = Math.max(...v), r = mx - mn || 1;
+  const pts = vals.map((x, i) => x == null ? null : `${(i / (vals.length - 1) * 76 + 2).toFixed(1)},${(20 - (x - mn) / r * 16).toFixed(1)}`).filter(Boolean).join(" ");
+  return `<svg class="sparkline" viewBox="0 0 80 22" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--teal)" stroke-width="1.6"/></svg>`;
+}
+function lineas(etiq, series, alto = 190) {
+  const W = 720, H = alto, m = {l: 36, r: 10, t: 10, b: 24};
+  const todos = series.flatMap(s => s.v).filter(x => x != null);
+  const mn = Math.floor(Math.min(...todos) * 0.9), mx = Math.ceil(Math.max(...todos) * 1.05);
+  const X = i => m.l + i / Math.max(1, etiq.length - 1) * (W - m.l - m.r), Y = v => H - m.b - (v - mn) / (mx - mn || 1) * (H - m.t - m.b);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  const dec = mx - mn < 8 ? 1 : 0;
+  for (let k = 0; k <= 4; k++) { const v = mn + (mx - mn) * k / 4; s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eef1f6"/><text x="${m.l - 6}" y="${Y(v) + 4}" font-size="10" text-anchor="end" fill="#6b7a90">${fmt(v, dec)}</text>`; }
+  etiq.forEach((e, i) => { if (e) s += `<text x="${X(i)}" y="${H - 6}" font-size="10" text-anchor="middle" fill="#6b7a90">${esc(e)}</text>`; });
+  for (const se of series) {
+    const p = se.v.map((v, i) => v == null ? null : `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).filter(Boolean).join(" ");
+    s += `<polyline points="${p}" fill="none" stroke="${se.c}" stroke-width="2" ${se.dash ? 'stroke-dasharray="5 4"' : ""}/>`;
+  }
+  return `<div class="grafico">${s}</svg><div class="leyenda">${series.map(se => `<span><i style="background:${se.c}"></i>${esc(se.n)}</span>`).join("")}</div></div>`;
+}
+const telCelda = k => k.telX ? `${fmt(k.telTot, 0)} <span class="muted">(${fmt(k.telX, 0)})</span>` : fmt(k.telTot, 0);
+const ptsCelda = k => k.ptsX ? `${fmt(k.pts, 0)} <span class="muted">(${fmt(k.ptsX, 0)})</span>` : fmt(k.pts, 0);
+function avisoFestivo(p) {
+  if (!p || p.tipo === "dia") return "";
+  const f = p.festivos || [], en = p.hasta === HOY && p.tipo !== "ult6m";
+  if (!f.length && !en) return "";
+  const lab = laborables(p.desde, p.hasta);
+  const partes = [];
+  if (f.length) partes.push(`incluye ${f.length === 1 ? "un festivo" : f.length + " festivos"} (${f.map(d => `${fdiaL(d)}, ${FESTIVOS[d]}`).join("; ")}): ${lab} días laborables`);
+  if (en) partes.push(`está en curso, hasta hoy a las ${HORA}`);
+  return `<div class="aviso"><b>Este periodo ${partes.join(" y ")}.</b> Los totales salen más bajos sin que nadie haya trabajado peor; lo que va por jornada no cambia. Los teléfonos se comparan también por día laborable.</div>`;
+}
+const AVISO_CONTROL = `<div class="aviso rev"><span>Hay <b>1 dato a revisar</b> antes de sacar conclusiones.</span><button type="button" class="lnk" data-ir="metodo">Ver en Datos y método</button></div>`;
+
+/* ───────────── Hoy / Ayer ───────────── */
+function vistaDia(p) {
+  const d = p.desde, w = dow(d), esHoy = d === HOY;
+  const T = KT(p), refDias = []; for (let i = 1; i <= 8; i++) { const x = masDias(d, -7 * i); if (!FESTIVOS[x]) refDias.push(x); }
+  const ref = sumar(refDias.map(x => KT({desde: x, hasta: x}))); ref.telDia = ref.telTot / refDias.length;
+  if (esHoy) { ref.telDia *= 0.45; }   // hoy: los mismos días, contando solo hasta la misma hora
+  const losMismos = `los ${refDias.length} ${DSP[w]} anteriores${esHoy ? ` hasta las ${HORA}` : ""}`;
+  const rel = esHoy ? `hoy, hasta las ${HORA}` : d === masDias(HOY, -1) ? "ayer" : `hace ${Math.round((fecha(HOY) - fecha(d)) / 864e5)} días`;
+  let h = `<div class="titd">${mayus(fdiaL(d))} <span class="pill ${esHoy ? "hoy" : ""}">${rel}</span></div>
+    <p class="sub">Lo que se hizo ese día en el taller, frente a los ${DSP[w]} de las 8 semanas anteriores: cada día se compara con los suyos, porque no rinden igual (el viernes es de 8:30 a 14:30; el lunes y el martes, hasta las 18:00).${esHoy ? " <b>En vivo:</b> el día aún no ha terminado, así que los teléfonos y los puntos seguirán subiendo; lo que va por jornada cuenta solo las horas ya pasadas." : ""}</p>`;
+  if (d === "2026-12-09") h += `<p class="note">Martes 8 de diciembre: festivo (Inmaculada Concepción), sin trabajo en el taller.</p>`;
+  h += AVISO_CONTROL;
+  h += `<div class="cards">
+    ${card("Teléfonos reparados", fmt(T.telTot, 0), `${fmt(T.tel, 0)} en horario normal y ${T.telX ? fmt(T.telX, 0) : "ninguno"} en horas extra${T.telApoyo ? `; ${fmt(T.telApoyo, 0)} los reparó el apoyo (Inés)` : ""}`,
+      [[`media de ${losMismos}`, fmt(ref.telDia, 0)], ["por jornada (horario normal)", fmt(T.tpj)], [`por jornada, ${losMismos}`, fmt(ref.tpj)]])}
+    ${card("Puntos por jornada", fmt(T.ppj), `${fmt(T.pts, 0)} puntos en ${fmt(T.jor, 1)} jornadas de 8 h, solo horario normal`,
+      [[losMismos, fmt(ref.ppj)], ["horas extra, aparte", T.ptsX ? `${fmt(T.ptsX, 0)} puntos en ${fmt(T.hx, 1)} h` : "no hubo"], ["puntos por teléfono (dificultad)", fmt(T.ppt, 2)]])}
+  </div>`;
+  h += `<h2>Quién hizo qué ese día</h2><div class="scroll"><table><thead><tr><th>Técnico</th><th>Teléfonos</th><th>Puntos</th><th>Puntos/jornada</th><th>Sus ${DSP[w]}</th><th>Horas extra</th></tr></thead><tbody>`;
+  const sinTrabajo = [];
+  for (const g of GRUPOS) {
+    h += `<tr class="grupo"><td colspan="6">${esc(g.n)}</td></tr>`;
+    for (const t of enGrupo(g)) {
+      const a = K(t, p); if (!a.telTot && !a.pts) { sinTrabajo.push(t.n); continue; }
+      const suya = sumar(refDias.map(x => K(t, {desde: x, hasta: x}))), sr = t.papel === "POSVENTA";
+      h += `<tr class="clic" data-t="${t.id}" tabindex="0"><td>${esc(t.n)}${sr ? '<span class="pill">posventa</span>' : ""}${t.reducida ? '<span class="pill">jornada de 6 h</span>' : ""}</td><td>${telCelda(a)}</td><td>${ptsCelda(a)}</td><td>${sr ? "–" : fmt(a.ppj)}</td><td class="muted">${sr ? "–" : fmt(suya.ppj)}</td><td>${a.hx ? fmt(a.hx) + " h" : "–"}</td></tr>`;
+    }
+  }
+  const ap = TEC.filter(t => t.papel === "APOYO").map(t => [t, K(t, p)]).filter(([, a]) => a.telTot);
+  if (ap.length) { h += `<tr class="grupo"><td colspan="6">Apoyo: cuenta en los teléfonos del taller, no en sus medias</td></tr>`; for (const [t, a] of ap) h += `<tr><td>${esc(t.n)}<span class="pill">apoyo</span></td><td>${telCelda(a)}</td><td>${ptsCelda(a)}</td><td>–</td><td class="muted">–</td><td>${a.hx ? fmt(a.hx) + " h" : "–"}</td></tr>`; }
+  h += `<tr class="media"><td>Todo el taller</td><td>${telCelda(T)}</td><td>${ptsCelda(T)}</td><td>${fmt(T.ppj)}</td><td>${fmt(ref.ppj)}</td><td>${T.hx ? fmt(T.hx) + " h" : "–"}</td></tr></tbody></table></div>
+    <p class="note">Sin colores: un solo día dice poco de cada uno; para comparar, Equipo. Teléfonos: todos los que reparó ese día (entre paréntesis, cuántos fueron en horas extra). Puntos: los de horario normal, que son los de los puntos por jornada de 8 h (entre paréntesis, los de horas extra, aparte); «sus ${DSP[w]}», su media en los ${DSP[w]} de las 8 semanas anteriores en que trabajó. ${sinTrabajo.length ? `<b>Sin trabajo cerrado ese día:</b> ${sinTrabajo.join(", ")}. ` : ""}Pulsa una fila para resaltar al técnico.</p>`;
+  return h;
+}
+
+/* ───────────── Equipo ───────────── */
+function tendencia(t) { const v = P.semana.slice(0, 8).reverse().map(s => t ? K(t, s).ppj : null); return spark(v); }
+function vistaEquipo(p) {
+  const T = KT(p), pa = anterior(p), Ta = pa ? KT(pa) : null, T6 = KT(SEIS());
+  const dT = laborables(p.desde, p.hasta), dA = pa ? laborables(pa.desde, pa.hasta) : 0, porDia = Ta && dT !== dA;
+  let h = `<div class="titd">Equipo</div><p class="sub">${esc(p.et)}. El taller entero y cada técnico, frente a su objetivo.</p>` + AVISO_CONTROL + avisoFestivo(p);
+  h += `<div class="cards">
+    ${card("Teléfonos reparados", fmt(T.telTot, 0), `${fmt(T.tel, 0)} en horario normal, ${fmt(T.telX, 0)} en horas extra; ${fmt(T.telApoyo, 0)} los reparó el apoyo · en ${dT} días laborables, ${fmt(T.jor, 1)} jornadas de 8 h`,
+      [...(Ta ? [[`periodo anterior (${dA} días)`, fmt(Ta.telTot, 0)]] : []), ...(porDia ? [["por día laborable", fmt(T.telTot / dT, 0)], ["periodo anterior, por día", fmt(Ta.telTot / dA, 0)]] : []), ["por jornada (horario normal)", fmt(T.tpj)]])}
+    ${card("Puntos por jornada", fmt(T.ppj), `${fmt(T.pts, 0)} puntos, solo horario normal`, [...(Ta ? [["periodo anterior", fmt(Ta.ppj)]] : []), ["6 meses", fmt(T6.ppj)]])}
+  </div>`;
+  // lo más destacable
+  const fr = [];
+  for (const t of TEC.filter(t => t.papel === "REPARACION" || t.papel === "CRISTAL")) {
+    const a = K(t, p), b = K(t, SEIS()); if (a.jor < 3 || !b.ppj) continue;
+    const r = a.ppj / b.ppj - 1;
+    if (r <= -0.15) fr.push(["mal", `<b>${esc(t.n)}</b>: ${fmt(a.ppj)} puntos por jornada, un ${fmt(-r * 100, 0)} % por debajo de sus 6 meses (${fmt(b.ppj)}).`]);
+    if (r >= 0.15) fr.push(["bien", `<b>${esc(t.n)}</b>: ${fmt(a.ppj)} puntos por jornada, un ${fmt(r * 100, 0)} % por encima de sus 6 meses (${fmt(b.ppj)}).`]);
+  }
+  if (!fr.length) fr.push(["bien", `Nadie se aleja un 15 % o más de su ritmo de los últimos 6 meses en este periodo.`]);
+  h += `<h2>Lo más destacable</h2><div class="destacable">${fr.slice(0, 7).map(([c, x]) => `<p class="${c}">${x}</p>`).join("")}</div>`;
+  h += `<h2>Cada técnico, frente a su objetivo</h2><div class="scroll"><table><thead><tr><th>Técnico</th><th>Teléfonos</th><th>Puntos/jornada</th><th>Tendencia (8 semanas)</th><th>Objetivo</th></tr></thead><tbody>`;
+  for (const g of GRUPOS) {
+    h += `<tr class="grupo"><td colspan="5">${esc(g.n)}</td></tr>`;
+    for (const t of enGrupo(g)) {
+      const a = K(t, p), o = objetivo(t), sr = t.papel === "POSVENTA", poco = a.jor < 2;
+      h += `<tr class="clic" data-t="${t.id}" tabindex="0"><td>${esc(t.n)}${sr ? '<span class="pill">posventa</span>' : ""}${t.reducida ? '<span class="pill">jornada de 6 h</span>' : ""}</td><td>${telCelda(a)}</td>
+        <td class="${sr ? "" : color(t, a)}">${poco ? "–" : fmt(a.ppj)}${o ? `<span class="obj">obj. ${fmt(o.obj)}</span>` : ""}</td><td>${tendencia(t)}</td>
+        <td>${sr ? '<span class="muted">sin objetivo de ritmo</span>' : !o ? '<span class="muted">sin datos suficientes</span>' : poco ? '<span class="muted">pocas jornadas</span>' : a.ppj >= o.obj ? "cumple" : "no cumple"}</td></tr>`;
+    }
+    const G = KG(g, p);
+    h += `<tr class="media"><td>Todo el grupo</td><td>${telCelda(G)}</td><td>${fmt(G.ppj)}</td><td>${spark(P.semana.slice(0, 8).reverse().map(s => KG(g, s).ppj))}</td><td></td></tr>`;
+  }
+  h += `<tr class="grupo"><td colspan="5">Apoyo: cuenta en los teléfonos del taller, no en sus medias</td></tr>`;
+  for (const t of TEC.filter(t => t.papel === "APOYO")) { const a = K(t, p); h += `<tr><td>${esc(t.n)}<span class="pill">apoyo</span></td><td>${telCelda(a)}</td><td>–</td><td>–</td><td>–</td></tr>`; }
+  h += `</tbody></table></div><p class="note">Teléfonos: en total (entre paréntesis, los de horas extra); puntos por jornada, solo horario normal. <b>Verde</b>: cumple su objetivo. <b>Rojo</b>: va claramente peor que su propio nivel de los últimos 6 meses (puntos por jornada un 15 % por debajo). Sin color: entre los dos. El objetivo se recalcula cada día (en Datos y método, el de cada uno). La posventa no tiene objetivo de ritmo y no entra en «Todo el grupo». Con menos de 2 jornadas en el periodo, guion. Pulsa una fila para resaltar al técnico.</p>`;
+  const sem = P.semana.slice(0, 8).reverse();
+  h += `<details><summary>Evolución por técnico, semana a semana</summary>${lineas(sem.map(s => fcorta(s.desde)), TEC.filter(t => t.papel === "REPARACION" || t.papel === "CRISTAL").map((t, i) => ({n: t.n, c: `var(--c${i % 8 + 1})`, v: sem.map(s => K(t, s).ppj)})), 240)}<p class="note">Puntos por jornada (horario normal). Se puede agrupar también por bloques de 2 semanas o por meses.</p></details>`;
+  return h;
+}
+
+/* ───────────── Productividad ───────────── */
+const TIPOS = [["Chasis", "var(--c3)"], ["Batería", "var(--c1)"], ["Cristal", "var(--c2)"], ["Pantalla", "var(--c4)"], ["Otras piezas", "var(--c5)"], ["Tareas con comentario", "var(--c6)"], ["Pulido", "var(--c7)"], ["Abrir y cerrar", "var(--c8)"]];
+function composicion(t, total) {
+  const cristal = t?.papel === "CRISTAL";
+  const pesos = cristal ? [0, 0, 0.78, 0.02, 0, 0.04, 0.03, 0.13] : [0.30 + ruido("c" + (t?.id || "g"), 0.08), 0.38 + ruido("b" + (t?.id || "g"), 0.08), 0, 0.12, 0.05, 0.09 + ruido("o" + (t?.id || "g"), 0.04), 0.03, 0.03];
+  const s = pesos.reduce((a, b) => a + Math.max(0, b), 0);
+  return pesos.map(x => Math.max(0, x) / s * total);
+}
+function vistaProductividad(p) {
+  const T = KT(p), pa = anterior(p), Ta = pa ? KT(pa) : null, T6 = KT(SEIS());
+  let h = `<div class="titd">Productividad</div><p class="sub">${esc(p.et)}. Teléfonos y puntos por jornada de 8 horas, en horario normal (un punto son 15 minutos de trabajo estándar); las horas extra, aparte.</p>` + avisoFestivo(p);
+  const ant = (c, d = 1) => Ta ? [["periodo anterior", fmt(Ta[c], d)]] : [];
+  h += `<div class="cards">
+    ${card("Teléfonos por jornada", fmt(T.tpj), `${fmt(T.tel, 0)} teléfonos en ${fmt(T.jor, 1)} jornadas de 8 h`, [...ant("tpj"), ["6 meses", fmt(T6.tpj)]])}
+    ${card("Puntos por jornada", fmt(T.ppj), `${fmt(T.pts, 0)} puntos`, [...ant("ppj"), ["6 meses", fmt(T6.ppj)]])}
+    ${card("Puntos por teléfono (dificultad)", fmt(T.ppt, 2), "", [...ant("ppt", 2), ["6 meses", fmt(T6.ppt, 2)]])}
+    ${T.hx ? card("Horas extra", fmt(T.hx, 0) + " h", `${fmt(T.ptsX / (T.pts + T.ptsX) * 100, 0)} % de los puntos`, [["puntos por hora extra", fmt(T.ptsX / T.hx, 2)], ["puntos por hora normal", fmt(T.pts / (T.jor * 8), 2)], ["teléfonos en extras", fmt(T.telX, 0)]]) : ""}
+  </div>`;
+  h += `<h2>Por técnico</h2><div class="scroll"><table><thead><tr><th>Técnico</th><th>Teléfonos en horario normal</th><th>Jornadas</th><th>Tel./jornada</th><th>Puntos/jornada</th><th>Puntos/teléfono</th><th>Puntos/jornada 6 m.</th></tr></thead><tbody>`;
+  for (const g of GRUPOS) {
+    h += `<tr class="grupo"><td colspan="7">${esc(g.n)}</td></tr>`;
+    for (const t of enGrupo(g)) { const a = K(t, p), b = K(t, SEIS()); h += `<tr class="clic" data-t="${t.id}" tabindex="0"><td>${esc(t.n)}${t.papel === "POSVENTA" ? '<span class="pill">posventa</span>' : ""}</td><td>${fmt(a.tel, 0)}</td><td>${fmt(a.jor, 1)}</td><td>${fmt(a.tpj)}</td><td><b>${fmt(a.ppj)}</b></td><td>${fmt(a.ppt, 2)}</td><td class="muted">${fmt(b.ppj)}</td></tr>`; }
+    const G = KG(g, p); h += `<tr class="media"><td>Todo el grupo</td><td>${fmt(G.tel, 0)}</td><td>${fmt(G.jor, 1)}</td><td>${fmt(G.tpj)}</td><td>${fmt(G.ppj)}</td><td>${fmt(G.ppt, 2)}</td><td class="muted">${fmt(KG(g, SEIS()).ppj)}</td></tr>`;
+  }
+  h += `</tbody></table></div><p class="note">Sin colores: el seguimiento de cada uno frente a su objetivo está en Equipo. Puntos por jornada = teléfonos por jornada × puntos por teléfono: quien hace más chasis o anota más tareas por teléfono hace más puntos con menos teléfonos. La posventa no entra en «Todo el grupo».</p>`;
+  // de dónde salen los puntos
+  h += `<h2>De dónde salen los puntos de cada técnico</h2><p class="sub">Puntos por jornada separados por tipo de trabajo, en el periodo elegido. Explica por qué alguien hace más puntos con menos teléfonos: más chasis, más tareas anotadas o menos trabajos ligeros (abrir y cerrar, pulido).</p><div class="barras">`;
+  const maxV = 24;
+  for (const g of GRUPOS) {
+    ritmoDe(g).forEach((t, i) => { const a = K(t, p); if (!a.ppj) return; const c = composicion(t, a.ppj);
+      h += `<div class="barra-f ${i === 0 && g.id !== "cristal" ? "sep" : ""}"><span class="n">${esc(t.n)}</span><span class="apilada" style="width:${a.ppj / maxV * 100}%">${c.map((v, j) => v ? `<span title="${TIPOS[j][0]}: ${fmt(v, 2)}" style="width:${v / a.ppj * 100}%;background:${TIPOS[j][1]}"></span>` : "").join("")}</span><span class="v">${fmt(a.ppj)}</span></div>`; });
+    const G = KG(g, p), c = composicion(g.id === "cristal" ? {papel: "CRISTAL", id: "g"} : null, G.ppj);
+    h += `<div class="barra-f media"><span class="n">Media · ${g.id === "cristal" ? "cristal" : "reparación"}</span><span class="apilada" style="width:${G.ppj / maxV * 100}%">${c.map((v, j) => v ? `<span style="width:${v / G.ppj * 100}%;background:${TIPOS[j][1]}"></span>` : "").join("")}</span><span class="v">${fmt(G.ppj)}</span></div>`;
+  }
+  h += `<div class="leyenda">${TIPOS.map(([n, c]) => `<span><i class="cuad" style="background:${c}"></i>${n}</span>`).join("")}</div></div><p class="note">La suma de los tramos es exactamente los puntos por jornada de la tabla. El láser (0,25) va dentro de «Cristal».</p>`;
+  // horas extra
+  const filasX = TEC.map(t => [t, K(t, p)]).filter(([, a]) => a.hx > 0).sort((a, b) => b[1].hx - a[1].hx);
+  if (filasX.length) {
+    h += `<h2>Horas extra</h2><p class="sub">Lo cerrado después de la salida de cada técnico (más 15 minutos), sábados, domingos, festivos y días que su horario no trabaja. Las horas se estiman desde su hora de salida (el sábado, desde las 8:30) hasta su último cierre.</p><div class="scroll"><table><thead><tr><th>Técnico</th><th>Horas extra</th><th>Teléfonos</th><th>Puntos</th><th>Puntos por hora extra</th><th>Puntos por hora normal</th></tr></thead><tbody>`;
+    for (const [t, a] of filasX) { const ph = a.ptsX / a.hx, pn = a.jor ? a.pts / (a.jor * 8) : null; h += `<tr><td>${esc(t.n)}${t.papel === "APOYO" ? '<span class="pill">apoyo</span>' : ""}</td><td>${fmt(a.hx)}</td><td>${fmt(a.telX, 0)}</td><td>${fmt(a.ptsX)}</td><td class="${pn ? (ph >= pn * 1.15 ? "bueno" : ph <= pn * 0.85 ? "malo" : "") : ""}">${fmt(ph, 2)}</td><td>${fmt(pn, 2)}</td></tr>`; }
+    h += `</tbody></table></div><p class="note">En verde, quien rinde claramente más por hora en extras que en su horario normal; en rojo, claramente menos. Con pocas horas, mejor mirar el mes.</p>`;
+  }
+  // ritmo del día
+  const fr = []; for (let m = 8 * 60 + 30; m < 18 * 60; m += 30) fr.push(m);
+  const et = fr.map(m => m % 60 === 0 ? `${m / 60} h` : "");
+  const curva = (amp, k) => fr.map(m => { const hr = m / 60; const base = hr < 14 ? 2.05 : hr < 15 ? 1.95 : 1.5; return +(base + ruido(k + m, amp)).toFixed(2); });
+  h += `<h2>Rendimiento a lo largo del día</h2><p class="sub">Últimas 8 semanas, de lunes a jueves y en horario normal: puntos por hora y técnico en cada media hora. Por la tarde (desde las 15:00) el taller rinde <b>−27 %</b> frente a la mañana: 1,49 puntos por hora, frente a 2,04.</p>
+    ${lineas(et, [{n: "Taller", c: "var(--teal)", v: curva(0.12, "T")}])}`;
+  h += `<div class="scroll"><table><thead><tr><th>Técnico</th><th>Mañana</th><th>14-15 h</th><th>Tarde</th><th>Tarde frente a mañana</th><th>Jornadas usadas</th></tr></thead><tbody>`;
+  for (const t of TEC.filter(t => t.papel === "REPARACION" || t.papel === "CRISTAL")) {
+    const fiable = t.id !== "fran", ma = 1.8 + hash("m" + t.id) * 0.6, ta = ma * (0.6 + hash("t" + t.id) * 0.35), dif = (ta / ma - 1) * 100;
+    if (t.reducida) { h += `<tr class="clic" data-t="${t.id}" tabindex="0"><td>${esc(t.n)} <span class="pill">jornada de 8:30 a 14:30: sin tarde</span></td><td>${fmt(ma, 2)}</td><td>${fmt(ma * 0.95, 2)}</td><td>–</td><td>–</td><td>${17 + Math.round(hash("d" + t.id) * 8)}</td></tr>`; continue; }
+    h += fiable ? `<tr class="clic" data-t="${t.id}" tabindex="0"><td>${esc(t.n)}</td><td>${fmt(ma, 2)}</td><td>${fmt((ma + ta) / 2, 2)}</td><td>${fmt(ta, 2)}</td><td class="${dif <= -30 ? "malo" : dif >= -10 ? "bueno" : ""}">${dif > 0 ? "+" : ""}${fmt(dif, 0)} %</td><td>${18 + Math.round(hash("d" + t.id) * 12)}</td></tr>`
+      : `<tr class="muted"><td>${esc(t.n)} <span class="pill">cierra por tandas</span></td><td>–</td><td>–</td><td>–</td><td>–</td><td>21</td></tr>`;
+  }
+  h += `</tbody></table></div>
+    <h3>La última hora: de 17:00 a 18:00 (lunes y martes)</h3><p class="sub">Ya no salen envíos, pero la jornada sigue hasta las 18:00. En las últimas 8 semanas, el taller produce <b>1,02 puntos por hora</b> de 17:00 a 18:00 (−50 % frente a la mañana) y 0,41 de 17:30 a 18:00. El último cierre del día suele ser a las <b>17:14</b>: en el 33 % de las jornadas no hay ningún cierre después de las 17:00, y en el 68 %, ninguno después de las 17:30.</p>
+    <p class="note">Cómo se calcula: los puntos de cada teléfono se reparten por el tiempo desde el cierre anterior del técnico (lo que se cierra de golpe no se hizo todo a esa hora); la presencia es su horario del día menos la comida, que se detecta cada día (el hueco más largo entre cierres de 12:30 a 16:30); solo cuentan jornadas completas (cierre antes de las 10:00 y en su última hora y cuarto). No sale para quien cierra casi todo por tandas. Es un dato para hablarlo en el taller, no una sanción.</p>`;
+  const sem = P.semana.slice(0, 8).reverse(), ks = sem.map(s => KT(s));
+  h += `<h2>Evolución del ritmo</h2>${lineas(sem.map(s => fcorta(s.desde)), [{n: "Puntos por jornada", c: "var(--teal)", v: ks.map(k => k.ppj)}, {n: "Teléfonos por jornada", c: "var(--navy)", v: ks.map(k => k.tpj)}])}
+    <p class="note">Si los puntos suben más que los teléfonos, el trabajo es más difícil (más chasis, más baterías). Puntos por teléfono en la última semana: ${fmt(ks[ks.length - 1].ppt, 2)}.</p>`;
+  return h;
+}
+
+/* ───────────── Datos y método ───────────── */
+function vistaMetodo() {
+  let h = `<div class="titd">Datos y método</div><p class="sub">De dónde sale cada dato, qué controles pasa, el objetivo de cada técnico, cuánto vale cada trabajo y cómo se calcula todo.</p>`;
+  h += `<h2>De dónde salen los datos</h2><div class="scroll"><table><thead><tr><th class="t">Datos</th><th class="t">Fuente</th><th class="t">Hasta</th></tr></thead><tbody>
+    <tr><td class="t">Taller: reparaciones, glass y pulidos</td><td class="t wrap">ERP: trabajos cerrados desde el 11/06/2026, con sus piezas</td><td class="t">hoy, ${HORA}</td></tr>
+    <tr><td class="t">Horarios</td><td class="t wrap">Gestión › Usuarios (horario de cada técnico; sin horario propio, el del taller)</td><td class="t">—</td></tr>
+    <tr><td class="t">Festivos</td><td class="t wrap">Calendario de festivos del ERP (el mismo que usa Pedidos)</td><td class="t">—</td></tr>
+    <tr><td class="t">Cálculo</td><td class="t wrap">al abrir la pantalla; se rehace cada 5 minutos o al cambiar valores, papeles, festivos u horarios. Semanas de lunes a domingo</td><td class="t">${HORA}</td></tr>
+  </tbody></table></div>`;
+  const C = [["REVISAR", "Técnicos con muchos menos días de lo normal en la última semana", "1", "0", "Dani: 3 días (lo normal, 5). ¿Vacaciones, baja o trabajo sin cerrar? Sus cifras de la semana no son comparables."],
+    ["OK", "Piezas sin IMEI válido (pantalla, batería, chasis)", "0,12 %", "< 2 %", ""], ["OK", "Líneas duplicadas quitadas", "14", "informativo", ""],
+    ["OK", "«Otro» sin comentario en la última semana", "2", "< 5", "Fran"], ["OK", "«Otro» en glass que no es láser, abrir ni cerrar (última semana)", "3", "informativo", ""],
+    ["OK", "Teléfonos abiertos sin ningún movimiento posterior (15 a 180 días)", "6", "< 10", ""], ["OK", "Apoyo con trabajo en las últimas 2 semanas", "11", "informativo", "Inés: 11 teléfonos. Cuentan en los teléfonos del taller, no en sus jornadas ni en sus medias"],
+    ["OK", "Técnicos con «No cuenta» que cierran trabajos (2 semanas)", "0", "0", ""], ["OK", "Trabajos cerrados sin piezas en la última semana", "4", "informativo", ""],
+    ["OK", "Días laborables sin trabajo que no son festivo (8 semanas)", "0", "0", ""], ["OK", "Trabajo en festivo", "0", "informativo", ""], ["OK", "Festivos de 2027 en el calendario", "10", "informativo", ""]];
+  h += `<h2>Controles de los datos</h2><p class="sub">REVISAR: mirarlo antes de sacar conclusiones.</p><div class="scroll"><table><thead><tr><th class="t">Estado</th><th class="t">Control</th><th>Valor</th><th class="t">Umbral</th><th class="t">Detalle</th></tr></thead><tbody>${C.map(c => `<tr><td class="t"><span class="pill" style="${c[0] === "REVISAR" ? "background:var(--rojo-bg);color:var(--rojo)" : ""}">${c[0]}</span></td><td class="t wrap">${c[1]}</td><td>${c[2]}</td><td class="t">${c[3]}</td><td class="t wrap">${esc(c[4])}</td></tr>`).join("")}</tbody></table></div>`;
+  h += `<h2>Objetivos de cada técnico</h2><p class="sub">Se recalculan con los últimos 6 meses de cada uno. Si está peor que la media del resto de su grupo (sin contarle a él), el objetivo es la mitad del camino entre su nivel y esa media; si está igual o mejor, mantener su nivel. Hacen falta 20 jornadas; la posventa no tiene objetivo de ritmo.</p>
+    <div class="scroll"><table><thead><tr><th>Técnico</th><th>Sus 6 meses</th><th>Resto del grupo</th><th>Objetivo de puntos/jornada</th></tr></thead><tbody>`;
+  for (const g of GRUPOS) { h += `<tr class="grupo"><td colspan="4">${esc(g.n)}</td></tr>`; for (const t of enGrupo(g)) { const o = objetivo(t); h += o ? `<tr class="clic" data-t="${t.id}" tabindex="0"><td>${esc(t.n)}</td><td>${fmt(o.nivel)}</td><td class="muted">${fmt(o.resto)}</td><td><b>${fmt(o.obj)}</b>${o.mantener ? ' <span class="muted">mantener</span>' : ""}</td></tr>` : `<tr><td>${esc(t.n)}</td><td colspan="3" class="t muted">posventa: sin objetivo de ritmo</td></tr>`; } }
+  h += `</tbody></table></div>`;
+  // valores
+  h += `<h2>Cuánto vale cada trabajo</h2><p class="sub">Un punto son 15 minutos de trabajo estándar (valoración v7). Al guardar, el cambio queda en el Log y <b>se recalcula todo el histórico</b>, para que las semanas sigan siendo comparables.</p>
+    <form id="form-valores"><div class="valores"><div class="bloque"><h3>Puntos por tarea</h3>${Object.keys(NOMBRES_VAL).map(k => campo(k, NOMBRES_VAL[k], NOTAS_VAL[k])).join("")}</div>
+    <div class="bloque"><h3>Cuando hay varias tareas en el mismo teléfono</h3>${COMB.map(([k, n, nota]) => campo(k, n, nota)).join("")}
+      <p class="note" style="margin-top:6px">Ejemplos con los valores de ahora: batería + pantalla = <b id="ej1"></b> · chasis + batería = <b id="ej2"></b> · chasis + pantalla + lavado + altavoz + botonera = <b id="ej3"></b>.</p></div></div>
+    <div class="acciones" style="margin-top:10px"><span class="que" id="que-cambia">Sin cambios.</span><button type="button" class="btn-sec" id="deshacer" disabled>Deshacer</button><button type="submit" class="btn-pri" id="guardar" disabled>Guardar y recalcular</button></div></form>`;
+  // calibración
+  const cal = [["Batería", 1, 15, 15, ""], ["Chasis", 3, 45, 47, ""], ["Pantalla", 1.5, 23, 21, ""], ["otro", 0.75, 11, 18, "corto a propósito"], ["solo abrir", 0.75, 11, 12, ""], ["Pulido", 0.75, 11, 12, ""], ["Batería+Pantalla", 2, 30, 27, ""], ["Batería+Chasis", 3.25, 49, 48, ""], ["Batería+otro", 1.75, 26, 25, ""], ["Tapa trasera", 1, 15, 19, ""]];
+  h += `<h2>Calibración de los puntos</h2><p class="sub">Se comprueba que los puntos siguen valiendo lo que cuestan (últimas 13 semanas). Reparaciones: minutos entre un teléfono y el siguiente del mismo técnico, sin quien cierra por tandas. Cristal: cristales por día de 8 horas frente a la referencia de 12.</p>
+    <div class="scroll"><table><thead><tr><th class="t">Tarea</th><th>Puntos</th><th>Estándar</th><th>Medido</th><th>Desviación</th><th class="t">Base</th></tr></thead><tbody>${cal.map(([t, p, e, m, nota]) => { const d = (m / e - 1) * 100; return `<tr><td class="t">${t}${nota ? ` <span class="pill">${nota}</span>` : ""}</td><td>${fmt(p, 2)}</td><td>${e} min</td><td>${m} min</td><td class="${Math.abs(d) > 20 ? "malo" : "bueno"}">${d > 0 ? "+" : ""}${fmt(d, 0)} %</td><td class="t muted">${4 + Math.round(hash(t) * 3)} técnicos</td></tr>`; }).join("")}
+    <tr><td class="t">Cristal (glass + marco)</td><td>1,25</td><td>19 min</td><td>–</td><td class="bueno">+4 %</td><td class="t muted">62 días · 11,5 cristales por día de 8 h (referencia 12)</td></tr></tbody></table></div>
+    <p class="note">Verde: dentro del 20 %. Rojo: desviación de más del 20 %, candidata a ajustarse en la próxima revisión trimestral. Los «otro» se pagan por debajo de su tiempo a propósito, porque son lo más fácil de inflar anotando.</p>`;
+  // cómo anota
+  h += `<h2>Cómo anota cada técnico</h2><p class="sub">Grupo de reparación, últimos 6 meses. Separa las diferencias de trabajo de las diferencias de anotación: en rojo, 1,5 veces la media del grupo o más.</p>
+    <div class="scroll"><table><thead><tr><th>Técnico</th><th>Piezas por teléfono-día</th><th>Con tarea en «otro»</th><th>Con lavado de cámara</th><th>Lavados frente a lo esperado</th><th>Abrir y cerrar por 100 reparaciones</th><th>«Otro» sin comentario</th></tr></thead><tbody>`;
+  for (const t of TEC.filter(t => t.papel === "REPARACION")) { const l = 1.3 + hash("l" + t.id) * 0.5, tc = 10 + hash("tc" + t.id) * 22, lv = 2 + hash("lv" + t.id) * 9, ix = 0.3 + hash("ix" + t.id) * 1.6, ac = 3 + hash("ac" + t.id) * 9, sc = hash("sc" + t.id) * 6;
+    h += `<tr><td>${esc(t.n)}</td><td>${fmt(l, 2)}</td><td class="${tc >= 27 ? "malo" : ""}">${fmt(tc, 0)} %</td><td>${fmt(lv, 0)} %</td><td class="${ix >= 1.5 ? "malo" : ""}">${fmt(ix, 1)}</td><td>${fmt(ac, 0)}</td><td class="${sc >= 4.5 ? "malo" : ""}">${fmt(sc, 1)} %</td></tr>`; }
+  h += `<tr class="media"><td>Media del grupo</td><td>1,52</td><td>18 %</td><td>6 %</td><td>1,0</td><td>7</td><td>2,9 %</td></tr></tbody></table></div>`;
+  // festivos
+  const prox = Object.keys(FESTIVOS).filter(d => d > HOY).sort();
+  h += `<h2>Calendario de festivos</h2><p class="sub">El de Madrid capital, en el calendario de festivos del ERP (el mismo que usa Pedidos; se mantiene allí). Un festivo no sale como «faltan datos», la semana o el mes con festivo se anuncian, y lo que se trabaje ese día cuenta como horas extra.</p>
+    <div class="scroll"><table><thead><tr><th class="t">Día</th><th class="t">Festivo</th></tr></thead><tbody>${prox.map(d => `<tr><td class="t">${mayus(fdiaL(d))} de ${d.slice(0, 4)}</td><td class="t">${FESTIVOS[d]}</td></tr>`).join("")}</tbody></table></div>`;
+  h += `<details><summary>Cómo se calcula cada dato (glosario)</summary>
+    <p class="note"><b>Teléfono:</b> una reparación: todo lo que un técnico hace al mismo IMEI con hasta 3 días de hueco (abrir hoy y cerrar mañana es un teléfono). En el taller y en los grupos, la reparación es del teléfono, lo toquen los técnicos que lo toquen.</p>
+    <p class="note"><b>Jornada:</b> 8 horas de su horario. Un lunes del taller (9 h) son 1,125 jornadas; un viernes (6 h), 0,75; un día de jornada reducida de 6 h, 0,75. Solo cuentan los días con algún cierre en horario normal.</p>
+    <p class="note"><b>Puntos:</b> lo que vale cada trabajo (arriba). Con varias tareas en la misma reparación, la principal de más valor entera y las demás a la mitad; la batería con chasis, +0,25; los «otro», hasta 1,5; el total, hasta 4. Abrir y cerrar solo puntúan si no hay otro trabajo en la reparación.</p>
+    <p class="note"><b>Horas extra:</b> lo cerrado después de la salida de cada técnico (más 15 minutos), en sábado, domingo, festivo o en un día que su horario no trabaja. Un cierre antes de la entrada es horario normal.</p>
+    <p class="note"><b>Festivos y totales:</b> en un periodo con festivo, los totales salen más bajos sin que nadie trabaje peor; lo que va por jornada no cambia. Por eso los teléfonos se comparan también por día laborable.</p>
+    <p class="note"><b>Guion:</b> con menos de 2 jornadas en una semana (4 en un bloque, 8 en un mes, 20 en 6 meses) no se da la cifra ni el color.</p></details>`;
+  return h;
+}
+function campo(k, n, nota) { return `<div class="campo"><label for="v-${k}">${esc(n)}${nota ? `<small>${esc(nota)}</small>` : ""}</label><input id="v-${k}" data-k="${k}" inputmode="decimal" value="${fmt(VALORES[k], k === "union_dias" ? 0 : String(VALORES[k]).split(".")[1]?.length || 0)}"></div>`; }
+const num = s => Number(String(s).replace(",", "."));
+function ejemplos(V) {
+  const comb = tareas => { const pr = tareas.filter(t => t !== "otro").sort((a, b) => V[b] - V[a]); let p = 0; pr.forEach((t, i) => p += i === 0 ? V[t] : (pr[0] === "chasis" && (t === "bateria" || t === "tapa") ? V.comb_bateria_chasis : V[t] * V.comb_segunda));
+    const o = tareas.filter(t => t === "otro").length * V.otro; p += Math.min(o, V.comb_tope_otro); return Math.min(p, V.comb_tope_telefono); };
+  $("#ej1").textContent = fmt(comb(["bateria", "pantalla"]), 2); $("#ej2").textContent = fmt(comb(["chasis", "bateria"]), 2); $("#ej3").textContent = fmt(comb(["chasis", "pantalla", "otro", "otro", "otro"]), 2);
+}
+function engancharValores() {
+  const f = $("#form-valores"); if (!f) return;
+  const leer = () => Object.fromEntries([...f.querySelectorAll("input")].map(i => [i.dataset.k, num(i.value)]));
+  const revisar = () => {
+    const V = leer(), cambios = Object.keys(V).filter(k => V[k] !== VALORES[k] && !Number.isNaN(V[k]));
+    f.querySelectorAll("input").forEach(i => i.classList.toggle("cambiado", num(i.value) !== VALORES[i.dataset.k]));
+    const malos = Object.keys(V).filter(k => Number.isNaN(V[k]) || V[k] < 0 || V[k] > 99.99);
+    $("#que-cambia").textContent = malos.length ? "Hay un valor no válido (de 0 a 99,99)." : cambios.length ? `${cambios.length} cambio${cambios.length === 1 ? "" : "s"} sin guardar: ${cambios.map(k => (NOMBRES_VAL[k] || COMB.find(c => c[0] === k)[1]) + " " + fmt(VALORES[k], 3).replace(/,?0+$/, "") + " → " + fmt(V[k], 3).replace(/,?0+$/, "")).join("; ")}.` : "Sin cambios.";
+    $("#guardar").disabled = !cambios.length || malos.length > 0; $("#deshacer").disabled = !cambios.length;
+    if (!malos.length) ejemplos(V);
+  };
+  f.addEventListener("input", revisar);
+  $("#deshacer").addEventListener("click", () => { f.querySelectorAll("input").forEach(i => i.value = fmt(VALORES[i.dataset.k], i.dataset.k === "union_dias" ? 0 : String(VALORES[i.dataset.k]).split(".")[1]?.length || 0)); revisar(); });
+  f.addEventListener("submit", e => { e.preventDefault(); const V = leer(), antes = VALORES.chasis + VALORES.bateria + VALORES.pantalla;
+    Object.assign(VALORES, V); factorPuntos = (VALORES.chasis + VALORES.bateria + VALORES.pantalla) / 5.5;
+    toast(`Guardado y en el Log. Estadísticas recalculadas a las ${HORA}.`); pintar(); });
+  ejemplos(VALORES);
+}
+
+/* ───────────── navegación ───────────── */
+const estado = {m: "dia", per: {dia: HOY, otro: "ult7"}};
+function opcionesPeriodo() {
+  const s = $("#periodo"), dia = estado.m === "dia";
+  $("#periodo-caja").style.display = estado.m === "metodo" ? "none" : "";
+  $("#periodo-lbl").textContent = dia ? "Día" : "Periodo";
+  if (dia) s.innerHTML = P.dia.map(p => `<option value="${p.id}">${esc(p.et)}</option>`).join("");
+  else s.innerHTML = [["ult7", "Últimos 7 días"], ["semana", "Semanas"], ["bloque", "Bloques de 2 semanas"], ["mes", "Meses"], ["ult6m", "6 meses"]].map(([t, n]) => `<optgroup label="${n}">${P[t].map(p => `<option value="${p.id}">${esc(p.et)}${p.festivos?.length ? " · con festivo" : ""}</option>`).join("")}</optgroup>`).join("");
+  s.value = dia ? estado.per.dia : estado.per.otro;
+}
+function pintar() {
+  document.querySelectorAll("#pestanas a").forEach(a => { if (a.dataset.m === estado.m) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  $("#sel-pest").value = estado.m;
+  opcionesPeriodo();
+  const p = buscaPer(estado.m === "dia" ? estado.per.dia : estado.per.otro);
+  const c = $("#contenido");
+  c.innerHTML = estado.m === "dia" ? vistaDia(p) : estado.m === "equipo" ? vistaEquipo(p) : estado.m === "productividad" ? vistaProductividad(p) : vistaMetodo();
+  if (estado.m !== "metodo") c.innerHTML += `<p class="pie solo-html">Cómo se calcula cada dato, de dónde sale y qué controles pasa: <button type="button" class="lnk" data-ir="metodo">Datos y método</button></p>`;
+  if (estado.m === "metodo") engancharValores();
+  const q = estado.m === "metodo" ? "" : estado.m === "dia" ? `?fecha=${estado.per.dia}` : `?periodo=${estado.per.otro}`;
+  history.replaceState(null, "", `#/estadisticas/${estado.m}${q}`);
+}
+document.querySelectorAll("#pestanas a").forEach(a => a.addEventListener("click", () => { estado.m = a.dataset.m; pintar(); }));
+$("#sel-pest").addEventListener("change", e => { estado.m = e.target.value; pintar(); });
+$("#periodo").addEventListener("change", e => { if (estado.m === "dia") estado.per.dia = e.target.value; else estado.per.otro = e.target.value; pintar(); });
+$("#contenido").addEventListener("click", e => {
+  const ir = e.target.closest("[data-ir]"); if (ir) { estado.m = ir.dataset.ir; pintar(); return; }
+  const tr = e.target.closest("tr.clic"); if (!tr) return;
+  const t = tr.dataset.t, ya = tr.classList.contains("resaltado");
+  document.querySelectorAll("tr.resaltado").forEach(x => x.classList.remove("resaltado"));
+  if (!ya) document.querySelectorAll(`tr[data-t="${t}"]`).forEach(x => x.classList.add("resaltado"));
+});
+$("#contenido").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("tr.clic")) e.target.click(); });
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove("on"), 3200); }
+
+/* usuarios */
+const PAPELES = [["REPARACION", "Reparación"], ["CRISTAL", "Línea de cristal"], ["POSVENTA", "Posventa"], ["APOYO", "Apoyo"], ["NO_CUENTA", "No cuenta"]];
+function pintarUsuarios() {
+  const filas = [...TEC.map(t => ({n: t.n, u: t.id, roles: t.papel === "POSVENTA" ? ["TECNICO", "LOGISTICA"] : ["TECNICO"], papel: t.papel, hor: t.reducida ? "L-V 8:30-14:30" : ""})),
+    {n: "Julia", u: "julia", roles: ["LOGISTICA"], papel: null, hor: ""}, {n: "Kike", u: "kike", roles: ["TECNICO"], papel: "NO_CUENTA", hor: ""}];
+  $("#tabla-usu").innerHTML = `<thead><tr><th>Nombre</th><th class="t">Usuario</th><th class="t">Roles</th><th class="t">Horario</th><th class="t">Papel en estadísticas</th><th class="t">Estado</th></tr></thead><tbody>${filas.map(f => `<tr><td>${esc(f.n)}</td><td class="t">${f.u}</td><td class="t">${f.roles.map(r => `<span class="et ${r === "LOGISTICA" ? "LOG" : ""}">${r === "TECNICO" ? "Técnico" : "Logística"}</span>`).join("")}</td><td class="t">${f.hor ? `<span class="pill" style="margin:0">${f.hor}</span>` : '<span class="muted">del taller</span>'}</td>
+    <td class="t nuevo">${f.papel ? `<select aria-label="Papel en estadísticas de ${esc(f.n)}" data-u="${f.u}">${PAPELES.map(([v, n]) => `<option value="${v}" ${v === f.papel ? "selected" : ""}>${n}</option>`).join("")}</select>` : '<span class="muted">sin rol Técnico</span>'}</td><td class="t"><span class="pill" style="margin:0;background:var(--verde-bg);color:var(--verde)">Activo</span></td></tr>`).join("")}</tbody>`;
+}
+$("#tabla-usu").addEventListener("change", e => { const s = e.target.closest("select[data-u]"); if (!s) return; const t = TEC.find(x => x.id === s.dataset.u); if (t) t.papel = s.value; toast(`Papel de ${s.closest("tr").firstElementChild.textContent} cambiado a «${s.selectedOptions[0].text}». Queda en el Log; las estadísticas se recalculan.`); });
+
+document.querySelectorAll("[data-pantalla]").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-pantalla]").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+  const usu = b.dataset.pantalla === "usu";
+  $("#v-est").classList.toggle("on", !usu); $("#v-usu").classList.toggle("on", usu);
+  $("#nav-est").classList.toggle("on", !usu); $("#nav-usu").classList.toggle("on", usu);
+  if (usu) pintarUsuarios(); else pintar();
+}));
+$("#btn-guia").addEventListener("click", () => $("#guia").classList.toggle("on"));
+
+/* aspecto: como el HTML o como ahora */
+document.querySelectorAll("[data-aspecto]").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-aspecto]").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+  $("#v-est").classList.toggle("est", b.dataset.aspecto === "html");
+}));
+
+/* enlace directo: #/estadisticas/equipo?periodo=… */
+(function leerEnlace() {
+  const m = location.hash.match(/#\/estadisticas\/(\w+)(?:\?(\w+)=([\w-]+))?/);
+  if (m && ["dia", "equipo", "productividad", "metodo"].includes(m[1])) { estado.m = m[1]; if (m[2] === "fecha" && buscaPer(m[3])) estado.per.dia = m[3]; if (m[2] === "periodo" && buscaPer(m[3])) estado.per.otro = m[3]; }
+})();
+pintar();
+</script>
+</body>
+</html>
