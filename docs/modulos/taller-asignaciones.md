@@ -147,6 +147,11 @@ elige igual que antes; uno con 0 h a la semana no entra.
 Los horarios de hoy se leen una vez por petición, junto con las asignaciones abiertas. Si esa lectura falla, todos van con el
 horario del taller: la carga no se cae por el horario.
 
+**Desde la carga por puntos** el % del panel ya no sale de esas fracciones sino de los **puntos** (lo hecho hoy y lo que se
+espera de lo asignado) sobre el **nivel de cada técnico**; las fracciones de 9 h quedan para la glass automática y para cuando
+el cálculo en puntos falla. Quien no viene hoy sale abajo como «Ausente» y la glass automática no le da nada. Todo en
+[rendimiento-y-carga.md](rendimiento-y-carga.md).
+
 ## 5. Qué mirar si algo falla
 
 | Síntoma | Qué mirar |

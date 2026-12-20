@@ -19,6 +19,8 @@ privadas del equipo.
      componentes usados en la celda «Trabajos», 1.10.0).
    - [modulos/usuarios-y-roles.md](modulos/usuarios-y-roles.md): roles que se suman (Técnico, Logística, Admin) y Gestión ›
      Usuarios (1.4.0), con el horario de cada técnico (1.11.0).
+   - [modulos/rendimiento-y-carga.md](modulos/rendimiento-y-carga.md): el panel de carga en puntos (valoración v7), el 100 %
+     y el objetivo de cada técnico, Estadísticas › Rendimiento y los días que no viene (carga por puntos).
 3. **Contratos del servidor** (`gestion-reparaciones-servidor/docs/`): `api_contract.md` (rutas y DTO), `schema.md` (tablas),
    `deployment.md` (variables de entorno y despliegue genérico) y `autorizacion_endpoints.md`.
 

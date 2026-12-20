@@ -1,0 +1,432 @@
+# Módulo «Rendimiento y carga» (panel de carga en puntos y Estadísticas › Rendimiento)
+
+Este documento cuenta el módulo tal como está en la rama de la **carga por puntos** (diciembre de 2026; el número de versión
+se pone al salir). El porqué de cada decisión está en el spec
+[`superpowers/specs/2026-12-17-carga-por-puntos-design.md`](../superpowers/specs/2026-12-17-carga-por-puntos-design.md) y en
+la decisión [`decisiones/2026-12-17-carga-por-puntos.md`](../decisiones/2026-12-17-carga-por-puntos.md). Si el spec y este
+documento no coinciden, manda este.
+
+Los nombres y las cifras de este documento son de ejemplo («Técnico 1», «12,0 puntos»).
+
+## 1. Qué es
+
+El panel de carga de Asignaciones medía **asignaciones** (cada una, una fracción fija de la jornada). Ahora mide **trabajo en
+puntos**, con la valoración **v7** que el taller ya usaba en su programa externo de calidad:
+
+| Pieza | Qué es |
+|---|---|
+| **La verde** | Los puntos exactos de las filas hechas hoy por el técnico |
+| **La de arriba** | La verde más lo que se espera que quede de sus asignaciones abiertas (la estimación de su tipo menos lo ya hecho en cada una) |
+| **El 100 %** | El nivel del técnico: lo que hace en una jornada de 8 h, medido en sus últimos 6 meses, escalado a sus horas de hoy |
+| **El objetivo** | Su nivel más una parte de lo que le falta para la media del resto y para el mejor del equipo. Se fija el día 1 |
+| **La vista** | Estadísticas › Rendimiento: el equipo, las tablas de puntos y estimación, y los pesos del objetivo |
+
+El cálculo está todo en el **servidor**. Los puntos solo salen hacia quien tiene el rol **RENDIMIENTO** (el ADMIN lo tiene
+siempre). Logística sigue viendo el panel solo en porcentajes, que ahora salen de los puntos.
+
+```mermaid
+flowchart LR
+    F[Filas cerradas<br/>R, G y P] --> T[Tareas<br/>fila → tarea]
+    T --> R[Reparaciones del técnico<br/>hueco de 3 días]
+    TP[(Dificultad_puntos<br/>ERP o a mano)] --> P
+    R --> P[Puntos por línea<br/>valores y reglas v7]
+    H[(Horario de cada técnico<br/>y festivos)] --> J
+    AU[(Ausencia<br/>días que no viene)] --> J
+    P --> J[Jornadas<br/>horario laboral u hora extra]
+    J --> N[Nivel y objetivo<br/>del mes]
+    N --> OM[(Objetivo_mes)]
+    P --> V[Verde de hoy]
+    A[Asignaciones abiertas] --> Q[Lo que queda]
+    TE[(Carga_estimacion<br/>ERP o a mano)] --> Q
+    P --> Q
+    OM --> C[Carga de hoy<br/>% y puntos]
+    V --> C
+    Q --> C
+    AU --> C
+    C --> PC[Panel de carga]
+    OM --> VR[Estadísticas › Rendimiento]
+    J --> VR
+```
+
+## 2. De dónde sale cada número
+
+Código: el motor v7 está en el paquete `estadisticas` (`Tareas`, `Reparaciones`, `Puntos`, `Jornadas`, todo lógica pura, sin
+Spring) y lo de esta versión en `rendimiento` (`Niveles`, `CalibracionFilas`, `IgualacionGlass`, `Estimaciones`,
+`CargaPuntos`, puros; `RendimientoDAO`, `RendimientoService`, `TareaRendimiento` y `RendimientoController`).
+
+### 2.1 De fila a tarea (`Tareas`)
+
+Una **fila** es una línea de `Reparacion_componente` (sin las solicitudes) de un trabajo R o G cerrado, o un pulido P cerrado.
+La tarea sale del prefijo de `Componente.TIPO`:
+
+| Prefijo | Tarea | Prefijo | Tarea |
+|---|---|---|---|
+| `bat` | Batería | `carg` | Puerto de carga |
+| `cha` | Chasis | `dg` | Digitalizador |
+| `lcd` (y los acabados en `ic`) | Pantalla | `tapa` | Tapa trasera |
+| `cam`, `flexcam` | Cámara | `mc` (en G) | Marco |
+| `face` | Face ID | `g` + `i`/`ix` (en G) | Glass |
+| `otro…` | Según el texto | trabajo P | Pulido |
+
+Un **«otro»** se lee por su observación (sin tildes y en minúsculas; gana la primera regla que encaja): «abrir» y «cerrar»,
+«abrir», «cerrar», «laser», lavado, altavoz, botonera, puerto de carga, tapa, calibrar batería, lente, flex, sensor,
+micrófono, «pulir»… Todo lo que no es abrir, cerrar, láser, tapa ni pulir puntúa como «otro». Un «otro» que solo anota una
+pantalla rota es una **nota** (0 puntos); en un trabajo G, un «otro» que no es láser, abrir ni cerrar vale 0 («otro
+refurbish»). La misma pieza en el mismo teléfono, técnico y día cuenta una vez; la cantidad no multiplica. Las reglas de texto
+están en el código: cambiarlas es una versión.
+
+### 2.2 Valores y reglas (`Puntos`)
+
+Valores de partida (v7, los que deja la migración). Desde el despliegue los calcula el ERP (§6) y se pueden fijar a mano:
+
+| Tarea | Puntos | Tarea | Puntos |
+|---|---|---|---|
+| Chasis | 3 | Glass / Marco | 0,625 cada uno |
+| Pantalla / Puerto de carga | 1,5 | Pulido / Otro | 0,75 |
+| Batería / Tapa / Face ID / Digitalizador | 1 | Abrir / Cerrar | 0,375 cada uno |
+| Cámara | 0,7 | Láser | 0,25 |
+
+Las tareas de la primera columna (y la cámara) son **principales**. Una **reparación del técnico** es todo lo que hace un técnico
+a un IMEI con un hueco de 3 días como mucho (`union_dias`). En cada una, en este orden:
+
+1. **Abrir y cerrar** puntúan solo si no hay ningún otro trabajo con puntos ni ninguna pantalla (el láser no cuenta). Como
+   mucho 0,75.
+2. **Principales:** la de más puntos, entera; las demás al **50 %** (`comb_segunda`). Batería o tapa con un chasis, **0,25**
+   (`comb_bateria_chasis`).
+3. Los **«otro»** suman como mucho **1,5** (`comb_tope_otro`); si pasan, se reducen en proporción.
+4. Una reparación no pasa de **4** (`comb_tope_telefono`); si pasa, todas sus líneas se reducen en proporción.
+5. Se ajusta **línea a línea**: cada línea conserva su día.
+
+Ejemplos: batería + pantalla = 2; chasis + batería = 3,25; abrir el lunes y cerrar el martes = 0,75, un teléfono.
+
+### 2.3 La verde
+
+> verde de hoy = suma de los puntos de sus líneas de hoy (también las de horas extra)
+
+Las reparaciones se calculan mirando 3 días atrás. Con el alcance «Pedidos», solo las líneas de teléfonos con cliente.
+
+### 2.4 La de arriba (`CargaPuntos`, `Estimaciones`)
+
+> lo que queda de una asignación abierta = máx(estimación de su tipo − lo hecho en ella, 0)
+>
+> de arriba = verde de hoy + lo que queda de todas sus asignaciones abiertas (también las de días anteriores)
+
+- **Tipos y estimación de partida:** reparación normal 1,14 · con chasis 3,38 · glass 1,43 · pulido 0,75.
+- **Lo hecho en ella:** los puntos de las líneas del mismo técnico, IMEI y clase (R, G o P) desde su `FECHA_ASIG` (hasta 60 s
+  después del cierre, porque «Terminar asignación» guarda y cierra a la vez).
+- **En espera de pieza:** 0. **«Por cerrar»** no cambia nada.
+- **Al cerrarla** deja de tener estimación: solo cuenta lo hecho.
+
+Ejemplo, una normal estimada en 1,14: asignada → arriba 1,14 y verde 0; guarda una batería → verde 1 y arriba 1,14; guarda
+una pantalla → verde 2 y arriba 2; cierra → las dos en 2.
+
+### 2.5 El 100 % de cada técnico (`Niveles`)
+
+> nivel = puntos en horario laboral / jornadas en horario laboral, en los 6 meses antes del día 1 del mes
+>
+> 100 % de hoy = nivel × horas laborales de hoy / 8
+
+- **Ventana:** los 6 meses anteriores al día 1, **nunca antes del 06/07/2026** (`Niveles.SUELO`: antes el ERP no tenía todas las
+  reparaciones). Hasta enero de 2027 la ventana es algo menor.
+- **Jornada:** un día con trabajo en horario laboral, ponderado por sus horas (un lunes de 9 h son 1,125 jornadas). Los días
+  sin trabajo no cuentan. **Horario laboral:** el de cada técnico (Gestión › Usuarios) con 15 min de margen después de la
+  salida. Fuera de él, sábados, domingos y festivos (`Calendario_festivo`) es **hora extra**: cuenta en la verde y en lo que
+  genera el taller, no en el nivel.
+- **Un día que no viene** (§4) no es jornada, y lo que tenga ese día no entra en su nivel.
+- **Técnico nuevo:** su nivel es lo suyo desde la primera jornada. Solo sin ninguna jornada con puntos usa la **mediana del
+  taller**: la de los niveles del equipo con 60 jornadas o más (`OBJ_MIN_EQUIPO`); si nadie llega, la de todos los del
+  equipo con nivel propio. El apoyo no entra.
+- **Apoyo:** no tiene nivel; su 100 % es la mediana del taller.
+- **Inactivos:** salen de todo desde el siguiente cálculo; lo que hicieron sigue en la línea «Taller».
+- Sin jornada hoy: «—». Las barras saturan al 100 %; la cifra sigue.
+
+### 2.6 El objetivo del mes
+
+Se calcula con los niveles del día 1, solo para el grupo Taller:
+
+> objetivo = nivel + 10 % × (media del resto − nivel, si es mayor) + 20 % × (mejor − nivel, si es mayor)
+>
+> objetivo del día = objetivo × horas laborales de hoy / 8
+
+- **Media del resto** y **mejor:** entre los del equipo, sin él, con 60 jornadas o más. Sin tope de subida; el mejor mantiene su
+  nivel.
+- Sin objetivo: el apoyo y quien tiene menos de 20 jornadas (`OBJ_MIN_OBJETIVO`).
+- Los pesos (10 y 20) y los mínimos (20 y 60) se cambian en la pestaña Objetivos y se aplican el día 1 siguiente.
+
+Ejemplo: media del resto 14,0 y mejor 16,0; nivel 12,0 → 12,0 + 0,10 × 2,0 + 0,20 × 4,0 = **13,0**.
+
+Un objetivo solo de puntos premia la rapidez: no debe usarse solo, sin mirar la calidad, para premiar o penalizar.
+
+### 2.7 Si el cálculo en puntos falla
+
+`GET /api/reparaciones/carga-tecnicos` sigue respondiendo con los **porcentajes de antes** (fracciones de 9 h, los topes de
+`CargaTecnicos`) y sin puntos. Pasa si falla una consulta o si aún no hay niveles del mes ni mediana (el primer arranque,
+hasta la primera vuelta de la tarea de cada hora). Se apunta un aviso en el log del servidor.
+
+## 3. Quién ve qué
+
+| | TECNICO | LOGISTICA | RENDIMIENTO / ADMIN |
+|---|:-:|:-:|:-:|
+| Panel de carga (porcentajes) | | ✓ | ✓ (aunque no tenga LOGISTICA) |
+| Puntos en el panel (hecho / 100 %, objetivo del día) | | | ✓ |
+| Estadísticas › Rendimiento (y editar tablas y pesos) | | | ✓ |
+| Gestión › Usuarios: la lista y el reloj ⏱ (horario y días que no viene) | | | ✓ |
+| Gestión › Usuarios: roles, grupo, altas, activar, borrar, contraseñas | | | solo ADMIN |
+
+- **RENDIMIENTO** es un rol más de `Usuario_Rol`. Se da en Gestión › Usuarios. Es **incompatible con TECNICO** (el servidor lo
+  rechaza y la casilla sale desactivada con el motivo). `RolesEfectivos` se lo da siempre al ADMIN, igual que LOGISTICA.
+- El servidor no manda los campos de puntos a quien no tiene RENDIMIENTO: no basta con ocultarlos.
+
+### Grupo del técnico: Taller o Apoyo
+
+`Tecnico.PAPEL_ESTADISTICA` (`TALLER` o `APOYO`). Todos empiezan en Taller; el apoyo se marca a mano en «Cambiar roles» (✎),
+**solo el ADMIN**. El cambio va al Log (`PAPEL_ESTADISTICA`) y rehace el mes.
+
+| Grupo | Su 100 % | Media, mejor y mediana | Objetivo | Lo que genera el taller |
+|---|---|---|---|---|
+| Taller | su nivel | sí, con 60 jornadas o más | sí, con 20 o más | sí |
+| Apoyo | mediana del taller | no | no | sí, aparte |
+
+No hay grupos de reparación y de cristal: todos se comparan juntos, con la escala de glass igualada cada mes (§6.2).
+
+## 4. Días que no viene
+
+```mermaid
+flowchart LR
+    M[ADMIN o RENDIMIENTO<br/>⏱ › Días que no viene] -->|PUT marcar / quitar| A[(Ausencia)]
+    F[Formulario: guardar con su asignación,<br/>✓ Guardar fila o Completar pulidos] -->|misma transacción, solo hoy| Q[Quita la marca de hoy<br/>y lo apunta en el Log]
+    Q --> A
+    A --> P[Panel: «Ausente», abajo]
+    A --> G[Glass automática: no le da nada]
+    A --> N[Nivel: no es jornada]
+    A -->|día pasado| R[Rehace el mes]
+```
+
+- **Dónde:** Gestión › Usuarios › ⏱ › «📅 Días que no viene». Días enteros, sin motivo. Se marcan y quitan día a día y se
+  guardan con «Guardar»; «Descartar» deshace lo no guardado. Hacia delante y hacia atrás (hasta un año).
+- **«Hoy no viene»** marca hoy y guarda al momento.
+- **Bloqueados:** festivos, fines de semana y días sin franja en su horario de esa fecha. El servidor responde 422 («El 25/12 es
+  festivo.», «El 20/12 no trabaja según su horario.»).
+- **Un día con trabajo no se marca:** «Ya ha registrado una reparación el 18/12 a las 9:15: ese día sí vino.». Cuenta lo
+  registrado por él desde el formulario (`AusenciaDAO.trabajados`), con el mismo criterio que la quita automática: una
+  corrección de Logística o una edición no cuentan.
+- **Se quita sola:** si se registra desde el formulario un trabajo a su nombre en el día marcado de **hoy**, la marca se borra
+  en la misma transacción y va al Log: «quitó que Técnico 1 no viene el 18/12: ha registrado una reparación a las 10:42»
+  (firmado por ERP). Editar una reparación o corregirla desde Logística no la quita.
+- **Efectos:** el panel lo pone abajo, bajo «No vienen hoy», con «Ausente» y sin barras ni % (para todos los roles); la glass
+  automática no le da nada (se le puede asignar a mano); no es jornada para su nivel; lo que tenga ese día cuenta en lo que
+  genera el taller.
+- **Log:** `AUSENCIA` con quién, el técnico y los días marcados y quitados, en tramos («del 22/12 al 05/01 (9 días)»).
+- Marcar o quitar un **día pasado** rehace el mes (cambian sus jornadas). Si ese recálculo falla, lo marcado queda guardado y
+  lo rehace la tarea de cada hora.
+- Fuera de alcance: medios días (cuentan como jornada entera) y el motivo.
+
+## 5. Las tareas automáticas
+
+Una sola tarea, **`TareaRendimiento`, cada hora** (la primera, tres minutos después de arrancar), hace lo que falte. Así no
+depende de que el servidor esté encendido a una hora fija, y al desplegar deja la base inicial sola. Se apaga con
+`rendimiento.tarea.activa=false` (las pruebas la apagan).
+
+```mermaid
+sequenceDiagram
+    participant T as TareaRendimiento (cada hora)
+    participant S as RendimientoService
+    participant D as Base
+    T->>S: tareaHoraria()
+    alt sin calibrar este mes (despliegue o día 1)
+        S->>D: calibración (13 semanas) → Dificultad_puntos (sin tocar lo puesto a mano)
+    end
+    alt sin igualación este mes
+        S->>D: R y G (6 meses) → glass, marco y láser = v7 × R/G (sin tocar lo puesto a mano) → Igualacion_glass
+    end
+    alt sin niveles del mes, o la tabla acaba de cambiar
+        S->>D: nivel y objetivo de cada técnico (sin los días que no viene) → Objetivo_mes
+    end
+    S->>D: ¿estimación calculada hoy?
+    alt no
+        S->>D: media de 6 meses por tipo → Carga_estimacion (sin tocar lo puesto a mano)
+    end
+```
+
+- Cada paso va por separado: si uno falla, se apunta en el log del servidor, los demás siguen y se reintenta en una hora.
+  Sin calibrar, quedan los últimos valores.
+- **«Calibrado este mes»** se mira en la base (`CALCULADO_AT` de las claves que se miden por tiempo), no en los niveles: si algo
+  rehízo el mes antes que la tarea, la calibración se hace igual.
+- La igualación va **después** de la calibración, y solo si este mes se calibró.
+- **Otras cosas rehacen el mes en curso** (nivel y objetivo): guardar la tabla de puntos, cambiar el grupo de un técnico y
+  marcar o quitar un día pasado que no vino. Cambiar los pesos del objetivo no lo rehace (se aplica el día 1 siguiente).
+  Cambiar la estimación no rehace nada.
+- El día 1 la tarea lee 6 meses tres veces (calibración e igualación, nivel; la estimación lee otros 6): medirlo en preprod.
+
+## 6. Las tablas: valor del ERP o puesto a mano
+
+Las dos tablas funcionan como la reserva de IMEI de Pedidos: el valor del ERP se ve **tenue**; el puesto a mano, **normal con
+«×»**. Lo puesto a mano manda y el ERP no lo toca; con «×» vuelve el del ERP. Junto a un valor a mano se ve en tenue el del ERP
+y, si se separan más de un 15 %, cuánto. Guardar pide confirmar con la lista de cambios.
+
+### 6.1 Puntos por fila (`Dificultad_puntos`)
+
+`PUNTOS` es siempre el vigente; `PUNTOS_ERP`, el último cálculo; `A_MANO`, si manda el puesto a mano; `MINUTOS`, `CASOS` y
+`CALCULADO_AT`, la medida. Tres decimales.
+
+**Calibración (`CalibracionFilas`), una vez al mes:** para cada tarea que se mide por tiempo (batería, chasis, pantalla, cámara,
+tapa, puerto de carga, Face ID, digitalizador, otro, pulido, abrir y cerrar), los minutos entre un teléfono y el siguiente del
+mismo técnico en las últimas 13 semanas, solo con teléfonos de esa única tarea principal:
+
+- mediana por técnico (8 casos o más) y mediana de esas medianas (2 técnicos o más);
+- fuera los huecos de más de 90 min, los técnicos que anotan en tanda (más del 40 % de sus teléfonos a 2 min o menos del
+  anterior) y las medianas por debajo de 8 min;
+- puntos = minutos / 15, con dos decimales; con menos de 30 casos se queda el último valor;
+- solo los técnicos del grupo Taller.
+
+No se miden por tiempo: glass, marco y láser (se igualan, §6.2), la revisión y las reglas (`comb_*`, `union_dias`): esas solo
+se cambian a mano y no tienen «×». «Otro» se mide como el resto (puede subir respecto a la v7). Al guardar a mano se rehace el
+mes. Log: `PUNTOS_FILA` (clave, antes y después) y `CALIBRACION_PUNTOS` (solo las claves que cambian, con minutos y casos).
+
+### 6.2 Igualación de glass, marco y láser (`IgualacionGlass`)
+
+Un día completo vale lo mismo en todas las líneas. La de glass trabaja en tandas y no se mide por tiempo: se iguala con la de
+reparación, el mes en curso, después de la calibración, en la ventana del nivel y con los técnicos del grupo Taller:
+
+- **Día de reparación:** un día de un técnico en horario laboral, de 0,5 jornadas o más, con el 10 % o menos de sus puntos en
+  glass, marco o láser. **Día de glass:** igual, con el 90 % o más en la línea de glass (glass, marco, láser y lo que acompaña
+  a un trabajo G). Los mixtos no entran en la medida. Los días que no viene, tampoco.
+
+> R = puntos / jornadas de los días de reparación (con la tabla vigente)
+>
+> G = lo mismo en los días de glass, con glass, marco y láser en su v7
+>
+> glass = 0,625 × R/G · marco = 0,625 × R/G · láser = 0,25 × R/G (tres decimales, siempre sobre la v7)
+
+- Con menos de 30 días de cada tipo se quedan los valores de antes.
+- La medida de cada mes se guarda en `Igualacion_glass` y la columna «Medido» de esas tres dice «igualado: día de glass 12,0 →
+  día de reparación 13,2 (factor 1,10; 150 y 300 días)» (o «se iguala el día 1 con la línea de reparación» si aún no hay).
+- Log: `IGUALACION_GLASS` con R, G, el factor, los días y las claves que cambian.
+- **Límite:** iguala líneas, no personas. Si toda la línea de glass fuera más lenta, no se vería. `GET
+  /api/rendimiento/escala-glass` enseña R y G de cualquier rango (con la v7 o con la tabla vigente) para vigilarlo.
+
+### 6.3 Estimación por asignación (`Carga_estimacion`)
+
+Cada noche (la primera vuelta de cada día): media de los puntos hechos en las asignaciones **cerradas** de cada tipo en los
+últimos 6 meses (desde el suelo), sin las que se cerraron sin ningún punto. Con menos de 30, se queda el último valor, con dos
+decimales. Cambiarla a mano solo cambia lo que queda de las abiertas. Log: `ESTIMACION_CARGA`.
+
+### 6.4 Pesos y mínimos del objetivo (`Parametro`)
+
+`OBJ_PESO_MEDIA` 10, `OBJ_PESO_MEJOR` 20 (de 0 a 100), `OBJ_MIN_EQUIPO` 60 y `OBJ_MIN_OBJETIVO` 20 (de 1 a 250 jornadas). La
+pestaña enseña la vista previa de los objetivos que saldrían (`POST /objetivos/previa`, no guarda). Log:
+`OBJETIVOS_RENDIMIENTO`.
+
+## 7. Base de datos
+
+Migración `sql/migracion-carga-puntos.sql` (servidor), aditiva salvo los valores de `Dificultad_puntos` (la vista previa los
+saca antes, para volver atrás). **Va antes del servidor**: el guardado del formulario escribe en `Ausencia`, así que sin la
+tabla fallaría.
+
+| Tabla | Qué |
+|---|---|
+| `Usuario_Rol.ROL` | Añade `RENDIMIENTO` al final del ENUM |
+| `Dificultad_puntos` | `PUNTOS` en `DECIMAL(5,3)` con los valores v7; columnas `PUNTOS_ERP`, `A_MANO`, `MINUTOS`, `CASOS`, `CALCULADO_AT`; diez claves nuevas (`laser`, `puerto_carga`, `face_id`, `digitalizador`, `revision`, `comb_segunda`, `comb_bateria_chasis`, `comb_tope_otro`, `comb_tope_telefono`, `union_dias`) |
+| `Tecnico.PAPEL_ESTADISTICA` | `ENUM('TALLER','APOYO') NOT NULL DEFAULT 'TALLER'` |
+| `Carga_estimacion` | Una fila por tipo (`NORMAL`, `CHASIS`, `GLASS`, `PULIDO`) con vigente, ERP, a mano, casos y fecha |
+| `Objetivo_mes` | Por mes y técnico: grupo, puntos y jornadas de la ventana, nivel, si usa la mediana, media y mejor del equipo, objetivo |
+| `Igualacion_glass` | Por mes: R, G, días de cada tipo y factor (nulo con pocos días) |
+| `Ausencia` | Técnico y fecha (clave), quién la marcó y cuándo; índice por fecha |
+| `Parametro` | Las cuatro `OBJ_*` |
+| `Calendario_festivo` | Los festivos de la ventana que faltaban |
+
+## 8. La API
+
+| Método y ruta | Quién | Qué |
+|---|---|---|
+| `GET /api/reparaciones/carga-tecnicos` | LOGISTICA, RENDIMIENTO | Los % (ya en puntos) y el desglose de siempre. Con RENDIMIENTO, además `puntosHecho`, `puntosPendiente`, `puntosCien`, `objetivoDia` y `usaMediana` (nulos para los demás y para el ausente). `ausente` para todos |
+| `GET /api/rendimiento/tecnicos` | RENDIMIENTO | Pestaña Técnicos: línea «Taller», lo que genera el taller, la tabla del equipo con su fila «Media del equipo» y el apoyo |
+| `GET` / `PUT /api/rendimiento/puntos-fila` | RENDIMIENTO | Tabla, reglas y registro de cambios. El PUT lleva `[{clave, puntos}]`; `puntos: null` quita lo puesto a mano. 204 o 422 |
+| `GET` / `PUT /api/rendimiento/estimacion` | RENDIMIENTO | Lo mismo con la estimación (`clave` = el tipo) |
+| `GET` / `PUT /api/rendimiento/objetivos` | RENDIMIENTO | Pesos y mínimos |
+| `POST /api/rendimiento/objetivos/previa` | RENDIMIENTO | Objetivos que saldrían con otros pesos y mínimos (no guarda) |
+| `POST /api/rendimiento/calculadora` | RENDIMIENTO | Puntos de un teléfono con las claves pulsadas, línea a línea |
+| `GET /api/rendimiento/ritmo?desde&hasta&v7` | RENDIMIENTO | Puntos y jornadas de cada técnico en un rango de hasta 400 días (también de quien ya no está), para comparar con el programa externo |
+| `GET /api/rendimiento/escala-glass?desde&hasta&v7` | RENDIMIENTO | R, G, sus días y el factor de un rango |
+| `PUT /api/usuarios/{idUsu}/papel-estadistica` | ADMIN | `{papel: "TALLER" | "APOYO"}`; rehace el mes |
+| `GET /api/usuarios` | ADMIN, RENDIMIENTO | La lista; cada técnico con `papelEstadistica`, `ausenteHoy` y el próximo tramo (`ausenciaDesde`, `ausenciaHasta`) |
+| `GET` / `PUT` / `DELETE /api/usuarios/{idUsu}/horario…` | ADMIN, RENDIMIENTO | El horario de la 1.11.0 |
+| `GET /api/usuarios/{idUsu}/ausencias?desde&hasta` | ADMIN, RENDIMIENTO | Para el calendario (rango de hasta 62 días): días marcados, días con trabajo (hora de la primera línea), festivos, días sin horario, tramos desde 90 días atrás y cuántos quedan de hoy en adelante |
+| `PUT /api/usuarios/{idUsu}/ausencias` | ADMIN, RENDIMIENTO | `{marcar: [fechas], quitar: [fechas]}`. 204; 409 si no es técnico; 422 con el motivo (festivo, sin horario, ese día sí vino, más de un año) |
+
+`/api/rendimiento/**` responde 403 a TECNICO y a LOGISTICA. El endpoint antiguo `GET /api/reparaciones/estadisticas/puntos`
+y `PuntosCalculo` se han quitado. `CargaTecnicos` (fracciones de 9 h) queda para la glass automática y para el caso de fallo.
+Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
+
+## 9. En la web
+
+- **Panel de carga** (`src/modules/taller/asignaciones/panel/`): sin RENDIMIENTO, igual que antes. Con RENDIMIENTO, bajo el
+  «✓ %» verde, en gris pequeño, «10,8 / 17,5» (hecho / su 100 % de hoy), y la columna de cifras pasa de 58 a 96 px. La burbuja
+  añade lo hecho y lo pendiente en puntos, su 100 % y de dónde sale (su media o la mediana del taller) y el objetivo del día.
+  Quien no viene hoy va abajo, bajo «No vienen hoy», atenuado, con «Ausente».
+- **Estadísticas › Rendimiento** (`src/modules/estadisticas/rendimiento/`, ruta `/estadisticas/rendimiento`, solo
+  RENDIMIENTO; `/estadisticas` lleva aquí). Cuatro pestañas:
+  1. **Técnicos:** la línea «Taller» (puntos del equipo por día laborable, sin horas extra ni apoyo, este mes frente al anterior
+     y esta semana frente a la anterior), lo que genera el taller («… puntos · + … de horas extra · + … de apoyo»), la tabla
+     «Equipo» (nivel, objetivo, este mes, mes anterior, esta semana, semana anterior y horas extra; verde si llega al objetivo,
+     ámbar si supera su nivel, rojo si no) con la fila «Media del equipo», y la sección «Apoyo». Datos hasta ayer, con caché
+     hasta medianoche o hasta que cambie algo que mueve los niveles.
+  2. **Puntos por fila:** la tabla (§6.1), las reglas, la calculadora y el registro de cambios.
+  3. **Estimación por asignación:** la tabla (§6.3) con cuántas asignaciones hay detrás de cada media.
+  4. **Objetivos:** pesos y mínimos con la vista previa.
+- **Gestión › Usuarios:** casilla **Rendimiento** (incompatible con Técnico) y selector **Grupo** en «Cambiar roles» (solo
+  ADMIN). Quien tiene RENDIMIENTO sin ser ADMIN ve la misma tabla, pero en Acciones solo el reloj ⏱, y el menú le enseña
+  Usuarios (no Logs). Bajo el nombre del técnico, la etiqueta del horario propio (con un tooltip con cada día y el total de la
+  semana frente a las 40 h del taller) y «No viene hoy» o «No viene 22/12 – 05/01». La ventana del reloj tiene dos hojas:
+  «⏱ Horario» y «📅 Días que no viene» (calendario mensual con los días marcados, los bloqueados rayados, la hora de la primera
+  línea en los días con trabajo y la lista de días marcados).
+- **En el móvil:** el panel va abajo a todo el ancho y sin la cifra en puntos; en Rendimiento las pestañas son un desplegable,
+  las tablas se desplazan dentro de su marco con la columna del técnico fija y la calculadora va debajo de las reglas; la
+  ventana del reloj ocupa toda la pantalla y el calendario se adapta al ancho; el tooltip del horario se abre al tocar.
+
+## 10. Qué mirar cuando algo falla
+
+| Síntoma | Qué mirar |
+|---|---|
+| El panel no enseña puntos a quien debería | Que tenga RENDIMIENTO (y haya vuelto a entrar tras el cambio de roles). Si nadie los ve: el log del servidor («La carga en puntos falló; se usa la de antes») y si `Objetivo_mes` tiene filas del mes |
+| Al principio de mes no hay niveles nuevos | El Log: `CALIBRACION_PUNTOS`, `IGUALACION_GLASS` y la fecha de `Objetivo_mes`. La tarea lo reintenta cada hora |
+| El 100 % de un técnico parece alto o bajo | Sus jornadas en la vista (pocas jornadas dan un nivel extremo que se ajusta solo), su horario, sus días que no viene y si usa la mediana |
+| Glass, marco o láser cambiaron de valor | La columna «Medido» y el `IGUALACION_GLASS` del mes: R, G, el factor y los días |
+| Un valor a mano no se mueve | Es lo esperado: manda hasta que se quita con «×» |
+| No deja marcar un día que no vino | El motivo del 422: festivo, sin horario o «ese día sí vino» (registró trabajo desde el formulario). Para quitar ese trabajo, borrar o corregir la reparación primero |
+| La marca de «no viene» desapareció sola | El Log `AUSENCIA` firmado por ERP: registró un trabajo hoy desde el formulario |
+| Un ausente recibió glass | Se le asignó a mano, o se marcó después del reparto: lo ya repartido no se mueve |
+
+## 11. Pruebas
+
+- **Servidor, lógica pura:** `estadisticas/{TareasTest,PuntosTest,JornadasTest}` (los casos de la v7, el orden de guardado,
+  las horas extra) y `rendimiento/{NivelesTest,CalibracionFilasTest,IgualacionGlassTest,CargaPuntosTest}` (ventana y suelo,
+  mediana, mínimos de 60 y 20, apoyo, inactivos, días que no viene, tandas, pocos casos, factor sobre la v7).
+- **Servidor, con Spring y base simulada:** `RendimientoServiceTest`, `RendimientoCambiosTest`, `RendimientoRitmoTest`,
+  `RendimientoControllerTest`, `RendimientoDAOTest`, `CargaTecnicosControllerTest` (roles y campos de puntos, el caso de fallo),
+  `administracion/{AusenciaControllerTest,AusenciasTest,PapelEstadisticaTest,UsuariosRendimientoTest,HorarioControllerTest}`,
+  `AusenciaDAORojoTest` y el contrato (`OpenApiContractTest`). Toda `@SpringBootTest` lleva `@MockBean AusenciaDAO`: sin él se
+  queda 30 s buscando la base.
+- **Web:** `modules/estadisticas/rendimiento/*.test.tsx`, `modules/gestion/usuarios/{DiasNoViene,HorarioDialog,UsuariosPage,
+  columnas,ausencias}.test.*`, `modules/taller/asignaciones/{carga.test.ts,panel/*.test.tsx}`, `shared/session/roles.test.ts`
+  y el menú (`app/shell/*.test.ts*`).
+- **Visual (local, API falsa):** `tests/local/escritorio-intacto.spec.ts` (0 px en el escritorio salvo lo que cambia a
+  propósito) y `tests/local/carga-puntos-visual.spec.ts` (panel con y sin RENDIMIENTO y con un ausente, Usuarios como ADMIN y
+  como RENDIMIENTO, el tooltip, las dos hojas del reloj y las cuatro pestañas de Rendimiento, a 1280 y a 390 px).
+- **Preproducción:** `tests/e2e/carga-puntos.spec.ts` (datos creados por la API y borrados al acabar; nunca contra
+  producción): un día que no viene sale «Ausente» y se quita al registrar; roles; la verde sube al guardar una fila y lo
+  pendiente vuelve al cerrar; fijar a mano un valor y quitarlo; las cuatro pestañas.
+- **Comparación con el programa externo:** un script fuera del repositorio compara, con la misma copia del ERP, los puntos y
+  las jornadas por técnico y mes (`/ritmo?v7=true`) y enseña R y G por mes (`/escala-glass`).
+
+## 12. Límites conocidos
+
+- La igualación iguala líneas, no personas (§6.2).
+- El criterio de «ese día sí vino» tiene huecos raros: un «Abrir» de glass huérfano tras borrar la AG entregada, una
+  corrección de Logística con una asignación abierta del mismo móvil y una asignación reasignada. Se miran en preprod con
+  datos reales.
+- Solo se quita sola la marca del día de hoy; la de un día pasado se quita a mano.
+- Un ausente sigue pudiendo recibir asignaciones a mano.
+- El desglose por tipo de la ficha de un técnico (pestaña Técnicos) todavía suma los puntos de un día que no vino.
+- Medios días que no viene y el motivo: fuera de alcance.
+- Las revisiones de NSYS (0,2) y la pantalla rota por el propio técnico no puntúan todavía.

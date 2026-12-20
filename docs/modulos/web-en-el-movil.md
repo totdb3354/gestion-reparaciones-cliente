@@ -41,6 +41,7 @@ flowchart TD
 | Pantalla | Versión |
 |---|---|
 | Pendientes de los técnicos (Reparaciones, Glass, Pulidos): tarjetas, hoja «⋯» (`HojaAcciones`), barra de Pulidos | 1.9.0 |
+| Estadísticas › Rendimiento (pestañas en desplegable, tablas con la columna del técnico fija), ventana del reloj ⏱ con el calendario de días que no viene, fila «Ausente» del panel (ver [rendimiento-y-carga.md](rendimiento-y-carga.md)) | carga por puntos |
 
 ## Dónde está
 

@@ -4,10 +4,28 @@
 |---|---|
 | **Fecha** | 17/12/2026 |
 | **Versión** | Número al salir (registro de versiones). Va después de la 1.11.x (horario por técnico) |
-| **Estado** | Aprobado en brainstorming con prototipo (17/12); cambios del 18/12 aprobados con su prototipo. Pendiente de revisión del documento |
+| **Estado** | Aprobado en brainstorming con prototipo (17/12); cambios del 18/12 aprobados con su prototipo. **Implementado en rama (19/12)**, sin preprod ni producción. La referencia viva es [`docs/modulos/rendimiento-y-carga.md`](../../modulos/rendimiento-y-carga.md); lo que cambió al implementar, en la nota de abajo |
 | **Prototipo** | [`assets/2026-12-17-carga-por-puntos-prototipo.html`](assets/2026-12-17-carga-por-puntos-prototipo.html) y, para horario y ausencias, [`assets/2026-12-18-ausencias-prototipo.html`](assets/2026-12-18-ausencias-prototipo.html) (datos inventados) |
 | **Cambios del 18/12** | Un solo equipo con la escala de glass igualada cada mes; grupos Taller y Apoyo; días que no viene (§9.3, §10.3, §17) |
 | **Relación** | Adelanta de la versión de **Estadísticas base** (spec `2026-12-15-estadisticas-base-design.md`, rama `docs_estadisticas_base`) el cálculo de puntos v7, la tabla de valores y el papel del técnico. Esa versión los reutiliza (§13) |
+
+> **Nota de estado (19/12): lo que cambió o se concretó al implementar.**
+> - La tarea de cada hora calibra **una vez al mes** mirando si la tabla ya tiene medidas de este mes, no si hay niveles; la
+>   igualación va después y solo si se calibró. Si una de las dos cambia la tabla, se rehace el mes.
+> - Tabla nueva `Igualacion_glass` (la medida de cada mes, para la columna «Medido») y ruta nueva
+>   `GET /api/rendimiento/escala-glass?desde&hasta&v7` (R y G de un rango, para el script de comparación).
+> - `/api/rendimiento/ritmo` incluye a quien ya no está pero trabajó en el rango (§7 manda).
+> - «Ese día sí vino» (§17) cuenta solo lo registrado por él **desde el formulario** (con su asignación, «✓ Guardar fila» o
+>   «Completar» de pulidos), con el mismo criterio que la quita automática: una corrección de Logística o una edición no
+>   cuentan. La quita automática es solo la de **hoy**.
+> - Un ausente sigue pudiendo recibir asignaciones a mano; en el panel lleva los % a 0 y sin puntos.
+> - El pulido se mide por tiempo como el resto (§10.1) y tiene estimación propia en `Carga_estimacion` (0,75 de partida):
+>   el «fijo, sin estimación» de D8 queda en que no depende de las piezas.
+> - Cambiar los pesos del objetivo no rehace el mes: se aplica el día 1 siguiente (§8).
+> - **El orden cambió (Imad, 18/12): la 1.15.0 (Estadísticas base) sale antes** y la rama de aquí no la lleva. Su migración
+>   (ya en preprod) crea `PAPEL_ESTADISTICA` con `REPARACION/CRISTAL/POSVENTA/APOYO/NO_CUENTA`, así que
+>   `sql/migracion-carga-puntos.sql` tal cual da error en esa base. Antes de preprod: traer `main` con la 1.15.0, resolver el
+>   solape de código (§13) y reescribir la migración para esa base (P0 del guion de preprod).
 
 ## 1. Problema
 
