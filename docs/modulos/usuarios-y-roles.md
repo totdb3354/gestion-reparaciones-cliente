@@ -1,7 +1,8 @@
 # Módulo «Usuarios y roles» (Gestión › Usuarios)
 
 Desde la versión **1.4.0** cada persona tiene **varios roles, que se suman**: lo que puede hacer es la suma de lo que da
-cada uno. Este documento cuenta el módulo tal como está en la 1.4.0. El porqué de cada decisión está en el spec
+cada uno. Este documento cuenta el módulo desde la 1.4.0, con lo que añadieron el horario por técnico (1.11.0) y la carga
+por puntos (rol RENDIMIENTO, grupo y días que no viene). El porqué de cada decisión está en el spec
 `superpowers/specs/2026-12-03-roles-acumulables-design.md`.
 
 Los nombres de este documento son de ejemplo («Técnico 1», «Logística 1»).
@@ -110,17 +111,17 @@ sequenceDiagram
 
 Solo ADMIN (desde la carga por puntos, también RENDIMIENTO, con solo el reloj ⏱: ver más abajo). Sustituye a la antigua «Técnicos» (`/gestion/tecnicos` lleva aquí).
 
-- **Alta:** Nombre, Nombre de usuario y las casillas **Técnico** y **Logística** (al menos una). El servidor genera una
+- **Alta:** Nombre, Nombre de usuario y las casillas **Técnico**, **Logística** y **Rendimiento** (al menos una). El servidor genera una
   contraseña temporal que se enseña una sola vez; quien la recibe la cambia al entrar. Con Técnico se le crea su ficha.
 - **Tabla:** Nombre · Usuario · Roles (una etiqueta por rol) · Estado · acciones (Cambiar roles, activar/desactivar,
   eliminar, restablecer contraseña). Sin administradores.
-- **Cambiar roles:** las dos casillas y el resumen «Antes → Después». No deja quitar Técnico a quien tiene trabajo sin
+- **Cambiar roles:** las tres casillas (y, en los técnicos, el Grupo) y el resumen «Antes → Después». No deja quitar Técnico a quien tiene trabajo sin
   terminar (asignaciones de reparación, glass o pulido abiertas): hay que reasignarlo antes.
 - **Eliminar:** solo sin historial (reparaciones, revisiones, envíos…). Con historial se avisa antes y se puede desactivar.
 
-| Ruta (solo ADMIN) | Qué hace |
+| Ruta (solo ADMIN, salvo donde se dice) | Qué hace |
 |---|---|
-| `GET /api/usuarios` | Lista sin administradores |
+| `GET /api/usuarios` | Lista sin administradores (ADMIN o RENDIMIENTO) |
 | `POST /api/usuarios` | Alta con roles (422 sin roles o con ADMIN; 409 si el nombre o el usuario ya existen) |
 | `PUT /api/usuarios/{idUsu}/roles` | Cambia los roles (409 si es un admin, si da ADMIN o si quita Técnico con trabajo pendiente) |
 | `PATCH /api/usuarios/{idUsu}/activar` · `/desactivar` | Activa o desactiva a la persona y su ficha (409 si es un admin) |
@@ -161,7 +162,7 @@ flowchart LR
   P -.->|fecha anterior o sin periodos| T[Horario del taller]
 ```
 
-| Ruta (solo ADMIN) | Qué hace |
+| Ruta (ADMIN o RENDIMIENTO desde la carga por puntos; antes solo ADMIN) | Qué hace |
 |---|---|
 | `GET /api/usuarios/{idUsu}/horario` | Periodos, del más nuevo al más viejo, con `desde`, `hasta` (deducido) y sus días |
 | `PUT /api/usuarios/{idUsu}/horario/{desde}` | Crea o sustituye el periodo de esa fecha: `{taller: true}` o `{taller: false, dias: [...]}`. 422 con el texto del error; 409 «Solo los técnicos tienen horario.» |

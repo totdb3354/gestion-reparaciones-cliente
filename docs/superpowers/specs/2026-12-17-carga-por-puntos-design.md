@@ -4,12 +4,12 @@
 |---|---|
 | **Fecha** | 17/12/2026 |
 | **Versión** | Número al salir (registro de versiones). Va después de la 1.11.x (horario por técnico) |
-| **Estado** | Aprobado en brainstorming con prototipo (17/12); cambios del 18/12 aprobados con su prototipo. **Implementado en rama (19/12)**, sin preprod ni producción. La referencia viva es [`docs/modulos/rendimiento-y-carga.md`](../../modulos/rendimiento-y-carga.md); lo que cambió al implementar, en la nota de abajo |
+| **Estado** | Aprobado en brainstorming con prototipo (17/12); cambios del 18/12 aprobados con su prototipo. **Implementado en rama (20/12)**, sin preprod ni producción. La referencia viva es [`docs/modulos/rendimiento-y-carga.md`](../../modulos/rendimiento-y-carga.md); lo que cambió al implementar, en la nota de abajo |
 | **Prototipo** | [`assets/2026-12-17-carga-por-puntos-prototipo.html`](assets/2026-12-17-carga-por-puntos-prototipo.html) y, para horario y ausencias, [`assets/2026-12-18-ausencias-prototipo.html`](assets/2026-12-18-ausencias-prototipo.html) (datos inventados) |
 | **Cambios del 18/12** | Un solo equipo con la escala de glass igualada cada mes; grupos Taller y Apoyo; días que no viene (§9.3, §10.3, §17) |
 | **Relación** | Adelanta de la versión de **Estadísticas base** (spec `2026-12-15-estadisticas-base-design.md`, rama `docs_estadisticas_base`) el cálculo de puntos v7, la tabla de valores y el papel del técnico. Esa versión los reutiliza (§13) |
 
-> **Nota de estado (19/12): lo que cambió o se concretó al implementar.**
+> **Nota de estado (20/12): lo que cambió o se concretó al implementar.**
 > - La tarea de cada hora calibra **una vez al mes** mirando si la tabla ya tiene medidas de este mes, no si hay niveles; la
 >   igualación va después y solo si se calibró. Si una de las dos cambia la tabla, se rehace el mes.
 > - Tabla nueva `Igualacion_glass` (la medida de cada mes, para la columna «Medido») y ruta nueva
