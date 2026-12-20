@@ -264,8 +264,9 @@ sequenceDiagram
   marcar o quitar un día pasado que no vino. Cambiar los pesos del objetivo no lo rehace (se aplica el día 1 siguiente), pero
   sí vacía la caché de la vista: «Media/Mejor del equipo» y la fila «Media del equipo» usan el mínimo del equipo vigente.
   Cambiar la estimación no rehace nada.
-- El `PUT /api/valores-dificultad` antiguo (ADMIN, la web ya no lo usa) guarda en READ COMMITTED y rehace el mes **después del
-  commit**: dentro de la transacción bloqueaba las filas mientras leía 6 meses y podía dar el error 1020 de MariaDB.
+- El `PUT /api/valores-dificultad` antiguo (ADMIN, la web ya no lo usa) guarda en su propia transacción READ COMMITTED
+  (`ValoresDificultadService.guardar`) y rehace el mes **después del commit, fuera de toda transacción**: dentro bloqueaba las
+  filas mientras leía 6 meses, podía dar el error 1020 de MariaDB y la vista podía guardar datos sin confirmar.
 - El día 1 la tarea lee 6 meses tres veces (calibración e igualación, nivel; la estimación lee otros 6): medirlo en preprod.
 
 ## 6. Las tablas: valor del ERP o puesto a mano
