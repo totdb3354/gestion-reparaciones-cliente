@@ -1,6 +1,6 @@
 # Móvil, fase 1: Stock de teléfonos (y el detalle del IMEI) en el móvil
 
-Fecha: 17/12/2026 · Versión: **1.15.0** (decidida al final, como la 1.9.0 y la del formulario, que pasó de 1.12.0 a 1.13.0) ·
+Fecha: 17/12/2026 · Versión: **1.16.0** (decidida al final como 1.15.0; renumerada el 19/12, cuando la 1.13.0 fue el color de la cuenta y el formulario pasó a 1.14.0) ·
 Ramas: `dev_movil_stock` en la web (sale de `dev_movil_formulario`, la 1.12.0); `docs_movil_stock` en la raíz (sale de
 `docs_movil_formulario`). Decidido el 17/12: **las tres vistas**, **Móviles por pasos**, **todo en tarjetas** (con las descargas)
 y **el detalle del IMEI** dentro. Prototipo aprobado:

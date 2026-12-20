@@ -20,7 +20,7 @@
 - Textos y nombres accesibles iguales que en la fila de la tabla: «Nueva {tipo}», «Reutilizada {tipo}», «Solicitar pieza {tipo}», «SKU de {tipo}», «Sumar {tipo}», «Restar {tipo}», «Volver atrás {tipo}», «Borrar observación de {tipo}», «Añadir observación», «✓ Guardar fila» / «✓ Confirmar», «Cerrar formulario», «Filtrar por modelo».
 - En el móvil: botones de al menos **44 px** de alto; campos de texto a **16 px**.
 - Datos de prueba inventados. Repos públicos: nada privado.
-- Versión: **1.12.0**. Commits sin `Co-Authored-By`. Rama `dev_movil_formulario` en la web. No merge, push ni tag sin confirmación.
+- Versión: **1.14.0** (se planeó como 1.12.0; renumerada el 17/12 y el 19/12). Commits sin `Co-Authored-By`. Rama `dev_movil_formulario` en la web. No merge, push ni tag sin confirmación.
 - Comandos de la web desde el worktree `C:/Users/dev/Documents/wt/web-movil-formulario`. Bash (Git Bash). Antes de cada pasada de Playwright, nada escuchando en el 5199 (`netstat -ano | grep 5199`). Con la CPU cargada, `npx vitest run` puede dar falsos fallos por tiempo: repetir con `--testTimeout=60000 --maxWorkers=3`.
 - Línea base de la suite: lint 0 errores / 7 avisos; Vitest con un único fallo preexistente (`PedidosFiltros` «con menos de 2 caracteres…»).
 
