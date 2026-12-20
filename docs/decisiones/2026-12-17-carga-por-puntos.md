@@ -47,7 +47,8 @@ El cálculo del día 1 (calibración, igualación, nivel y objetivo) y la estima
 tarea pasa **cada hora** (la primera, tres minutos después de arrancar) y hace lo que falte. Si el servidor está apagado o se
 reinicia justo a la hora prevista, una tarea a hora fija se pierde hasta el mes siguiente; esta lo recupera en la siguiente
 vuelta. Al desplegar deja la base inicial sola, sin pasos a mano. Cada paso va por separado: si uno falla, los demás siguen
-y se reintenta en una hora.
+y se reintenta en una hora. Lo mismo un recálculo del mes que falla fuera de la tarea (un día pasado que no vino, un cambio de
+grupo, guardar la tabla de puntos): queda apuntado en memoria y lo rehace la siguiente vuelta.
 
 ### Un solo equipo con la escala de glass igualada, no grupos separados
 
@@ -58,6 +59,9 @@ línea de glass trabaja en tandas y no se puede medir por tiempo). Se arregla en
 mide lo que da un día de reparación (R) y uno de glass (G) y pone glass, marco y láser en v7 × R/G. Así un día completo vale lo
 mismo en las dos líneas, da igual cómo reparta cada uno su día, y todos se comparan juntos.
 
+- R y G se miden con la tabla vigente salvo glass, marco y láser, que van en v7 en los dos. En G es lo que hace que el factor
+  no se acumule; en R lo dice el código y no el spec («la tabla recién calibrada»), pero en los días de reparación (10 % o
+  menos de glass) casi no pesan y el resultado es el mismo cada vez.
 - Siempre sobre la v7, nunca sobre el mes anterior, para que el factor no se acumule.
 - Con menos de 30 días de cada tipo, se quedan los valores de antes.
 - **Límite conocido:** se igualan **líneas, no personas**. Si toda la línea de glass fuera más lenta, la igualación lo

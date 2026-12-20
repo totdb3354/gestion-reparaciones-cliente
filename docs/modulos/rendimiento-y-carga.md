@@ -217,8 +217,8 @@ flowchart LR
   automática no le da nada (se le puede asignar a mano); no es jornada para su nivel; lo que tenga ese día cuenta en lo que
   genera el taller.
 - **Log:** `AUSENCIA` con quién, el técnico y los días marcados y quitados, en tramos («del 22/12 al 05/01 (9 días)»).
-- Marcar o quitar un **día pasado** rehace el mes (cambian sus jornadas). Si ese recálculo falla, lo marcado queda guardado y
-  lo rehace la tarea de cada hora.
+- Marcar o quitar un **día pasado** rehace el mes (cambian sus jornadas). Si ese recálculo falla, lo marcado queda guardado,
+  el mes queda apuntado como pendiente y lo rehace la siguiente tarea de cada hora (§5).
 - Fuera de alcance: medios días (cuentan como jornada entera) y el motivo.
 
 ## 5. Las tareas automáticas
@@ -233,13 +233,13 @@ sequenceDiagram
     participant S as RendimientoService
     participant D as Base
     T->>S: tareaHoraria()
-    alt sin calibrar este mes (despliegue o día 1)
-        S->>D: calibración (13 semanas) → Dificultad_puntos (sin tocar lo puesto a mano)
+    alt sin calibrar ni intentarlo este mes (despliegue o día 1)
+        S->>D: calibración (13 semanas) → Dificultad_puntos (sin tocar lo puesto a mano); Parametro CALIBRACION_MES
     end
     alt sin igualación este mes
         S->>D: R y G (6 meses) → glass, marco y láser = v7 × R/G (sin tocar lo puesto a mano) → Igualacion_glass
     end
-    alt sin niveles del mes, o la tabla acaba de cambiar
+    alt sin niveles del mes, la tabla acaba de cambiar o el mes quedó pendiente
         S->>D: nivel y objetivo de cada técnico (sin los días que no viene) → Objetivo_mes
     end
     S->>D: ¿estimación calculada hoy?
@@ -252,10 +252,20 @@ sequenceDiagram
   Sin calibrar, quedan los últimos valores.
 - **«Calibrado este mes»** se mira en la base (`CALCULADO_AT` de las claves que se miden por tiempo), no en los niveles: si algo
   rehízo el mes antes que la tarea, la calibración se hace igual.
-- La igualación va **después** de la calibración, y solo si este mes se calibró.
+- **Una vez al mes aunque no guarde nada.** Si ninguna clave llega a 30 casos, la calibración no guarda nada y `CALCULADO_AT` no
+  cambia; para no repetirla (ni su línea del Log) cada hora, el intento queda en `Parametro` (`CALIBRACION_MES` = aaaamm). Si la
+  calibración falla, no se apunta y se reintenta en una hora.
+- La igualación va **después** de la calibración, y solo si este mes se calibró o se intentó.
+- **Mes pendiente.** Si un recálculo del mes falla (el de la propia tarea, el de un día pasado que no vino, el de un cambio de
+  grupo o el de guardar la tabla de puntos), el mes queda apuntado como pendiente y se vacía la caché de la vista. La
+  siguiente tarea de cada hora lo rehace; si vuelve a fallar, sigue apuntado. El apunte vive en memoria: si el servidor se
+  reinicia se pierde, y el día 1 se rehace todo igual.
 - **Otras cosas rehacen el mes en curso** (nivel y objetivo): guardar la tabla de puntos, cambiar el grupo de un técnico y
-  marcar o quitar un día pasado que no vino. Cambiar los pesos del objetivo no lo rehace (se aplica el día 1 siguiente).
+  marcar o quitar un día pasado que no vino. Cambiar los pesos del objetivo no lo rehace (se aplica el día 1 siguiente), pero
+  sí vacía la caché de la vista: «Media/Mejor del equipo» y la fila «Media del equipo» usan el mínimo del equipo vigente.
   Cambiar la estimación no rehace nada.
+- El `PUT /api/valores-dificultad` antiguo (ADMIN, la web ya no lo usa) guarda en READ COMMITTED y rehace el mes **después del
+  commit**: dentro de la transacción bloqueaba las filas mientras leía 6 meses y podía dar el error 1020 de MariaDB.
 - El día 1 la tarea lee 6 meses tres veces (calibración e igualación, nivel; la estimación lee otros 6): medirlo en preprod.
 
 ## 6. Las tablas: valor del ERP o puesto a mano
@@ -292,7 +302,8 @@ reparación, el mes en curso, después de la calibración, en la ventana del niv
   glass, marco o láser. **Día de glass:** igual, con el 90 % o más en la línea de glass (glass, marco, láser y lo que acompaña
   a un trabajo G). Los mixtos no entran en la medida. Los días que no viene, tampoco.
 
-> R = puntos / jornadas de los días de reparación (con la tabla vigente)
+> R = puntos / jornadas de los días de reparación (con la tabla vigente salvo glass, marco y láser, que van en v7; en los
+> días de reparación casi no pesan)
 >
 > G = lo mismo en los días de glass, con glass, marco y láser en su v7
 >
@@ -370,7 +381,7 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
      y esta semana frente a la anterior), lo que genera el taller («… puntos · + … de horas extra · + … de apoyo»), la tabla
      «Equipo» (nivel, objetivo, este mes, mes anterior, esta semana, semana anterior y horas extra; verde si llega al objetivo,
      ámbar si supera su nivel, rojo si no) con la fila «Media del equipo», y la sección «Apoyo». Datos hasta ayer, con caché
-     hasta medianoche o hasta que cambie algo que mueve los niveles.
+     hasta medianoche o hasta que cambie algo que mueve los niveles o los objetivos.
   2. **Puntos por fila:** la tabla (§6.1), las reglas, la calculadora y el registro de cambios.
   3. **Estimación por asignación:** la tabla (§6.3) con cuántas asignaciones hay detrás de cada media.
   4. **Objetivos:** pesos y mínimos con la vista previa.
@@ -405,7 +416,7 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
 - **Servidor, con Spring y base simulada:** `RendimientoServiceTest`, `RendimientoCambiosTest`, `RendimientoRitmoTest`,
   `RendimientoControllerTest`, `RendimientoDAOTest`, `CargaTecnicosControllerTest` (roles y campos de puntos, el caso de fallo),
   `administracion/{AusenciaControllerTest,AusenciasTest,PapelEstadisticaTest,UsuariosRendimientoTest,HorarioControllerTest}`,
-  `AusenciaDAORojoTest` y el contrato (`OpenApiContractTest`). Toda `@SpringBootTest` lleva `@MockBean AusenciaDAO`: sin él se
+  `dao/AusenciaDAOTest` y el contrato (`OpenApiContractTest`). Toda `@SpringBootTest` lleva `@MockBean AusenciaDAO`: sin él se
   queda 30 s buscando la base.
 - **Web:** `modules/estadisticas/rendimiento/*.test.tsx`, `modules/gestion/usuarios/{DiasNoViene,HorarioDialog,UsuariosPage,
   columnas,ausencias}.test.*`, `modules/taller/asignaciones/{carga.test.ts,panel/*.test.tsx}`, `shared/session/roles.test.ts`
@@ -427,6 +438,5 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
   datos reales.
 - Solo se quita sola la marca del día de hoy; la de un día pasado se quita a mano.
 - Un ausente sigue pudiendo recibir asignaciones a mano.
-- El desglose por tipo de la ficha de un técnico (pestaña Técnicos) todavía suma los puntos de un día que no vino.
 - Medios días que no viene y el motivo: fuera de alcance.
 - Las revisiones de NSYS (0,2) y la pantalla rota por el propio técnico no puntúan todavía.
