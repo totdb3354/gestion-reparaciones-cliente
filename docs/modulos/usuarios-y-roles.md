@@ -192,8 +192,8 @@ En el móvil: el diálogo ocupa la pantalla entera y la tabla se desplaza de lad
   de Imad, 21/12). «Cambiar roles» vuelve a ser solo roles. El valor es el mismo para las Estadísticas de la 1.15.0 y para la
   carga por puntos: no hay dos grupos. Al cambiarlo se avisa a la foto de las estadísticas y se rehace el mes del rendimiento.
   RENDIMIENTO ve el grupo pero no lo cambia.
-- **Vuelta atrás de la carga por puntos y el rol Rendimiento:** **Quien tiene solo RENDIMIENTO se queda sin roles:** la vuelta atrás borra todas las filas `RENDIMIENTO` de `Usuario_Rol` y deja el ENUM con tres valores. Antes de lanzarla, se lista quién tiene RENDIMIENTO (la vista previa del script enseña a quien lo tiene como único rol) y se le da otro rol o se le desactiva desde la web; después, a quien lo necesite se le devuelven sus roles a mano. Al desplegar, la migración convierte los papeles antiguos (REPARACION y CRISTAL →
-  Taller; APOYO, NO_CUENTA y POSVENTA → Apoyo) y Imad corrige a mano a quien haga falta.
+- **Vuelta atrás de la carga por puntos y el rol Rendimiento:** **Quien tiene solo RENDIMIENTO se queda sin roles:** la vuelta atrás borra todas las filas `RENDIMIENTO` de `Usuario_Rol` y deja el ENUM con tres valores. Antes de lanzarla, el guion lista quién tiene RENDIMIENTO y con qué otros roles (id, usuario y roles restantes; el resultado se apunta) y se da otro rol o se desactiva, desde la web, a quien lo tenga como único rol; después, a quien lo necesite se le devuelven sus roles a mano.
+- **Conversión de los papeles antiguos al desplegar:** la migración pasa REPARACION y CRISTAL → Taller y APOYO, NO_CUENTA y POSVENTA → Apoyo, y Imad corrige a mano a quien haga falta.
 - **Quien tiene RENDIMIENTO** (sin ser ADMIN) entra en Gestión › Usuarios: ve la misma tabla, pero en Acciones solo el reloj
   ⏱. `GET /api/usuarios`, las rutas del horario y las de los días que no viene admiten ADMIN y RENDIMIENTO; el resto de
   `/api/usuarios/**` sigue siendo solo ADMIN.

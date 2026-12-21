@@ -469,10 +469,11 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
   y el menú (`app/shell/*.test.ts*`).
 - **Visual (local, API falsa):** `tests/local/escritorio-intacto.spec.ts` (0 px en el escritorio salvo lo que cambia a
   propósito) y `tests/local/carga-puntos-visual.spec.ts` (panel con y sin RENDIMIENTO y con un ausente, Usuarios como ADMIN y
-  como RENDIMIENTO, el tooltip, las dos hojas del reloj y las cuatro pestañas de Rendimiento, a 1280 y a 390 px).
+  como RENDIMIENTO, «Cambiar roles» sin selector de grupo, el tooltip, las dos hojas del reloj y las cuatro pestañas de Rendimiento, a 1280 y a 390 px) más `tests/local/estadisticas.spec.ts` (las cuatro pestañas de la 1.15.0 con un solo grupo «Taller», sin desborde a 390 px). La referencia de 0 px es la web de la 1.15.0; las diferencias a propósito son el menú de Estadísticas (dos enlaces, uno activo), «Carga por puntos» como título de nuestra página, la casilla «Rendimiento» y la columna «Grupo» de Usuarios.
 - **Preproducción:** `tests/e2e/carga-puntos.spec.ts` (datos creados por la API y borrados al acabar; nunca contra
   producción): un día que no viene sale «Ausente» y se quita al registrar; roles; la verde sube al guardar una fila y lo
-  pendiente vuelve al cerrar; fijar a mano un valor y quitarlo; las cuatro pestañas.
+  pendiente vuelve al cerrar; fijar a mano un valor y quitarlo; las cuatro pestañas y el menú con un solo enlace activo.
+  `tests/e2e/estadisticas.spec.ts` comprueba además (solo lee) que la 1.15.0 tiene un solo equipo, «Taller», sin «Línea de cristal».
 - **Comparación con el programa externo:** un script fuera del repositorio compara, con la misma copia del ERP, los puntos y
   las jornadas por técnico y mes (`/ritmo?v7=true`) y enseña R y G por mes (`/escala-glass`).
 
