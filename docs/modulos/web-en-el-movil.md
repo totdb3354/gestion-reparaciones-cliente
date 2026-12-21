@@ -27,6 +27,7 @@ flowchart TD
 | Enfoque C: clases para lo común y vistas propias solo para las tablas pesadas | Sin duplicar código salvo donde una tabla no se puede usar en el móvil |
 | El menú reutiliza `GrupoLateral` de la columna | Lo que cambie en la columna cambia en el menú |
 | En el móvil el panel de carga y su pastilla no se arrastran (y no se guarda posición) | Van fijos abajo a todo el ancho; arrastrar con el dedo estorba. En el móvil quedan por debajo de las ventanas, para no tapar sus botones (en el escritorio, por encima) |
+| En el móvil el panel de carga empieza **minimizado** (1.17.1, 21/12) | Abierto tapa media pantalla. Solo cuando el navegador no tiene nada guardado: lo que cada uno elija se respeta. Minimizado y no cerrado: la pastilla sigue enseñando la carga y un toque lo abre |
 | Prueba visual de escritorio con 0 píxeles de diferencia, en cada versión | Garantía de que el ordenador no cambia; las capturas, fuera del repo |
 
 ## Regla para cada versión
@@ -44,7 +45,8 @@ flowchart TD
 | Formulario de reparación (Añadir y Editar): lista de componentes que se abren (`LineaComponente`), cabecera y zona de guardar fijas, opciones de los combos a 44 px | 1.14.0 |
 | Stock de teléfonos (Móviles por pasos con la hoja «Filtros», Por pasar a NSYS y Qué revisar en tarjetas) y el detalle del IMEI (ficha en columna, trabajos en tarjetas con «⋯») | 1.16.0 |
 | Pedidos de teléfonos: tarjetas, hoja «Filtros», detalle de la fila a pantalla completa con el IMEI (`?fila=`) | 1.17.0 |
-| Estadísticas › Carga por puntos (pestañas en desplegable, tablas con la columna del técnico fija), ventana del reloj ⏱ con el calendario de días que no viene, fila «Ausente» del panel (ver [rendimiento-y-carga.md](rendimiento-y-carga.md)) | carga por puntos |
+| Común: fechas «Desde» / «Hasta» (`RangoFechas`) a 16 px y 44 px en el detalle del IMEI, Historial, Pulidos, Compras y Logs; panel de carga minimizado de entrada | 1.17.1 |
+| Estadísticas › Carga por puntos (pestañas en desplegable, tablas con la columna del técnico fija), ventana del reloj ⏱ con el calendario de días que no viene, fila «Ausente» del panel (ver [rendimiento-y-carga.md](rendimiento-y-carga.md)) | 1.18.0 |
 
 ## Dónde está
 
@@ -91,5 +93,5 @@ flowchart TD
 - Panel de notificaciones con pestañas de alto fijo: mirarlo apaisado.
 - Con un móvil en preproducción: ventana con el panel de carga abierto y minimizado; notificaciones apaisado; rastro del IMEI y
   aviso breve; `FormularioReparacion` desplazado; barra superior con «NSYS sin datos».
-- Detalle del IMEI (1.16.0): los filtros de selección múltiple y de fechas son los comunes (alto 40 px, letra 12 px):
-  mirarlos en un iPhone real; descargar el Excel de Qué revisar en el iPhone.
+- Detalle del IMEI (1.16.0): las fechas, a 16 px desde la 1.17.1; los filtros de selección múltiple siguen con casillas
+  bajas para el dedo (no hacen zoom: no son campos de texto). Descargar el Excel de Qué revisar en un iPhone real.
