@@ -30,6 +30,13 @@
 > no viene. Las **Tareas 22-28** adaptan el código ya hecho en las 0-20; no se rehace nada. Orden: 22 → 28 y la **21 la última**.
 > Prototipo de los días que no viene: `docs/superpowers/specs/assets/2026-12-18-ausencias-prototipo.html`.
 
+> **Cambios del 21/12** (después de traer `main` con la 1.15.0): esta versión pasa también las Estadísticas de la 1.15.0 a un
+> solo equipo, Taller y Apoyo, con la escala de glass igualada. Todo sale junto, sin 1.15.x. Conversión: REPARACION y
+> CRISTAL → TALLER; APOYO, NO_CUENTA y POSVENTA → APOYO. La migración se reescribe para una base que ya tiene la 1.15.0.
+> La calibración y la igualación de la primera hora cambian las cifras de Estadísticas, y eso se acepta. **Tareas 29-32**,
+> antes del «Cierre»; la **21** se amplía y sigue siendo la última. Orden: 29 → 30 → 31 → 32 → 21. El aviso a la sesión
+> de «Estadísticas base» de «Después del plan» ya no hace falta: la 1.15.0 está en main y estas tareas la adaptan.
+
 ## Global Constraints
 
 - **Versión:** número al salir. Se reserva en `C:\Users\dev\Documents\Apuntes\versiones.md` justo antes de preprod (Tarea 21). Hasta entonces, ni `package.json` ni tags.
@@ -8227,11 +8234,1751 @@ git commit -m "feat(carga): quien no viene hoy sale abajo como Ausente, bajo No 
 
 ---
 
+## Cambios del 21/12 (Tareas 29-32)
+
+El 21/12 se trajo `main` a las ramas (servidor `9719a5c` + fix `8a19710`, web `a0d9e43`, raíz `8560a7c0`; informe
+`.superpowers/sdd/merge-main-report.md`, revisión `.superpowers/sdd/merge-main-review.md`). Con él entró la **1.15.0
+«Estadísticas, subproyecto 1»**, en producción desde el 21/12 a las 11:55. Lleva su propio `estadisticas.Papel` de cinco valores
+(`REPARACION, CRISTAL, POSVENTA, APOYO, NO_CUENTA`) y la «Línea de cristal» aparte. El merge dejó un **puente**:
+`rendimiento.Grupo` saca Taller/Apoyo de los cinco papeles, el PUT del papel acepta además `TALLER`, y la web tiene
+`grupoDePapel()`.
+
+Decisiones de Imad (21/12):
+1. **Esta versión también pasa las Estadísticas de la 1.15.0 a un solo equipo**, Taller/Apoyo, con la escala de glass, marco
+   y láser igualada cada mes (§10.3). Todo sale junto y no habrá una 1.15.x.
+2. **Conversión del papel:** REPARACION y CRISTAL → `TALLER`; APOYO, NO_CUENTA y POSVENTA → `APOYO`. Después, Imad cambia a
+   mano a quien haga falta.
+3. **La calibración y la igualación de la primera hora tras el despliegue se quedan como están** (spec §10.1, «arranque
+   automático»). Cambian todas las cifras de Estadísticas y se pierde la coincidencia de la 1.15.0 con el programa externo
+   (1 493 de 1 510). Se documenta (Tarea 32) y se vigila en el despliegue (Tarea 21). Lo que Imad quiera conservar lo fija a
+   mano nada más desplegar.
+
+La migración `sql/migracion-carga-puntos.sql` **no está desplegada en ningún sitio**, pero ahora va contra una base que ya
+tiene la 1.15.0. En esa base:
+- `Tecnico.PAPEL_ESTADISTICA` existe con cinco valores;
+- `Dificultad_puntos` ya es `DECIMAL(5,3)` con las 21 claves v7;
+- los festivos ya están.
+
+La migración de hoy falla en el `ADD COLUMN`, y sus `UPDATE … PUNTOS = CASE` y `ON DUPLICATE KEY UPDATE PUNTOS` pisarían
+lo que el admin haya cambiado desde la 1.15.0. Se reescribe en la Tarea 29.
+
+**Orden:** 29 → 30 → 31 → 32 → **21** (la última, ampliada).
+
+**Dependencias:**
+- La 30 usa los valores `TALLER`/`APOYO` que deja la 29 en la base. Las pruebas no tocan la base, así que la 30 no espera a
+  que la 29 se pruebe en preprod.
+- La 31 sincroniza el contrato que deja la 30.
+- La 32 describe lo que hacen la 29, la 30 y la 31.
+- La 21 (E2E, prueba visual, guion) va sobre todo lo anterior.
+
+**Reglas de siempre:** repos públicos (datos inventados, sin nombres reales ni cifras de la empresa), commits sin
+`Co-Authored-By`, regla del móvil, límite de 15 s, E2E solo en preprod, `VITEST_MAX_WORKERS=3`, toda `@SpringBootTest` con
+`@MockBean AusenciaDAO`.
+
+### Task 29: Migración para una base con la 1.15.0, vuelta atrás y comprobación (servidor)
+
+**Cambia código de:** Tarea 1 (migración y `crear_bd.sql`), 22 (papel en la migración), 23 (`Ausencia`) y 25
+(`Igualacion_glass`).
+
+**Leer antes:**
+- `sql/migracion-carga-puntos.sql` (la de hoy);
+- `sql/migracion-estadisticas-base.sql` (la de la 1.15.0, ya en producción: su vista previa y el `lock_wait_timeout`);
+- `sql/crear_bd.sql`, líneas de `Tecnico`, `Usuario_Rol`, `Dificultad_puntos`, `Parametro` y las cuatro tablas nuevas;
+- `src/test/java/com/reparaciones/servidor/nsys/DdlTallerTest.java` (la forma de las pruebas sobre el texto de `sql/`);
+- `rendimiento/CalibracionFilas.MEDIBLES` e `IgualacionGlass.CLAVES` (las claves que calcula el ERP);
+- en el guion de preprod `C:\Users\dev\Documents\Apuntes\preprod\carga-puntos-preprod.md`, el P0, el P1, el P2 y la
+  «Vuelta atrás».
+
+**Files** (worktree `C:\Users\dev\Documents\wt\servidor-carga-puntos`):
+- Modify: `sql/migracion-carga-puntos.sql` (entera)
+- Create: `sql/vuelta-atras-carga-puntos.sql`
+- Create: `sql/comprobar-carga-puntos.sql`
+- Modify: `sql/crear_bd.sql`, línea 84-87 (`Tecnico.PAPEL_ESTADISTICA`)
+- Modify: `docs/schema.md` (`Tecnico`, `Dificultad_puntos` y las tablas de respaldo)
+- Create: `src/test/java/com/reparaciones/servidor/rendimiento/MigracionCargaPuntosTest.java`
+- Modify (fuera de los repos, en disco): `C:\Users\dev\Documents\Apuntes\preprod\carga-puntos-preprod.md` (P0, P1, P2 y
+  «Vuelta atrás»)
+
+**Interfaces:**
+- Consumes:
+  - la base que deja la 1.15.0: `Tecnico.PAPEL_ESTADISTICA ENUM('REPARACION','CRISTAL','POSVENTA','APOYO','NO_CUENTA') NOT
+    NULL DEFAULT 'REPARACION'`, `Dificultad_puntos (CLAVE, PUNTOS DECIMAL(5,3), UPDATED_AT)` con las 21 claves, y
+    `Usuario_Rol.ROL ENUM('TECNICO','LOGISTICA','ADMIN')`;
+  - `Valores.v7().mapa()`, `CalibracionFilas.MEDIBLES` e `IgualacionGlass.CLAVES` (solo en la prueba).
+- Produces:
+  - `Tecnico.PAPEL_ESTADISTICA ENUM('TALLER','APOYO') NOT NULL DEFAULT 'TALLER'`, la columna que leen las Tareas 30 y 31;
+  - las tablas de respaldo `Tecnico_papel_antes (ID_TEC, PAPEL_ESTADISTICA, GUARDADO_AT)` y
+    `Dificultad_puntos_antes (CLAVE, PUNTOS)`;
+  - `Dificultad_puntos` con `PUNTOS_ERP, A_MANO, MINUTOS, CASOS, CALCULADO_AT`, y `A_MANO = TRUE` en lo que el admin cambió;
+  - `Usuario_Rol.ROL` con `'RENDIMIENTO'`;
+  - las tablas `Carga_estimacion`, `Objetivo_mes`, `Ausencia` e `Igualacion_glass`, y los `Parametro` `OBJ_*`. Son las de
+    siempre, sin cambios.
+
+**Qué hace la migración nueva, en este orden:**
+1. **Tabla temporal `Valores_v7`** con las 21 claves. Es la única copia de la v7 en el fichero: la usan la vista previa, el
+   alta de las claves que falten y la marca «a mano». Por eso el fichero se lanza **entero y en una sola sesión**.
+2. **Vista previa** (solo lee): tipo de la columna, recuento por papel (con los activos), en qué quedará cada uno, reparto
+   por técnico (solo `ID_TEC`, `ACTIVO` y papel), valores de `Dificultad_puntos` frente a la v7, claves que faltan, ENUM de
+   roles y tablas nuevas que ya hubiera.
+3. **Guardar antes de cambiar nada:** `CREATE TABLE Tecnico_papel_antes AS SELECT …` y `CREATE TABLE Dificultad_puntos_antes
+   AS SELECT …`, **sin `IF NOT EXISTS`**. Si alguna ya existe, el cliente `mariadb` se para en ese error y no toca nada. Si
+   la base no tiene la 1.15.0, también se para ahí (no existe la columna).
+4. Rol `RENDIMIENTO`.
+5. **Papel:**
+   - `MODIFY` a seis valores (los cinco más `TALLER`), con `DEFAULT 'TALLER'`;
+   - `UPDATE` con la conversión de Imad;
+   - `MODIFY` a `ENUM('TALLER','APOYO') NOT NULL DEFAULT 'TALLER'`.
+   Si quedara algún valor raro, el último `MODIFY` falla (modo estricto) y se para.
+6. **`Dificultad_puntos`:**
+   - las cinco columnas con `ADD COLUMN IF NOT EXISTS`;
+   - `INSERT IGNORE` de las claves que falten, con su v7. Ningún `UPDATE … SET PUNTOS`.
+7. **Marca «a mano»** de lo que el admin cambió desde la 1.15.0: en las claves que calcula el ERP (las medibles y las tres
+   igualadas), si `PUNTOS` no es la v7 ni el último valor del ERP. Sin esta marca, la primera calibración o igualación lo
+   pisaría (spec §10: «lo puesto a mano manda»). Es lo mismo que hace hoy el PUT antiguo (`ValoresDificultadService.guardar`
+   → `fijarAMano`).
+8. Tablas nuevas con `CREATE TABLE IF NOT EXISTS` (los mismos cuerpos que `crear_bd.sql`) y sus filas con `INSERT IGNORE`.
+   **Sin festivos:** ya los trae la 1.15.0.
+9. **Comprobación.**
+
+Desde el paso 4, todo se puede relanzar. Si se para a medias después del paso 3, la cabecera del fichero dice qué hacer.
+
+- [ ] **Step 1: Pruebas sobre el texto que fallan**
+
+`src/test/java/com/reparaciones/servidor/rendimiento/MigracionCargaPuntosTest.java`. Escribirla con Write: lleva barras
+invertidas en expresiones regulares.
+
+```java
+package com.reparaciones.servidor.rendimiento;
+
+import com.reparaciones.servidor.estadisticas.Valores;
+import org.junit.jupiter.api.Test;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** sql/migracion-carga-puntos.sql sobre una base con la 1.15.0, su vuelta atrás y su comprobación (no hay base embebida: se
+ *  prueba el texto, como DdlTallerTest). Secciones: «-- 0)», «-- 1) Vista previa», «-- 2) Migración», «-- 3) Comprobación». */
+class MigracionCargaPuntosTest {
+
+    static String leer(String f) throws Exception { return Files.readString(Path.of("sql", f), StandardCharsets.UTF_8); }
+
+    /** Sentencias sin comentarios «--», en orden, con los espacios juntados. */
+    static List<String> sentencias(String sql) {
+        StringBuilder sin = new StringBuilder();
+        for (String l : sql.split("\n")) {
+            int c = l.indexOf("--");
+            sin.append(c >= 0 ? l.substring(0, c) : l).append('\n');
+        }
+        List<String> out = new ArrayList<>();
+        for (String s : sin.toString().split(";")) {
+            String t = s.strip().replaceAll("\\s+", " ");
+            if (!t.isEmpty()) out.add(t);
+        }
+        return out;
+    }
+
+    /** Lo que hay entre la marca de una sección y la siguiente «-- N)». */
+    static String seccion(String sql, String marca) {
+        int i = sql.indexOf(marca);
+        assertTrue(i >= 0, "falta la sección " + marca);
+        Matcher m = Pattern.compile("\n-- \\d\\)").matcher(sql);
+        int fin = m.find(i + marca.length()) ? m.start() : sql.length();
+        return sql.substring(i, fin);
+    }
+
+    static final Pattern ESCRIBE = Pattern.compile("^(ALTER|UPDATE|INSERT|DELETE|DROP|RENAME|CREATE(?! TEMPORARY))\\b",
+            Pattern.CASE_INSENSITIVE);
+
+    static int indice(List<String> s, String empieza) {
+        for (int i = 0; i < s.size(); i++) if (s.get(i).startsWith(empieza)) return i;
+        return fail("no está: " + empieza);
+    }
+
+    @Test void lasVistasPreviasYLaComprobacionNoEscriben() throws Exception {
+        String mig = leer("migracion-carga-puntos.sql"), vuelta = leer("vuelta-atras-carga-puntos.sql");
+        for (String trozo : List.of(seccion(mig, "-- 1) Vista previa"), seccion(mig, "-- 3) Comprobación"),
+                seccion(vuelta, "-- 1) Vista previa"), seccion(vuelta, "-- 3) Comprobación"), leer("comprobar-carga-puntos.sql")))
+            for (String s : sentencias(trozo))
+                if (!s.startsWith("USE ") && !s.startsWith("SET SESSION")) assertFalse(ESCRIBE.matcher(s).find(), s);
+    }
+
+    @Test void loPrimeroQueEscribeEsGuardarElRepartoYLosValoresSinIfNotExists() throws Exception {
+        List<String> s = sentencias(seccion(leer("migracion-carga-puntos.sql"), "-- 2) Migración"));
+        assertTrue(s.get(0).startsWith("CREATE TABLE Tecnico_papel_antes AS SELECT ID_TEC, PAPEL_ESTADISTICA"), s.get(0));
+        assertTrue(s.get(1).startsWith("CREATE TABLE Dificultad_puntos_antes AS SELECT CLAVE, PUNTOS"), s.get(1));
+    }
+
+    @Test void elPapelPasaPorSeisValoresYAcabaEnTallerYApoyo() throws Exception {
+        List<String> s = sentencias(seccion(leer("migracion-carga-puntos.sql"), "-- 2) Migración"));
+        String t = String.join(";\n", s);
+        assertFalse(t.contains("ADD COLUMN PAPEL_ESTADISTICA") || t.contains("ADD COLUMN IF NOT EXISTS PAPEL_ESTADISTICA"));
+        int seis = indice(s, "ALTER TABLE Tecnico MODIFY PAPEL_ESTADISTICA ENUM('REPARACION','CRISTAL','POSVENTA','APOYO','NO_CUENTA','TALLER')");
+        int conv = indice(s, "UPDATE Tecnico SET PAPEL_ESTADISTICA = CASE");
+        int dos = indice(s, "ALTER TABLE Tecnico MODIFY PAPEL_ESTADISTICA ENUM('TALLER','APOYO') NOT NULL DEFAULT 'TALLER'");
+        assertTrue(seis < conv && conv < dos);
+        assertEquals("UPDATE Tecnico SET PAPEL_ESTADISTICA = CASE"
+                + " WHEN PAPEL_ESTADISTICA IN ('REPARACION','CRISTAL','TALLER') THEN 'TALLER'"
+                + " WHEN PAPEL_ESTADISTICA IN ('APOYO','POSVENTA','NO_CUENTA') THEN 'APOYO'"
+                + " ELSE PAPEL_ESTADISTICA END", s.get(conv));   // lo raro se queda y el último MODIFY se para
+    }
+
+    @Test void losValoresV7DelFicheroSonLosDelMotor() throws Exception {
+        String ins = sentencias(leer("migracion-carga-puntos.sql")).stream()
+                .filter(x -> x.startsWith("INSERT INTO Valores_v7")).findFirst().orElseThrow();
+        Map<String, Double> leidos = new TreeMap<>();
+        Matcher m = Pattern.compile("\\('([a-z_]+)', ([0-9.]+)\\)").matcher(ins);
+        while (m.find()) leidos.put(m.group(1), Double.valueOf(m.group(2)));
+        assertEquals(new TreeMap<>(Valores.v7().mapa()), leidos);
+    }
+
+    @Test void noPisaNingunValorDeDificultadPuntos() throws Exception {
+        String t = String.join(";\n", sentencias(leer("migracion-carga-puntos.sql")));
+        assertFalse(Pattern.compile("UPDATE Dificultad_puntos[^;]*SET[^;]*\\bPUNTOS\\s*=").matcher(t).find());
+        assertFalse(t.contains("ON DUPLICATE KEY UPDATE"));
+        assertTrue(t.contains("INSERT IGNORE INTO Dificultad_puntos (CLAVE, PUNTOS) SELECT CLAVE, V7 FROM Valores_v7"));
+    }
+
+    @Test void loCambiadoPorElAdminQuedaAManoSoloEnLasClavesQueCalculaElErp() throws Exception {
+        String upd = sentencias(leer("migracion-carga-puntos.sql")).stream()
+                .filter(x -> x.startsWith("UPDATE Dificultad_puntos d JOIN Valores_v7 v")).findFirst().orElseThrow();
+        assertTrue(upd.contains("SET d.A_MANO = TRUE"));
+        assertTrue(upd.contains("AND d.PUNTOS <> v.V7 AND (d.PUNTOS_ERP IS NULL OR d.PUNTOS <> d.PUNTOS_ERP)"));
+        Matcher m = Pattern.compile("d\\.CLAVE IN \\(([^)]*)\\)").matcher(upd);
+        assertTrue(m.find());
+        Set<String> claves = new TreeSet<>();
+        for (String c : m.group(1).split(",")) claves.add(c.strip().replace("'", ""));
+        Set<String> erp = new TreeSet<>(CalibracionFilas.MEDIBLES.keySet());
+        erp.addAll(IgualacionGlass.CLAVES);
+        assertEquals(erp, claves);
+    }
+
+    @Test void loNuevoSePuedeRelanzar() throws Exception {
+        for (String s : sentencias(seccion(leer("migracion-carga-puntos.sql"), "-- 2) Migración"))) {
+            if (s.contains("ADD COLUMN")) assertEquals(s.split("ADD COLUMN", -1).length, s.split("ADD COLUMN IF NOT EXISTS", -1).length, s);
+            if (s.startsWith("CREATE TABLE") && !s.contains("_antes AS SELECT")) assertTrue(s.startsWith("CREATE TABLE IF NOT EXISTS"), s);
+            if (s.startsWith("INSERT INTO")) fail("sin IGNORE: " + s);
+        }
+    }
+
+    @Test void soloNombraLaBaseEnElUse() throws Exception {
+        for (String f : List.of("migracion-carga-puntos.sql", "vuelta-atras-carga-puntos.sql", "comprobar-carga-puntos.sql"))
+            for (String s : sentencias(leer(f)))
+                if (!s.equals("USE gestion_reparaciones")) assertFalse(s.contains("gestion_reparaciones"), f + ": " + s);
+    }
+
+    @Test void lasTablasNuevasYElPapelSonLosDeCrearBd() throws Exception {
+        String mig = String.join(";\n", sentencias(leer("migracion-carga-puntos.sql")));
+        String bd = String.join(";\n", sentencias(leer("crear_bd.sql")));
+        for (String tabla : List.of("Carga_estimacion", "Objetivo_mes", "Ausencia", "Igualacion_glass")) {
+            Matcher a = Pattern.compile("CREATE TABLE IF NOT EXISTS " + tabla + " (\\(.*?\\))(?=;|$)").matcher(mig);
+            Matcher b = Pattern.compile("CREATE TABLE " + tabla + " (\\(.*?\\))(?=;|$)").matcher(bd);
+            assertTrue(a.find() && b.find(), tabla);
+            assertEquals(b.group(1), a.group(1), tabla);
+        }
+        assertTrue(bd.contains("PAPEL_ESTADISTICA ENUM('TALLER','APOYO') NOT NULL DEFAULT 'TALLER'"));
+        assertFalse(bd.contains("'NO_CUENTA'"));
+    }
+
+    @Test void laVueltaAtrasSeParaSinCopiaYDeshaceEnOrden() throws Exception {
+        List<String> s = sentencias(leer("vuelta-atras-carga-puntos.sql"));
+        int primera = 0;
+        while (s.get(primera).startsWith("USE ") || s.get(primera).startsWith("SET SESSION")) primera++;
+        assertTrue(s.get(primera).startsWith("SELECT COUNT(*) AS GUARDADOS FROM Tecnico_papel_antes"), s.get(primera));
+        int roles = indice(s, "DELETE FROM Usuario_Rol WHERE ROL = 'RENDIMIENTO'");
+        int enumRoles = indice(s, "ALTER TABLE Usuario_Rol MODIFY ROL ENUM('TECNICO','LOGISTICA','ADMIN') NOT NULL");
+        int valores = indice(s, "UPDATE Dificultad_puntos d JOIN Dificultad_puntos_antes a ON a.CLAVE = d.CLAVE SET d.PUNTOS = a.PUNTOS");
+        int seis = indice(s, "ALTER TABLE Tecnico MODIFY PAPEL_ESTADISTICA ENUM('REPARACION','CRISTAL','POSVENTA','APOYO','NO_CUENTA','TALLER')");
+        int datos = indice(s, "UPDATE Tecnico t JOIN Tecnico_papel_antes a ON a.ID_TEC = t.ID_TEC SET t.PAPEL_ESTADISTICA = a.PAPEL_ESTADISTICA");
+        int altas = indice(s, "UPDATE Tecnico SET PAPEL_ESTADISTICA = 'REPARACION' WHERE PAPEL_ESTADISTICA = 'TALLER'");
+        int cinco = indice(s, "ALTER TABLE Tecnico MODIFY PAPEL_ESTADISTICA ENUM('REPARACION','CRISTAL','POSVENTA','APOYO','NO_CUENTA') NOT NULL DEFAULT 'REPARACION'");
+        int renombra = indice(s, "RENAME TABLE Tecnico_papel_antes TO Tecnico_papel_devuelto");
+        assertTrue(primera < roles && roles < enumRoles && enumRoles < valores && valores < seis && seis < datos
+                && datos < altas && altas < cinco && cinco < renombra);
+    }
+}
+```
+
+Run: `cd /c/Users/dev/Documents/wt/servidor-carga-puntos && mvn -q test -Dtest=MigracionCargaPuntosTest 2>&1 | tail -30`
+Expected: falla. Faltan las secciones y los ficheros nuevos, hay `ADD COLUMN PAPEL_ESTADISTICA` y hay `UPDATE … SET PUNTOS`.
+
+- [ ] **Step 2: `sql/migracion-carga-puntos.sql`, entera**
+
+```sql
+-- ══════════════════════════════════════════════════════════════════════════════
+-- migracion-carga-puntos.sql — carga de técnicos por puntos (spec 2026-12-17-carga-por-puntos-design §11.1) sobre una
+-- base que YA TIENE LA 1.15.0 (Estadísticas): Tecnico.PAPEL_ESTADISTICA de cinco valores, Dificultad_puntos DECIMAL(5,3)
+-- con las 21 claves v7 y los festivos. Sin la 1.15.0 se para en el primer CREATE (no existe la columna).
+-- Lanzarla ENTERA y en UNA sesión (mariadb ... < sql/migracion-carga-puntos.sql): usa una tabla temporal.
+-- 0) Valores v7 de referencia (temporal). 1) Vista previa: COPIAR SU SALIDA AL GUION. 2) Migración. 3) Comprobación.
+-- Lo primero que escribe son las copias Tecnico_papel_antes y Dificultad_puntos_antes (la vuelta atrás). Si ya existen, SE
+-- PARA AHÍ sin tocar nada: ya se migró, o falta acabar una vuelta atrás (sql/vuelta-atras-carga-puntos.sql).
+-- Si se para DESPUÉS de las copias (por ejemplo, Tecnico bloqueada: lock_wait_timeout), relanzar a partir de
+-- «ALTER TABLE Usuario_Rol» en la misma sesión con la tabla temporal: todo lo de después se puede repetir.
+-- Nunca pisa un valor de Dificultad_puntos: añade las claves que falten y deja «a mano» lo que el admin cambió.
+-- En cualquier momento, sql/comprobar-carga-puntos.sql (solo lee).
+-- ══════════════════════════════════════════════════════════════════════════════
+USE gestion_reparaciones;
+-- Si Tecnico está bloqueada (consulta larga en horario), falla en 10 s en vez de poner en cola a todas las demás.
+SET SESSION lock_wait_timeout = 10;
+
+-- 0) Valores v7 de referencia (solo en esta sesión) ───────────────────────────
+CREATE TEMPORARY TABLE Valores_v7 (CLAVE VARCHAR(20) NOT NULL PRIMARY KEY, V7 DECIMAL(5,3) NOT NULL);
+INSERT INTO Valores_v7 (CLAVE, V7) VALUES
+    ('bateria', 1.000), ('chasis', 3.000), ('pantalla', 1.500), ('glass', 0.625), ('marco', 0.625),
+    ('puerto_carga', 1.500), ('camara', 0.700), ('face_id', 1.000), ('digitalizador', 1.000), ('tapa', 1.000),
+    ('otro', 0.750), ('pulido', 0.750), ('laser', 0.250), ('abrir', 0.375), ('cerrar', 0.375), ('revision', 0.200),
+    ('comb_segunda', 0.500), ('comb_bateria_chasis', 0.250), ('comb_tope_otro', 1.500), ('comb_tope_telefono', 4.000),
+    ('union_dias', 3.000);
+
+-- 1) Vista previa (no cambia nada) ────────────────────────────────────────────
+SELECT COLUMN_TYPE AS tipo_papel FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'Tecnico' AND COLUMN_NAME = 'PAPEL_ESTADISTICA';   -- los cinco de la 1.15.0
+SELECT PAPEL_ESTADISTICA, COUNT(*) AS N, SUM(ACTIVO) AS ACTIVOS FROM Tecnico GROUP BY PAPEL_ESTADISTICA ORDER BY PAPEL_ESTADISTICA;
+SELECT CASE WHEN PAPEL_ESTADISTICA IN ('REPARACION','CRISTAL') THEN 'TALLER' ELSE 'APOYO' END AS QUEDARA, COUNT(*) AS N
+  FROM Tecnico GROUP BY QUEDARA ORDER BY QUEDARA;
+SELECT ID_TEC, ACTIVO, PAPEL_ESTADISTICA FROM Tecnico ORDER BY ID_TEC;   -- reparto por técnico: vuelta atrás si faltara la copia
+SELECT d.CLAVE, d.PUNTOS, v.V7, d.PUNTOS <> v.V7 AS DISTINTO_DE_V7
+  FROM Dificultad_puntos d LEFT JOIN Valores_v7 v ON v.CLAVE = d.CLAVE ORDER BY d.CLAVE;            -- los 1 quedarán «a mano»
+SELECT v.CLAVE AS FALTA FROM Valores_v7 v LEFT JOIN Dificultad_puntos d ON d.CLAVE = v.CLAVE WHERE d.CLAVE IS NULL;  -- vacío
+SELECT COLUMN_TYPE AS roles FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'Usuario_Rol' AND COLUMN_NAME = 'ROL';            -- sin RENDIMIENTO
+SELECT COUNT(*) AS tablas_ya FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()
+   AND TABLE_NAME IN ('Tecnico_papel_antes','Dificultad_puntos_antes','Carga_estimacion','Objetivo_mes','Ausencia','Igualacion_glass');  -- 0
+
+-- 2) Migración ────────────────────────────────────────────────────────────────
+-- Copias de antes. SIN «IF NOT EXISTS» a propósito: si ya están, el cliente se para aquí y no toca nada.
+CREATE TABLE Tecnico_papel_antes AS SELECT ID_TEC, PAPEL_ESTADISTICA, NOW() AS GUARDADO_AT FROM Tecnico;
+CREATE TABLE Dificultad_puntos_antes AS SELECT CLAVE, PUNTOS FROM Dificultad_puntos;
+
+ALTER TABLE Usuario_Rol MODIFY ROL ENUM('TECNICO','LOGISTICA','ADMIN','RENDIMIENTO') NOT NULL;
+
+-- Grupo (spec §9.3; Imad 18/12 y 21/12): un solo equipo. Primero se añade TALLER, después se convierte y al final quedan dos.
+ALTER TABLE Tecnico MODIFY PAPEL_ESTADISTICA
+    ENUM('REPARACION','CRISTAL','POSVENTA','APOYO','NO_CUENTA','TALLER') NOT NULL DEFAULT 'TALLER';
+UPDATE Tecnico SET PAPEL_ESTADISTICA = CASE
+    WHEN PAPEL_ESTADISTICA IN ('REPARACION','CRISTAL','TALLER') THEN 'TALLER'
+    WHEN PAPEL_ESTADISTICA IN ('APOYO','POSVENTA','NO_CUENTA') THEN 'APOYO'
+    ELSE PAPEL_ESTADISTICA END;
+ALTER TABLE Tecnico MODIFY PAPEL_ESTADISTICA ENUM('TALLER','APOYO') NOT NULL DEFAULT 'TALLER';
+
+-- Valor del ERP y valor a mano (spec §10). PUNTOS ya es DECIMAL(5,3) desde la 1.15.0.
+ALTER TABLE Dificultad_puntos
+    ADD COLUMN IF NOT EXISTS PUNTOS_ERP   DECIMAL(5,3) NULL                   AFTER PUNTOS,
+    ADD COLUMN IF NOT EXISTS A_MANO       BOOLEAN      NOT NULL DEFAULT FALSE AFTER PUNTOS_ERP,
+    ADD COLUMN IF NOT EXISTS MINUTOS      DECIMAL(5,1) NULL                   AFTER A_MANO,
+    ADD COLUMN IF NOT EXISTS CASOS        INT          NULL                   AFTER MINUTOS,
+    ADD COLUMN IF NOT EXISTS CALCULADO_AT DATETIME     NULL                   AFTER CASOS;
+
+-- Las claves que falten, con su v7. Las que están no se tocan.
+INSERT IGNORE INTO Dificultad_puntos (CLAVE, PUNTOS) SELECT CLAVE, V7 FROM Valores_v7;
+
+-- Lo que el admin cambió desde la 1.15.0 (ni v7 ni último valor del ERP) queda «a mano» en las claves que calcula el ERP
+-- (medibles por tiempo y las tres igualadas): si no, la primera calibración o igualación lo pisaría (spec §10).
+UPDATE Dificultad_puntos d JOIN Valores_v7 v ON v.CLAVE = d.CLAVE
+   SET d.A_MANO = TRUE
+ WHERE d.CLAVE IN ('bateria','chasis','pantalla','camara','tapa','puerto_carga','face_id','digitalizador','otro','pulido',
+                   'abrir','cerrar','glass','marco','laser')
+   AND d.PUNTOS <> v.V7 AND (d.PUNTOS_ERP IS NULL OR d.PUNTOS <> d.PUNTOS_ERP);
+
+-- (aquí, tal cual, los cuatro «CREATE TABLE IF NOT EXISTS» de Carga_estimacion, Objetivo_mes, Ausencia e
+--  Igualacion_glass con los mismos cuerpos y comentarios que crear_bd.sql, más:)
+INSERT IGNORE INTO Carga_estimacion (TIPO, PUNTOS) VALUES ('NORMAL', 1.140), ('CHASIS', 3.380), ('GLASS', 1.430), ('PULIDO', 0.750);
+INSERT IGNORE INTO Parametro (CLAVE, VALOR) VALUES
+    ('OBJ_PESO_MEDIA', 10), ('OBJ_PESO_MEJOR', 20), ('OBJ_MIN_EQUIPO', 60), ('OBJ_MIN_OBJETIVO', 20);
+
+-- 3) Comprobación ─────────────────────────────────────────────────────────────
+SELECT PAPEL_ESTADISTICA, COUNT(*) AS N FROM Tecnico GROUP BY PAPEL_ESTADISTICA;   -- solo TALLER y APOYO, con los N de «QUEDARA»
+SELECT COUNT(*) AS GUARDADOS FROM Tecnico_papel_antes;                             -- = técnicos de la vista previa
+SELECT CLAVE, PUNTOS, PUNTOS_ERP, A_MANO FROM Dificultad_puntos ORDER BY CLAVE;    -- 21; PUNTOS como en la vista previa; A_MANO 1 solo con DISTINTO_DE_V7 1
+SELECT COUNT(*) AS CARGA_ESTIMACION FROM Carga_estimacion;                         -- 4
+SELECT CLAVE, VALOR FROM Parametro WHERE CLAVE LIKE 'OBJ_%' ORDER BY CLAVE;        -- 4
+SELECT COUNT(*) AS AUSENCIAS FROM Ausencia;                                         -- 0
+SELECT COUNT(*) AS IGUALACIONES FROM Igualacion_glass;                              -- 0 (la primera la hace la tarea de cada hora)
+```
+
+Los cuatro `CREATE TABLE IF NOT EXISTS` se copian de `crear_bd.sql` (Step 4). La prueba
+`lasTablasNuevasYElPapelSonLosDeCrearBd` compara sus cuerpos.
+
+- [ ] **Step 3: `sql/vuelta-atras-carga-puntos.sql` y `sql/comprobar-carga-puntos.sql`**
+
+`sql/vuelta-atras-carga-puntos.sql`:
+
+```sql
+-- ══════════════════════════════════════════════════════════════════════════════
+-- vuelta-atras-carga-puntos.sql — deja la base como la quiere el servidor de la 1.15.0. Lanzarla ENTERA, con el servidor
+-- nuevo ya parado o justo antes de arrancar el anterior (si no, la tarea de cada hora vuelve a escribir).
+-- Sin la copia Tecnico_papel_antes SE PARA en la primera sentencia sin tocar nada (entonces, el reparto de la vista previa
+-- de la migración, a mano, en el mismo orden de abajo).
+-- 1) Vista previa. 2) Vuelta atrás. 3) Comprobación.
+-- Se quedan (el servidor de la 1.15.0 no las mira; si la migración se vuelve a lanzar, las reutiliza con lo que tengan):
+-- Carga_estimacion, Objetivo_mes, Ausencia, Igualacion_glass, las columnas nuevas de Dificultad_puntos, los Parametro
+-- OBJ_* y CALIBRACION_MES. Las copias se renombran a *_devuelto: así la migración se puede volver a lanzar.
+-- ══════════════════════════════════════════════════════════════════════════════
+USE gestion_reparaciones;
+SET SESSION lock_wait_timeout = 10;
+
+-- 1) Vista previa (no cambia nada) ────────────────────────────────────────────
+SELECT COUNT(*) AS GUARDADOS FROM Tecnico_papel_antes;                  -- si no existe: ERROR y se para aquí
+SELECT COUNT(*) AS VALORES_GUARDADOS FROM Dificultad_puntos_antes;
+SELECT PAPEL_ESTADISTICA, COUNT(*) AS N FROM Tecnico GROUP BY PAPEL_ESTADISTICA;
+SELECT ID_USU AS SOLO_RENDIMIENTO FROM Usuario_Rol GROUP BY ID_USU HAVING SUM(ROL = 'RENDIMIENTO') = COUNT(*);
+-- ↑ si sale alguien, se queda sin roles y no podrá entrar: darle LOGISTICA o desactivarlo ANTES (desde la web)
+SELECT d.CLAVE, d.PUNTOS AS AHORA, a.PUNTOS AS ANTES FROM Dificultad_puntos d JOIN Dificultad_puntos_antes a ON a.CLAVE = d.CLAVE
+ WHERE d.PUNTOS <> a.PUNTOS ORDER BY d.CLAVE;                           -- lo que cambió desde el despliegue (se pierde)
+
+-- 2) Vuelta atrás ─────────────────────────────────────────────────────────────
+DELETE FROM Usuario_Rol WHERE ROL = 'RENDIMIENTO';
+ALTER TABLE Usuario_Rol MODIFY ROL ENUM('TECNICO','LOGISTICA','ADMIN') NOT NULL;
+UPDATE Dificultad_puntos d JOIN Dificultad_puntos_antes a ON a.CLAVE = d.CLAVE SET d.PUNTOS = a.PUNTOS;
+-- Papel: primero el tipo (con TALLER, para poder escribir los cinco), después los datos, y al final los cinco de la 1.15.0.
+ALTER TABLE Tecnico MODIFY PAPEL_ESTADISTICA
+    ENUM('REPARACION','CRISTAL','POSVENTA','APOYO','NO_CUENTA','TALLER') NOT NULL DEFAULT 'REPARACION';
+UPDATE Tecnico t JOIN Tecnico_papel_antes a ON a.ID_TEC = t.ID_TEC SET t.PAPEL_ESTADISTICA = a.PAPEL_ESTADISTICA;
+UPDATE Tecnico SET PAPEL_ESTADISTICA = 'REPARACION' WHERE PAPEL_ESTADISTICA = 'TALLER';   -- altas de después del despliegue
+ALTER TABLE Tecnico MODIFY PAPEL_ESTADISTICA
+    ENUM('REPARACION','CRISTAL','POSVENTA','APOYO','NO_CUENTA') NOT NULL DEFAULT 'REPARACION';
+RENAME TABLE Tecnico_papel_antes TO Tecnico_papel_devuelto, Dificultad_puntos_antes TO Dificultad_puntos_devuelto;
+-- (si *_devuelto ya existía de otra vuelta atrás, este RENAME da error: lo de arriba ya está hecho; borrar las viejas a mano)
+
+-- 3) Comprobación ─────────────────────────────────────────────────────────────
+SELECT COLUMN_TYPE AS tipo_papel FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'Tecnico' AND COLUMN_NAME = 'PAPEL_ESTADISTICA';   -- los cinco, sin TALLER
+SELECT PAPEL_ESTADISTICA, COUNT(*) AS N FROM Tecnico GROUP BY PAPEL_ESTADISTICA;  -- = vista previa de la migración (+ altas en REPARACION)
+SELECT COUNT(*) AS CON_RENDIMIENTO FROM Usuario_Rol WHERE ROL = 'RENDIMIENTO';    -- 0
+SELECT CLAVE, PUNTOS FROM Dificultad_puntos ORDER BY CLAVE;                       -- = vista previa de la migración
+
+-- 4) Solo si NO se va a volver a intentar (borra días que no viene y niveles guardados). No se lanza con el resto:
+-- DROP TABLE Igualacion_glass, Ausencia, Objetivo_mes, Carga_estimacion;
+-- ALTER TABLE Dificultad_puntos DROP COLUMN PUNTOS_ERP, DROP COLUMN A_MANO, DROP COLUMN MINUTOS, DROP COLUMN CASOS, DROP COLUMN CALCULADO_AT;
+-- DELETE FROM Parametro WHERE CLAVE IN ('OBJ_PESO_MEDIA','OBJ_PESO_MEJOR','OBJ_MIN_EQUIPO','OBJ_MIN_OBJETIVO','CALIBRACION_MES');
+```
+
+`sql/comprobar-carga-puntos.sql` solo lee y vale antes, después y tras la vuelta atrás. Lleva `USE gestion_reparaciones;`
+y estas consultas:
+- tipo de `PAPEL_ESTADISTICA` y recuento por valor;
+- ENUM de `Usuario_Rol.ROL` y cuántos tienen `RENDIMIENTO`;
+- qué tablas existen de `Tecnico_papel_antes`, `Dificultad_puntos_antes`, `Tecnico_papel_devuelto`, `Carga_estimacion`,
+  `Objetivo_mes`, `Ausencia` e `Igualacion_glass` (por `information_schema.TABLES` y `DATABASE()`);
+- columnas de `Dificultad_puntos`;
+- `CLAVE, PUNTOS` y, si existen, `PUNTOS_ERP, A_MANO, CALCULADO_AT`. Las columnas pueden no existir: se lee primero
+  `information_schema.COLUMNS` y, si están, la tabla entera con `SELECT *`;
+- la última `Igualacion_glass` (si existe la tabla, con `SELECT *` sobre `information_schema` primero; sin tabla, nada).
+
+Un `SELECT` sobre una tabla que no existe para el cliente. Por eso, lo que puede no existir se pregunta solo a
+`information_schema`, y lo demás va en las consultas que siempre funcionan.
+
+Run: `mvn -q test -Dtest=MigracionCargaPuntosTest 2>&1 | tail -30`
+Expected: verde salvo `lasTablasNuevasYElPapelSonLosDeCrearBd` (falta el Step 4).
+
+- [ ] **Step 4: `crear_bd.sql` y `docs/schema.md`**
+
+`sql/crear_bd.sql`, en `Tecnico`: fuera las dos líneas de comentario del puente, y:
+
+```sql
+    -- Grupo (spec 2026-12-17-carga-por-puntos §9.3): un solo equipo, Taller, y el apoyo aparte (como las horas extra).
+    PAPEL_ESTADISTICA ENUM('TALLER','APOYO') NOT NULL DEFAULT 'TALLER',
+```
+
+`crear_bd.sql` no crea `Tecnico_papel_antes` ni `Dificultad_puntos_antes`: son copias de la migración. En
+`docs/schema.md`:
+- `Tecnico.PAPEL_ESTADISTICA`: `TALLER`/`APOYO`, sin el párrafo del puente;
+- `Dificultad_puntos`: «A_MANO también para lo que el admin cambió desde la 1.15.0 (migración)»;
+- una línea para las dos copias: «las deja la migración de la carga por puntos para su vuelta atrás; se renombran a
+  `*_devuelto` al volver atrás».
+
+Run:
+```bash
+mvn -q test -Dtest=MigracionCargaPuntosTest 2>&1 | tail -15
+grep -n "NO_CUENTA\|POSVENTA" sql/crear_bd.sql sql/migracion-carga-puntos.sql
+mvn -q test 2>&1 | tail -15
+```
+Expected:
+- la prueba, verde;
+- el grep solo encuentra el `MODIFY` a seis valores y el `CASE` de la migración;
+- la suite entera, en verde. El código Java todavía lee cinco papeles: no pasa nada, porque las pruebas no tocan la base.
+  La Tarea 30 lo cambia.
+
+- [ ] **Step 5: Comprobación a mano para el guion de preprod (bloque P1b)**
+
+En el PC no hay Docker ni MariaDB, así que se comprueba en preprod, en un esquema aparte que se borra al acabar. Claude no
+entra en las VMs: el bloque lo pega Imad.
+
+Se añade al guion (`Apuntes\preprod\carga-puntos-preprod.md`) **entre el P1 y el P2**, con el `hostname` y la comprobación
+de que no es producción, como los demás bloques:
+
+```bash
+hostname; date
+if [ -x /usr/local/sbin/backup-erp.sh ]; then echo "OJO: ESTO ES PRODUCCIÓN — no seguir"; else echo "ok: no es producción"; fi
+if [ ! -x /usr/local/sbin/backup-erp.sh ]; then
+cd /opt/reparaciones
+git -C gestion-reparaciones-servidor fetch -q origin
+G=gestion-reparaciones-servidor; R=origin/<RAMA>
+M() { docker exec -i reparaciones-mariadb-1 sh -c 'mariadb --default-character-set=utf8mb4 -uroot -p"$MARIADB_ROOT_PASSWORD" -t'; }
+echo "== esquema de prueba con las tablas que toca la migración (copia de la base de preprod, 1.15.0)"
+M <<'SQL'
+DROP DATABASE IF EXISTS prueba_carga_puntos;
+CREATE DATABASE prueba_carga_puntos;
+USE prueba_carga_puntos;
+CREATE TABLE Tecnico LIKE gestion_reparaciones.Tecnico;                 INSERT INTO Tecnico SELECT * FROM gestion_reparaciones.Tecnico;
+CREATE TABLE Usuario_Rol LIKE gestion_reparaciones.Usuario_Rol;         INSERT INTO Usuario_Rol SELECT * FROM gestion_reparaciones.Usuario_Rol;
+CREATE TABLE Dificultad_puntos LIKE gestion_reparaciones.Dificultad_puntos; INSERT INTO Dificultad_puntos SELECT * FROM gestion_reparaciones.Dificultad_puntos;
+CREATE TABLE Parametro LIKE gestion_reparaciones.Parametro;             INSERT INTO Parametro SELECT * FROM gestion_reparaciones.Parametro;
+-- un valor cambiado por el admin y un técnico con cada papel raro, para ver la conversión
+UPDATE Dificultad_puntos SET PUNTOS = 1.600 WHERE CLAVE = 'pantalla';
+UPDATE Tecnico SET PAPEL_ESTADISTICA = 'POSVENTA' WHERE ID_TEC = (SELECT MIN(ID_TEC) FROM gestion_reparaciones.Tecnico);
+SQL
+echo "== 1) migración"
+git -C $G show $R:sql/migracion-carga-puntos.sql | sed 's/^USE gestion_reparaciones;/USE prueba_carga_puntos;/' | M
+echo "== 2) otra vez: tiene que PARAR en Tecnico_papel_antes (ERROR 1050) sin tocar nada"
+git -C $G show $R:sql/migracion-carga-puntos.sql | sed 's/^USE gestion_reparaciones;/USE prueba_carga_puntos;/' | M
+echo "== 3) vuelta atrás"
+git -C $G show $R:sql/vuelta-atras-carga-puntos.sql | sed 's/^USE gestion_reparaciones;/USE prueba_carga_puntos;/' | M
+echo "== 4) migración otra vez (tras la vuelta atrás tiene que poder)"
+git -C $G show $R:sql/migracion-carga-puntos.sql | sed 's/^USE gestion_reparaciones;/USE prueba_carga_puntos;/' | M
+echo "== 5) comprobar"
+git -C $G show $R:sql/comprobar-carga-puntos.sql | sed 's/^USE gestion_reparaciones;/USE prueba_carga_puntos;/' | M
+M <<'SQL'
+DROP DATABASE prueba_carga_puntos;
+SQL
+date
+fi
+```
+
+Esperado, paso a paso (pegar la salida y compararla):
+1. **Vista previa:** los cinco papeles con sus N, más uno `POSVENTA`; `pantalla` con `DISTINTO_DE_V7` 1; `FALTA` vacío;
+   `tablas_ya` 0.
+   **Comprobación:** solo `TALLER` y `APOYO`, con los N de «QUEDARA»; `GUARDADOS` igual al número de técnicos;
+   `pantalla` 1,600 con `A_MANO` 1 y las demás claves con `A_MANO` 0; `Carga_estimacion` 4; `OBJ_*` 4.
+2. `ERROR 1050 … Table 'Tecnico_papel_antes' already exists` justo después de la vista previa, sin ninguna línea de la
+   comprobación.
+3. Los cinco papeles otra vez, igual que la vista previa del paso 1 (con el `POSVENTA`); `CON_RENDIMIENTO` 0; `pantalla`
+   1,600.
+4. Igual que el 1. `tablas_ya` sale 4, porque las tablas nuevas se quedaron en la vuelta atrás.
+5. Coherente con el 4.
+
+Si algo no cuadra, **no se sigue con el P2**: se arregla el `.sql` en la rama y se repite este bloque.
+
+`ERROR 1050` en el paso 2 es lo esperado. El cliente se para y el bloque sigue con el paso 3, porque cada paso es un
+`mariadb` aparte.
+
+- [ ] **Step 6: El guion de preprod (P0, P2 y vuelta atrás)**
+
+En `C:\Users\dev\Documents\Apuntes\preprod\carga-puntos-preprod.md` (fuera de los repos):
+- **P0:**
+  - pasa a «hecho en la rama (Tarea 29)», con la lista corta de lo que hace la migración (pasos 1-9 de arriba);
+  - se quita lo de «ADD COLUMN da error»;
+  - la decisión del 21/12 (conversión y equipo único) en dos líneas.
+- **P1:**
+  - el `grep -cE 'Tecnico_papel_antes|MODIFY +PAPEL_ESTADISTICA'` sigue valiendo;
+  - se añade `tablas_ya` como en la vista previa.
+- **P1b:** el bloque del Step 5.
+- **P2:**
+  - el esperado pasa a ser el de la comprobación nueva: papeles `TALLER`/`APOYO` con los N de «QUEDARA», `A_MANO` 1 solo
+    donde la vista previa dice `DISTINTO_DE_V7` 1, y `Tecnico_papel_antes` con una fila por técnico;
+  - «la vista previa se copia a Resultado».
+- **Vuelta atrás:**
+  - el bloque SQL a mano se sustituye por lanzar `sql/vuelta-atras-carga-puntos.sql` de la rama
+    (`git show origin/<RAMA>:sql/vuelta-atras-carga-puntos.sql | docker exec -i … mariadb …`), **antes** de arrancar el
+    servidor anterior;
+  - se apunta su `SOLO_RENDIMIENTO`;
+  - si falta la copia, el reparto de «Resultado» a mano, en el mismo orden.
+- **Producción, punto 5:** lo mismo.
+
+- [ ] **Step 7: Commit**
+
+```bash
+cd /c/Users/dev/Documents/wt/servidor-carga-puntos
+git add sql/migracion-carga-puntos.sql sql/vuelta-atras-carga-puntos.sql sql/comprobar-carga-puntos.sql sql/crear_bd.sql docs/schema.md src/test/java/com/reparaciones/servidor/rendimiento/MigracionCargaPuntosTest.java
+git commit -m "feat(rendimiento): migracion sobre la base de la 1.15.0 (papel a TALLER/APOYO con copia, sin pisar valores), vuelta atras y comprobacion"
+```
+
+---
+
+### Task 30: Las Estadísticas de la 1.15.0 con un solo equipo (servidor)
+
+**Cambia código de:**
+- la 1.15.0: `est/{Papel,Foto,Indicadores,Referencias,Vistas,Anotacion,Calibracion,RitmoDelDia,Controles}.java`;
+- el puente del merge: `ren/Grupo.java`, `UsuariosController.papelDe`;
+- nuestras Tareas 22 (`Niveles`), 25 (`IgualacionGlass`, `RendimientoService.tareaHoraria`), 11 y 13
+  (`RendimientoService.cambiarPuntos`, `RendimientoDAO.registro`) y 14 (`UsuarioVista`).
+
+**Leer antes:**
+- el informe del merge (`.superpowers/sdd/merge-main-report.md`, secciones «El puente del Papel» y «Para las tareas del
+  equipo único») y la revisión (`merge-main-review.md`, Minor 1-7);
+- `est/Foto.java`, `est/Indicadores.java`, `est/Vistas.java` (enteras) y `est/Calibracion.java` (`cristal()`);
+- `ren/IgualacionGlass.java` (`medir`) y `ren/RendimientoService.java` (`tareaHoraria`, `cambiarPuntos`, `papeles`,
+  `ritmo`, `previaObjetivos`);
+- `administracion/UsuariosController.java` (`cambiarPapel`, `papelDe`);
+- las pruebas `estadisticas/Fabrica.java` e `IndicadoresTest.java` (sus técnicos `A, B, P, Y, N, C`).
+
+**Files** (worktree `C:\Users\dev\Documents\wt\servidor-carga-puntos`):
+- Modify: `est/{Papel,Foto,Indicadores,Referencias,Vistas,Anotacion,Calibracion,RitmoDelDia,Controles}.java`
+- Create: `est/DiaDeLinea.java`
+- Delete: `ren/Grupo.java`
+- Modify: `ren/{IgualacionGlass,Niveles,RendimientoService,RendimientoDAO}.java`
+- Modify: `src/main/java/com/reparaciones/servidor/administracion/{UsuariosController,UsuarioVista}.java`
+- Modify: `docs/api_contract.md`
+- Test:
+  - `src/test/java/com/reparaciones/servidor/estadisticas/{Fabrica,IndicadoresTest,ReferenciasTest,VistasTest,RitmoCalibracionAnotacionTest,ControlesTest,FotoMemoTest,EstadisticasServiceTest,RendimientoEstadisticasTest,RolesEstadisticasTest}.java`;
+  - Create `estadisticas/DiaDeLineaTest.java`;
+  - `rendimiento/{NivelesTest,RendimientoServiceTest,RendimientoCambiosTest,RendimientoDAOTest,IgualacionGlassTest}.java`;
+  - `administracion/{PapelEstadisticaTest,UsuariosRendimientoTest}.java`.
+  - Para encontrar el resto: `grep -rlE "Papel\.(REPARACION|CRISTAL|POSVENTA|NO_CUENTA)|Grupo\.|grupo:cristal|grupo:reparacion" src/test`
+
+**Interfaces:**
+- Consumes: la columna `TALLER`/`APOYO` de la Tarea 29 (`EstadisticasDAO.tecnicos()` y `RendimientoDAO.papeles()` la
+  leen tal cual).
+- Produces:
+  - `enum Papel { TALLER, APOYO; boolean cuentaEnEquipo(); static Papel de(String guardado) }`. `de(null)` es `TALLER`.
+    Desaparecen `cuentaEnRitmo()`, `grupo()` y `rendimiento.Grupo`, y donde había `Grupo` va `Papel`:
+    - `Niveles.Nivel(int idTec, Papel papel, …)`;
+    - `Niveles.Propio(Papel papel, …)`;
+    - `Niveles.calcular(Map<Integer, Ritmo>, Map<Integer, Papel>, Parametros)`;
+    - `RendimientoService.papeles(): Map<Integer, Papel>`.
+  - `Indicadores.ID_EQUIPO = "grupo:taller"`, `Indicadores.NOMBRE_EQUIPO = "Taller"` e `Indicadores.equipo(Foto): Ambito`
+    (tipo `GRUPO`, los técnicos `TALLER`, también los inactivos, y `grupo` `"taller"`). Fuera `GRUPOS`, `ORDEN_GRUPOS` y
+    `grupo(Foto, String)`.
+  - `final class DiaDeLinea`:
+    - `enum Tipo { REPARACION, GLASS, MIXTO }`;
+    - `static Tipo de(List<Evento> delDia, double jornadas)`, que devuelve `null` si el día no cuenta;
+    - `static boolean esGlass(Evento)` y `static boolean deLineaGlass(Evento)`;
+    - las constantes `MIN_JORNADAS_DIA`, `MAX_GLASS_EN_REPARACION` y `MIN_LINEA_GLASS`.
+    `IgualacionGlass` las toma de aquí y mantiene las suyas como alias.
+  - **Contrato sin cambios de forma:**
+    - `EstDia.grupos`, `EstEquipo.grupos` y `EstProductividad.grupos` siguen siendo listas: siempre de **un** elemento
+      `{id: "grupo:taller", nombre: "Taller"}`, o vacía en «Hoy/Ayer» si nadie del taller trabajó;
+    - `EstFilaObjetivo.grupo` vale `"taller"`;
+    - `EstFilaTecnico.papel` vale `"TALLER"` o `"APOYO"`;
+    - `BarraPuntos` de la media: `ambitoId "grupo:taller"`.
+  - `UsuarioVista.papelEstadistica` con `allowableValues = {"TALLER","APOYO"}`, y `PapelRequest.papel` con el mismo
+    `@Schema`. `PUT /api/usuarios/{idUsu}/papel-estadistica`, solo ADMIN:
+    - acepta `TALLER` o `APOYO`;
+    - con otro valor, 422 «Grupo no válido.»;
+    - sin rol Técnico, 422 «Solo las personas con el rol Técnico tienen grupo.»;
+    - con el mismo valor no hace nada.
+    Es **un solo endpoint**: ya lo era tras el merge, solo se quita la rama `TALLER` del puente.
+  - `Controles`: fuera el control 8 («Técnicos con «No cuenta» que cierran trabajos»), y `Foto` pierde `deNoCuenta`. Una
+    fila de un técnico que no está en `Tecnico` se descarta; hoy no puede pasar.
+  - `RendimientoDAO.registro` incluye `EDITAR_PUNTOS`, el PUT antiguo desde «Datos y método».
+
+**Decisiones de esta tarea (justificadas aquí; van a la decisión de la Tarea 32):**
+- **Fila «Cristal (glass + marco)» de la calibración: se mide en los días de glass del §10.3**, de cualquiera del taller. Es
+  un día en horario laboral, de media jornada o más, con el 90 % o más de sus puntos en la línea de glass. Por qué:
+  - ya no hay personas «de cristal», y un día de glass es justo lo que medía antes un día de alguien de cristal;
+  - los cristales sueltos de un día de reparación o mixto bajarían los «cristales por día» sin que la línea vaya más lenta;
+  - es la misma definición que usa la igualación, así que la calibración enseña la línea que se iguala.
+  La referencia sigue siendo 12 cristales por día. El reparto por días usa los puntos de la foto (igualados): solo cambian
+  glass, marco y láser, así que un día con el 90 % o más en la línea de glass casi nunca cambia de lado.
+- **«Cómo anota»:** entran todos los del taller con **20 o más teléfonos R** en los 6 meses (`Anotacion.MIN_TELEFONOS = 20`),
+  y la media pasa a ser «Media del taller». Antes la línea de cristal no entraba; con el mínimo, quien casi solo hace glass
+  no sale con porcentajes de tres teléfonos.
+- **Mismo grupo:** con dos valores, un cambio de papel siempre cambia el grupo. El Minor 7 de la revisión desaparece: un
+  PUT con el mismo valor no escribe, no apunta nada y no rehace el mes.
+
+- [ ] **Step 1: Pruebas que fallan (lo nuevo)**
+
+`PapelEstadisticaTest`:
+- fuera `elTallerDelSelectorDeGrupoDejaElPapelSiYaEsDelTaller` y `…PoneReparacionAQuienNoEsDelTaller`;
+- las demás, con `TALLER`/`APOYO` en vez de `REPARACION`/`POSVENTA`;
+- vuelve la prueba de antes del merge:
+
+```java
+    @Test void posventaYaNoEsUnGrupo() {
+        tecnico("TALLER");
+        for (String viejo : List.of("POSVENTA", "REPARACION", "CRISTAL", "NO_CUENTA")) {
+            var e = assertThrows(ResponseStatusException.class,
+                    () -> ctl.cambiarPapel(11, new UsuariosController.PapelRequest(viejo), admin));
+            assertEquals(422, e.getStatusCode().value());
+            assertEquals("Grupo no válido.", e.getReason());
+        }
+        verify(dao, never()).cambiarPapel(anyInt(), any());
+        verify(rendimiento, never()).rehacerMes(any());
+    }
+
+    @Test void cambiaElGrupoLoApuntaAvisaYRehaceElMes() {
+        tecnico("TALLER");
+        ctl.cambiarPapel(11, new UsuariosController.PapelRequest("APOYO"), admin);
+        verify(dao).cambiarPapel(21, Papel.APOYO);
+        verify(est).invalidar();
+        verify(rendimiento).rehacerMes(YearMonth.of(2026, 12));
+        verify(logDao).insertar(1, "PAPEL_ESTADISTICA", "ID_USU: 11, NOMBRE: Persona A, ANTES: TALLER, DESPUES: APOYO");
+    }
+```
+
+`elMismoPapelNoEscribeNada`, con `APOYO` → `APOYO`, comprueba además `verify(rendimiento, never()).rehacerMes(any())` y
+`verify(est, never()).invalidar()`.
+
+`IndicadoresTest`. Los técnicos de prueba pasan a:
+
+```java
+    static final TecnicoEst A = new TecnicoEst(1, "Técnico A", Papel.TALLER), B = new TecnicoEst(2, "Técnico B", Papel.TALLER),
+            Y = new TecnicoEst(4, "Apoyo Y", Papel.APOYO), G = new TecnicoEst(6, "Técnico G", Papel.TALLER);
+    static final List<TecnicoEst> TODOS = List.of(A, B, Y, G);
+```
+
+Fuera `laPosventaNoEntraEnElRitmoDelGrupoPeroSiEnElTaller`. Las de «no cuenta» pasan a `APOYO` o se borran si solo probaban
+`NO_CUENTA`. Nueva:
+
+```java
+    @Test void unSoloEquipoTallerConGlassYReparacionJuntos() {
+        var f = foto(AHORA, TODOS, List.of(r(1, imeiNuevo(), LUN.atTime(10, 0), "bati13"),
+                fila('G', 6, imeiNuevo(), LUN.atTime(10, 0), "gi14negra", null),
+                r(4, imeiNuevo(), LUN.atTime(11, 0), "bati13")));
+        Ambito eq = Indicadores.equipo(f);
+        assertEquals("grupo:taller", eq.id());
+        assertEquals("Taller", eq.nombre());
+        assertEquals(Set.of(1, 2, 6), eq.tecnicos());           // el apoyo no
+        Kpi k = Indicadores.kpi(f, eq, dias(LUN, LUN));
+        assertEquals(1.0 + 0.625, k.puntos(), 1e-9);             // la batería del apoyo no entra en el ritmo del equipo
+    }
+```
+
+`VistasTest`:
+
+```java
+    @Test void elEquipoSaleEnUnSoloGrupoTallerYElApoyoAparte() {
+        var f = foto(AHORA, List.of(A, G, Y), List.of(r(1, imeiNuevo(), LUN.atTime(10, 0), "bati13"),
+                fila('G', 6, imeiNuevo(), LUN.atTime(10, 0), "gi14negra", null), r(5, imeiNuevo(), LUN.atTime(11, 0), "bati13")));
+        var e = Vistas.equipo(f, "ult7", "semana").orElseThrow();
+        assertEquals(1, e.grupos().size());
+        assertEquals("Taller", e.grupos().get(0).nombre());
+        assertEquals(List.of("Técnico A", "Técnico G"), e.grupos().get(0).tecnicos().stream().map(Vistas.FilaTec::nombre).toList());
+        assertEquals(List.of("Apoyo Y"), e.apoyo().stream().map(Vistas.FilaTec::nombre).toList());
+        assertTrue(Vistas.metodo(f).objetivos().stream().allMatch(o -> o.grupo().equals("taller")));
+    }
+```
+
+En `VistasTest`, `G` es `new TecnicoEst(4, "Técnico G", Papel.TALLER)` e `Y` es `new TecnicoEst(5, "Apoyo Y", Papel.APOYO)`.
+Ajustar los ids a los de la clase.
+
+`ReferenciasTest`:
+
+```java
+    @Test void elRestoEsElRestoDelTallerConLosDeGlassDentro() {
+        // A hace baterías y G hace glass, los dos 6 meses; el objetivo de A se compara con G (antes, con nadie de su papel).
+        // Construir con Fabrica.baterias(1, …, 6) y los mismos días 12 glass de G; con la tabla v7, G va más lento por
+        // jornada que A, así que A «mantiene» y G sube hacia A:
+        // assertTrue(Referencias.objetivo(f, 1).orElseThrow().mantener());
+        // assertFalse(Referencias.objetivo(f, 4).orElseThrow().mantener());
+    }
+```
+
+Escribirla entera con los datos de arriba, como `calibracionDelCristal`.
+
+`RitmoCalibracionAnotacionTest`:
+- `C` pasa a `new TecnicoEst(4, "Técnico C", Papel.TALLER)`. `calibracionDelCristal` sigue igual y en verde: sus miércoles
+  son días de glass;
+- nueva:
+
+```java
+    @Test void laFilaDeCristalSaleDeLosDiasDeGlassDeTodoElTaller() {
+        List<FilaTrabajo> f = new ArrayList<>();
+        for (LocalDate d = LocalDate.of(2026, 10, 7); d.isBefore(AHORA.toLocalDate()); d = d.plusWeeks(1)) {   // miércoles, 8 h
+            for (int k = 0; k < 16; k++) {                       // A: día de glass, 16 cristales
+                String t = imeiNuevo();
+                f.add(fila('G', 1, t, d.atTime(9, 0).plusMinutes(25L * k), "gi14negra", null));
+                f.add(fila('G', 1, t, d.atTime(9, 5).plusMinutes(25L * k), "mci14negra", null));
+            }
+            for (int k = 0; k < 6; k++) f.add(r(2, imeiNuevo(), d.atTime(9, 0).plusMinutes(60L * k), "chai13"));   // B: reparación…
+            f.add(fila('G', 2, imeiNuevo(), d.atTime(16, 0), "gi14negra", null));                                 // …con un cristal suelto
+        }
+        var cri = Calibracion.calcular(foto(AHORA, List.of(A, B), f)).stream()
+                .filter(x -> x.tarea().startsWith("Cristal")).findFirst().orElseThrow();
+        assertEquals(30.0, cri.medidoMin(), 1e-9);               // 480 min / 16 cristales: el de B no cuenta
+        assertEquals("10 días de glass · 16,0 cristales por día de 8 h (referencia 12)", cri.base());
+    }
+
+    @Test void comoAnotaEsDelTallerConVeinteTelefonosOMasYLaMediaEsLaDelTaller() {
+        // A: 25 teléfonos R con batería en 6 meses; G: 3 R y el resto glass → G no sale; la última fila es «Media del taller»
+    }
+```
+
+Escribir la segunda entera con `Fabrica`. Se espera `List.of("Técnico A", "Media del taller")`.
+
+La `comoAnota` que ya existe tiene 10 teléfonos de A (los días laborables del 1 al 14/12): con el mínimo de 20 se
+quedaría sin fila. Su bucle empieza el 2026-11-02 en vez del 2026-12-01; sus porcentajes no cambian.
+
+`ControlesTest`:
+
+```java
+    @Test void yaNoHayControlDeNoCuenta() {
+        var f = foto(AHORA, List.of(A), List.of());
+        assertTrue(Controles.calcular(f).stream().noneMatch(c -> c.nombre().contains("No cuenta")));
+    }
+```
+
+Usar el nombre del campo de `Controles.Control` que exista.
+
+`EstadisticasServiceTest`. La foto puntúa con la tabla vigente, que la igualación deja igualada:
+
+```java
+    @Test void laFotoPuntuaElGlassConLaTablaIgualada() {
+        Map<String, Double> igualada = new HashMap<>(Valores.v7().mapa());
+        igualada.put("glass", 1.25);                               // factor 2: la línea de glass a la escala de reparación
+        when(valoresDao.getValores()).thenReturn(igualada);
+        when(dao.trabajos()).thenReturn(List.of(new FilaTrabajo("G1", 1, "350000000000001", LocalDateTime.of(2026, 12, 14, 10, 0), "gi14negra", null)));
+        when(dao.tecnicos()).thenReturn(List.of(new TecnicoEst(1, "Técnico A", Papel.TALLER)));
+        when(dao.festivos()).thenReturn(Map.of());
+        when(horarioDao.todos()).thenReturn(Map.of());
+        Foto f = servicio.foto();
+        assertEquals(1.25, f.porDia().firstEntry().getValue().get(0).puntos(), 1e-9);
+    }
+```
+
+`RolesEstadisticasTest` (Minor 3). `/api/estadisticas/**` sigue siendo solo del ADMIN en esta versión:
+
+```java
+    @Test void soloRendimientoTambienEs403() throws Exception {
+        String t = token(Set.of(Rol.RENDIMIENTO), null);
+        for (String r : RUTAS) mvc.perform(get(r).header("Authorization", t)).andExpect(status().isForbidden());
+        verifyNoInteractions(servicio);
+    }
+```
+
+`RendimientoServiceTest` (Minor 2). Escrituras a medias:
+
+```java
+    @Test void siLaIgualacionFallaAMediasLaFotoSeAvisaIgualYElMesSeRehace() {
+        // como laIgualacionVaDespuesDeCalibrar: calibrado este mes, sin igualación; guardarIgualado escribe glass y al
+        // escribir marco lanza (doThrow(new RuntimeException("caída")).when(puntosDao).guardarIgualado(eq("marco"), anyDouble()))
+        // tareaHoraria() no lanza; verify(estadisticas).invalidar(); y el mes se rehace (dao.guardarNiveles llamado)
+    }
+```
+
+`RendimientoCambiosTest`:
+
+```java
+    @Test void siCambiarPuntosFallaAMediasLaFotoSeAvisaYElMesQuedaPorRehacer() {
+        // dos cambios, el segundo lanza en puntosDao.fijarAMano → assertThrows; verify(estadisticas).invalidar();
+        // el mes queda por rehacer: la siguiente tareaHoraria llama a rehacerMes aunque ya haya niveles
+    }
+```
+
+Escribir las dos enteras con las ayudas de su clase.
+
+`RendimientoDAOTest` (Minor 6):
+
+```java
+    @Test void elRegistroTraeTambienLosCambiosDeDatosYMetodo() {
+        dao.registro(30);
+        verify(jdbc).query(argThat((String sql) -> sql.contains("'EDITAR_PUNTOS'")), any(RowMapper.class), eq(30));
+    }
+```
+
+Usar la forma de las demás pruebas de `registro` en esa clase.
+
+`DiaDeLineaTest`, nueva:
+- un día con el 5 % en glass → `REPARACION`;
+- con el 95 % en la línea de glass (glass + `abrir` de un trabajo G) → `GLASS`;
+- con el 50 % → `MIXTO`;
+- con 0,4 jornadas → `null`;
+- sin puntos → `null`.
+
+Run: `mvn -q test -Dtest='PapelEstadisticaTest,IndicadoresTest,VistasTest,ReferenciasTest,RitmoCalibracionAnotacionTest,ControlesTest,EstadisticasServiceTest,RolesEstadisticasTest,RendimientoServiceTest,RendimientoCambiosTest,RendimientoDAOTest,DiaDeLineaTest' 2>&1 | tail -30`
+Expected: no compila (`Papel.TALLER`, `Indicadores.equipo` y `DiaDeLinea` no existen).
+
+- [ ] **Step 2: `Papel`, fuera `Grupo`**
+
+`est/Papel.java`, entero:
+
+```java
+package com.reparaciones.servidor.estadisticas;
+
+/** Grupo del técnico (Tecnico.PAPEL_ESTADISTICA; spec 2026-12-17-carga-por-puntos §9.3, D12 y D13; Imad 18/12 y 21/12):
+ *  un solo equipo, el Taller, y el apoyo aparte, como las horas extra. Lo usan las estadísticas de la 1.15.0 y el
+ *  rendimiento. Glass, marco y láser se igualan cada mes con la reparación (§10.3), así que no hay «línea de cristal». */
+public enum Papel {
+    TALLER, APOYO;
+
+    /** Entra en el rendimiento del equipo: nivel, media, mejor, mediana, objetivo, colores y ritmo. */
+    public boolean cuentaEnEquipo() { return this == TALLER; }
+
+    /** Lo guardado en Tecnico.PAPEL_ESTADISTICA u Objetivo_mes.PAPEL; null (sin fila) es Taller, el valor por defecto.
+     *  Un valor desconocido es un error. */
+    public static Papel de(String guardado) { return guardado == null ? TALLER : valueOf(guardado); }
+}
+```
+
+Borrar `ren/Grupo.java`. En `ren/Niveles.java`, `ren/RendimientoService.java` y `ren/VistaTecnicos.java` (javadoc):
+`Grupo` → `Papel`, `Grupo.de(x)` → `Papel.de(x)`, `Grupo.TALLER` → `Papel.TALLER` y `Grupo.APOYO` → `Papel.APOYO`.
+
+Run: `grep -rn "\bGrupo\b" src/main/java/com/reparaciones/servidor/rendimiento src/main/java/com/reparaciones/servidor/administracion`
+Expected: nada. Quedan los `Grupo` de `nsys`, `pedidos` y `bot`, que son otra cosa.
+
+- [ ] **Step 3: `DiaDeLinea` y la igualación**
+
+`est/DiaDeLinea.java`:
+
+```java
+package com.reparaciones.servidor.estadisticas;
+
+import java.util.List;
+
+/** Qué línea ocupó un día de un técnico (spec 2026-12-17-carga-por-puntos §10.3): reparación (10 % o menos de sus puntos en
+ *  glass, marco o láser), glass (90 % o más en la línea de glass: glass, marco, láser y lo que acompaña a un trabajo G) o
+ *  mixto. Lo usan la igualación (rendimiento.IgualacionGlass) y la fila «Cristal» de la calibración. Puro. */
+public final class DiaDeLinea {
+
+    private DiaDeLinea() {}
+
+    public enum Tipo { REPARACION, GLASS, MIXTO }
+
+    public static final double MIN_JORNADAS_DIA = 0.5;
+    public static final double MAX_GLASS_EN_REPARACION = 0.10;
+    public static final double MIN_LINEA_GLASS = 0.90;
+
+    public static boolean esGlass(Evento e) {
+        return e.tarea() == Tarea.GLASS || e.tarea() == Tarea.MARCO || e.tarea() == Tarea.LASER;
+    }
+
+    public static boolean deLineaGlass(Evento e) { return esGlass(e) || e.clase() == 'G'; }
+
+    /** Los eventos de horario laboral de un técnico en un día y sus jornadas de horario; null si no cuenta (menos de media
+     *  jornada o sin puntos). */
+    public static Tipo de(List<Evento> delDia, double jornadas) {
+        if (jornadas < MIN_JORNADAS_DIA) return null;
+        double total = 0, glass = 0, linea = 0;
+        for (Evento e : delDia) {
+            total += e.puntos();
+            if (esGlass(e)) glass += e.puntos();
+            if (deLineaGlass(e)) linea += e.puntos();
+        }
+        if (total <= 0) return null;
+        if (glass / total <= MAX_GLASS_EN_REPARACION) return Tipo.REPARACION;
+        if (linea / total >= MIN_LINEA_GLASS) return Tipo.GLASS;
+        return Tipo.MIXTO;
+    }
+}
+```
+
+`ren/IgualacionGlass.java`:
+- `MIN_JORNADAS_DIA`, `MAX_GLASS_EN_REPARACION` y `MIN_LINEA_GLASS` pasan a ser `= DiaDeLinea.…`;
+- `esGlass` y `deLineaGlass` llaman a las de `DiaDeLinea`;
+- en `medir`, el cuerpo del bucle por día queda así:
+
+```java
+        for (List<Evento> dia : porDia.values()) {
+            Evento uno = dia.get(0);
+            double jornadas = horarios.de(uno.idTec(), uno.dia()).horasDe(uno.dia().getDayOfWeek()) / Jornadas.HORAS_JORNADA;
+            DiaDeLinea.Tipo tipo = DiaDeLinea.de(dia, jornadas);
+            if (tipo == null || tipo == DiaDeLinea.Tipo.MIXTO) continue;
+            double total = 0;
+            for (Evento e : dia) total += e.puntos();
+            if (tipo == DiaDeLinea.Tipo.REPARACION) { pR += total; jR += jornadas; dR++; }
+            else { pG += total; jG += jornadas; dG++; }
+        }
+```
+
+Run: `mvn -q test -Dtest='IgualacionGlassTest,DiaDeLineaTest' 2>&1 | tail -15`
+Expected: verde. `IgualacionGlassTest` no se toca: es la prueba de que el cambio no altera nada.
+
+- [ ] **Step 4: Un solo equipo en `estadisticas`**
+
+`est/Foto.java`:
+- en `construir`, `if (t == null || t.papel() == Papel.NO_CUENTA) noCuenta.add(f)` pasa a `if (t == null) continue;`;
+- fuera la lista `noCuenta` y el componente `deNoCuenta` del record;
+- `papel(idTec)` devuelve `Papel.APOYO` si no lo conoce, porque nunca cuenta en el equipo. Ajustar el javadoc.
+
+`est/Indicadores.java`:
+
+```java
+    public static final String ID_EQUIPO = "grupo:taller", NOMBRE_EQUIPO = "Taller";
+
+    public static Ambito tecnico(Foto f, int idTec) {
+        Papel p = f.papel(idTec);
+        return new Ambito("tec:" + idTec, f.nombre(idTec), p == Papel.APOYO ? Ambito.Tipo.APOYO : Ambito.Tipo.TECNICO,
+                Set.of(idTec), p.cuentaEnEquipo() ? "taller" : null);
+    }
+
+    /** El equipo: todos los del Taller (también quien se fue: su trabajo sigue en el taller), sin el apoyo. */
+    public static Ambito equipo(Foto f) {
+        Set<Integer> ids = f.tecnicos().values().stream().filter(t -> t.papel().cuentaEnEquipo())
+                .map(TecnicoEst::idTec).collect(Collectors.toUnmodifiableSet());
+        return new Ambito(ID_EQUIPO, NOMBRE_EQUIPO, Ambito.Tipo.GRUPO, ids, "taller");
+    }
+```
+
+Fuera `GRUPOS`, `ORDEN_GRUPOS` y `grupo(Foto, String)`. `ritmo` y `kpi` no cambian.
+
+`est/Referencias.java`:
+- `!t.papel().cuentaEnRitmo()` → `!t.papel().cuentaEnEquipo()`, en `calcularObjetivo` y en `destacable`;
+- el resto: `x.idTec() != idTec && x.papel().cuentaEnEquipo()`;
+- el `Ambito` del resto, con grupo `"taller"`.
+
+`est/Vistas.java`:
+- `deGrupo(f, g)` → `delEquipo(f)` (los `TALLER` ordenados por nombre);
+- fuera `conPapel(f, Papel...)`: el apoyo usa `f.tecnicos().values().stream().filter(t -> t.papel() == Papel.APOYO)…`;
+- en `dia`, `grupos(…)`, `productividad` y `metodo` desaparece el `for (String g : Indicadores.ORDEN_GRUPOS)`.
+
+`grupos` pasa a ser:
+
+```java
+    /** El equipo como un solo grupo «Taller» (se deja la lista del contrato de la 1.15.0, siempre con un elemento). */
+    private static List<GrupoVista> grupos(Foto f, Calendario.Periodo p, boolean conTendencia) {
+        var seis = sel(f.calendario().seisMeses());
+        List<FilaTec> filas = new ArrayList<>();
+        for (TecnicoEst t : delEquipo(f)) {
+            Kpi k = Indicadores.kpi(f, Indicadores.tecnico(f, t.idTec()), sel(p));
+            Kpi k6 = Referencias.seisMeses(f, t.idTec());
+            if (k.telefonosTotal() == 0 && k6.telefonosTotal() == 0) continue;
+            filas.add(fila(f, t, k, k6, p.tipo(), conTendencia));
+        }
+        Ambito eq = Indicadores.equipo(f);
+        return List.of(new GrupoVista(eq.id(), eq.nombre(), filas, Indicadores.kpi(f, eq, sel(p)),
+                f.memo("k6:" + eq.id(), () -> Indicadores.kpi(f, eq, seis)), conTendencia ? Referencias.tendencia(f, eq) : null));
+    }
+```
+
+En `dia`, igual. Si `filas` sale vacía no hay grupo, como hoy, y `sinTrabajo` sale de `delEquipo(f)`.
+
+En `productividad`:
+- las barras de cada técnico, para `delEquipo(f)`, y al final `Composicion.de(f, Indicadores.equipo(f), sel(p), true)`;
+- en horas extra, fuera `if (t.papel() == Papel.NO_CUENTA) continue;`.
+
+En `metodo`, `new FilaObjetivo(t.idTec(), t.nombre(), "taller", t.papel().name(), ov(o))` para `delEquipo(f)`.
+
+En `empezarPiezas`, `cuentaEnEquipo()`.
+
+En `equipo(...)`, `tecs` sale de `delEquipo(f)`.
+
+`est/Calibracion.java`:
+- `tecs`: `t.papel().cuentaEnEquipo()`;
+- `cristal(f, desde, ayer)`, entero:
+
+```java
+    /** «Cristal (glass + marco)»: cristales por día de 8 h en los días de glass (spec 2026-12-17 §10.3) de todo el taller,
+     *  frente a la referencia de 12. Ya no hay personas «de cristal»: un día de glass es lo que medía un día suyo, y los
+     *  cristales sueltos de un día de reparación o mixto no cuentan. */
+    private static Fila cristal(Foto f, LocalDate desde, LocalDate ayer) {
+        double pts = f.valores().de("glass") + f.valores().de("marco");
+        record TecDia(int tec, LocalDate dia) {}
+        Map<TecDia, List<Evento>> porDia = new LinkedHashMap<>();
+        for (List<Evento> l : f.porDia().subMap(desde, false, ayer, true).values())
+            for (Evento e : l)
+                if (!e.extra() && f.papel(e.idTec()).cuentaEnEquipo())
+                    porDia.computeIfAbsent(new TecDia(e.idTec(), e.dia()), k -> new ArrayList<>()).add(e);
+        List<Double> por8 = new ArrayList<>();
+        porDia.forEach((k, l) -> {
+            double h = f.horarios().de(k.tec(), k.dia()).horasDe(k.dia().getDayOfWeek());
+            if (DiaDeLinea.de(l, h / Jornadas.HORAS_JORNADA) != DiaDeLinea.Tipo.GLASS) return;
+            long cristales = l.stream().filter(e -> e.tarea() == Tarea.GLASS || e.tarea() == Tarea.MARCO).map(Evento::imei).distinct().count();
+            if (cristales > 0) por8.add(cristales / h * 8);
+        });
+        if (por8.isEmpty()) return new Fila("Cristal (glass + marco)", pts, pts * MINUTOS_PUNTO, null, null, "sin datos suficientes", true);
+        double m = mediana(por8);
+        String base = String.format(Referencias.ES, "%d días de glass · %.1f cristales por día de 8 h (referencia %.0f)", por8.size(), m, CRISTALES_POR_DIA);
+        return new Fila("Cristal (glass + marco)", pts, pts * MINUTOS_PUNTO, 8 * 60 / m, (CRISTALES_POR_DIA / m - 1) * 100, base, true);
+    }
+```
+
+`est/Anotacion.java`:
+- las filas, para los `TALLER` con `MIN_TELEFONOS = 20` teléfonos R o más (los `TelDia` de `porTd` de ese técnico);
+- la media: `fila(Indicadores.ID_EQUIPO, "Media del taller", true, Indicadores.equipo(f).tecnicos(), x, tds, tasaModelo)`.
+
+`est/RitmoDelDia.java`: `tecs` con `t.papel().cuentaEnEquipo()`.
+
+`est/Controles.java`:
+- control 3: `if (t.papel() == Papel.APOYO) continue;`;
+- fuera el control 8 entero (`deNoCuenta` ya no existe).
+
+`EstadisticasDAO.tecnicos()` no cambia: `Papel.valueOf` lee `TALLER`/`APOYO`.
+
+Pruebas que quedan con los papeles viejos (`Fabrica`, `FotoMemoTest`, `RendimientoEstadisticasTest`, el resto de
+`IndicadoresTest`, `VistasTest`, `ReferenciasTest` y `ControlesTest`):
+- `REPARACION`/`CRISTAL` → `TALLER`;
+- `NO_CUENTA` → `APOYO`;
+- se borran las que solo probaban la posventa, «no cuenta» o los dos grupos («Línea de cristal», `grupo:cristal`).
+
+Cada prueba borrada se nombra en el commit.
+
+Run: `mvn -q test -Dtest='*Test' -Dsurefire.failIfNoSpecifiedTests=false -pl . 2>&1 | grep -E "Tests run|FAIL" | tail -5` (o la suite
+de `estadisticas` con `-Dtest='com.reparaciones.servidor.estadisticas.**'`)
+Expected: verde.
+
+- [ ] **Step 5: Avisos a la foto en las escrituras a medias (Minor 2)**
+
+En `RendimientoService.tareaHoraria`, cada intento de escribir en la tabla marca que la tabla pudo cambiar, aunque falle:
+
+```java
+        boolean cambioTabla = false, calibrado = false;
+        try {
+            calibrado = calibradoEsteMes() || dao.calibracionIntentada(mes);
+            if (!calibrado) {
+                cambioTabla = true;                 // pase lo que pase, puede haber escrito algo (autocommit)
+                calibrar();
+                calibrado = true;
+                dao.apuntarCalibracion(mes);        // y no se repite cada hora
+            }
+        } catch (RuntimeException e) {
+            log.warn("Rendimiento: la calibración falló; se siguen usando los últimos valores", e);
+        }
+        try {
+            if (calibrado && !dao.hayIgualacion(mes)) { cambioTabla = true; igualarGlass(mes); }   // después de calibrar
+        } catch (RuntimeException e) {
+            log.warn("Rendimiento: la igualación de glass falló; se reintenta en una hora", e);
+        }
+        if (cambioTabla) estadisticas.invalidar();   // ya escrito (o a medias): la foto nueva verá lo que haya
+```
+
+`cambioTabla` deja de depender de `calibradoEsteMes()` después de calibrar. Con eso, el mes se rehace también cuando la
+calibración no guardó nada. Es una vez al mes, así que sale barato. Si alguna prueba comprobaba lo contrario
+(«calibrar sin casos no rehace el mes»), se cambia y se dice en el commit.
+
+En `cambiarPuntos`, el bucle de escritura va así:
+
+```java
+        StringBuilder det = new StringBuilder();
+        boolean escrito = false;
+        try {
+            for (VistasRendimiento.CambioValor c : cambios) {
+                // … igual que ahora; justo después de cada quitarAMano / fijarAMano / actualizar:  escrito = true;
+            }
+        } catch (RuntimeException e) {
+            if (escrito) apuntarRehacer();   // lo escrito se queda (cada UPDATE se confirma solo): la tarea de cada hora rehace el mes
+            throw e;
+        } finally {
+            if (escrito) estadisticas.invalidar();
+        }
+        if (det.length() == 0) return;
+        logDao.insertar(idUsu, "PUNTOS_FILA", det.toString());
+        rehacerMes(YearMonth.from(hoy()));
+```
+
+Se quita el `estadisticas.invalidar()` que había antes del Log: ahora lo hace el `finally`.
+
+`RendimientoDAO.registro`: se añade `'EDITAR_PUNTOS'` a la lista de `ACCION IN (…)` y al javadoc («… y los cambios desde
+Datos y método de Estadísticas»).
+
+Run: `mvn -q test -Dtest='RendimientoServiceTest,RendimientoCambiosTest,RendimientoDAOTest' 2>&1 | tail -20`
+Expected: verde.
+
+- [ ] **Step 6: Usuarios, contrato y documentación de la API**
+
+`administracion/UsuariosController.java`:
+- el javadoc de `cambiarPapel` sube encima de `@PutMapping` (Minor 4) y dice: «Grupo del técnico, Taller o Apoyo (spec
+  §9.3). Lo cambia solo el ADMIN; va al Log, avisa a las estadísticas y rehace el mes del rendimiento»;
+- fuera `import …rendimiento.Grupo`, y la rama `TALLER` y el `antes` de `papelDe`;
+- los mensajes y la conversión:
+
+```java
+    static final String MSG_PAPEL_SIN_TECNICO = "Solo las personas con el rol Técnico tienen grupo.";
+    static final String MSG_GRUPO_NO_VALIDO = "Grupo no válido.";
+
+    public record PapelRequest(@Schema(allowableValues = {"TALLER", "APOYO"}) String papel) {}
+
+    /** El grupo pedido; 422 si no es TALLER ni APOYO (los cinco papeles de la 1.15.0 ya no existen). */
+    static Papel papelDe(String pedido) {
+        if (pedido != null) for (Papel p : Papel.values()) if (p.name().equals(pedido)) return p;
+        throw ValidacionUsuarios.regla(MSG_GRUPO_NO_VALIDO);
+    }
+```
+
+En el cuerpo, `Papel nuevo = papelDe(req.papel());`. El resto no cambia: mismo valor → `return`; si no, se guarda, se
+avisa a la foto, va al Log y se rehace el mes.
+
+`administracion/UsuarioVista.java`: `allowableValues = {"TALLER", "APOYO"}`, y el javadoc sin el puente.
+
+`docs/api_contract.md`:
+- sección «Estadísticas (1.15.0)»: `grupos` con un solo grupo «Taller» (`grupo:taller`); `papel` `TALLER`/`APOYO`; fuera
+  posventa, «no cuenta», «Línea de cristal» y el control de «No cuenta»; «la foto puntúa con la tabla vigente: glass, marco
+  y láser igualados (§10.3)»; quién invalida la foto (añadir `RendimientoService`: puntos por fila, calibración e
+  igualación);
+- `PUT /api/usuarios/{idUsu}/papel-estadistica`: `TALLER`/`APOYO`, los dos 422 nuevos y fuera el párrafo del puente;
+- `GET /api/rendimiento/puntos-fila`: el registro trae también `EDITAR_PUNTOS`;
+- Minor 5: la línea en blanco antes de `## Carga por puntos y rendimiento`, y fuera la retirada repetida de `GET
+  /api/reparaciones/estadisticas/puntos`.
+
+Run:
+```bash
+grep -rnE "NO_CUENTA|POSVENTA|CRISTAL|cuentaEnRitmo|ORDEN_GRUPOS|Línea de cristal|grupo:cristal|grupo:reparacion" src/main docs | grep -v "nsys/\|pedidos/"
+mvn -q test 2>&1 | tail -15
+```
+Expected:
+- el grep no encuentra nada, salvo textos de piezas y tareas («cristal» como trabajo en `Tareas`, `Calibracion` o
+  `Composicion`): cada uno se mira;
+- la suite entera, en verde, con `OpenApiContractTest`. Deja `target/openapi.json` para la Tarea 31.
+
+- [ ] **Step 7: Commit**
+
+```bash
+cd /c/Users/dev/Documents/wt/servidor-carga-puntos
+git add -A src docs
+git commit -m "feat(estadisticas): un solo equipo Taller y Apoyo en las estadisticas de la 1.15.0; cristal medido en dias de glass; fuera el puente Grupo"
+```
+
+En el cuerpo del commit:
+- las pruebas borradas o cambiadas, con el porqué;
+- los Minor de la revisión del merge que se cierran: 2, 3, 4, 5, 6 y 7.
+
+---
+
+### Task 31: Estadísticas y Usuarios con un solo equipo, y el menú (web)
+
+**Cambia código de:**
+- la 1.15.0: `src/modules/estadisticas/{formato.ts,PestanaDia,PestanaEquipo,PestanaProductividad,PestanaMetodo}.tsx`,
+  `src/modules/gestion/usuarios/{textos.ts,columnas.tsx}` y `src/app/shell/navegacion.ts`;
+- nuestras Tareas 16 y 26 (`validacion.ts`, `CambiarRolesDialog.tsx`), 17 (`rutas.tsx`, `RendimientoPage.tsx`) y el merge
+  (`router.tsx`, `api.ts`).
+
+**Leer antes:**
+- el informe del merge, sección «Web» y «Rutas y nombres»;
+- la revisión, Minor 8;
+- `src/modules/estadisticas/{PestanaDia,PestanaEquipo,PestanaProductividad,PestanaMetodo}.tsx` enteras;
+- `src/modules/gestion/usuarios/{columnas.tsx,CambiarRolesDialog.tsx,validacion.ts,api.ts,UsuariosPage.tsx}`;
+- `src/app/shell/{navegacion.ts,SubNav.tsx}` y `src/shared/lib/enlaces.ts`;
+- `src/modules/estadisticas/rutas.tsx` y `src/app/router.tsx`, líneas 100-114.
+
+**Files** (worktree `C:\Users\dev\Documents\wt\web-carga-puntos`):
+- Modify: `api/openapi.json`, `src/shared/api/schema.d.ts`
+- Modify: `src/modules/estadisticas/{formato.ts,PestanaDia.tsx,PestanaEquipo.tsx,PestanaProductividad.tsx,PestanaMetodo.tsx,rutas.tsx}`, `src/modules/estadisticas/rendimiento/RendimientoPage.tsx`
+- Modify: `src/modules/gestion/usuarios/{textos.ts,columnas.tsx,validacion.ts,CambiarRolesDialog.tsx,api.ts,UsuariosPage.tsx}`
+- Modify: `src/shared/lib/enlaces.ts`, `src/app/shell/{navegacion.ts,SubNav.tsx}`, `src/app/router.tsx`
+- Test:
+  - `src/modules/estadisticas/{PestanaDia,PestanaEquipo,PestanaProductividad,PestanaMetodo}.test.tsx`, `formato.test.ts`,
+    `test/datos.ts`, `rutas.test.tsx`;
+  - `src/modules/gestion/usuarios/{columnas,UsuariosPage,validacion,CambiarRolesDialog?}.test.tsx`: los que existan;
+  - `src/app/shell/{navegacion.test.ts,SubNav.test.tsx}`;
+  - `tests/local/{estadisticas.spec.ts,estadisticasFalsas.ts,carga-puntos-visual.spec.ts}`, `tests/e2e/estadisticas.spec.ts`
+    (solo los textos y comentarios de «grupo»).
+
+**Interfaces:**
+- Consumes: `target/openapi.json` de la Tarea 30 (`UsuarioVista.papelEstadistica` y `PapelRequest.papel` como
+  `'TALLER' | 'APOYO'`).
+- Produces:
+  - `Enlace.excepto?: string[]`: rutas, con sus hijas, en las que el enlace no sale activo aunque estén bajo su `to`;
+  - `EntradaEstadisticas()` en `estadisticas/rutas.tsx`;
+  - `useCambiarPapel(): UseMutationResult<void, Error, { idUsu: number; papel: Grupo }>`, que recarga
+    `['estadisticas']` y `['rendimiento']`;
+  - `columnasUsuarios({ …, onCambiarGrupo: (u: UsuarioVista, grupo: Grupo) => void, … })`. Sustituye a
+    `onCambiarPapel`, con la columna `id: 'grupo'`;
+  - fuera `PAPELES` (5) y `MSG_ERROR_PAPEL` de `textos.ts`, `grupoDePapel()` de `validacion.ts`, `NOMBRE_PAPEL` de
+    `formato.ts` y el selector «Grupo» de `CambiarRolesDialog`;
+  - `MSG_ERROR_GRUPO = 'No se pudo cambiar el grupo.'`.
+
+**Decisiones de esta tarea (para confirmar con Imad; van a la decisión de la Tarea 32):**
+- **Un solo control del grupo: el desplegable de la columna «Grupo»** de la tabla de Usuarios (el de la 1.15.0), solo para
+  el ADMIN. RENDIMIENTO ve el texto. Sale el selector «Grupo» de «Cambiar roles». Por qué:
+  - es lo que ya usa el admin en producción desde el 21/12;
+  - es un clic sin abrir ventana, y el estado y el control están en el mismo sitio;
+  - «Cambiar roles» vuelve a ser solo roles, sin dos PUT encadenados en un «Guardar».
+  Se aparta del §12.3 del spec («en Cambiar roles»): la Tarea 32 lo corrige allí. A quien se le da el rol Técnico empieza en
+  Taller (valor por defecto de la columna) y se cambia después en la tabla.
+- **Menú:** se quedan dos enlaces en «Estadísticas»:
+  - «Rendimiento» (1.15.0, ADMIN; su página se titula «Rendimiento del taller»);
+  - «Carga por puntos» (la nuestra, RENDIMIENTO).
+  El título de nuestra página pasa de «Rendimiento» a **«Carga por puntos»**, para que menú y título digan lo mismo. Por qué
+  no una sola entrada, como quiere el spec (§12.2 y §13: las pestañas de la 1.15.0 dentro de nuestra vista y abiertas a
+  RENDIMIENTO):
+  - las dos pantallas tienen permisos distintos;
+  - juntarlas es otro trabajo, fuera de este encargo;
+  - «Rendimiento» ya es el nombre de la de la 1.15.0 en producción;
+  - «Carga por puntos» dice a qué sirve la nuestra: el 100 % del panel, los objetivos y las tablas de puntos.
+  Queda como decisión abierta en la Tarea 32.
+- **El enlace «Rendimiento» no puede llevar `end`:** la 1.15.0 vive en `/estadisticas/dia`, `/equipo`… y con `end` dejaría
+  de salir activo en todas. Por eso se añade `excepto: ['/estadisticas/rendimiento']`: debajo de esa ruta, el enlace se
+  pinta como si tuviera `end`.
+- **`/estadisticas`:**
+  - ADMIN → `/estadisticas/dia`, como hoy;
+  - solo RENDIMIENTO → `/estadisticas/rendimiento` (Minor 8: los favoritos de antes del merge);
+  - los demás → aviso y `/reparaciones`.
+
+- [ ] **Step 1: Contrato**
+
+```bash
+cd /c/Users/dev/Documents/wt/servidor-carga-puntos && mvn -q test -Dtest=OpenApiContractTest 2>&1 | tail -5
+cp target/openapi.json /c/Users/dev/Documents/wt/web-carga-puntos/api/openapi.json
+cd /c/Users/dev/Documents/wt/web-carga-puntos && npm run api:types:offline
+npx tsc --noEmit 2>&1 | head -30
+```
+Expected: errores solo donde se usan los papeles viejos (`columnas.tsx`, `textos.ts`, `CambiarRolesDialog.tsx` y
+fixtures). Se arreglan abajo.
+
+- [ ] **Step 2: Pruebas que fallan**
+
+`src/modules/gestion/usuarios/columnas.test.tsx`. La primera prueba pasa a ser esta. Los fixtures llevan
+`papelEstadistica: 'TALLER'`:
+
+```tsx
+  it('grupo: desplegable Taller/Apoyo con el actual; elegir otro avisa; sin rol Técnico no hay desplegable', async () => {
+    const { onCambiarGrupo } = montar()
+    const combo = within(fila('Persona A')).getByRole('combobox', { name: 'Grupo de Persona A' })
+    expect(combo).toHaveDisplayValue('Taller')
+    expect(within(combo).getAllByRole('option').map((o) => o.textContent)).toEqual(['Taller', 'Apoyo'])
+    await userEvent.selectOptions(combo, 'Apoyo')
+    expect(onCambiarGrupo).toHaveBeenCalledWith(usuarios[0], 'APOYO')
+    const c = within(fila('Persona C'))
+    expect(c.getByText('sin rol Técnico')).toBeInTheDocument()
+    expect(c.queryByRole('combobox')).not.toBeInTheDocument()
+  })
+
+  it('una sola columna de grupo, «Grupo»; con soloHorario se lee y no se cambia', () => {
+    montar({ soloHorario: true })
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).not.toContain('Papel en estadísticas')
+    expect(screen.getByRole('columnheader', { name: 'Grupo' })).toBeInTheDocument()
+    expect(within(fila('Persona A')).getByText('Taller')).toBeInTheDocument()
+    expect(within(fila('Persona A')).queryByRole('combobox')).not.toBeInTheDocument()
+  })
+```
+
+En `montar`, `onCambiarPapel` → `onCambiarGrupo`.
+
+`UsuariosPage.test.tsx`:
+- fuera las 5 pruebas del puente (CRISTAL→Taller…);
+- `CambiarRolesDialog` ya no tiene «Grupo»: `expect(screen.queryByRole('combobox', { name: 'Grupo' })).toBeNull()` al
+  abrirlo;
+- elegir «Apoyo» en la columna manda `PUT …/papel-estadistica {papel: 'APOYO'}` con msw y recarga la lista;
+- si falla, sale «No se pudo cambiar el grupo.».
+
+`src/app/shell/SubNav.test.tsx`:
+
+```tsx
+  it('en /estadisticas/rendimiento solo «Carga por puntos» está activa; en /estadisticas/equipo, «Rendimiento»', () => {
+    const { unmount } = renderConProviders(<SubNav />, { sesion: SESION_ADMIN, ruta: '/estadisticas/rendimiento' })
+    expect(columna().getByRole('link', { name: 'Carga por puntos' })).toHaveAttribute('aria-current', 'page')
+    expect(columna().getByRole('link', { name: 'Rendimiento' })).not.toHaveAttribute('aria-current')
+    unmount()
+    renderConProviders(<SubNav />, { sesion: SESION_ADMIN, ruta: '/estadisticas/equipo' })
+    expect(columna().getByRole('link', { name: 'Rendimiento' })).toHaveAttribute('aria-current', 'page')
+    expect(columna().getByRole('link', { name: 'Carga por puntos' })).not.toHaveAttribute('aria-current')
+  })
+```
+
+`src/modules/estadisticas/rutas.test.tsx`. En el `describe` de las dos pantallas, `RedirigirADia` pasa a
+`EntradaEstadisticas`, fuera de `RequiereAdminEstadisticas`:
+
+```tsx
+  it('/estadisticas: el admin va a la de la 1.15.0 y RENDIMIENTO sin ADMIN a la carga por puntos', () => {
+    const { unmount } = renderConProviders(juntas, { sesion: SESION_ADMIN, ruta: '/estadisticas', patron: '*' })
+    expect(screen.getByText('Rendimiento del taller')).toBeInTheDocument()
+    unmount()
+    renderConProviders(juntas, { sesion: SESION_RENDIMIENTO, ruta: '/estadisticas', patron: '*' })
+    expect(screen.getByText('Carga por puntos')).toBeInTheDocument()
+  })
+  it('/estadisticas sin ninguno de los dos roles: aviso y a /reparaciones', () => {
+    renderConProviders(juntas, { sesion: SESION_SUPER, ruta: '/estadisticas', patron: '*' })
+    expect(screen.getByText('Inicio de reparaciones')).toBeInTheDocument()
+  })
+```
+
+En `juntas`, `<Route path="/estadisticas" element={<EntradaEstadisticas />} />` va fuera del grupo de
+`RequiereAdminEstadisticas`, igual que en el router.
+
+Estadísticas:
+- `test/datos.ts`:
+  - un solo grupo `{ id: 'grupo:taller', nombre: 'Taller', … }`;
+  - papeles `TALLER`/`APOYO`;
+  - `objetivos` con `grupo: 'taller'`.
+- `PestanaProductividad.test.tsx`: `la media de cristal se rotula por su id` pasa a esta:
+
+```tsx
+  it('la barra de la media se rotula «Media del equipo»', async () => {
+    montar(prod)
+    expect(await screen.findByText('Media del equipo')).toBeInTheDocument()
+    expect(screen.queryByText(/cristal/i)).toBeNull()
+  })
+```
+
+- `PestanaDia.test.tsx`, `PestanaEquipo.test.tsx` y `PestanaMetodo.test.tsx`:
+  - fuera las filas `POSVENTA` y la píldora «posventa»;
+  - una prueba por pestaña: «un solo grupo Taller; no sale “Línea de cristal” ni “Reparación (batería…)”».
+
+Run: `VITEST_MAX_WORKERS=3 npx vitest run src/modules/gestion/usuarios src/modules/estadisticas src/app/shell 2>&1 | tail -30`
+Expected: fallan las nuevas.
+
+- [ ] **Step 3: Usuarios**
+
+- `validacion.ts`: fuera `grupoDePapel()` y su comentario del puente. `GRUPOS`, `Grupo` y `ETIQUETA_GRUPO` se quedan.
+- `textos.ts`: fuera `PAPELES`, y `MSG_ERROR_PAPEL` → `MSG_ERROR_GRUPO = 'No se pudo cambiar el grupo.'`.
+- `columnas.tsx`: la columna `papel` pasa a ser esta:
+
+```tsx
+    {
+      id: 'grupo',
+      header: 'Grupo',
+      size: ANCHOS_USUARIOS.grupo,
+      cell: ({ row }) => {
+        const u = row.original
+        if (u.idTec == null || u.papelEstadistica == null) return <span className="text-texto-sub">sin rol Técnico</span>
+        // RENDIMIENTO sin ADMIN lo ve pero no lo cambia (el PUT es solo del admin, spec §9.3).
+        if (soloHorario) return ETIQUETA_GRUPO[u.papelEstadistica]
+        return (
+          <select aria-label={`Grupo de ${u.nombre}`} value={u.papelEstadistica}
+            className="h-7 max-w-full rounded-md border border-borde-input bg-white px-1.5 text-[12.5px]"
+            onChange={(e) => onCambiarGrupo(u, e.target.value as Grupo)}>
+            {GRUPOS.map((g) => <option key={g} value={g}>{ETIQUETA_GRUPO[g]}</option>)}
+          </select>
+        )
+      },
+    },
+```
+
+  `ANCHOS_USUARIOS.papel: 150` → `grupo: 110`. Es el ancho de la columna de TanStack, no un ancho nuevo de CSS. Cambia la
+  captura de escritorio de Usuarios a propósito (Tarea 21).
+- `UsuariosPage.tsx`: `onCambiarPapel` → `onCambiarGrupo: (u, grupo) => { setError(null); mutarPapel({ idUsu: u.idUsu,
+  papel: grupo }, { onError: () => setError(MSG_ERROR_GRUPO) }) }`.
+- `api.ts`, `useCambiarPapel`:
+  - el tipo de `papel` pasa a `Grupo`;
+  - en `onSuccess`, también `void qc.invalidateQueries({ queryKey: ['rendimiento'] })` (literal: un módulo no importa de
+    otro), porque el servidor rehace el mes;
+  - el comentario, sin el puente.
+- `CambiarRolesDialog.tsx`:
+  - fuera el estado `papel`, `papelAntes`, `conGrupo`, `papelCambia`, `useCambiarPapel` y el `<select aria-label="Grupo">`;
+  - `puedeGuardar` vuelve a `roles.length > 0 && rolesCambian && !cambiar.isPending`;
+  - el javadoc dice que el grupo se cambia en la columna «Grupo».
+
+Run: `VITEST_MAX_WORKERS=3 npx vitest run src/modules/gestion/usuarios 2>&1 | tail -15`
+Expected: verde.
+
+- [ ] **Step 4: Estadísticas sin grupos de cristal**
+
+- `formato.ts`: fuera `NOMBRE_PAPEL` (nadie lo usa fuera de sus pruebas).
+- `PestanaDia.tsx` y `PestanaEquipo.tsx`:
+  - fuera `sinRitmo` y la píldora «posventa». El ritmo y el objetivo salen siempre;
+  - en Equipo, la fila de suma «Todo el grupo» → «Todo el equipo».
+- `PestanaProductividad.tsx`:
+  - fuera la píldora «posventa»;
+  - `const etiqueta = b.media ? 'Media del equipo' : b.nombre`.
+  - `CATEGORIAS` se queda: su «Cristal» es la categoría de trabajo (glass, marco y láser), no un grupo.
+- `PestanaMetodo.tsx`:
+  - fuera `GRUPOS`. La tabla de objetivos pinta una `FilaGrupo` «Taller» y las filas de `m.objetivos`;
+  - fuera el texto «posventa: sin objetivo de ritmo»;
+  - la nota de la calibración: «… Cristal: cristales por día de 8 horas en los días de glass (días con el 90 % o más de
+    sus puntos en glass, marco y láser) frente a la referencia de 12.»
+- `tests/local/estadisticasFalsas.ts`: un grupo `grupo:taller` «Taller», papeles `TALLER`, objetivos `grupo: 'taller'`.
+- `tests/local/estadisticas.spec.ts`: lo que busque «Línea de cristal» pasa a «Taller».
+- `tests/e2e/estadisticas.spec.ts`: solo los comentarios y textos de la prueba del apoyo («sale del equipo»). La limpieza
+  ya devuelve el papel que leyó.
+
+Run: `VITEST_MAX_WORKERS=3 npx vitest run src/modules/estadisticas 2>&1 | tail -15`
+Expected: verde.
+
+- [ ] **Step 5: Menú y entrada de `/estadisticas`**
+
+`src/shared/lib/enlaces.ts`:
+
+```ts
+export type Enlace = {
+  to: string
+  label: string
+  icono: LucideIcon
+  badge?: 'pendientes' | 'asignaciones'
+  end?: boolean
+  /** Rutas (con sus hijas) bajo `to` en las que el enlace no sale activo: allí se pinta como si tuviera `end`. Para
+   *  «Rendimiento» (/estadisticas, con sus pestañas /estadisticas/dia…), que no debe encenderse en /estadisticas/rendimiento. */
+  excepto?: string[]
+}
+```
+
+`src/app/shell/SubNav.tsx`:
+- `GrupoLateral` le pasa `pathname` a `EnlaceLateral`;
+- en `EnlaceLateral`:
+
+```tsx
+  const fuera = e.excepto?.some((p) => matchPath({ path: p, end: false }, pathname) !== null) ?? false
+  // …
+    <NavLink to={e.to} end={e.end || fuera} …>
+```
+
+`dentro`, el del grupo, no cambia: en `/estadisticas/rendimiento` se sigue estando dentro de «Estadísticas».
+
+`src/app/shell/navegacion.ts`:
+
+```ts
+  if (tiene(sesion, 'ADMIN'))
+    estadisticas.push({ to: '/estadisticas', label: 'Rendimiento', icono: ChartColumn, excepto: ['/estadisticas/rendimiento'] })
+  if (tiene(sesion, 'RENDIMIENTO')) estadisticas.push({ to: '/estadisticas/rendimiento', label: 'Carga por puntos', icono: Gauge })
+```
+
+`src/modules/estadisticas/rutas.tsx`:
+- fuera `RedirigirADia` como ruta de `/estadisticas`. Se queda para las pestañas desconocidas, que lo usa
+  `EstadisticasPage`;
+- nueva:
+
+```tsx
+/** /estadisticas: el admin va a la 1.15.0 (/estadisticas/dia, con el periodo de la dirección); quien solo tiene
+ *  RENDIMIENTO, a la carga por puntos (sus favoritos de antes del merge); los demás, aviso y /reparaciones. */
+export function EntradaEstadisticas() {
+  const { sesion } = useSession()
+  const { search } = useLocation()
+  const { mostrarError } = useAlerta()
+  const admin = tiene(sesion, 'ADMIN')
+  const rendimiento = tiene(sesion, 'RENDIMIENTO')
+  useEffect(() => {
+    if (!admin && !rendimiento) mostrarError(MSG_SIN_PERMISOS)
+  }, [admin, rendimiento, mostrarError])
+  if (admin) return <Navigate to={{ pathname: '/estadisticas/dia', search }} replace />
+  if (rendimiento) return <Navigate to="/estadisticas/rendimiento" replace />
+  return <Navigate to="/reparaciones" replace />
+}
+```
+
+`src/app/router.tsx`:
+- `{ path: '/estadisticas', element: <EntradaEstadisticas /> }` sale de los hijos de `RequiereAdminEstadisticas`;
+- dentro se queda solo `/estadisticas/:pestana`.
+
+`src/modules/estadisticas/rendimiento/RendimientoPage.tsx`: `<h1 …>Rendimiento</h1>` → `Carga por puntos`. Cambiar las
+pruebas que busquen el título.
+
+En el móvil: no hay anchos nuevos. El menú del móvil reutiliza `GrupoLateral`, así que el arreglo del enlace también vale
+allí.
+
+Run: `VITEST_MAX_WORKERS=3 npx vitest run src/app src/modules/estadisticas 2>&1 | tail -15`
+Expected: verde.
+
+- [ ] **Step 6: Todo**
+
+```bash
+cd /c/Users/dev/Documents/wt/web-carga-puntos
+grep -rnE "NO_CUENTA|POSVENTA|CRISTAL|Línea de cristal|grupo:cristal|grupo:reparacion|grupoDePapel|Papel en estadísticas" src tests | grep -v "schema.d.ts"
+npm run typecheck && npm run lint
+VITEST_MAX_WORKERS=3 npx vitest run 2>&1 | tail -8
+```
+Expected:
+- el grep, vacío;
+- `typecheck` limpio y `lint` sin errores (los avisos de antes);
+- vitest en verde salvo el conocido de `PedidosFiltros` («con menos de 2 caracteres…»).
+
+La prueba visual de escritorio se renueva en la Tarea 21, porque cambian el menú, la columna de Usuarios, los grupos de
+Estadísticas y el título.
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add -A api src tests
+git commit -m "feat(estadisticas): un solo equipo en las pantallas de la 1.15.0, una columna «Grupo» en Usuarios y el menu de Estadisticas sin dos enlaces activos"
+```
+
+---
+
+### Task 32: Documentación del equipo único (raíz)
+
+**Cambia:**
+- la documentación de la 1.15.0: `docs/modulos/estadisticas.md`;
+- la de usuarios: `docs/modulos/usuarios-y-roles.md`;
+- la nuestra (Tarea 21): `docs/modulos/rendimiento-y-carga.md` y `docs/decisiones/2026-12-17-carga-por-puntos.md`;
+- el spec.
+
+**Leer antes:**
+- lo que dejaron las Tareas 29-31 (sus commits);
+- el informe y la revisión del merge (Important 1 y Minor 1);
+- `docs/decisiones/2026-12-15-estadisticas-foto-en-memoria.md` (la forma de una decisión);
+- los §8 y §9 de `docs/modulos/estadisticas.md`.
+
+**Files** (worktree `C:\Users\dev\Documents\wt\docs-carga-puntos`):
+- Modify: `docs/modulos/estadisticas.md`, `docs/modulos/usuarios-y-roles.md`, `docs/modulos/rendimiento-y-carga.md`,
+  `docs/decisiones/2026-12-17-carga-por-puntos.md`
+- Create: `docs/decisiones/2026-12-21-estadisticas-un-solo-equipo.md`
+- Modify: `docs/superpowers/specs/2026-12-17-carga-por-puntos-design.md` (§9.3, §11.1, §12.2, §12.3, §13 y §15)
+- Modify: `docs/modulos/web-en-el-movil.md`, solo si su fila de Estadísticas nombra el título «Rendimiento» de nuestra
+  página
+
+**Interfaces:**
+- Consumes: el comportamiento final de las Tareas 29-31.
+- Produces: documentación sin nombres ni cifras de la empresa. En los ejemplos, «Técnico A». Las cifras de la comparación
+  con el programa externo (1 493 de 1 510) ya están publicadas en el doc de la 1.15.0 y se pueden citar.
+
+- [ ] **Step 1: `docs/modulos/estadisticas.md`**
+
+- **§1 Quién lo ve:** colores y «sin color»: fuera la posventa; el apoyo, sin color.
+- **§3.5 «Grupos, papeles y objetivos» → «Equipo y apoyo»:**
+  - la tabla de cinco filas pasa a dos: `TALLER` (equipo: ritmo, objetivo y colores) y `APOYO` (cuenta en los teléfonos
+    del taller, no en jornadas, medias ni objetivo);
+  - un párrafo: «no hay línea de cristal aparte: glass, marco y láser se igualan cada mes con la reparación (rendimiento,
+    §10.3 del spec de la carga por puntos) y la foto puntúa con esa tabla»;
+  - el objetivo de cada técnico se compara con el resto del taller;
+  - la conversión del 21/12 (REPARACION/CRISTAL → TALLER; APOYO/POSVENTA/NO_CUENTA → APOYO).
+- **§3.6:**
+  - la fila «Cristal» de la calibración se mide en los días de glass de todo el taller, con su definición;
+  - «Cómo anota»: del taller, con 20 teléfonos R o más; «Media del taller».
+- **§3.7 Controles:** fuera el de «No cuenta».
+- **§4 La foto en memoria:**
+  - la lista de quién llama a `invalidar()` (Minor 1) suma `RendimientoService`: puntos por fila (también si falla a
+    medias), calibración e igualación de la tarea de cada hora;
+  - «la foto lee `Dificultad_puntos.PUNTOS` tal cual: los valores igualados y los puestos a mano».
+- **§6 Base de datos:**
+  - en el `erDiagram`, `Tecnico.PAPEL_ESTADISTICA` es `enum TALLER_APOYO`;
+  - `Dificultad_puntos` con `PUNTOS_ERP`, `A_MANO`, `CALCULADO_AT`;
+  - fuera la línea del relleno inicial de cinco valores. En su lugar, la conversión y las copias `Tecnico_papel_antes` /
+    `Dificultad_puntos_antes`.
+- **§7 Web:**
+  - un grupo «Taller» en cada pestaña;
+  - Usuarios con la columna «Grupo» (Taller/Apoyo, solo ADMIN);
+  - el menú con «Rendimiento» y «Carga por puntos».
+- **§8 Diferencias con el programa externo.** Filas nuevas:
+  - «Un solo equipo: el programa externo separa la línea de cristal; el ERP la mete en el taller con la escala igualada»
+    → siempre;
+  - «Glass, marco y láser valen v7 × factor del mes, no la v7» → siempre;
+  - «Desde la primera hora tras el despliegue de la carga por puntos, la calibración automática cambia los valores
+    medibles por tiempo («otro» sube de 0,75 a ~1,2) y la igualación cambia glass, marco y láser. La comparación de la
+    1.15.0 (1 493 de 1 510) deja de valer; para comparar, el programa externo y el ERP tienen que usar la misma tabla. Lo que
+    se quiera conservar se fija a mano (A_MANO)» → siempre (decisión de Imad, 21/12);
+  - la fila de NO_CUENTA pasa a «el apoyo (antes también “no cuenta”) cuenta en los teléfonos del taller».
+- **§9 Qué mirar:**
+  - fuera «su papel es NO_CUENTA»;
+  - nueva: «una cifra de glass cambió el día 1: es la igualación (Log `IGUALACION_GLASS`)»;
+  - nueva: «cambiaron todas las cifras la primera hora: calibración (Log `CALIBRACION_PUNTOS`)».
+
+- [ ] **Step 2: `usuarios-y-roles.md`, el módulo y la decisión nuestros**
+
+- `docs/modulos/usuarios-y-roles.md`:
+  - una sola columna «Grupo» (Taller/Apoyo), con el desplegable solo para el ADMIN;
+  - fuera el enum de 5 valores y el punto «provisional» del puente;
+  - «Cambiar roles» ya no lleva grupo.
+- `docs/modulos/rendimiento-y-carga.md`:
+  - el párrafo «Junto a la 1.15.0 (provisional)» se sustituye por «Las Estadísticas de la 1.15.0 usan el mismo grupo y la
+    misma tabla (igualada)»;
+  - las dos pantallas en el menú;
+  - la primera hora tras el despliegue (calibración e igualación cambian las cifras de las dos pantallas; fijar a mano lo que
+    se quiera conservar);
+  - la migración nueva y su vuelta atrás (`vuelta-atras-carga-puntos.sql`);
+  - el registro trae `EDITAR_PUNTOS`.
+- `docs/decisiones/2026-12-17-carga-por-puntos.md`, consecuencias:
+  - la conversión de papeles;
+  - la calibración del despliegue (aceptada por Imad el 21/12);
+  - el enlace a la decisión nueva.
+
+- [ ] **Step 3: Decisión nueva `docs/decisiones/2026-12-21-estadisticas-un-solo-equipo.md`**
+
+Con la forma de las otras (contexto, decisión, alternativas, consecuencias):
+- **Contexto:**
+  - la 1.15.0 copió el modelo del programa externo: grupos Reparación y Línea de cristal, posventa sin objetivo, «no cuenta»;
+  - la carga por puntos decidió el 18/12 un solo equipo con la escala igualada;
+  - las dos convivían con un puente desde el merge del 21/12.
+- **Decisión (Imad, 21/12):**
+  - un solo equipo, Taller, y el apoyo aparte, también en las Estadísticas;
+  - conversión REPARACION/CRISTAL → TALLER y APOYO/POSVENTA/NO_CUENTA → APOYO;
+  - todo sale en la misma versión.
+- **Por qué se deja el modelo del programa externo:**
+  - hay técnicos que hacen glass y reparación: un grupo fijo por persona compara sus días con la línea equivocada;
+  - la causa de separar era la escala, y la igualación mensual la arregla (un día completo vale lo mismo en las dos líneas);
+  - dos modelos en el mismo ERP darían dos «rendimientos» distintos para la misma persona;
+  - posventa vuelve cuando el ERP tenga las revisiones.
+- **Alternativas descartadas:**
+  - mantener los cinco papeles con el puente (dos verdades);
+  - una 1.15.x aparte (dos despliegues que tocan lo mismo).
+- **Consecuencias:**
+  - se pierde la coincidencia con el programa externo (§8 de `estadisticas.md`);
+  - la fila «Cristal» de la calibración pasa a días de glass;
+  - quien estaba en «no cuenta» pasa a apoyo y su trabajo suma en los teléfonos del taller. Los inactivos sin rol Técnico
+    no se pueden cambiar desde la web: quedan en apoyo;
+  - un solo control del grupo, la columna de Usuarios. Se aparta del §12.3 del spec;
+  - el límite conocido: se igualan líneas, no personas.
+- **Decisiones técnicas** de las Tareas 29-31, una línea cada una:
+  - la marca «a mano» de lo que el admin cambió;
+  - las copias `*_antes`;
+  - `grupos` sigue siendo una lista de un elemento;
+  - fuera el control «No cuenta»;
+  - «Cómo anota» con 20 teléfonos R;
+  - `excepto` en el menú;
+  - `/estadisticas` según el rol.
+
+- [ ] **Step 4: El spec**
+
+En `docs/superpowers/specs/2026-12-17-carga-por-puntos-design.md`:
+- **§9.3:** «el grupo se cambia en la columna «Grupo» de Gestión › Usuarios, solo el ADMIN»;
+- **§12.3:** lo mismo, y fuera «Selector «Grupo» en Cambiar roles»;
+- **§11.1:** la migración va sobre la base de la 1.15.0 (conversión, copias, sin pisar valores) y tiene vuelta atrás en su
+  fichero;
+- **§12.2 y §13:**
+  - las Estadísticas de la 1.15.0 ya usan Taller/Apoyo y la tabla igualada (hecho el 21/12);
+  - queda abierto juntar las dos pantallas y abrirlas a RENDIMIENTO;
+- **§15:** el punto 3 dice que la base inicial cambia las cifras de las Estadísticas en la primera hora.
+
+- [ ] **Step 5: Commit**
+
+```bash
+cd /c/Users/dev/Documents/wt/docs-carga-puntos
+git add docs/modulos docs/decisiones docs/superpowers/specs/2026-12-17-carga-por-puntos-design.md
+git commit -m "docs(estadisticas): un solo equipo Taller y Apoyo con la escala de glass igualada, la calibracion del despliegue y decision de dejar el modelo del programa externo"
+```
+
+---
+
 ## Cierre
 
 ### Task 21: Documentación, E2E, prueba visual y estado
 
-**Orden:** se hace **la última**, después de la 28. Recoge también lo del 18/12 (Tareas 22-28).
+**Orden:** se hace **la última**, después de la 32. Recoge también lo del 18/12 (Tareas 22-28) y lo del 21/12 (Tareas 29-32).
+
+**Ampliación del 21/12 (después de las Tareas 29-32).** Lo de abajo se añade a los Steps 2, 3 y 5 y al guion; lo demás de
+la tarea sigue igual. **Leer antes:** los commits de las Tareas 29-32, `tests/e2e/estadisticas.spec.ts` (web; su `afterAll`
+devuelve el papel que leyó) y el guion `C:\Users\dev\Documents\Apuntes\preprod\carga-puntos-preprod.md` tal como lo dejó la
+Tarea 29.
+
+- **Files, además:**
+  - Modify (web): `tests/e2e/estadisticas.spec.ts`
+  - Modify (fuera de los repos): `C:\Users\dev\Documents\Apuntes\preprod\carga-puntos-preprod.md`
+- **Step 2, además:**
+  - en `carga-puntos.spec.ts`, la prueba «la vista: cuatro pestañas» entra por **`/estadisticas/rendimiento`**: con ADMIN,
+    `/estadisticas` lleva ahora a la 1.15.0 (`/estadisticas/dia`, Tarea 31). Se añade al final: «con ADMIN, `/estadisticas`
+    → `/estadisticas/dia` con el título «Rendimiento del taller»; en el menú, solo «Carga por puntos» lleva
+    `aria-current` en `/estadisticas/rendimiento`»;
+  - en `tests/e2e/estadisticas.spec.ts`, una prueba más (solo lee):
+
+```ts
+test('un solo equipo: «Taller», sin «Línea de cristal»', async ({ page }) => {
+  // adm: GET /api/estadisticas/equipo?periodo=ult7&agrupacion=semana (los parámetros que use ya la spec) →
+  //   grupos.length 1, grupos[0].id 'grupo:taller', grupos[0].nombre 'Taller';
+  //   ninguna fila con papel distinto de TALLER en grupos[0].tecnicos y ninguna fila de apoyo con papel distinto de APOYO
+  // adm: GET /api/estadisticas/metodo → todos los objetivos con grupo 'taller'
+  // login de ADMIN por la pantalla, /estadisticas/equipo → se ve «Taller» y no se ve «Línea de cristal» ni «posventa»
+})
+```
+
+    Y el comentario de la prueba que pone a E2E_TEC_PRUEBA en `APOYO` pasa a «sale del equipo» (lo dejó la Tarea 31; aquí
+    se comprueba que su `afterAll` devuelve `TALLER` o `APOYO`, lo que leyó).
+
+  Run: `npx eslint tests/e2e && npx playwright test --list tests/e2e/carga-puntos.spec.ts tests/e2e/estadisticas.spec.ts`
+  Expected: sin errores; la lista con la prueba nueva.
+- **Step 3, además:** las referencias de escritorio **se renuevan sobre la rama ya mezclada con main** (servidor `9719a5c`
+  o posterior, web `a0d9e43` o posterior): las de antes del merge no valen. Cambian a propósito, y se dice en el commit:
+  - el menú de Estadísticas (dos enlaces, uno activo) y el título «Carga por puntos» de nuestra página;
+  - Gestión › Usuarios: la columna «Grupo» (110 px) en vez de «Papel en estadísticas», y «Cambiar roles» sin «Grupo»;
+  - las cuatro pestañas de la 1.15.0 con un solo grupo «Taller» (Hoy/Ayer, Equipo, Productividad y Datos y método), a 1280
+    y a 390 px: a 390, nada desplaza la página de lado.
+  Todo lo demás, **0 px** contra las referencias de main.
+- **Step 5, además:** la línea de `versiones.md` **sin número**: «carga por puntos + Estadísticas a un solo equipo (las dos
+  juntas, sin 1.15.x)». Sin reservar nada: la 1.16.0 (Stock móvil) y la 1.17.0 (Pedidos móvil) ya están cogidas; el
+  número lo decide Imad.
+- **Guion de preprod y de producción** (`Apuntes/preprod/carga-puntos-preprod.md`, y lo mismo en `Apuntes/prod-<versión>.md`):
+  1. **P0** lo hizo la Tarea 29 (migración para la base de la 1.15.0, vuelta atrás y comprobación). **P1b**, su
+     comprobación a mano en un esquema aparte, va antes del P2.
+  2. **Orden: la migración antes del servidor.** Con los cinco papeles en la base, el servidor nuevo falla al leerlos
+     (`Papel.valueOf`) en Estadísticas y en el rendimiento; el de la 1.15.0 falla igual con `TALLER`/`APOYO`. Por eso, entre la migración y el
+     servidor nuevo no se deja pasar tiempo, y la vuelta atrás va siempre **antes** de arrancar el servidor anterior.
+  3. **Antes de la primera vuelta de la tarea de cada hora**, con el servidor nuevo recién arrancado (tiene 3 minutos), se
+     guardan los valores de las claves que mide el ERP:
+
+```bash
+M <<'SQL'
+SELECT CLAVE, PUNTOS, PUNTOS_ERP, A_MANO FROM Dificultad_puntos
+ WHERE CLAVE IN ('bateria','chasis','pantalla','camara','tapa','puerto_carga','face_id','digitalizador','otro','pulido',
+                 'abrir','cerrar','glass','marco','laser') ORDER BY CLAVE;
+SQL
+```
+
+     Si el servidor tarda más en arrancar que esos 3 minutos, vale la vista previa de la migración (son los mismos
+     `PUNTOS`).
+  4. **Después de la primera vuelta (P3)**, la misma consulta, más `CALIBRACION_PUNTOS` e `IGUALACION_GLASS` en el Log:
+     - se apunta en «Resultado» cada clave que cambió, con antes y después. Se espera «otro» de 0,75 a ~1,2, y glass, marco
+       y láser × el factor;
+     - las de `A_MANO` 1 no pueden haber cambiado;
+     - se comprueba que Estadísticas › Equipo ha cambiado (la foto se rehízo: `8a19710` y la Tarea 30).
+  5. **Aviso a Imad, nada más desplegar en producción:** las cifras de Estadísticas cambian desde la primera hora y ya no
+     coinciden con el programa externo (decisión del 21/12). Si quiere conservar algún valor de antes, lo fija a mano en
+     Estadísticas › Carga por puntos › Puntos por fila (queda `A_MANO`) **justo después** de esa primera vuelta, con la
+     tabla del punto 3 delante. Después, quién es Apoyo (marcarlo rehace el mes): hay unos 4 más que marcar.
+  6. **P6, `comparar-carga.py`:** se compara con el programa externo usando la tabla que tenga el ERP **después** de la
+     primera vuelta. Si el programa externo sigue con la v7, las diferencias de glass, marco, láser y las medibles se
+     explican por la tabla, no son fallos (`estadisticas.md` §8).
+  7. **Vuelta atrás:** `sql/vuelta-atras-carga-puntos.sql`, con el servidor nuevo ya parado, y después el servidor y la web
+     de la 1.15.0 (los tags `v1.15.0`). Su vista previa dice qué valores cambiados desde el despliegue se pierden.
 
 **Files:**
 - Create (servidor): `docs/modulos/rendimiento-y-carga.md`, `docs/decisiones/2026-12-17-carga-por-puntos.md`
