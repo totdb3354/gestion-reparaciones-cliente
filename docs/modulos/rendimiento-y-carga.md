@@ -90,7 +90,7 @@ están en el código: cambiarlas es una versión.
 
 ### 2.2 Valores y reglas (`Puntos`)
 
-Valores de partida (v7, los que deja la migración). Desde el despliegue los calcula el ERP (§6) y se pueden fijar a mano:
+Valores de partida (v7; la migración solo añade los que falten y nunca pisa los que ya hay). Desde el despliegue los calcula el ERP (§6) y se pueden fijar a mano:
 
 | Tarea | Puntos | Tarea | Puntos |
 |---|---|---|---|

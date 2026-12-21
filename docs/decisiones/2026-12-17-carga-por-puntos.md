@@ -92,8 +92,10 @@ y la glass automática le repartía trabajo. Se decide:
 ## Consecuencias
 
 - La migración va **antes** que el servidor nuevo: el guardado del formulario escribe en `Ausencia`.
-- Al desplegar, los valores de `Dificultad_puntos` pasan a la v7 y después los calcula el ERP. La vista previa de la migración
-  guarda los de antes para volver atrás.
+- Al desplegar, **no se pisa ningún valor de `Dificultad_puntos.PUNTOS`**: la migración solo añade (`INSERT IGNORE`) las claves
+  v7 que falten. Lo que no coincide con la v7 ni con el último valor del ERP, en las claves que calcula el ERP, se marca
+  `A_MANO`; el resto lo calcula el ERP. Las copias de antes van a las tablas `Tecnico_papel_antes` y `Dificultad_puntos_antes`,
+  que usa la vuelta atrás (la vista previa de la migración solo lee).
 - Esta versión y la de Estadísticas base hacen las mismas tres cosas: el motor v7, la tabla de puntos con tres decimales y el
   grupo del técnico. Al principio esta iba primero y aquella las reutilizaba. El 18/12 se cambió el orden y salió antes
   Estadísticas base (1.15.0, en producción el 21/12). Del código queda **un solo motor** y **un solo grupo**; las dos pantallas
