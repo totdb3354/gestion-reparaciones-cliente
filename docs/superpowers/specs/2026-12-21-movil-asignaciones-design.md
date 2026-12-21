@@ -74,8 +74,8 @@ Una por asignación, en el orden de la tabla (urgentes → con cliente → resto
 - **Línea 2:** el modelo (`descripcionTrabajo`).
 - **Línea 3:** el **botón del técnico** («Nombre ▾», 44 px de alto). En solo lectura, el nombre como texto.
 - **Debajo:** los avisos de estado (`BadgesEstadoPendiente`: urgente, «Llegó HH:mm», etc.), el cliente, el comentario
-  (`TextoExpandible`: se abre al tocarlo si es largo) y «dd/MM HH:mm · por X» (fecha de asignación y quién asignó; «—» sin
-  asignador).
+  completo (como en Pendientes, 1.9.0: en una tarjeta cabe y se lee sin tocar) y «dd/MM HH:mm · por X» (fecha de asignación y
+  quién asignó; «—» sin asignador).
 - Tocar la tarjeta la selecciona (fondo de la fila seleccionada), como en la tabla.
 
 ### Hoja de técnicos
