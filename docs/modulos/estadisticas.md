@@ -189,7 +189,7 @@ sequenceDiagram
 ```
 
 - **Vale 5 minutos** (`EstadisticasService.VIGENCIA`). La web lo dice en la cabecera: «calculado a las HH:MM, se actualiza
-  cada 5 minutos o al cambiar valores, papeles u horarios».
+  cada 5 minutos o al cambiar valores, papeles u horarios» (el texto sigue diciendo «papeles»: son los grupos Taller y Apoyo).
 - **Se rehace al momento** si cambia algo que la afecta. Lo avisan con `EstadisticasService.invalidar()`, **después de
   confirmar la escritura** (fuera de la transacción, para que la foto nueva no lea lo de antes):
   - `DificultadController` (valores de puntos);
@@ -300,6 +300,8 @@ Módulo `src/modules/estadisticas`:
 Cada pestaña enseña su propio error con «Reintentar» y «Cargando…» solo al cambiar de periodo o de día.
 
 - **Un grupo «Taller»** en cada pestaña (Equipo, Productividad, Datos y método) y el apoyo aparte, sin la «Línea de cristal».
+  Los textos que quedan: la fila de totales de Equipo y Productividad dice «Todo el equipo»; en Datos y método, la columna de
+  objetivos sigue llamándose «Resto del grupo» (es el resto del taller) y la media de «Cómo anota» es «Media del taller».
 - **Gestión › Usuarios** lleva la columna «Grupo» (Taller o Apoyo), con el desplegable solo para el ADMIN.
 - **El menú** de Estadísticas tiene «Rendimiento» (esta pantalla, ADMIN) y «Carga por puntos» (la de
   [rendimiento-y-carga.md](rendimiento-y-carga.md), RENDIMIENTO); solo uno sale activo. `/estadisticas` lleva a Hoy / Ayer al ADMIN
