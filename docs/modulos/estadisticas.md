@@ -321,7 +321,7 @@ el programa externo sí cuenta y redondeos de horas extra (segundos frente a min
 
 | # | Subproyecto | Qué añade |
 |---|---|---|
-| 2 | Captura en el taller | Motivo del cambio de pantalla, «rota en glass», «pendiente de pantalla», «otro» de una lista |
+| 2 | Captura en el taller | **En rama (21/12):** solo «Pantalla rota» (Rota en glass / Rota al abrir) en el formulario de glass, guardada en la asignación de glass con a quién se carga. Descartados: motivo en la fila Pantalla, «pendiente de pantalla», «otro» de una lista ([spec](../superpowers/specs/2026-12-21-captura-taller-design.md)) |
 | 3 | Calidad | Pantallas rotas y reincidencia; pestaña Calidad |
 | 4 | Revisiones de NSYS | Revisiones de entrada en los puntos; pestaña «Lo que llega» |
 | 5 | Proveedores | Pestaña Proveedores |
