@@ -41,8 +41,8 @@ flowchart TD
 | Pantalla | Versión |
 |---|---|
 | Pendientes de los técnicos (Reparaciones, Glass, Pulidos): tarjetas, hoja «⋯» (`HojaAcciones`), barra de Pulidos | 1.9.0 |
-| Formulario de reparación (Añadir y Editar): lista de componentes que se abren (`LineaComponente`), cabecera y zona de guardar fijas, opciones de los combos a 44 px | 1.13.0 |
-| Stock de teléfonos (Móviles por pasos con la hoja «Filtros», Por pasar a NSYS y Qué revisar en tarjetas) y el detalle del IMEI (ficha en columna, trabajos en tarjetas con «⋯») | 1.15.0 |
+| Formulario de reparación (Añadir y Editar): lista de componentes que se abren (`LineaComponente`), cabecera y zona de guardar fijas, opciones de los combos a 44 px | 1.14.0 |
+| Stock de teléfonos (Móviles por pasos con la hoja «Filtros», Por pasar a NSYS y Qué revisar en tarjetas) y el detalle del IMEI (ficha en columna, trabajos en tarjetas con «⋯») | 1.16.0 |
 
 ## Dónde está
 
@@ -55,12 +55,12 @@ flowchart TD
 - API falsa para las pruebas locales: `tests/local/apiFalsa.ts` (con sesión de técnico o supertécnico y pendientes
   inventados en `tests/local/pendientesFalsos.ts`).
 - Pruebas: `tests/local/movil-base.spec.ts` y `tests/local/movil-pendientes.spec.ts` (móvil, 390×844; el desborde se mide
-  en `main`) y `tests/local/escritorio-intacto.spec.ts` (escritorio: 78 capturas desde la 1.15.0, 26 por ancho: lo de la
+  en `main`) y `tests/local/escritorio-intacto.spec.ts` (escritorio: 78 capturas desde la 1.16.0, 26 por ancho: lo de la
   1.6.0 más las pestañas de Pendientes con filas y Pulidos como supertécnico, el formulario de reparación abierto, Stock de
   teléfonos con datos en sus tres vistas y el detalle de un IMEI). Las capturas de referencia están fuera del
   repo, en la carpeta que indica `ESCRITORIO_REF`.
-- Formulario de reparación (1.13.0; se hizo como 1.12.0 y se renumeró el 17/12): `VistaMovilFormulario` y `LineaComponente` (`src/modules/taller/formulario/`; el estado de qué líneas están abiertas es `lineasAbiertas` y la marca/clase por estado de la fila, `presentacionFila`, se comparte con la tabla del escritorio); `ComboNavy` con la opción `grande` (en el móvil el botón y las filas de la lista a 44 px); prueba `tests/local/movil-formulario.spec.ts` y, en `escritorio-intacto.spec.ts`, el formulario abierto y con una pieza elegida.
-- Stock de teléfonos (1.15.0): `MovilesMovil` (Móviles por pasos: modelos → capacidad, pestañas y tabla color × grado con el
+- Formulario de reparación (1.14.0; se hizo como 1.12.0, se renumeró a 1.13.0 el 17/12 y a 1.14.0 el 19/12, cuando la 1.13.0 fue el color de la cuenta): `VistaMovilFormulario` y `LineaComponente` (`src/modules/taller/formulario/`; el estado de qué líneas están abiertas es `lineasAbiertas` y la marca/clase por estado de la fila, `presentacionFila`, se comparte con la tabla del escritorio); `ComboNavy` con la opción `grande` (en el móvil el botón y las filas de la lista a 44 px); prueba `tests/local/movil-formulario.spec.ts` y, en `escritorio-intacto.spec.ts`, el formulario abierto y con una pieza elegida.
+- Stock de teléfonos (1.16.0): `MovilesMovil` (Móviles por pasos: modelos → capacidad, pestañas y tabla color × grado con el
   color fijo a la izquierda), `TarjetaMovil` (un IMEI), `HojaFiltros` (los filtros en una hoja desde abajo) y `TarjetaFila`
   (`Columna<T>`, `TarjetaFila`, `ListaFilas`: las tablas de Por pasar a NSYS y de Qué revisar en tarjetas, a partir de las
   mismas columnas) en `src/modules/telefonos/stock/`; las celdas e interruptores compartidos con el escritorio en
@@ -71,8 +71,8 @@ flowchart TD
 - API falsa: lo del armazón responde datos vacíos válidos y lo de cada pantalla 404; `esperarCarga` acepta los diálogos «Error».
 - Specs: `docs/superpowers/specs/2026-12-14-movil-fase0-design.md` (1.6.0),
   `docs/superpowers/specs/2026-12-15-movil-pendientes-design.md` (1.9.0),
-  `docs/superpowers/specs/2026-12-15-movil-formulario-design.md` (1.13.0) y
-  `docs/superpowers/specs/2026-12-17-movil-stock-telefonos-design.md` (1.15.0).
+  `docs/superpowers/specs/2026-12-15-movil-formulario-design.md` (1.14.0) y
+  `docs/superpowers/specs/2026-12-17-movil-stock-telefonos-design.md` (1.16.0).
 
 ## Huecos conocidos y pruebas en preproducción
 
@@ -80,5 +80,5 @@ flowchart TD
 - Panel de notificaciones con pestañas de alto fijo: mirarlo apaisado.
 - Con un móvil en preproducción: ventana con el panel de carga abierto y minimizado; notificaciones apaisado; rastro del IMEI y
   aviso breve; `FormularioReparacion` desplazado; barra superior con «NSYS sin datos».
-- Detalle del IMEI (1.15.0): los filtros de selección múltiple y de fechas son los comunes (alto 40 px, letra 12 px):
+- Detalle del IMEI (1.16.0): los filtros de selección múltiple y de fechas son los comunes (alto 40 px, letra 12 px):
   mirarlos en un iPhone real; descargar el Excel de Qué revisar en el iPhone.
