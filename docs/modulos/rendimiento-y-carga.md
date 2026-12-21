@@ -17,7 +17,7 @@ solo una sale activa. Por qué siguen siendo dos, y cuándo se juntan:
 
 **La primera hora tras el despliegue.** La tarea de cada hora hace la base inicial sola: calibra la tabla de puntos (§5) y
 después iguala glass, marco y láser (§6.2). **Las cifras de las dos pantallas cambian en esa hora** (por ejemplo, «otro» sube
-de 0,75 a ~1,2) y la coincidencia de la 1.15.0 con el programa externo (1 493 de 1 510) se pierde. Se aceptó así (Imad,
+de 0,75 a ~1,2 estimado, aún sin medir) y la coincidencia de la 1.15.0 con el programa externo (1 493 de 1 510) se pierde. Se aceptó así (Imad,
 21/12). Quien quiera conservar un valor lo **fija a mano** nada más desplegar: lo puesto a mano manda y no se pisa. El Log
 guarda los valores de antes y de después (`CALIBRACION_PUNTOS`, `IGUALACION_GLASS`).
 
@@ -374,12 +374,15 @@ flowchart TD
   desde la copia, los `PUNTOS` de la copia, `A_MANO` a 0 y lo del ERP a `NULL`, y borra la marca de calibración
   (`CALIBRACION_MES`) y las filas de `Igualacion_glass`. Las tablas nuevas se quedan (no molestan). Las copias se renombran a
   `*_devuelto`, para poder volver a migrar. Lo que cambió desde el despliegue se pierde.
+- **Quien tiene solo RENDIMIENTO se queda sin roles:** la vuelta atrás borra todas las filas `RENDIMIENTO` de `Usuario_Rol` y deja el ENUM con tres valores. Antes de lanzarla, se lista quién tiene RENDIMIENTO (la vista previa del script enseña a quien lo tiene como único rol) y se le da otro rol o se le desactiva desde la web; después, a quien lo necesite se le devuelven sus roles a mano.
 - **Comprobación:** `sql/comprobar-carga-puntos.sql` (solo lee), en cualquier momento.
+- **Si se para a medias:** la cabecera del script dice qué hacer según dónde (entre las dos copias, o después de ellas con
+  `Tecnico` bloqueada). El primer paso tras las copias es `ALTER TABLE Usuario_Rol` (añade `RENDIMIENTO`).
 
 | Tabla | Qué |
 |---|---|
 | `Usuario_Rol.ROL` | Añade `RENDIMIENTO` al final del ENUM |
-| `Dificultad_puntos` | `PUNTOS` en `DECIMAL(5,3)` con los valores v7; columnas `PUNTOS_ERP`, `A_MANO`, `MINUTOS`, `CASOS`, `CALCULADO_AT`; diez claves nuevas (`laser`, `puerto_carga`, `face_id`, `digitalizador`, `revision`, `comb_segunda`, `comb_bateria_chasis`, `comb_tope_otro`, `comb_tope_telefono`, `union_dias`) |
+| `Dificultad_puntos` | Columnas nuevas `PUNTOS_ERP`, `A_MANO`, `MINUTOS`, `CASOS`, `CALCULADO_AT`. El tipo `DECIMAL(5,3)` y las 21 claves ya los trae la 1.15.0: la migración solo añade (`INSERT IGNORE`) las que falten con su v7 y **nunca pisa `PUNTOS`**; lo que el admin cambió desde la 1.15.0 en las claves que calcula el ERP queda `A_MANO` |
 | `Tecnico.PAPEL_ESTADISTICA` | `ENUM('TALLER','APOYO') NOT NULL DEFAULT 'TALLER'` |
 | `Carga_estimacion` | Una fila por tipo (`NORMAL`, `CHASIS`, `GLASS`, `PULIDO`) con vigente, ERP, a mano, casos y fecha |
 | `Objetivo_mes` | Por mes y técnico: grupo, puntos y jornadas de la ventana, nivel, si usa la mediana, media y mejor del equipo, objetivo |
@@ -401,7 +404,7 @@ flowchart TD
 | `POST /api/rendimiento/calculadora` | RENDIMIENTO | Puntos de un teléfono con las claves pulsadas, línea a línea |
 | `GET /api/rendimiento/ritmo?desde&hasta&v7` | RENDIMIENTO | Puntos y jornadas de cada técnico en un rango de hasta 400 días (también de quien ya no está), para comparar con el programa externo |
 | `GET /api/rendimiento/escala-glass?desde&hasta&v7` | RENDIMIENTO | R, G, sus días y el factor de un rango |
-| `PUT /api/usuarios/{idUsu}/papel-estadistica` | ADMIN | `{papel: "TALLER" | "APOYO"}`; rehace el mes |
+| `PUT /api/usuarios/{idUsu}/papel-estadistica` | ADMIN | `{papel: "TALLER" \| "APOYO"}`; rehace el mes |
 | `GET /api/usuarios` | ADMIN, RENDIMIENTO | La lista; cada técnico con `papelEstadistica`, `ausenteHoy` y el próximo tramo (`ausenciaDesde`, `ausenciaHasta`) |
 | `GET` / `PUT` / `DELETE /api/usuarios/{idUsu}/horario…` | ADMIN, RENDIMIENTO | El horario de la 1.11.0 |
 | `GET /api/usuarios/{idUsu}/ausencias?desde&hasta` | ADMIN, RENDIMIENTO | Para el calendario (rango de hasta 62 días): días marcados, días con trabajo (hora de la primera línea), festivos, días sin horario, tramos desde 90 días atrás y cuántos quedan de hoy en adelante |

@@ -262,6 +262,8 @@ erDiagram
         decimal PUNTOS "DECIMAL(5,3), el valor vigente"
         decimal PUNTOS_ERP "último cálculo del ERP"
         bool A_MANO "fijado a mano: manda"
+        decimal MINUTOS "medido"
+        int CASOS "casos medidos"
         datetime CALCULADO_AT
     }
     Calendario_festivo {
@@ -275,7 +277,7 @@ erDiagram
   enseña antes los valores de ahora: son los de la vuelta atrás.
 - `Tecnico.PAPEL_ESTADISTICA`: la 1.15.0 lo creó con cinco valores; la migración de la carga por puntos lo **convierte** a
   `ENUM('TALLER','APOYO')` (§3.5) y antes guarda lo de antes en las copias `Tecnico_papel_antes` y `Dificultad_puntos_antes`,
-  que son la vuelta atrás. A las columnas `PUNTOS_ERP`, `A_MANO` y `CALCULADO_AT` se añaden `MINUTOS` y `CASOS`; lo que el
+  que son la vuelta atrás. A `Dificultad_puntos` se añaden las columnas `PUNTOS_ERP`, `A_MANO`, `MINUTOS`, `CASOS` y `CALCULADO_AT`; lo que el
   admin cambió desde la 1.15.0 en las claves que calcula el ERP queda marcado `A_MANO`. **Nunca se pisa `PUNTOS`.**
 - `Calendario_festivo`: los festivos que faltaban desde el 11/06/2026.
 
@@ -318,7 +320,7 @@ Cada pestaña enseña su propio error con «Reintentar» y «Cargando…» solo 
 | Festivos de `Calendario_festivo`; lo trabajado en uno es hora extra | Siempre |
 | Un solo equipo: el programa externo separa la línea de cristal; el ERP la mete en el taller con la escala igualada | Siempre |
 | Glass, marco y láser valen v7 × el factor del mes, no la v7 | Siempre |
-| Desde la primera hora tras el despliegue de la carga por puntos, la calibración automática cambia los valores medibles por tiempo («otro» sube de 0,75 a ~1,2) y la igualación cambia glass, marco y láser. La comparación de la 1.15.0 (1 493 de 1 510) deja de valer; para comparar, el programa externo y el ERP tienen que usar la misma tabla. Lo que se quiera conservar se fija a mano (`A_MANO`) | Siempre (decisión de Imad, 21/12) |
+| Desde la primera hora tras el despliegue de la carga por puntos, la calibración automática cambia los valores medibles por tiempo («otro» sube de 0,75 a ~1,2, cifra estimada) y la igualación cambia glass, marco y láser. La comparación de la 1.15.0 (1 493 de 1 510) deja de valer; para comparar, el programa externo y el ERP tienen que usar la misma tabla. Lo que se quiera conservar se fija a mano (`A_MANO`) | Siempre (decisión de Imad, 21/12) |
 | El apoyo (antes también «no cuenta») cuenta en los teléfonos del taller | Siempre |
 | «Hoy» en vivo | Siempre |
 

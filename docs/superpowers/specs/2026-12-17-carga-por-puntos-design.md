@@ -7,6 +7,7 @@
 | **Estado** | Aprobado en brainstorming con prototipo (17/12); cambios del 18/12 aprobados con su prototipo. **Implementado en rama (20/12)**, sin preprod ni producción. La referencia viva es [`docs/modulos/rendimiento-y-carga.md`](../../modulos/rendimiento-y-carga.md); lo que cambió al implementar, en la nota de abajo |
 | **Prototipo** | [`assets/2026-12-17-carga-por-puntos-prototipo.html`](assets/2026-12-17-carga-por-puntos-prototipo.html) y, para horario y ausencias, [`assets/2026-12-18-ausencias-prototipo.html`](assets/2026-12-18-ausencias-prototipo.html) (datos inventados) |
 | **Cambios del 18/12** | Un solo equipo con la escala de glass igualada cada mes; grupos Taller y Apoyo; días que no viene (§9.3, §10.3, §17) |
+| **Cambios del 21/12** | La rama lleva la 1.15.0 y las Estadísticas pasan también a un solo equipo, Taller y Apoyo, con la tabla igualada; migración sobre la base de la 1.15.0 y vuelta atrás; un solo control del grupo, la columna «Grupo»; `/api/estadisticas/**` sigue solo ADMIN (§9.3, §11.1, §12.2, §12.3, §13, §15) |
 | **Relación** | Adelanta de la versión de **Estadísticas base** (spec `2026-12-15-estadisticas-base-design.md`, rama `docs_estadisticas_base`) el cálculo de puntos v7, la tabla de valores y el papel del técnico. Esa versión los reutiliza (§13) |
 
 > **Nota de estado (20/12): lo que cambió o se concretó al implementar.**
@@ -22,10 +23,11 @@
 > - El pulido se mide por tiempo como el resto (§10.1) y tiene estimación propia en `Carga_estimacion` (0,75 de partida):
 >   el «fijo, sin estimación» de D8 queda en que no depende de las piezas.
 > - Cambiar los pesos del objetivo no rehace el mes: se aplica el día 1 siguiente (§8).
-> - **El orden cambió (Imad, 18/12): la 1.15.0 (Estadísticas base) sale antes** y la rama de aquí no la lleva. Su migración
->   (ya en preprod) crea `PAPEL_ESTADISTICA` con `REPARACION/CRISTAL/POSVENTA/APOYO/NO_CUENTA`, así que
->   `sql/migracion-carga-puntos.sql` tal cual da error en esa base. Antes de preprod: traer `main` con la 1.15.0, resolver el
->   solape de código (§13) y reescribir la migración para esa base (P0 del guion de preprod).
+> - **El orden cambió (Imad, 18/12): la 1.15.0 (Estadísticas base) salió antes** (en producción el 21/12). **Desde el 21/12 la
+>   rama la lleva** (merge de `main`) y `sql/migracion-carga-puntos.sql` está escrita para esa base: convierte
+>   `REPARACION/CRISTAL/POSVENTA/APOYO/NO_CUENTA` a `TALLER/APOYO`, guarda copias, no pisa valores y tiene vuelta atrás (§11.1,
+>   §13). Las Estadísticas de la 1.15.0 usan ya el mismo grupo y la tabla igualada. Pendiente: preprod con ella y juntar las dos
+>   pantallas (§13).
 
 ## 1. Problema
 
@@ -347,7 +349,7 @@ comprobación en `sql/comprobar-carga-puntos.sql`. El resto de la tabla de abajo
 | Cambio | Detalle |
 |---|---|
 | `Usuario_Rol.ROL` | Añade `'RENDIMIENTO'` al ENUM. Al final, para no cambiar el orden de los existentes |
-| `Dificultad_puntos` | `PUNTOS` pasa a `DECIMAL(5,3)` (0,625 y 0,375 no caben en dos decimales). Columnas nuevas: `PUNTOS_ERP DECIMAL(5,3) NULL` (último cálculo; NULL si no se mide), `A_MANO BOOLEAN NOT NULL DEFAULT FALSE`, `MINUTOS DECIMAL(5,1) NULL`, `CASOS INT NULL`, `CALCULADO_AT DATETIME NULL`. `PUNTOS` es siempre el valor vigente. Claves nuevas: `laser`, `puerto_carga`, `face_id`, `digitalizador`, `revision`, `comb_segunda`, `comb_bateria_chasis`, `comb_tope_otro`, `comb_tope_telefono`, `union_dias`. Valores v7 en las existentes. Las mismas claves que el spec de Estadísticas base (§7.1 de aquel) |
+| `Dificultad_puntos` | Columnas nuevas: `PUNTOS_ERP DECIMAL(5,3) NULL` (último cálculo; NULL si no se mide), `A_MANO BOOLEAN NOT NULL DEFAULT FALSE`, `MINUTOS DECIMAL(5,1) NULL`, `CASOS INT NULL`, `CALCULADO_AT DATETIME NULL`. `PUNTOS` es siempre el valor vigente. **El tipo `DECIMAL(5,3)` y las 21 claves v7 ya los trae la 1.15.0** (§7.1 de su spec): la migración solo añade con `INSERT IGNORE` las que falten (con su v7), **nunca pisa `PUNTOS`**, y marca `A_MANO` lo que el admin cambió desde la 1.15.0 en las claves que calcula el ERP |
 | `Tecnico.PAPEL_ESTADISTICA` | §9.3 |
 | `Carga_estimacion` (nueva) | `TIPO ENUM('NORMAL','CHASIS','GLASS','PULIDO')` PK, `PUNTOS DECIMAL(5,3)`, `PUNTOS_ERP DECIMAL(5,3) NULL`, `A_MANO BOOLEAN`, `CASOS INT`, `CALCULADO_AT DATETIME` |
 | `Objetivo_mes` (nueva) | `MES CHAR(7)` + `ID_TEC` PK, `PAPEL` (el grupo de ese día), `PUNTOS DECIMAL(8,2)` (de la ventana), `NIVEL DECIMAL(5,2)`, `JORNADAS DECIMAL(6,2)`, `USA_MEDIANA BOOLEAN`, `MEDIA_GRUPO`, `MEJOR_GRUPO DECIMAL(5,2) NULL` (del equipo; se mantienen los nombres), `OBJETIVO DECIMAL(5,2) NULL`, `CALCULADO_AT` |
@@ -358,6 +360,8 @@ Vista previa (valores actuales de `Dificultad_puntos` de producción, que pueden
 como las demás. La vuelta atrás ya no es «la versión anterior sin tocar la base» (el servidor de la 1.15.0 no entiende el papel
 convertido): es `sql/vuelta-atras-carga-puntos.sql`, antes de arrancar el servidor anterior. Las tablas y columnas nuevas se quedan.
 Los valores antiguos salen de `Dificultad_puntos_antes`.
+
+**Quien tiene solo RENDIMIENTO se queda sin roles:** la vuelta atrás borra todas las filas `RENDIMIENTO` de `Usuario_Rol` y deja el ENUM con tres valores. Antes de lanzarla, se lista quién tiene RENDIMIENTO (la vista previa del script enseña a quien lo tiene como único rol) y se le da otro rol o se le desactiva desde la web; después, a quien lo necesite se le devuelven sus roles a mano.
 
 ### 11.2 Paquetes (lógica pura, sin Spring)
 

@@ -113,7 +113,7 @@ Solo ADMIN (desde la carga por puntos, también RENDIMIENTO, con solo el reloj �
 
 - **Alta:** Nombre, Nombre de usuario y las casillas **Técnico**, **Logística** y **Rendimiento** (al menos una). El servidor genera una
   contraseña temporal que se enseña una sola vez; quien la recibe la cambia al entrar. Con Técnico se le crea su ficha.
-- **Tabla:** Nombre · Usuario · Roles (una etiqueta por rol) · Estado · acciones (Cambiar roles, activar/desactivar,
+- **Tabla:** Nombre · Usuario · Roles (una etiqueta por rol) · Grupo (Taller o Apoyo, solo los técnicos) · Estado · acciones (Cambiar roles, activar/desactivar,
   eliminar, restablecer contraseña). Sin administradores.
 - **Cambiar roles:** las tres casillas y el resumen «Antes → Después» (el grupo ya no se cambia aquí, sino en su columna). No deja quitar Técnico a quien tiene trabajo sin
   terminar (asignaciones de reparación, glass o pulido abiertas): hay que reasignarlo antes.
@@ -191,7 +191,8 @@ En el móvil: el diálogo ocupa la pantalla entera y la tabla se desplaza de lad
 - **Grupo (Taller o Apoyo): un solo control**, el desplegable de la columna «Grupo» de la tabla, solo para el ADMIN (decisión
   de Imad, 21/12). «Cambiar roles» vuelve a ser solo roles. El valor es el mismo para las Estadísticas de la 1.15.0 y para la
   carga por puntos: no hay dos grupos. Al cambiarlo se avisa a la foto de las estadísticas y se rehace el mes del rendimiento.
-  RENDIMIENTO ve el grupo pero no lo cambia. Al desplegar, la migración convierte los papeles antiguos (REPARACION y CRISTAL →
+  RENDIMIENTO ve el grupo pero no lo cambia.
+- **Vuelta atrás de la carga por puntos y el rol Rendimiento:** **Quien tiene solo RENDIMIENTO se queda sin roles:** la vuelta atrás borra todas las filas `RENDIMIENTO` de `Usuario_Rol` y deja el ENUM con tres valores. Antes de lanzarla, se lista quién tiene RENDIMIENTO (la vista previa del script enseña a quien lo tiene como único rol) y se le da otro rol o se le desactiva desde la web; después, a quien lo necesite se le devuelven sus roles a mano. Al desplegar, la migración convierte los papeles antiguos (REPARACION y CRISTAL →
   Taller; APOYO, NO_CUENTA y POSVENTA → Apoyo) y Imad corrige a mano a quien haga falta.
 - **Quien tiene RENDIMIENTO** (sin ser ADMIN) entra en Gestión › Usuarios: ve la misma tabla, pero en Acciones solo el reloj
   ⏱. `GET /api/usuarios`, las rutas del horario y las de los días que no viene admiten ADMIN y RENDIMIENTO; el resto de

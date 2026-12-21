@@ -46,7 +46,7 @@ Fecha: 21/12/2026 · Versión: la de la carga por puntos (número al salir; no h
   lo que quiera conservar (`A_MANO`) y el despliegue guarda los valores de antes y de después para vigilarlo.
 - La fila «Cristal» de la calibración pasa a medirse en **días de glass** de todo el taller, no en los días de «gente de cristal».
 - Quien estaba en «no cuenta» pasa a apoyo, y su trabajo **suma en los teléfonos del taller**. Los usuarios sin rol Técnico que
-  siguen en la tabla (inactivos) no se pueden cambiar desde la web: quedan en apoyo.
+  siguen en la tabla (inactivos) no se pueden cambiar desde la web: normalmente quedan en apoyo (la migración los convierte por su papel de antes).
 - **Un solo control del grupo**, la columna de Usuarios. Se aparta del §12.3 del spec, que lo ponía en «Cambiar roles»: es lo
   que el admin ya usa en producción, es un clic sin abrir ventana, el estado y el control están en el mismo sitio, y «Cambiar
   roles» vuelve a ser solo roles, sin dos `PUT` encadenados en un «Guardar».
