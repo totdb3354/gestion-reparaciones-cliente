@@ -43,6 +43,7 @@ flowchart TD
 | Pendientes de los técnicos (Reparaciones, Glass, Pulidos): tarjetas, hoja «⋯» (`HojaAcciones`), barra de Pulidos | 1.9.0 |
 | Formulario de reparación (Añadir y Editar): lista de componentes que se abren (`LineaComponente`), cabecera y zona de guardar fijas, opciones de los combos a 44 px | 1.14.0 |
 | Stock de teléfonos (Móviles por pasos con la hoja «Filtros», Por pasar a NSYS y Qué revisar en tarjetas) y el detalle del IMEI (ficha en columna, trabajos en tarjetas con «⋯») | 1.16.0 |
+| Pedidos de teléfonos: tarjetas, hoja «Filtros», detalle de la fila a pantalla completa con el IMEI (`?fila=`) | 1.17.0 |
 
 ## Dónde está
 
@@ -55,9 +56,9 @@ flowchart TD
 - API falsa para las pruebas locales: `tests/local/apiFalsa.ts` (con sesión de técnico o supertécnico y pendientes
   inventados en `tests/local/pendientesFalsos.ts`).
 - Pruebas: `tests/local/movil-base.spec.ts` y `tests/local/movil-pendientes.spec.ts` (móvil, 390×844; el desborde se mide
-  en `main`) y `tests/local/escritorio-intacto.spec.ts` (escritorio: 78 capturas desde la 1.16.0, 26 por ancho: lo de la
+  en `main`) y `tests/local/escritorio-intacto.spec.ts` (escritorio: 87 capturas desde la 1.17.0, 29 por ancho: lo de la
   1.6.0 más las pestañas de Pendientes con filas y Pulidos como supertécnico, el formulario de reparación abierto, Stock de
-  teléfonos con datos en sus tres vistas y el detalle de un IMEI). Las capturas de referencia están fuera del
+  teléfonos con datos en sus tres vistas, el detalle de un IMEI y Pedidos de teléfonos con datos). Las capturas de referencia están fuera del
   repo, en la carpeta que indica `ESCRITORIO_REF`.
 - Formulario de reparación (1.14.0; se hizo como 1.12.0, se renumeró a 1.13.0 el 17/12 y a 1.14.0 el 19/12, cuando la 1.13.0 fue el color de la cuenta): `VistaMovilFormulario` y `LineaComponente` (`src/modules/taller/formulario/`; el estado de qué líneas están abiertas es `lineasAbiertas` y la marca/clase por estado de la fila, `presentacionFila`, se comparte con la tabla del escritorio); `ComboNavy` con la opción `grande` (en el móvil el botón y las filas de la lista a 44 px); prueba `tests/local/movil-formulario.spec.ts` y, en `escritorio-intacto.spec.ts`, el formulario abierto y con una pieza elegida.
 - Stock de teléfonos (1.16.0): `MovilesMovil` (Móviles por pasos: modelos → capacidad, pestañas y tabla color × grado con el
@@ -68,11 +69,20 @@ flowchart TD
   «⋯», las mismas que el menú del escritorio) en `src/modules/taller/`. Prueba `tests/local/movil-stock.spec.ts` (datos
   inventados en `tests/local/stockFalso.ts`). Los campos de texto de las ventanas de descartar, «Pegar varios» e incidencia
   van a 16 px en el móvil (si no, el iPhone hace zoom).
+- Pedidos de teléfonos (1.17.0): `PedidosMovil` (lista o detalle según `?fila=`; abrir una fila apila una entrada en el
+  historial, así el gesto de atrás vuelve a la lista), `ListaPedidosMovil` (tarjetas que empiezan por el final; con más de
+  200 filas, `UMBRAL_TARJETAS`, se pintan en ventana con TanStack Virtual), `TarjetaPedido`, `HojaFiltrosPedidos` y
+  `DetallePedidoMovil` / `CampoImeiMovil` (el IMEI, «Ahora» y «Reservado», recomendados, «Guardar igual», «Siguiente sin IMEI
+  →» y los botones del panel) en `src/modules/telefonos/pedidos/`. La lógica del campo del IMEI se comparte con la celda del
+  escritorio en `useCampoImei.ts`; los textos de los fallos de guardado en el móvil, en `textosMovil.ts`. La hoja desde abajo
+  común es `src/shared/ui/HojaInferior.tsx` (también la usa la hoja «Filtros» de Stock). Prueba `tests/local/movil-pedidos.spec.ts`
+  (datos inventados en `tests/local/pedidosFalsos.ts`).
 - API falsa: lo del armazón responde datos vacíos válidos y lo de cada pantalla 404; `esperarCarga` acepta los diálogos «Error».
 - Specs: `docs/superpowers/specs/2026-12-14-movil-fase0-design.md` (1.6.0),
   `docs/superpowers/specs/2026-12-15-movil-pendientes-design.md` (1.9.0),
-  `docs/superpowers/specs/2026-12-15-movil-formulario-design.md` (1.14.0) y
-  `docs/superpowers/specs/2026-12-17-movil-stock-telefonos-design.md` (1.16.0).
+  `docs/superpowers/specs/2026-12-15-movil-formulario-design.md` (1.14.0),
+  `docs/superpowers/specs/2026-12-17-movil-stock-telefonos-design.md` (1.16.0) y
+  `docs/superpowers/specs/2026-12-19-movil-pedidos-design.md` (1.17.0).
 
 ## Huecos conocidos y pruebas en preproducción
 

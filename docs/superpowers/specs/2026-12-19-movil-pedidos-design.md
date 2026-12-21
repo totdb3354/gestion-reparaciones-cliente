@@ -1,6 +1,6 @@
 # Móvil, fase 1: Pedidos de teléfonos en el móvil
 
-Fecha: 19/12/2026 · Versión: **sin número** (se decide al final, como las anteriores; reserva en `Apuntes/versiones.md`) ·
+Fecha: 19/12/2026 · Versión: **1.17.0** (se decidió al final, el 21/12; reserva en `Apuntes/versiones.md`) ·
 Ramas: `dev_movil_pedidos` en la web (sale de `dev_movil_stock`, la 1.15.0, que lleva dentro la 1.13.0); `docs_movil_pedidos` en
 la raíz (sale de `docs_movil_stock`).
 
