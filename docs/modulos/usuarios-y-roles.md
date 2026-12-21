@@ -127,6 +127,93 @@ Solo ADMIN. Sustituye a la antigua «Técnicos» (`/gestion/tecnicos` lleva aqu�
 Todo queda en Logs: `CREAR_USUARIO`, `CAMBIAR_ROLES` (antes y después), `ACTIVAR_USUARIO`, `DESACTIVAR_USUARIO` y
 `ELIMINAR_USUARIO`.
 
+### Horario de cada técnico (1.11.0)
+
+Hay técnicos con jornada reducida. Cada técnico puede tener **periodos de horario**. Cada periodo vale desde una fecha
+(«desde») hasta el día antes del siguiente periodo: el «hasta» no se guarda, se deduce. Un periodo es **«Como el taller»** o
+un **horario propio** por días de la semana (entrada y salida). Si un técnico no tiene periodos, o la fecha es anterior al
+primero, usa el horario del taller.
+
+- **Horas de un día:** salida − entrada; **si pasan de 6 h se resta media hora** de comida (6 h justas no restan). El taller
+  (entrada 8:30) da 9 / 9 / 8 / 8 / 6 / 0 / 0 h, 40 h a la semana.
+- **En la tabla:** un botón con un reloj, **solo en técnicos**, abre el diálogo «Horario de …»: arriba el editor de un
+  periodo («Desde», «Como el taller» / «Horario propio», los siete días con casilla y horas, las horas de la semana) y
+  abajo la lista de periodos con Editar y Borrar. «Horario propio» sale con el del taller día a día, y cada día se cambia
+  en su fila. Guardar sobre un «desde» que ya existe lo sustituye. (La 1.11.0 tenía «Copiar el lunes a los demás días»;
+  la 1.11.1 lo quitó porque ponía las 18:00 a todos.)
+- **Etiqueta bajo el nombre** si **hoy** tiene horario propio: «L–V 8:30–14:30» si todos los días que trabaja son seguidos y
+  con la misma franja; si no, «Horario propio · N h».
+- **Para qué sirve:** el % del panel de carga de Asignaciones va sobre las horas de hoy de cada técnico, y el reparto
+  automático de glass sobre sus horas semanales (ver [taller-asignaciones.md](taller-asignaciones.md)). Las estadísticas lo
+  leerán de aquí.
+
+```mermaid
+flowchart LR
+  A[Admin: Gestión › Usuarios] -->|PUT / DELETE periodo| P[(Horario_Periodo<br/>Horario_Dia)]
+  P -->|vigentes hoy| E[Estado de la carga]
+  E --> C[Panel de carga:<br/>% sobre sus horas de hoy]
+  E --> G[Glass automática:<br/>carga × 40 / sus horas semanales]
+  P -->|vigente hoy| L[Lista de usuarios:<br/>etiqueta bajo el nombre]
+  P -.->|fecha anterior o sin periodos| T[Horario del taller]
+```
+
+| Ruta (solo ADMIN) | Qué hace |
+|---|---|
+| `GET /api/usuarios/{idUsu}/horario` | Periodos, del más nuevo al más viejo, con `desde`, `hasta` (deducido) y sus días |
+| `PUT /api/usuarios/{idUsu}/horario/{desde}` | Crea o sustituye el periodo de esa fecha: `{taller: true}` o `{taller: false, dias: [...]}`. 422 con el texto del error; 409 «Solo los técnicos tienen horario.» |
+| `DELETE /api/usuarios/{idUsu}/horario/{desde}` | Borra ese periodo (404 «Ese periodo ya no existe.») |
+
+`GET /api/usuarios` trae además `horarioDesde` y `horarioDias` (los dos nulos si hoy usa el del taller o no es técnico).
+En Logs: `CAMBIAR_HORARIO` y `BORRAR_HORARIO`. Tablas `Horario_Periodo` (técnico, `DESDE`, `TALLER`; único por técnico y
+fecha) y `Horario_Dia` (día 1–7, entrada y salida), en `sql/migracion-horario-tecnico.sql`. Por qué periodos con fecha y no
+un horario sin más: [decisiones/2026-12-16-horario-por-periodos.md](../decisiones/2026-12-16-horario-por-periodos.md).
+
+En el móvil: el diálogo ocupa la pantalla entera y la tabla se desplaza de lado para llegar a las acciones.
+
+### Color de la cuenta
+
+Cada persona elige el color de su propia cuenta en «Hola, …» › «Color de la cuenta» (azul marino, verde bosque, petróleo,
+granate, berenjena o grafito). Sirve para distinguir cuentas en un PC compartido. Cambia solo los tokens de marca (barra,
+pestaña activa de la columna, botones, fila seleccionada) y, desde la 1.13.1, el fondo gris de las pantallas
+(`fondo-vista`: un gris claro con el matiz de cada color; en azul, el de siempre). Los colores de estado de las filas, las
+tablas y los fondos de Gestión, del login y de los diálogos pequeños no cambian. Dos cuentas
+pueden tener el mismo color, y nadie elige el de otro (tampoco el admin).
+
+- **Dónde se guarda:** columna `Usuario.COLOR` (`VARCHAR(20)`, nula = azul), en `sql/migracion-color-cuenta.sql`, que va
+  **antes** del servidor nuevo. Vuelta atrás, con el servidor anterior ya puesto (quitar la columna antes rompe el login): `ALTER TABLE Usuario DROP COLUMN COLOR`. El servidor valida contra los seis
+  ids de `ColoresCuenta`; «azul» se guarda como nulo.
+- **Login:** `LoginResponse.color` (nulo si no eligió). La web lo guarda en la sesión y pone `data-tema` en `<html>`; el
+  login y la pantalla sin sesión siempre van en azul. Con varias pestañas abiertas el cambio se propaga por el evento
+  `storage`, sin recargar y con el mismo token.
+- **Cambio:** `PUT /api/usuarios/yo/color` con `{ "color": "granate" }`. Responde 204; 422 «Color no válido.» si no es uno
+  de los seis. El usuario sale del token, nunca de la URL ni del cuerpo: solo se puede cambiar el propio. No deja registro
+  en Logs.
+- **En la web:** el menú aplica el color al instante y guarda; si el guardado falla (y nada cambió entretanto), vuelve al color anterior y avisa «No
+  se ha podido guardar el color. Inténtalo de nuevo.». Código: `gestion-reparaciones-web/src/shared/tema/colores.ts` y
+  `gestion-reparaciones-web/src/shared/styles/colores-cuenta.css`.
+
+```mermaid
+sequenceDiagram
+    actor U as Usuario
+    participant M as Menú «Hola, …»
+    participant S as Sesión (localStorage)
+    participant H as html data-tema
+    participant API as PUT /api/usuarios/yo/color
+    U->>M: elige «Granate»
+    M->>S: cambiarColor(granate)
+    S->>H: data-tema = granate
+    M->>API: { color: granate }
+    alt 204
+        API-->>M: guardado (Usuario.COLOR)
+    else error
+        API-->>M: fallo
+        M->>S: cambiarColor(anterior)
+        M-->>U: aviso «No se ha podido guardar el color…»
+    end
+```
+
+Por qué en el servidor y por cuenta: [decisiones/2026-12-18-color-de-la-cuenta.md](../decisiones/2026-12-18-color-de-la-cuenta.md).
+
 ## 5. Qué mirar cuando algo falla
 
 | Síntoma | Qué mirar |
@@ -135,6 +222,8 @@ Todo queda en Logs: `CREAR_USUARIO`, `CAMBIAR_ROLES` (antes y después), `ACTIVA
 | A un técnico no se le puede asignar trabajo | Que tenga TÉCNICO y esté activo: solo entonces su ficha está activa y sale en las listas |
 | «Tiene N trabajos sin terminar» al quitar Técnico | Reasignar o cerrar sus asignaciones abiertas y volver a intentarlo |
 | Hay que dar o quitar ADMIN | Fuera de la aplicación, con el procedimiento del equipo |
+| El % de carga de un técnico parece alto o bajo | Su horario de hoy (etiqueta bajo el nombre y su lista de periodos). Sin etiqueta, va con el del taller |
+| Un técnico sale «no trabaja hoy» | Su periodo vigente no marca el día de hoy |
 | En una asignación no consta quién la hizo | Quien asigna sin ficha de técnico (solo Logística, o el admin) deja vacío ese dato; el registro de actividad sí guarda quién fue |
 
 ## 6. Pruebas
