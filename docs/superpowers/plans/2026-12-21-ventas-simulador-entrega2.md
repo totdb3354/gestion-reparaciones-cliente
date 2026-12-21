@@ -367,11 +367,12 @@ public final class PlanEstructura {
 
     /** Tras aplicar y releer: ids de VentaFila insertadas que han quedado fuera de su pedido (ni la fila de encima ni la de debajo
      *  tienen su Order id, y no es el pedido entero recién creado) → se borrarán y se reintentarán. */
-    public static List<Integer> malColocadas(List<VentaFila> insertadas, Map<Integer, Integer> marcas, TablaHoja t,
-                                             Map<Integer, String> orderIdDe);
+    public static List<Integer> malColocadas(List<VentaFila> insertadas, List<VentaFila> delPedido, Map<Integer, Integer> marcas,
+                                             TablaHoja t);
 
-    /** Tras aplicar y releer: pedidos cuyo Order id tiene en la hoja filas SIN marca del ERP (choque en el mismo momento). */
-    public static List<Renumeracion> choques(Map<Integer, String> orderIdDe, Map<Integer, Integer> marcas, TablaHoja t);
+    /** Tras aplicar y releer: pedidos cuyo Order id tiene en la hoja filas SIN marca del ERP (choque en el mismo momento).
+     *  El orderId de cada VentaFila es el actual (releer de la base tras renumerar). */
+    public static List<Renumeracion> choques(List<VentaFila> filas, Map<Integer, Integer> marcas, TablaHoja t);
 }
 ```
 
