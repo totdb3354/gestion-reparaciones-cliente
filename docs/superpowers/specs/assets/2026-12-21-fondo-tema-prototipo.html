@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Fondo por color de la cuenta — prototipo</title>
+<style>
+  body { margin: 0; padding: 24px; font-family: system-ui, 'Segoe UI', sans-serif; background: #fff; color: #2c3b54; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.nota { margin: 0 0 20px; font-size: 13px; color: #586376; }
+  .rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 24px; }
+  .colcab { font-size: 15px; font-weight: 700; padding-bottom: 4px; border-bottom: 2px solid #2c3b54; }
+  .colcab small { font-weight: 400; color: #586376; }
+  .tema h2 { font-size: 14px; margin: 0 0 6px; }
+  .tema h2 small { font-weight: 400; color: #586376; }
+  .pantalla { border: 1px solid #c2c8d0; border-radius: 6px; overflow: hidden; height: 250px; display: flex; flex-direction: column; }
+  .barra { height: 38px; color: #f6f6f6; display: flex; align-items: center; padding: 0 12px; font-size: 12px; font-weight: 600; }
+  .cuerpo { flex: 1; display: flex; }
+  .lateral { width: 34px; background: #fff; display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 10px; }
+  .lateral i { width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid #2c3b54; display: block; }
+  .lateral i.activo { width: 22px; height: 22px; border-radius: 50%; border: 0; }
+  .vista { flex: 1; padding: 12px 14px; }
+  .pestanas { display: flex; gap: 0; margin-bottom: 6px; }
+  .pestanas span { font-size: 10px; font-weight: 600; padding: 4px 8px; background: #fff; border: 1px solid #d4d8de; }
+  .pestanas span:first-child { color: #fff; border-radius: 10px 0 0 10px; }
+  .pestanas span:last-child { border-radius: 0 10px 10px 0; }
+  .titulo { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+  .filtros { display: flex; gap: 6px; margin-bottom: 8px; }
+  .filtros span { font-size: 9px; color: #fff; padding: 4px 10px; border-radius: 10px; font-weight: 600; }
+  .filtros span.blanco { background: #fff; color: #2c3b54; border: 1px solid #2c3b54; }
+  .tabla { background: #fff; border-radius: 2px; font-size: 9px; }
+  .tabla div { display: grid; grid-template-columns: 1.2fr 1.4fr 1.6fr 1fr; padding: 6px 8px; border-bottom: 1px solid #e3e6ea; }
+  .tabla div.cab { font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>Fondo de las pantallas según el color de la cuenta: opción A y opción B</h1>
+<p class="nota">Solo cambia el gris de detrás (hoy #DDE1E7 para todos): A = un toque de color; B = algo más de color. El azul marino es el de hoy en las dos. La tabla sigue blanca y los colores de estado no cambian.</p>
+<div class="rejilla" id="rejilla"></div>
+<script>
+const TEMAS = [
+  { nombre: 'Azul marino', base: '#001232', a: '#DDE1E7', b: '#DDE1E7', nota: 'el de hoy, sin cambios' },
+  { nombre: 'Verde bosque', base: '#1E3B2F', a: '#DDE7E3', b: '#D9EBE4' },
+  { nombre: 'Petróleo', base: '#0E3A40', a: '#DDE6E7', b: '#D9E9EB' },
+  { nombre: 'Granate', base: '#4A1E2A', a: '#E7DDE0', b: '#EBD9DE' },
+  { nombre: 'Berenjena', base: '#33213F', a: '#E3DDE7', b: '#E4D9EB' },
+  { nombre: 'Grafito', base: '#2A2E35', a: '#E0E1E4', b: '#DCDFE4' },
+]
+const filas = [['R20261218_196', '356663515994205', 'iPhone 14 128GB', 'Lucía'], ['R20261218_195', '356663515994205', 'iPhone 14 128GB', 'Lucía'], ['R20261218_194', '353762462276153', 'iPhone 13 128GB', 'Edu'], ['R20261218_193', '353762462276153', 'iPhone 13 128GB', 'Edu'], ['R20261218_192', '359222386251208', 'iPhone 16 Pro Max', 'Fati']]
+const panel = (t, op) => { const fondo = t[op]; return `
+  <section class="tema">
+    <h2>${t.nombre} · ${op.toUpperCase()} <small>fondo ${fondo}${t.nota ? ' · ' + t.nota : ''}</small></h2>
+    <div class="pantalla">
+      <div class="barra" style="background:${t.base}">FSGR: Gestión de Stock y Reparaciones</div>
+      <div class="cuerpo">
+        <div class="lateral"><i></i><i class="activo" style="background:${t.base}"></i><i></i><i></i><i></i></div>
+        <div class="vista" style="background:${fondo}">
+          <div class="pestanas"><span style="background:${t.base}">Reparaciones</span><span>Glass</span><span>Pulidos</span></div>
+          <div class="titulo">Historial de reparaciones</div>
+          <div class="filtros"><span style="background:${t.base}">Técnico</span><span style="background:${t.base}">Pieza</span><span style="background:${t.base}">Cliente</span><span class="blanco">Limpiar filtros</span></div>
+          <div class="tabla"><div class="cab"><span>Id Reparación</span><span>IMEI</span><span>Modelo</span><span>Reparador</span></div>
+            ${filas.map((f) => `<div>${f.map((c) => `<span>${c}</span>`).join('')}</div>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>` }
+document.getElementById('rejilla').innerHTML = '<div class="colcab">Opción A <small>un toque de color</small></div><div class="colcab">Opción B <small>algo más de color</small></div>' + TEMAS.map((t) => panel(t, 'a') + panel(t, 'b')).join('')
+</script>
+</body>
+</html>

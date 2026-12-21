@@ -30,7 +30,8 @@ Los nombres de este documento son de ejemplo («Técnico 1», «Logística 1»).
 | Stock › Stock actual | ✓ | ✓ | ✓ |
 | Stock › Compras, Proveedores | | ✓ | ✓ |
 | Teléfonos | | ✓ | ✓ |
-| Estadísticas, Clientes | ✓ | ✓ | ✓ |
+| Estadísticas › Rendimiento (1.15.0; ver [estadisticas.md](estadisticas.md)) | | | ✓ |
+| Clientes | ✓ | ✓ | ✓ |
 | Gestión › Usuarios, Logs | | | ✓ |
 
 Además, LOGÍSTICA (y por tanto el ADMIN) tiene la **campana** de solicitudes y alertas de stock. En Stock, el menú de una
@@ -63,8 +64,8 @@ erDiagram
         int ID_TEC PK
         varchar NOMBRE
         bool ACTIVO "recibe trabajo"
-        bool ES_ESTADISTICA
         bool ES_GLASS
+        enum PAPEL_ESTADISTICA "1.15.0: REPARACION, CRISTAL, POSVENTA, APOYO o NO_CUENTA"
     }
 ```
 
@@ -127,6 +128,12 @@ Solo ADMIN. Sustituye a la antigua «Técnicos» (`/gestion/tecnicos` lleva aqu�
 Todo queda en Logs: `CREAR_USUARIO`, `CAMBIAR_ROLES` (antes y después), `ACTIVAR_USUARIO`, `DESACTIVAR_USUARIO` y
 `ELIMINAR_USUARIO`.
 
+**Papel en estadísticas (1.15.0).** Columna y desplegable en cada usuario con rol Técnico: Reparación, Cristal, Posventa,
+Apoyo o No cuenta. Decide en qué grupo cuenta en Estadísticas › Rendimiento ([estadisticas.md](estadisticas.md)) y sustituye
+a la antigua casilla de excluir de estadísticas. `PUT /api/usuarios/{idUsu}/papel-estadistica` (solo ADMIN; 422 si la persona
+no tiene el rol Técnico), con el antes y el después en Logs (`PAPEL_ESTADISTICA`). Sin historial: el cambio vale también
+para lo ya calculado.
+
 ### Horario de cada técnico (1.11.0)
 
 Hay técnicos con jornada reducida. Cada técnico puede tener **periodos de horario**. Cada periodo vale desde una fecha
@@ -144,8 +151,8 @@ primero, usa el horario del taller.
 - **Etiqueta bajo el nombre** si **hoy** tiene horario propio: «L–V 8:30–14:30» si todos los días que trabaja son seguidos y
   con la misma franja; si no, «Horario propio · N h».
 - **Para qué sirve:** el % del panel de carga de Asignaciones va sobre las horas de hoy de cada técnico, y el reparto
-  automático de glass sobre sus horas semanales (ver [taller-asignaciones.md](taller-asignaciones.md)). Las estadísticas lo
-  leerán de aquí.
+  automático de glass sobre sus horas semanales (ver [taller-asignaciones.md](taller-asignaciones.md)). Las estadísticas
+  (1.15.0) sacan de aquí las jornadas y las horas extra de cada uno ([estadisticas.md](estadisticas.md)).
 
 ```mermaid
 flowchart LR
@@ -174,7 +181,9 @@ En el móvil: el diálogo ocupa la pantalla entera y la tabla se desplaza de lad
 
 Cada persona elige el color de su propia cuenta en «Hola, …» › «Color de la cuenta» (azul marino, verde bosque, petróleo,
 granate, berenjena o grafito). Sirve para distinguir cuentas en un PC compartido. Cambia solo los tokens de marca (barra,
-pestaña activa de la columna, botones, fila seleccionada); los colores de estado de las filas no cambian. Dos cuentas
+pestaña activa de la columna, botones, fila seleccionada) y, desde la 1.13.1, el fondo gris de las pantallas
+(`fondo-vista`: un gris claro con el matiz de cada color; en azul, el de siempre). Los colores de estado de las filas, las
+tablas y los fondos de Gestión, del login y de los diálogos pequeños no cambian. Dos cuentas
 pueden tener el mismo color, y nadie elige el de otro (tampoco el admin).
 
 - **Dónde se guarda:** columna `Usuario.COLOR` (`VARCHAR(20)`, nula = azul), en `sql/migracion-color-cuenta.sql`, que va
