@@ -174,7 +174,9 @@ En el móvil: el diálogo ocupa la pantalla entera y la tabla se desplaza de lad
 
 Cada persona elige el color de su propia cuenta en «Hola, …» › «Color de la cuenta» (azul marino, verde bosque, petróleo,
 granate, berenjena o grafito). Sirve para distinguir cuentas en un PC compartido. Cambia solo los tokens de marca (barra,
-pestaña activa de la columna, botones, fila seleccionada); los colores de estado de las filas no cambian. Dos cuentas
+pestaña activa de la columna, botones, fila seleccionada) y, desde la 1.13.1, el fondo gris de las pantallas
+(`fondo-vista`: un gris claro con el matiz de cada color; en azul, el de siempre). Los colores de estado de las filas, las
+tablas y los fondos de Gestión, del login y de los diálogos pequeños no cambian. Dos cuentas
 pueden tener el mismo color, y nadie elige el de otro (tampoco el admin).
 
 - **Dónde se guarda:** columna `Usuario.COLOR` (`VARCHAR(20)`, nula = azul), en `sql/migracion-color-cuenta.sql`, que va

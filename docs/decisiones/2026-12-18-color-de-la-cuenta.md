@@ -31,3 +31,11 @@ estado de las filas. Sin elegir, azul marino, como hasta ahora; el login siempre
 - Quien no elige nada no ve ningún cambio; el escritorio en azul se verificó idéntico a la 1.12.0 (0 px de diferencia).
 - Si falla el guardado (y entretanto no se ha elegido otro color ni ha entrado otra cuenta), la web vuelve al color anterior y avisa, para que lo que se ve sea siempre lo que hay guardado.
 - No hay registro en Logs: no es un dato de negocio.
+
+## Ampliación 1.13.1 (21/12/2026): el fondo de las pantallas
+
+El gris de detrás de las tablas (`fondo-vista`, `#DDE1E7`) es azulado y desentonaba con los demás colores. Desde la 1.13.1
+cada tema lleva también su fondo: el mismo gris claro con el matiz de su color, con algo más de color que un simple toque
+(opción B del prototipo, Imad). El azul se queda en `#DDE1E7` para que quien no ha elegido no vea ningún cambio; los fondos
+de Gestión, del login y de los diálogos pequeños, los colores de estado y las tablas no cambian. Spec:
+`docs/superpowers/specs/2026-12-21-fondo-tema-design.md`.
