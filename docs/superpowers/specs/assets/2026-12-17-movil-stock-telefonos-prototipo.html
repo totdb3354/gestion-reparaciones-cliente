@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · Stock de teléfonos en el móvil</title>
+<style>
+  :root{
+    --azul-noche:#001232; --azul-medio:#2C3B54; --azul-gris:#586376; --crema:#F6F6F6; --superficie:#FFFFFF; --fondo-vista:#DDE1E7;
+    --borde-input:#D4D8DE; --pill-borde:#C8CDD5; --pill-bg:#F0F2F5; --fila-sep:#C2C8D0; --texto-sub:#8A94A6; --seleccion:#EAF1FF;
+    --res:#1565C0; --res-bg:#f7fbff; --verde:#2E7D32; --verde-bg:#E8F5E9; --ambar:#C07800; --ambar-bg:#FDEBC8; --rojo:#B83746; --rojo-bg:#E8C8CE;
+    --taller:#8A6100; --neutro:#E8EAF0;
+  }
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,'Segoe UI',sans-serif;background:#eceef2;color:#1d2433}
+  .pagina{display:flex;gap:28px;padding:22px 28px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+  .guia{width:340px} .guia h1{font-size:19px;margin:0 0 4px;color:var(--azul-noche)} .guia .sub{color:var(--azul-gris);font-size:12.5px;margin:0 0 14px}
+  .guia h2{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--azul-gris);margin:18px 0 6px}
+  .guia ul{margin:0;padding-left:18px;font-size:13px;line-height:1.5} .guia li{margin-bottom:5px}
+  .controles{display:flex;gap:6px;flex-wrap:wrap} .controles button{font:inherit;font-size:12px;font-weight:600;border:1px solid var(--pill-borde);background:#fff;color:var(--azul-medio);border-radius:16px;padding:5px 11px;cursor:pointer}
+  .marco{width:404px;padding:7px;border-radius:40px;background:#11151c;box-shadow:0 14px 34px rgba(0,0,0,.22)}
+  .movil{position:relative;width:390px;height:844px;border-radius:33px;overflow:hidden;background:var(--fondo-vista);display:flex;flex-direction:column}
+  .topbar{height:64px;background:var(--azul-noche);display:flex;align-items:center;gap:6px;padding:0 12px;flex-shrink:0;color:var(--crema)}
+  .topbar .ham{width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:20px} .topbar b{font-size:13px} .topbar .sp{flex:1}
+  .topbar .av{width:30px;height:30px;border-radius:50%;background:#3D5070;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .cont{flex:1;overflow-y:auto;overflow-x:hidden;padding:12px 12px 24px}
+  .tit{display:flex;align-items:center;gap:8px;margin:0 2px 10px;flex-wrap:wrap} .tit h1{margin:0;font-size:19px;color:var(--azul-medio)}
+  .pild{background:var(--pill-bg);border:1px solid var(--pill-borde);border-radius:12px;font-size:11.5px;font-weight:700;color:var(--azul-medio);padding:2px 9px;white-space:nowrap}
+  .nsys{font-size:11px;font-weight:700;border-radius:10px;padding:2px 8px;background:var(--verde-bg);color:var(--verde)}
+  .vistas{display:flex;background:#fff;border:1px solid var(--pill-borde);border-radius:10px;overflow:hidden;margin-bottom:8px}
+  .vistas button{flex:1;min-height:44px;border:0;border-right:1px solid var(--borde-input);background:#fff;font:inherit;font-size:12px;font-weight:700;color:var(--azul-medio);padding:4px 4px;cursor:pointer;line-height:1.2}
+  .vistas button:last-child{border-right:0} .vistas button.on{background:var(--azul-noche);color:#fff} .vistas small{display:block;font-weight:600;opacity:.8}
+  .banda{background:#FFF8E1;border:1px solid #F3D27A;color:#7A5A00;border-radius:8px;font-size:11.5px;padding:6px 9px;margin-bottom:8px}
+  .campo{height:44px;border:1px solid var(--borde-input);background:#fff;border-radius:8px;padding:0 12px;font-size:16px;display:flex;align-items:center;color:var(--texto-sub);width:100%}
+  .fila2{display:flex;gap:8px;margin-bottom:8px} .fila2 .campo{flex:1}
+  .sec{height:44px;border:1px solid var(--pill-borde);background:#fff;border-radius:8px;padding:0 12px;font:inherit;font-size:13px;font-weight:700;color:var(--azul-medio);cursor:pointer;white-space:nowrap}
+  .prim{height:44px;border:0;border-radius:8px;background:var(--azul-noche);color:#fff;font:inherit;font-size:13px;font-weight:700;padding:0 12px;cursor:pointer;white-space:nowrap}
+  .prim:disabled,.sec:disabled{opacity:.4}
+  .switches{display:flex;flex-direction:column;gap:0;margin-bottom:10px;background:#fff;border:1px solid var(--fila-sep);border-radius:10px}
+  .sw{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;font-size:13px;font-weight:700;color:var(--azul-medio);border-bottom:1px solid var(--pill-bg);cursor:pointer}
+  .sw:last-child{border-bottom:0} .sw .tog{width:40px;height:22px;border-radius:11px;background:var(--pill-borde);position:relative;flex-shrink:0}
+  .sw .tog::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+  .sw.on .tog{background:var(--verde)} .sw.on.azul .tog{background:var(--res)} .sw.on .tog::after{left:21px} .sw .n{color:var(--res)}
+  /* paso 1 */
+  .modelo{background:#fff;border:1px solid var(--fila-sep);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;position:relative}
+  .modelo .l1{display:flex;align-items:baseline;gap:8px} .modelo .nom{font-size:15px;font-weight:800;color:var(--azul-noche)} .modelo .tot{margin-left:auto;font-size:15px;font-weight:800;color:var(--azul-medio)}
+  .modelo .tot small{font-size:11px;color:var(--res);font-weight:700;margin-left:4px} .modelo .chev{color:#B0B7C3;font-size:20px;margin-left:4px}
+  .caps{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px} .cap{min-height:36px;min-width:44px;border:1px solid var(--pill-borde);background:var(--pill-bg);border-radius:18px;font:inherit;font-size:12.5px;font-weight:700;color:var(--azul-medio);padding:0 12px;cursor:pointer}
+  .reparto{display:flex;height:6px;border-radius:3px;overflow:hidden;margin-top:9px;background:var(--neutro)} .reparto i{display:block} .r1{background:var(--verde)} .r2{background:var(--ambar)} .r3{background:var(--rojo)}
+  .leyenda{font-size:11px;color:var(--azul-gris);margin-top:4px}
+  /* paso 2 */
+  .cabModelo{display:flex;align-items:center;gap:8px;margin-bottom:8px} .volver{height:44px;border:1px solid var(--pill-borde);background:#fff;border-radius:8px;font:inherit;font-size:13px;font-weight:700;color:var(--azul-medio);padding:0 12px;cursor:pointer}
+  .cabModelo h2{margin:0;font-size:17px;color:var(--azul-noche)}
+  .desliza{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px;scrollbar-width:none} .desliza::-webkit-scrollbar{display:none}
+  .pest{min-height:40px;border:1px solid var(--pill-borde);background:#fff;border-radius:20px;font:inherit;font-size:13px;font-weight:700;color:var(--azul-medio);padding:0 14px;cursor:pointer;white-space:nowrap;flex-shrink:0}
+  .pest.on{background:var(--azul-noche);color:#fff;border-color:var(--azul-noche)} .pest.off{opacity:.4} .pest small{font-weight:600;opacity:.8;margin-left:3px}
+  .caja{background:#fff;border:1px solid var(--fila-sep);border-radius:10px;overflow-x:auto;margin-bottom:8px}
+  table.matriz{border-collapse:separate;border-spacing:0;font-size:13px;color:var(--azul-medio)}
+  .matriz th,.matriz td{min-width:44px;height:44px;text-align:center;border-bottom:1px solid var(--pill-bg);padding:0 4px}
+  .matriz th:first-child,.matriz td:first-child{position:sticky;left:0;background:#fff;text-align:left;padding-left:10px;min-width:86px;font-weight:700;z-index:1;border-right:1px solid var(--pill-bg)}
+  .matriz thead th{font-size:12px;color:var(--azul-gris);background:var(--crema)} .matriz thead th:first-child{background:var(--crema)}
+  .matriz td.n{font-weight:800;color:var(--azul-noche);cursor:pointer} .matriz td.cero{color:#C3C9D2} .matriz td.on{background:var(--seleccion);box-shadow:inset 0 0 0 2px var(--azul-noche)} .matriz .tot{font-weight:800;background:var(--crema)}
+  .barraFil{display:flex;align-items:center;gap:8px;margin-bottom:8px} .barraFil .sec{flex-shrink:0}
+  .quitar{margin-left:auto;font-size:12.5px;font-weight:700;color:#1F5FBF;background:none;border:0;min-height:44px;cursor:pointer}
+  .tmov{position:relative;background:#fff;border:1px solid var(--fila-sep);border-left:5px solid transparent;border-radius:10px;padding:9px 34px 10px 12px;margin-bottom:8px;cursor:pointer}
+  .tmov.res{border-left-color:var(--res);background:var(--res-bg)} .tmov.nocuenta{color:var(--texto-sub)} .tmov.nocuenta .imeiL{color:var(--texto-sub)}
+  .tmov .chev{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:#B0B7C3;font-size:20px}
+  .imeiL{font-size:16px;font-weight:800;color:var(--azul-noche);letter-spacing:.02em;font-variant-numeric:tabular-nums;font-family:ui-monospace,Consolas,monospace}
+  .imeiL small{font-family:system-ui;font-size:12px;font-weight:700;color:var(--azul-gris);margin-left:6px;letter-spacing:0}
+  .datos{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:5px;font-size:12.5px;color:var(--azul-medio)}
+  .gr{font-size:11.5px;font-weight:800;border-radius:9px;padding:1px 8px;background:#E3F2FD;color:#0D47A1} .gr.b{background:#FFF3E0;color:#E65100} .gr.c{background:#FCE4EC;color:#AD1457}
+  .ubic{font-size:11px;font-weight:700;border-radius:9px;padding:1px 7px;background:var(--neutro);color:var(--azul-gris)} .ubic.taller{background:#FFF3CD;color:var(--taller)}
+  .meta{font-size:12px;color:var(--azul-gris);margin-top:4px} .meta b{color:var(--azul-medio)} .etq{font-size:11px;font-weight:800;color:var(--res);border:1px solid var(--res);border-radius:9px;padding:0 6px;margin-left:4px}
+  .pie{font-size:11.5px;color:var(--azul-gris);margin-top:6px}
+  /* por pasar */
+  .tarjs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;margin-bottom:6px;scrollbar-width:none} .tarjs::-webkit-scrollbar{display:none}
+  .tj{flex-shrink:0;width:150px;background:#fff;border:1.5px solid var(--fila-sep);border-top-width:4px;border-radius:10px;padding:8px 10px;cursor:pointer;display:flex;flex-direction:column;gap:4px}
+  .tj.on{border-color:var(--azul-noche);box-shadow:0 0 0 2px rgba(7,26,58,.12)} .tj b{font-size:12.5px;color:var(--azul-medio)} .tj .num{font-size:24px;font-weight:800;color:var(--azul-noche);line-height:1}
+  .tj .num small{font-size:11px;color:var(--azul-gris);font-weight:600} .tj.t1{border-top-color:#7E57C2} .tj.t2{border-top-color:#EF6C00} .tj.t3{border-top-color:#2E7D32} .tj.t4{border-top-color:#C62828} .tj.t5{border-top-color:#00838F}
+  .ayuda{font-size:12px;color:var(--azul-gris);line-height:1.4;margin:2px 2px 8px} .pastilla{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;background:var(--ambar-bg);color:var(--ambar);margin-bottom:8px}
+  .botonesLista{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap} .botonesLista button{flex:1}
+  .tfila{background:#fff;border:1px solid var(--fila-sep);border-radius:10px;padding:9px 12px 10px;margin-bottom:8px}
+  .tfila.hecha{background:var(--crema);color:var(--texto-sub)} .tfila .imeiL{font-size:15px;cursor:pointer;text-decoration:underline;text-decoration-color:#B0B7C3;text-underline-offset:3px}
+  .tfila .prod{font-size:12.5px;color:var(--azul-medio);margin-top:3px} .porque{font-size:12px;color:var(--azul-medio);margin-top:5px;padding:5px 8px;background:var(--pill-bg);border-radius:6px}
+  .porque span{display:block} .acciones{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap} .acciones button{flex:1;min-width:96px}
+  .hechoEt{display:inline-block;font-size:11px;font-weight:800;color:var(--verde);background:var(--verde-bg);border-radius:9px;padding:1px 8px;margin-left:6px}
+  .plegable{background:var(--neutro);border-radius:10px;margin-top:6px} .plegable>button{width:100%;min-height:44px;border:0;background:none;text-align:left;font:inherit;font-size:13px;font-weight:700;color:var(--azul-gris);padding:0 12px;cursor:pointer}
+  /* qué revisar */
+  .dos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px} .dos .tj{width:auto}
+  .grupo{background:#fff;border:1px solid var(--fila-sep);border-radius:10px;margin-bottom:8px;overflow:hidden}
+  .grupo>button{width:100%;min-height:52px;border:0;background:#fff;text-align:left;font:inherit;padding:9px 12px;cursor:pointer;display:flex;align-items:center;gap:8px}
+  .grupo .desc{font-size:13.5px;font-weight:800;color:var(--azul-noche)} .grupo .sub{font-size:12px;color:var(--azul-gris);margin-top:2px} .grupo .cuenta{margin-left:auto;font-size:15px;font-weight:800;color:var(--azul-medio)}
+  .grupo.on>button{background:var(--seleccion);box-shadow:inset 4px 0 0 var(--azul-noche)} .grupo .movs{border-top:1px solid var(--pill-bg);padding:4px 12px 8px;display:none} .grupo.on .movs{display:block}
+  .mv{display:flex;align-items:center;gap:8px;min-height:44px;border-bottom:1px solid var(--pill-bg);font-size:12.5px;cursor:pointer} .mv:last-child{border-bottom:0}
+  .mv .imeiL{font-size:14px} .mv .sp{margin-left:auto;color:#B0B7C3;font-size:18px}
+  /* detalle IMEI */
+  .ficha{background:#fff;border-radius:10px;padding:12px;margin-bottom:8px;font-size:13px;color:var(--azul-medio);display:flex;flex-direction:column;gap:6px}
+  .ficha .imeiL{font-size:18px} .ficha .fl{display:flex;gap:6px;flex-wrap:wrap;align-items:center} .taller{font-size:10.5px;font-weight:800;color:var(--taller);background:#FFF3CD;border-radius:6px;padding:0 5px}
+  .ficha .bts{display:flex;flex-direction:column;gap:8px;margin-top:6px} .ficha .bts button{width:100%;min-height:44px;border:1px solid var(--azul-noche);background:#fff;border-radius:22px;font:inherit;font-size:13px;font-weight:700;color:var(--azul-noche);cursor:pointer}
+  .trab{position:relative;background:#fff;border:1px solid var(--fila-sep);border-left:8px solid transparent;border-radius:10px;padding:9px 52px 10px 12px;margin-bottom:8px}
+  .trab.inc{border-left-color:var(--rojo)} .trab.ok{border-left-color:var(--verde)} .trab .l1{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--azul-gris)}
+  .tipo{font-size:11px;font-weight:800;border-radius:10px;padding:2px 8px;background:#E3F2FD;color:var(--res)} .tipo.g{background:#E0F2F1;color:#00796B}
+  .trab .comp{font-size:13px;color:#222;margin-top:5px} .trab .tec{font-size:12px;color:var(--azul-gris);margin-top:3px}
+  .trab .mas{position:absolute;right:6px;top:6px;width:44px;height:44px;border:1px solid var(--pill-borde);border-radius:8px;background:#fff;color:var(--azul-medio);font-size:20px;font-weight:800;cursor:pointer}
+  /* hojas */
+  .velo{position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .15s;z-index:40} .velo.on{opacity:1;pointer-events:auto}
+  .hoja{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:16px 16px 0 0;z-index:41;transform:translateY(105%);transition:transform .2s ease-out;padding:8px 0 18px;max-height:80%;overflow:auto}
+  .hoja.on{transform:none} .asa{width:40px;height:5px;border-radius:3px;background:#C8CDD5;margin:2px auto 8px}
+  .hoja .cab{padding:4px 18px 10px;border-bottom:1px solid var(--pill-bg)} .hoja .cab b{font-size:15px;color:var(--azul-noche)} .hoja .cab div{font-size:12px;color:var(--azul-gris);margin-top:2px}
+  .hoja button.op{display:block;width:100%;text-align:left;border:0;background:none;font:inherit;font-size:15px;color:var(--azul-medio);padding:14px 18px;border-bottom:1px solid var(--pill-bg);cursor:pointer}
+  .hoja button.op.peligro{color:var(--rojo)}
+  .hoja .grupoF{padding:10px 18px 4px} .hoja .grupoF b{font-size:12px;text-transform:uppercase;color:var(--azul-gris);letter-spacing:.04em}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px} .chip{min-height:40px;border:1px solid var(--pill-borde);background:#fff;border-radius:20px;font:inherit;font-size:13px;font-weight:700;color:var(--azul-medio);padding:0 12px;cursor:pointer}
+  .chip.on{background:var(--azul-noche);color:#fff;border-color:var(--azul-noche)} .chip small{font-weight:600;opacity:.75;margin-left:3px}
+  .hoja .pieH{display:flex;gap:8px;padding:12px 18px 0} .hoja .pieH button{flex:1}
+  .aviso{position:absolute;left:8px;right:8px;bottom:14px;background:var(--azul-noche);color:var(--crema);border-radius:10px;padding:11px 14px;font-size:13px;font-weight:600;z-index:60;opacity:0;transform:translateY(12px);transition:.2s;pointer-events:none} .aviso.on{opacity:1;transform:none}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="pagina">
+  <section class="guia">
+    <h1>Stock de teléfonos en el móvil · prototipo</h1>
+    <p class="sub">Por debajo de 768 px. Datos inventados. En el ordenador no cambia nada.</p>
+    <h2>Ir a</h2>
+    <div class="controles">
+      <button data-ir="p1">Móviles · modelos</button><button data-ir="p2">Móviles · un modelo</button><button data-ir="filtros">Filtros</button>
+      <button data-ir="nsys">Por pasar a NSYS</button><button data-ir="qr">Qué revisar</button><button data-ir="imei">Detalle del IMEI</button><button data-ir="menu">Menú «⋯» de un trabajo</button>
+    </div>
+    <h2>Común</h2>
+    <ul>
+      <li>Las tres vistas en un selector a todo el ancho con su número; debajo la banda de NSYS si toca.</li>
+      <li>Buscador de IMEI a todo el ancho (letra de 16 px: el iPhone no hace zoom) y «Pegar varios».</li>
+      <li>Los dos interruptores en una caja, cada uno de 44 px de alto: en «Modelos» a la vista; dentro de un modelo, al principio de la hoja «Filtros» (para que la tabla y los móviles se vean antes).</li>
+    </ul>
+    <h2>Móviles, por pasos</h2>
+    <ul>
+      <li><b>Modelos:</b> el buscador de modelo/SKU y la lista con su total, reservados, capacidades (se tocan) y el reparto listos / taller / revisión.</li>
+      <li><b>Un modelo:</b> «← Modelos», capacidad y SIM que se deslizan, tabla color × grado con casillas de 44 px (se desliza de lado, el color queda fijo), «Filtros (n)» en una hoja y los móviles en tarjetas. Tocar = abrir el IMEI.</li>
+    </ul>
+    <h2>Por pasar a NSYS · Qué revisar</h2>
+    <ul>
+      <li>Tarjetas de arriba en una fila que se desliza; cada fila de la lista, una tarjeta con sus botones grandes. Las descargas siguen (el Excel va a Descargas).</li>
+      <li>En «Qué revisar», tocar un grupo abre sus móviles debajo.</li>
+    </ul>
+    <h2>Detalle del IMEI</h2>
+    <ul>
+      <li>Ficha de NSYS en columna, botones a todo el ancho; los trabajos en tarjetas con «⋯» (el mismo menú que el clic derecho). «Editar» abre el formulario del móvil (1.12.0).</li>
+    </ul>
+  </section>
+
+  <div class="opcion">
+    <div class="marco"><div class="movil" id="movil">
+      <div class="topbar"><span class="ham">☰</span><b>FSGR</b><span class="sp"></span><span class="av">LG</span></div>
+      <div class="cont" id="cont">
+
+        <!-- CABECERA COMÚN (Stock) -->
+        <div id="cabStock">
+          <div class="tit"><h1>Stock de teléfonos</h1><span class="pild">312 móviles en stock</span><span class="nsys">NSYS 10:40</span></div>
+          <div class="vistas">
+            <button data-vista="moviles" class="on">Móviles</button>
+            <button data-vista="nsys">Por pasar a NSYS<small>(14)</small></button>
+            <button data-vista="qr">Qué revisar<small>(9)</small></button>
+          </div>
+          <div class="fila2"><div class="campo" id="buscador">Buscar IMEI…</div><button class="sec" id="pegar">Pegar varios</button></div>
+          <div class="switches" id="switches">
+            <div class="sw" data-sw>  <span class="tog"></span>Ver también lo que no cuenta como stock</div>
+            <div class="sw azul" data-sw><span class="tog"></span>Ver reservados <span class="n">(3)</span></div>
+          </div>
+        </div>
+
+        <!-- MÓVILES · PASO 1 -->
+        <div id="p1">
+          <div class="campo" style="margin-bottom:8px">Buscar modelo o SKU…</div>
+          <div class="modelo" data-abrir="p2"><div class="l1"><span class="nom">iPhone 13</span><span class="tot">42<small>+2 res.</small></span><span class="chev">›</span></div>
+            <div class="caps"><button class="cap">128GB · 30</button><button class="cap">256GB · 12</button></div>
+            <div class="reparto"><i class="r1" style="width:70%"></i><i class="r2" style="width:20%"></i><i class="r3" style="width:10%"></i></div>
+            <div class="leyenda">29 listos · 9 taller · 4 revisión</div></div>
+          <div class="modelo" data-abrir="p2"><div class="l1"><span class="nom">iPhone 13 Pro</span><span class="tot">18</span><span class="chev">›</span></div>
+            <div class="caps"><button class="cap">128GB · 8</button><button class="cap">256GB · 7</button><button class="cap">512GB · 3</button></div>
+            <div class="reparto"><i class="r1" style="width:60%"></i><i class="r2" style="width:30%"></i><i class="r3" style="width:10%"></i></div>
+            <div class="leyenda">11 listos · 5 taller · 2 revisión</div></div>
+          <div class="modelo" data-abrir="p2"><div class="l1"><span class="nom">iPhone 14</span><span class="tot">25<small>+1 res.</small></span><span class="chev">›</span></div>
+            <div class="caps"><button class="cap">128GB · 21</button><button class="cap">256GB · 4</button></div>
+            <div class="reparto"><i class="r1" style="width:80%"></i><i class="r2" style="width:16%"></i><i class="r3" style="width:4%"></i></div>
+            <div class="leyenda">20 listos · 4 taller · 1 revisión</div></div>
+          <div class="modelo" data-abrir="p2"><div class="l1"><span class="nom">iPhone 15 Pro Max</span><span class="tot">9</span><span class="chev">›</span></div>
+            <div class="caps"><button class="cap">256GB · 6</button><button class="cap">512GB · 2</button><button class="cap">1TB · 1</button></div>
+            <div class="reparto"><i class="r1" style="width:90%"></i><i class="r2" style="width:10%"></i></div>
+            <div class="leyenda">8 listos · 1 taller</div></div>
+        </div>
+
+        <!-- MÓVILES · PASO 2 -->
+        <div id="p2" hidden>
+          <div class="cabModelo"><button class="volver" data-ir="p1">← Modelos</button><h2>iPhone 13</h2><span class="pild" style="margin-left:auto">12 móviles</span></div>
+          <div class="desliza"><button class="pest">Todas<small>42</small></button><button class="pest on">128GB<small>30</small></button><button class="pest">256GB<small>12</small></button></div>
+          <div class="desliza"><button class="pest on">Todas</button><button class="pest">SIM física<small>24</small></button><button class="pest">eSIM<small>6</small></button></div>
+          <div class="caja">
+            <table class="matriz" aria-label="Color y grado">
+              <thead><tr><th></th><th>A+</th><th>A</th><th>A-</th><th>B</th><th>C</th><th>ID</th><th class="tot">Total</th></tr></thead>
+              <tbody>
+                <tr><td>Azul</td><td class="n">2</td><td class="n on">5</td><td class="n">1</td><td class="n">2</td><td class="cero">·</td><td class="cero">·</td><td class="tot">10</td></tr>
+                <tr><td>Medianoche</td><td class="n">1</td><td class="n">6</td><td class="cero">·</td><td class="n">3</td><td class="n">1</td><td class="cero">·</td><td class="tot">11</td></tr>
+                <tr><td>Rosa</td><td class="cero">·</td><td class="n">3</td><td class="n">1</td><td class="cero">·</td><td class="cero">·</td><td class="n">1</td><td class="tot">5</td></tr>
+                <tr><td>Blanco</td><td class="cero">·</td><td class="n">2</td><td class="cero">·</td><td class="n">2</td><td class="cero">·</td><td class="cero">·</td><td class="tot">4</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="barraFil"><button class="sec" data-ir="filtros">Filtros (2)</button><button class="quitar">Quitar filtros (2)</button></div>
+          <div class="tmov" data-ir="imei"><div class="imeiL">356812345678921<small>128GB</small></div>
+            <div class="datos">Azul <span class="gr">A</span> <span class="ubic">Caja 4</span> <span>iPhone13128AzulA</span></div>
+            <div class="meta">En caja, sin asignar · <b>12 días</b></div><span class="chev">›</span></div>
+          <div class="tmov" data-ir="imei"><div class="imeiL">356812345678939<small>128GB</small></div>
+            <div class="datos">Azul <span class="gr">A</span> <span class="ubic taller">Taller</span> <span>iPhone13128AzulA</span></div>
+            <div class="meta">Reparación de <b>Técnico 2</b> · <b>3 días</b></div><span class="chev">›</span></div>
+          <div class="tmov res" data-ir="imei"><div class="imeiL">356812345678947<small>128GB</small><span class="etq">Reservado</span></div>
+            <div class="datos">Azul <span class="gr">A</span> <span class="ubic">Caja 4</span> <span>iPhone13128AzulA</span></div>
+            <div class="meta">Pedido 40211 · <b>21 días</b></div><span class="chev">›</span></div>
+          <div class="tmov" data-ir="imei"><div class="imeiL">356812345678954<small>128GB</small></div>
+            <div class="datos">Azul <span class="gr">A</span> <span class="ubic">Caja 7</span> <span>iPhone13128AzulA</span></div>
+            <div class="meta">En caja, sin asignar · <b>34 días</b></div><span class="chev">›</span></div>
+          <p class="pie">Lo que cuenta como stock primero; los reservados, en azul.</p>
+        </div>
+
+        <!-- POR PASAR A NSYS -->
+        <div id="nsys" hidden>
+          <div class="tarjs">
+            <div class="tj t1 on"><b>Cambio de color</b><span class="num">6 <small>móviles</small></span><button class="prim" style="height:36px;font-size:12px">⬇ Plantilla (5)</button><button class="sec" style="height:36px;font-size:12px">⬇ Cajas (4)</button></div>
+            <div class="tj t2"><b>Cambio de grado</b><span class="num">3 <small>móviles</small></span><button class="sec" style="height:36px;font-size:12px">Copiar lista (3)</button></div>
+            <div class="tj t3"><b>Altas</b><span class="num">2 <small>móviles</small></span><button class="prim" style="height:36px;font-size:12px">⬇ Plantilla (2)</button></div>
+            <div class="tj t4"><b>Revisar a mano</b><span class="num">2 <small>avisos</small></span><button class="sec" style="height:36px;font-size:12px">Ver</button></div>
+            <div class="tj t5"><b>Fuera de su caja</b><span class="num">1 <small>caja</small></span><button class="sec" style="height:36px;font-size:12px">Ver</button></div>
+          </div>
+          <p class="ayuda">El taller cambió el color de estos móviles. Descarga la plantilla, súbela en NSYS y marca «Hecho».</p>
+          <span class="pastilla">1 sin producto en NSYS: no va en la plantilla</span>
+          <div class="botonesLista"><button class="sec">✓ Marcar todo (5)</button></div>
+          <div class="tfila"><div class="imeiL" data-ir="imei">356812345678921</div><div class="prod">iPhone 13 128GB · Azul → <b>Medianoche</b></div>
+            <div class="porque"><span>Cambio de tapa (R20261210_3)</span></div>
+            <div class="acciones"><button class="prim">✓ Hecho</button><button class="sec">Ignorar</button></div></div>
+          <div class="tfila"><div class="imeiL" data-ir="imei">356812345671112</div><div class="prod">iPhone 14 128GB · Blanco → <b>Azul</b></div>
+            <div class="porque"><span>Cambio de chasis (R20261211_8)</span><span style="color:var(--ambar)">Sin producto en NSYS</span></div>
+            <div class="acciones"><button class="prim">✓ Hecho</button><button class="sec">Ignorar</button></div></div>
+          <div class="tfila hecha"><div class="imeiL">356812345679990</div><div class="prod">iPhone 13 Pro 256GB · Grafito → Azul<span class="hechoEt">✓ Hecho 09:12</span></div>
+            <div class="acciones"><button class="sec">Deshacer</button></div></div>
+          <div class="plegable"><button>▸ Ignorados (2)</button></div>
+        </div>
+
+        <!-- QUÉ REVISAR -->
+        <div id="qr" hidden>
+          <div class="dos">
+            <div class="tj t4 on"><b>Revisar sin grado</b><span class="num">5 <small>grupos · 14 móv.</small></span></div>
+            <div class="tj t3"><b>Subir B a A</b><span class="num">4 <small>grupos · 9 móv.</small></span></div>
+          </div>
+          <p class="ayuda">Móviles sin grado en NSYS que llevan días en stock: revísalos y pon el grado.</p>
+          <div class="botonesLista"><button class="prim">⬇ Descargar Excel (14)</button><button class="sec">Ordenar: más días ▾</button></div>
+          <div class="grupo on"><button data-grupo><div><div class="desc">iPhone 13 128GB · Azul</div><div class="sub">Caja 4 · el más antiguo 41 días</div></div><span class="cuenta">4</span></button>
+            <div class="movs">
+              <div class="mv" data-ir="imei"><span class="imeiL">356812345600011</span><span>41 d</span><span class="sp">›</span></div>
+              <div class="mv" data-ir="imei"><span class="imeiL">356812345600029</span><span>33 d</span><span class="sp">›</span></div>
+              <div class="mv" data-ir="imei"><span class="imeiL">356812345600037</span><span>20 d</span><span class="sp">›</span></div>
+              <div class="mv" data-ir="imei"><span class="imeiL">356812345600045</span><span>18 d</span><span class="sp">›</span></div>
+            </div></div>
+          <div class="grupo"><button data-grupo><div><div class="desc">iPhone 14 Pro 256GB · Negro</div><div class="sub">Caja 9 · el más antiguo 28 días</div></div><span class="cuenta">3</span></button>
+            <div class="movs"><div class="mv"><span class="imeiL">356900000000012</span><span>28 d</span><span class="sp">›</span></div></div></div>
+          <div class="grupo"><button data-grupo><div><div class="desc">iPhone 12 64GB · Blanco</div><div class="sub">Caja 2 · el más antiguo 25 días</div></div><span class="cuenta">2</span></button>
+            <div class="movs"><div class="mv"><span class="imeiL">356900000000020</span><span>25 d</span><span class="sp">›</span></div></div></div>
+        </div>
+
+        <!-- DETALLE DEL IMEI -->
+        <div id="imei" hidden>
+          <div class="cabModelo"><button class="volver" data-ir="p2">← Volver</button><span class="pild" style="margin-left:auto">3 trabajos</span></div>
+          <section class="ficha">
+            <span class="imeiL">356812345678921</span>
+            <div class="fl">iPhone 13 128GB · <b>Azul</b></div>
+            <div class="fl">Grado <b>A</b> · batería nueva · SKU <b style="font-family:ui-monospace,Consolas,monospace">iPhone13128AzulA</b></div>
+            <div class="fl"><span class="ubic">Caja 4</span> Revisado hace 2 días · En stock <b>12 días</b> · Lote <b>L-2291</b></div>
+            <div class="bts"><button>Corregir color, grado o batería…</button><button>Ver rastro (7)</button></div>
+          </section>
+          <div class="trab ok"><div class="l1"><span class="tipo">Reparación</span>R20261210_3 · 10/12 12:41</div>
+            <div class="comp">Batería nueva · Pantalla reutilizada</div><div class="tec">Técnico 2 · asignó Logística</div><button class="mas" data-ir="menu">⋯</button></div>
+          <div class="trab inc"><div class="l1"><span class="tipo">Reparación</span>R20261202_7 · 02/12 09:15</div>
+            <div class="comp">Cámara trasera nueva</div><div class="tec">Técnico 1 · incidencia abierta</div><button class="mas" data-ir="menu">⋯</button></div>
+          <div class="trab"><div class="l1"><span class="tipo g">Glass</span>G20261128_2 · 28/11 16:02</div>
+            <div class="comp">Cristal trasero</div><div class="tec">Técnico 3</div><button class="mas" data-ir="menu">⋯</button></div>
+        </div>
+      </div>
+
+      <div class="velo" id="velo"></div>
+      <div class="hoja" id="hojaFiltros">
+        <div class="asa"></div><div class="cab"><b>Filtros · iPhone 13 128GB</b><div>12 móviles con estos filtros</div></div>
+        <div class="grupoF"><b>Mostrar</b></div>
+        <div class="switches" style="margin:4px 18px 6px"><div class="sw" data-sw><span class="tog"></span>Ver también lo que no cuenta como stock</div><div class="sw azul" data-sw><span class="tog"></span>Ver reservados <span class="n">(3)</span></div></div>
+        <div class="grupoF"><b>Color</b><div class="chips"><button class="chip on">Azul<small>10</small></button><button class="chip">Medianoche<small>11</small></button><button class="chip">Rosa<small>5</small></button><button class="chip">Blanco<small>4</small></button></div></div>
+        <div class="grupoF"><b>Grado</b><div class="chips"><button class="chip">A+<small>3</small></button><button class="chip on">A<small>16</small></button><button class="chip">A-<small>2</small></button><button class="chip">B<small>7</small></button><button class="chip">C<small>1</small></button></div></div>
+        <div class="grupoF"><b>Batería</b><div class="chips"><button class="chip">Nueva (100 %)<small>9</small></button><button class="chip">Original<small>21</small></button></div></div>
+        <div class="grupoF"><b>Ubicación</b><div class="chips"><button class="chip">Caja 4<small>12</small></button><button class="chip">Caja 7<small>8</small></button><button class="chip">Taller<small>9</small></button></div></div>
+        <div class="grupoF"><b>Técnico</b><div class="chips"><button class="chip">Técnico 1<small>4</small></button><button class="chip">Técnico 2<small>5</small></button><button class="chip">Sin asignar<small>21</small></button></div></div>
+        <div class="grupoF"><b>Ordenar por</b><div class="chips"><button class="chip on">Como siempre</button><button class="chip">Días ↓</button><button class="chip">IMEI</button><button class="chip">Ubicación</button></div></div>
+        <div class="pieH"><button class="sec">Quitar filtros (2)</button><button class="prim" data-cerrar>Ver 12 móviles</button></div>
+      </div>
+      <div class="hoja" id="hojaMenu">
+        <div class="asa"></div><div class="cab"><b>R20261210_3</b><div>Reparación · 10/12 12:41 · Técnico 2</div></div>
+        <button class="op">Editar</button><button class="op">Añadir incidencia</button><button class="op">Corregir cliente</button><button class="op">Copiar Id</button><button class="op peligro">Borrar</button><button class="op" data-cerrar>Cancelar</button>
+      </div>
+      <div class="aviso" id="aviso"></div>
+    </div></div>
+  </div>
+</div>
+<script>
+  const vistas = ['p1','p2','nsys','qr','imei']
+  const $ = (s) => document.querySelector(s)
+  function cerrarHojas(){ document.querySelectorAll('.hoja').forEach(h=>h.classList.remove('on')); $('#velo').classList.remove('on') }
+  function ir(destino){
+    cerrarHojas()
+    if (destino==='filtros'){ ir('p2'); $('#hojaFiltros').classList.add('on'); $('#velo').classList.add('on'); return }
+    if (destino==='menu'){ ir('imei'); $('#hojaMenu').classList.add('on'); $('#velo').classList.add('on'); return }
+    vistas.forEach(v=>$('#'+v).hidden = v!==destino)
+    $('#cabStock').hidden = destino==='imei'
+    $('#switches').hidden = destino!=='p1'
+    $('#buscador').textContent = destino==='qr' ? 'IMEI o palabras (modelo, color…)' : 'Buscar IMEI…'
+    const vista = destino==='nsys'?'nsys':destino==='qr'?'qr':'moviles'
+    document.querySelectorAll('[data-vista]').forEach(b=>b.classList.toggle('on', b.dataset.vista===vista))
+    $('#cont').scrollTop = 0
+  }
+  document.addEventListener('click',(e)=>{
+    const t = e.target.closest('[data-ir],[data-abrir],[data-vista],[data-sw],[data-grupo],[data-cerrar],#velo,.chip,.pest,.matriz td.n')
+    if (!t) return
+    if (t.dataset.ir) return ir(t.dataset.ir)
+    if (t.dataset.abrir) return ir(t.dataset.abrir)
+    if (t.dataset.vista) return ir(t.dataset.vista==='moviles'?'p1':t.dataset.vista)
+    if (t.hasAttribute('data-sw')) return t.classList.toggle('on')
+    if (t.hasAttribute('data-grupo')) return t.parentElement.classList.toggle('on')
+    if (t.hasAttribute('data-cerrar') || t.id==='velo') return cerrarHojas()
+    if (t.classList.contains('chip')) return t.classList.toggle('on')
+    if (t.classList.contains('pest')) { t.parentElement.querySelectorAll('.pest').forEach(p=>p.classList.toggle('on', p===t)); return }
+    if (t.matches('.matriz td.n')) return t.classList.toggle('on')
+  })
+</script>
+</body>
+</html>
