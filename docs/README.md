@@ -9,6 +9,8 @@ privadas del equipo.
 1. **[arquitectura.md](arquitectura.md):** qué piezas hay, cómo se hablan y quién manda en cada dato. Con diagramas.
 2. **[modulos/](modulos/):** un documento por módulo, con lo que hace el programa, sus flujos y estados, sus reglas, sus
    ajustes y qué mirar cuando algo falla.
+   - [modulos/estadisticas.md](modulos/estadisticas.md): Estadísticas › Rendimiento del taller (Hoy / Ayer, Equipo,
+     Productividad, Datos y método; valoración v7, papel de cada técnico, foto en memoria; 1.15.0).
    - [modulos/pedidos.md](modulos/pedidos.md): Teléfonos › Pedidos (ShippyPro, libros de Amazon, Simulador, reserva de IMEI y el
      bot de stock).
    - [modulos/stock-telefonos.md](modulos/stock-telefonos.md): Teléfonos › Stock de teléfonos (vista de móviles por modelo,
