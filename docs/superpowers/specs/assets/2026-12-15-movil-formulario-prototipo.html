@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · Formulario de reparación en el móvil</title>
+<style>
+  :root{
+    --azul-noche:#001232; --azul-medio:#2C3B54; --azul-gris:#586376; --superficie:#FFFFFF; --fondo-vista:#DDE1E7; --fondo-input:#F3F3F3;
+    --gris-borde:#A9A9A9; --verde-ok:#4CAF50; --edic-bg:#EBF4FF; --edic-brd:#B3D4F5; --rep-bg:#EBF5EB; --rep-brd:#C5E1C5;
+    --tr-bg:#E3F2FD; --tr-tx:#1565C0; --rec-bg:#E8F5E9; --rec-tx:#2E7D32; --barra:#C8CDD6; --cab:#BCC2CB; --fila-brd:#E0E0E0;
+    --obs:#888888; --guard-bg:#F1F8F1; --ago-bg:#FFF8E0; --ago-tx:#7A5C00; --ambar:#E8A825; --rojo:#C94040; --otros-bg:#F6F7F9;
+    --zona-bg:#ECEEF1; --zona-brd:#CFD3DA; --conf-bg:#FFF3E0; --conf-tx:#E65100; --sep:#C2C8D0; --pill:#C8CDD5;
+  }
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,'Segoe UI',sans-serif;background:#eceef2;color:#1d2433}
+  .pagina{display:flex;gap:26px;padding:20px 24px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+  .guia{width:300px} .guia h1{font-size:19px;margin:0 0 4px;color:var(--azul-noche)} .guia .sub{color:var(--azul-gris);font-size:12.5px;margin:0 0 12px}
+  .guia h2{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--azul-gris);margin:16px 0 6px}
+  .guia ol,.guia ul{margin:0;padding-left:18px;font-size:13px;line-height:1.5} .guia li{margin-bottom:5px}
+  .controles{display:flex;gap:6px;flex-wrap:wrap} .controles button{font:inherit;font-size:12px;font-weight:600;border:1px solid var(--pill);background:#fff;color:var(--azul-medio);border-radius:16px;padding:5px 11px;cursor:pointer}
+  .controles button[aria-pressed="true"]{background:var(--azul-noche);color:#fff;border-color:var(--azul-noche)}
+  .rotulo{font-size:14px;font-weight:800;color:var(--azul-noche);text-align:center;margin-bottom:8px} .rotulo small{display:block;font-weight:500;color:var(--azul-gris);font-size:12px}
+  .marco{width:404px;padding:7px;border-radius:40px;background:#11151c;box-shadow:0 14px 34px rgba(0,0,0,.22)}
+  .movil{position:relative;width:390px;height:844px;border-radius:33px;overflow:hidden;background:var(--fondo-vista);display:flex;flex-direction:column}
+
+  /* Cabecera fija */
+  .cabF{background:var(--barra);padding:12px 12px 10px;flex-shrink:0}
+  .cabF .l1{display:flex;align-items:center;gap:8px} .cabF .imei{font-size:14px;font-weight:800;color:var(--azul-medio);flex:1}
+  .cabF .x{width:44px;height:44px;border:0;background:none;font-size:20px;font-weight:800;color:var(--azul-gris);cursor:pointer}
+  .cabF .modelo{margin-top:6px;height:44px;border:1px solid var(--azul-noche);background:#fff;border-radius:6px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:600;color:var(--azul-noche)}
+  .banda{font-size:12.5px;padding:6px 12px;flex-shrink:0} .banda.conf{background:var(--conf-bg);color:var(--conf-tx);font-weight:700} .banda.bor{background:var(--tr-bg);color:var(--tr-tx);font-weight:700;font-size:12px}
+
+  .cuerpo{flex:1;overflow-y:auto;padding-bottom:12px}
+  /* Línea de componente */
+  .comp{border-bottom:1px solid var(--fila-brd);background:var(--fondo-input)}
+  .comp.guardada{background:var(--guard-bg);border-color:var(--rep-brd)} .comp.yaRep{background:var(--rep-bg);border-color:var(--rep-brd)} .comp.sinSku{opacity:.4}
+  .comp.abierta{background:#fff;box-shadow:inset 4px 0 0 var(--azul-medio)}
+  .lin{display:flex;align-items:center;gap:8px;min-height:52px;padding:0 12px;cursor:pointer;width:100%;border:0;background:none;font:inherit;text-align:left}
+  .lin .nom{font-size:14.5px;font-weight:600;color:#222;flex:1} .lin .cant{font-family:Inter,system-ui;font-size:20px;width:26px;text-align:center;color:var(--gris-borde)} .lin .cant.on{color:#000}
+  .marca{font-size:11px;font-weight:800;border-radius:12px;padding:3px 9px;white-space:nowrap} .m-nueva{background:var(--tr-bg);color:var(--tr-tx)} .m-reu{background:var(--rec-bg);color:var(--rec-tx)} .m-sol{background:var(--ago-bg);color:var(--ago-tx)}
+  .est{font-size:11.5px;font-weight:800;white-space:nowrap} .est.ok{color:var(--rec-tx)} .est.ya{color:var(--verde-ok)} .est.cam{color:var(--tr-tx)}
+  .chev{color:#9AA3B0;font-size:18px;width:14px;text-align:center;transition:transform .15s} .comp.abierta .chev{transform:rotate(90deg)}
+  .det{padding:4px 12px 14px 12px;display:flex;flex-direction:column;gap:10px}
+  .dos{display:flex;gap:8px}
+  .eleg{flex:1;height:44px;border-radius:6px;border:1.5px solid;background:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+  .eleg.n{border-color:var(--azul-noche);color:var(--azul-noche)} .eleg.r{border-color:var(--rec-tx);color:var(--rec-tx)} .eleg.s{border-color:var(--ambar);background:var(--ago-bg);color:var(--ago-tx)}
+  .eleg:disabled{opacity:.4;cursor:default}
+  .campo{display:flex;flex-direction:column;gap:4px} .campo label{font-size:11.5px;font-weight:700;color:var(--azul-gris)}
+  select{height:44px;border:1px solid var(--azul-noche);border-radius:6px;background:#fff;font:inherit;font-size:16px;padding:0 10px;color:var(--azul-noche)}
+  .fila3{display:flex;align-items:center;gap:10px}
+  .stock{font-size:13px;color:var(--azul-gris);flex:1} .stock b.baja{color:var(--rojo)} .stock b.sube{color:var(--verde-ok)}
+  .pm{width:44px;height:44px;border:0;border-radius:6px;background:#D9DCE1;font-size:20px;font-weight:800;color:#333;cursor:pointer} .pm:disabled{opacity:.35}
+  .num{font-family:Inter,system-ui;font-size:22px;min-width:26px;text-align:center}
+  .obs{display:flex;align-items:center;gap:8px;min-height:44px} .obs button.anadir{height:40px;border:0;border-radius:6px;background:var(--obs);color:#eee;font:inherit;font-size:13px;padding:0 12px;cursor:pointer}
+  .obs .txt{flex:1;font-size:13.5px;color:#000} .obs .borrar{width:40px;height:40px;border:0;background:none;font-size:18px;cursor:pointer}
+  .quitar{align-self:flex-start;border:0;background:none;color:var(--azul-gris);font:inherit;font-size:13px;text-decoration:underline;padding:4px 0;cursor:pointer}
+  .agot{background:var(--ago-bg);color:var(--ago-tx);font-size:12.5px;border-radius:6px;padding:8px 10px;display:flex;flex-direction:column;gap:8px}
+  .agot button{align-self:flex-start;height:40px;border:0;border-radius:6px;background:var(--ambar);color:#fff;font:inherit;font-size:13px;font-weight:700;padding:0 12px}
+  .gfila{height:44px;border:0;border-radius:6px;background:var(--azul-noche);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer} .gfila:disabled{opacity:.45}
+
+  .otros{border-left:4px solid var(--azul-medio);background:var(--otros-bg);margin-top:10px;padding:10px 12px 14px}
+  .otros .t{font-size:12px;font-weight:800;color:var(--azul-medio);display:flex;align-items:center;gap:8px} .otros .badge{background:var(--azul-medio);color:#fff;border-radius:10px;font-size:10.5px;padding:1px 8px}
+  .acc{background:#fff;border:1px solid var(--sep);border-radius:6px;padding:8px;margin-top:8px;display:flex;flex-direction:column;gap:8px}
+  .acc input{height:44px;border:1px solid var(--sep);border-radius:5px;font:inherit;font-size:16px;padding:0 10px}
+  .acc .bts{display:flex;gap:8px;align-items:center} .acc .bts .g{flex:1;height:40px;border:0;border-radius:6px;background:var(--azul-noche);color:#fff;font:inherit;font-size:13.5px;font-weight:700} .acc .bts .g:disabled{opacity:.45}
+  .acc .ok{font-size:12.5px;font-weight:800;color:var(--rec-tx)}
+  .anadirAcc{margin-top:10px;height:42px;border:0;border-radius:6px;background:var(--azul-medio);color:#fff;font:inherit;font-size:13.5px;font-weight:700;padding:0 14px}
+
+  .zona{flex-shrink:0;background:var(--zona-bg);border-top:1px solid var(--zona-brd);padding:10px 12px 16px;display:none} .zona.vis{display:block}
+  .zona button{width:100%;height:48px;border:0;border-radius:8px;background:var(--azul-noche);color:#fff;font:inherit;font-size:15px;font-weight:800;white-space:pre}
+
+  /* Ventana a pantalla completa (observación) */
+  .ventana{position:absolute;inset:0;background:#fff;z-index:50;display:none;flex-direction:column;padding:18px 16px} .ventana.on{display:flex}
+  .ventana h3{margin:4px 0 12px;font-size:17px;color:var(--azul-noche)} .ventana textarea{flex:0 0 140px;border:1px solid var(--sep);border-radius:6px;font:inherit;font-size:16px;padding:10px}
+  .ventana .bts{display:flex;gap:8px;margin-top:14px} .ventana .bts button{flex:1;height:46px;border-radius:8px;font:inherit;font-size:14px;font-weight:700;border:1px solid var(--pill);background:#fff;color:var(--azul-medio)}
+  .ventana .bts button.p{background:var(--azul-noche);border-color:var(--azul-noche);color:#fff}
+  .aviso{position:absolute;left:10px;right:10px;bottom:90px;background:var(--azul-noche);color:#fff;border-radius:10px;padding:11px 14px;font-size:13px;font-weight:600;z-index:60;opacity:0;transition:.2s;pointer-events:none} .aviso.on{opacity:1}
+
+  /* Escritorio de referencia (hoy, sin cambios) */
+  .escr{width:760px} .escr .ventanaE{background:var(--fondo-vista);border:1px solid #b9bfc9;box-shadow:0 8px 22px rgba(0,0,0,.15);zoom:.72}
+  .escr .barraE{background:var(--barra);display:flex;align-items:center;gap:16px;padding:10px 16px;font-size:13px} .escr .barraE b{color:var(--azul-medio)}
+  .escr .barraE .sp{flex:1} .escr .combo{width:180px;height:27px;border:1px solid var(--azul-noche);background:#fff;font-size:12px;padding:5px 8px}
+  .escr .colsE{display:flex;background:var(--cab);border-bottom:1px solid #A8AEB7;font-size:12px;color:var(--azul-gris)} .escr .colsE span{padding:6px 10px}
+  .escr .filaE{display:flex;align-items:center;min-height:37px;border-bottom:1px solid var(--fila-brd);background:var(--fondo-input);font-size:12px} .escr .filaE span,.escr .filaE div{padding:0 10px}
+  .escr .filaE.g{background:var(--guard-bg)} .escr .filaE.y{background:var(--rep-bg)}
+  .escr .b2{display:flex;gap:6px} .escr .b2 i{flex:1;font-style:normal;text-align:center;border:1px solid var(--azul-noche);border-radius:3px;height:27px;line-height:25px;font-size:11.5px;font-weight:600;background:#fff}
+  .escr .b2 i.r{border-color:var(--rec-tx);color:var(--rec-tx)} .escr .obsE{background:var(--obs);color:#eee;font-size:11px;padding:5px 10px}
+  .escr .zonaE{display:flex;justify-content:flex-end;background:var(--zona-bg);border-top:1px solid var(--zona-brd);padding:12px 16px} .escr .zonaE i{font-style:normal;background:var(--azul-noche);color:#fff;font-weight:700;padding:8px 16px;border-radius:4px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="pagina">
+  <div class="guia">
+    <h1>Formulario de reparación en el móvil</h1>
+    <p class="sub">Prototipo, 15/12. Lista corta que se abre (elegida). Se puede tocar todo.</p>
+    <h2>Escenario</h2>
+    <div class="controles" id="escenarios">
+      <button data-esc="nuevo" aria-pressed="true">Asignación nueva</button>
+      <button data-esc="borrador" aria-pressed="false">Con borrador (algo hecho)</button>
+    </div>
+    <h2>Qué mirar</h2>
+    <ol>
+      <li>Cabecera fija: IMEI y ✕; el modelo a todo el ancho.</li>
+      <li>Cada componente es una línea: nombre, cantidad, marca y estado. <b>Tocarla la abre ahí mismo</b>; volver a tocarla la cierra.</li>
+      <li>Abierta: «+ Nueva» / «↺ Reutilizada» (o «Solicitar pieza» sin stock), el SKU, el stock con su previsión, − y +, la observación y «Guardar fila».</li>
+      <li>«Face ID» sale atenuada: no hay SKU para este modelo.</li>
+      <li>«Cámara frontal» ya se reparó antes: «✓ Ya reparado».</li>
+      <li>«Tapa trasera» con stock 0: «Solicitar pieza».</li>
+      <li>«Terminar asignación» sale abajo, fija, cuando hay algo guardado.</li>
+    </ol>
+    <h2>En el ordenador</h2>
+    <ul><li>Nada cambia: a la derecha, la tabla de hoy (reducida) como referencia.</li></ul>
+  </div>
+
+  <div>
+    <div class="rotulo">Móvil (390 px)<small>a pantalla completa, sin la barra de la web</small></div>
+    <div class="marco"><div class="movil" id="movil">
+      <div class="cabF">
+        <div class="l1"><span class="imei">IMEI: 350000000000074</span><button class="x" aria-label="Cerrar">✕</button></div>
+        <div class="modelo"><span>iPhone 13</span><span>▾</span></div>
+      </div>
+      <div class="banda bor" id="bandaBor" hidden>✓ Borrador recuperado</div>
+      <div class="cuerpo" id="cuerpo"></div>
+      <div class="zona" id="zona"><button id="terminar">Terminar asignación</button></div>
+      <div class="ventana" id="ventana">
+        <h3 id="vTit">Observación</h3>
+        <textarea id="vTxt" placeholder="Escribe la observación"></textarea>
+        <div class="bts"><button id="vCanc">Cancelar</button><button class="p" id="vOk">Guardar</button></div>
+      </div>
+      <div class="aviso" id="aviso"></div>
+    </div></div>
+  </div>
+
+  <div class="escr">
+    <div class="rotulo">Ordenador (hoy, sin cambios)<small>la tabla de 1030 px, reducida para que quepa</small></div>
+    <div class="ventanaE">
+      <div class="barraE"><b>IMEI: 350000000000074</b><span class="sp"></span><span style="color:var(--azul-gris)">Filtrar por modelo:</span><span class="combo">iPhone 13 ▾</span><b style="color:var(--azul-gris)">✕</b></div>
+      <div class="colsE"><span style="width:70px">Unit (+/-)</span><span style="width:100px">Componente</span><span style="width:240px">SKU</span><span style="width:70px">Stock</span><span style="width:140px">Pieza</span><span style="width:250px">Observación</span></div>
+      <div id="tablaE"></div>
+      <div class="zonaE"><i>Terminar asignación</i></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const COMPS = [
+  { p:'pan', n:'Pantalla', stock:3, skus:['PAN-13-OLED','PAN-13-INCELL'] },
+  { p:'bat', n:'Batería', stock:5, skus:['BAT-13'] },
+  { p:'cha', n:'Chasis', stock:2, color:true, skus:['Negro','Blanco','Azul','Rojo'] },
+  { p:'tap', n:'Tapa trasera', stock:0, color:true, skus:['Negro','Blanco','Azul'] },
+  { p:'ctr', n:'Cámara trasera', stock:4, skus:['CAMT-13'] },
+  { p:'cfr', n:'Cámara frontal', stock:2, skus:['CAMF-13'], ya:true },
+  { p:'alt', n:'Altavoz', stock:6, skus:['ALT-13'] },
+  { p:'aur', n:'Auricular', stock:3, skus:['AUR-13'] },
+  { p:'con', n:'Conector de carga', stock:7, skus:['CON-13'] },
+  { p:'fid', n:'Face ID', stock:null, skus:[] },
+  { p:'len', n:'Lente cámara', stock:9, skus:['LEN-13'] },
+  { p:'bot', n:'Botones', stock:4, skus:['BOT-13'] },
+  { p:'sim', n:'Bandeja SIM', stock:5, color:true, skus:['Negro','Blanco','Azul'] },
+  { p:'vib', n:'Vibrador', stock:2, skus:['VIB-13'] },
+]
+let F, acciones, abiertas
+function inicial(esc){
+  F = {}; COMPS.forEach(c => F[c.p] = { el:null, cant:0, sku:c.color?null:c.skus[0]??null, obs:null, guardada:null, sol:false })
+  acciones = []; abiertas = new Set()
+  document.getElementById('bandaBor').hidden = esc !== 'borrador'
+  if (esc === 'borrador') {
+    Object.assign(F.bat, { el:'nueva', cant:1, guardada:'15/12 17:31' })
+    Object.assign(F.cha, { el:'nueva', cant:1, sku:'Negro', obs:'Golpe en la esquina' })
+    abiertas.add('cha')
+    acciones = [{ txt:'Limpieza de placa', guardada:'15/12 17:32' }]
+  }
+  pintar()
+}
+const ultimo = { el:null }
+function aviso(t){ const a=document.getElementById('aviso'); a.textContent=t; a.classList.add('on'); clearTimeout(ultimo.el); ultimo.el=setTimeout(()=>a.classList.remove('on'),1600) }
+function estadoLinea(c,f){
+  if (c.ya) return `<span class="est ya">✓  Ya reparado</span>`
+  if (f.guardada) return `<span class="est ok">✓ Guardada</span>`
+  return ''
+}
+function marca(f){
+  if (f.sol) return `<span class="marca m-sol">Solicitada</span>`
+  if (f.el==='nueva') return `<span class="marca m-nueva">+ Nueva</span>`
+  if (f.el==='reutilizada') return `<span class="marca m-reu">↺ Reutilizada</span>`
+  return ''
+}
+function detalle(c,f){
+  if (c.ya) return `<div class="det"><div style="font-size:13px;color:var(--azul-gris)">Reparado en una reparación anterior de este IMEI. Para cambiarlo, desde el Historial.</div></div>`
+  if (f.guardada) return `<div class="det"><div style="font-size:13px;color:var(--rec-tx);font-weight:700">✓ Guardada ${f.guardada} · ${f.el==='reutilizada'?'reutilizada':f.cant+' × '+f.sku}</div>${f.obs?`<div style="font-size:13px">Obs.: ${f.obs}</div>`:''}</div>`
+  let h = '<div class="det">'
+  if (!f.el) {
+    h += `<div class="dos">${c.stock===0?`<button class="eleg s" data-a="sol">Solicitar pieza</button>`:`<button class="eleg n" data-a="nueva">+ Nueva</button>`}<button class="eleg r" data-a="reu">↺ Reutilizada</button></div>`
+  } else {
+    if (f.el==='nueva') {
+      h += `<div class="campo"><label>SKU</label><select data-a="sku">${c.color&&!f.sku?'<option>— Elige color —</option>':''}${c.skus.map(s=>`<option ${s===f.sku?'selected':''}>${s}</option>`).join('')}</select></div>`
+      const desp = Math.max(0,c.stock-f.cant)
+      h += `<div class="fila3"><span class="stock">Stock ${c.stock}${f.cant?` → <b class="baja">${desp}</b>`:''}</span><button class="pm" data-a="menos" ${f.cant<=1?'disabled':''}>−</button><span class="num">${f.cant}</span><button class="pm" data-a="mas" ${f.cant>=c.stock?'disabled':''}>+</button></div>`
+      if (c.stock>0 && f.cant>=c.stock) h += `<div class="agot">⚠  Stock agotado. Puedes descontar los componentes fallidos y solicitar reposición.<button data-a="sol">Solicitar y descontar stock</button></div>`
+    }
+    if (f.sol) h += `<div class="agot" style="background:var(--rec-bg);color:var(--rec-tx);font-weight:700">✓  Solicitud de reposición: «${f.solTxt}»</div>`
+    h += `<button class="quitar" data-a="volver">× Volver atrás (la fila queda como al principio)</button>`
+  }
+  h += f.obs===null
+    ? `<div class="obs"><button class="anadir" data-a="obs">✎ Añadir observación</button></div>`
+    : `<div class="obs"><span class="txt">${f.obs}</span><button class="borrar" data-a="borrarObs" aria-label="Borrar observación">🗑</button></div>`
+  if (f.el) h += `<button class="gfila" data-a="guardar" ${f.el==='nueva'&&!f.sku?'disabled':''}>Guardar fila</button>`
+  return h + '</div>'
+}
+function pintar(){
+  const cuerpo = document.getElementById('cuerpo'); const y = cuerpo.scrollTop
+  let h = ''
+  for (const c of COMPS) {
+    const f = F[c.p]; const sinSku = c.skus.length===0; const ab = abiertas.has(c.p) && !sinSku
+    const cls = ['comp', c.ya?'yaRep':'', f.guardada?'guardada':'', sinSku?'sinSku':'', ab?'abierta':''].join(' ')
+    const cant = f.el==='reutilizada' ? '—' : f.cant
+    h += `<div class="${cls}" data-p="${c.p}"><button class="lin" data-a="toggle" ${sinSku?'disabled':''}><span class="nom">${c.n}</span>${marca(f)}<span class="cant ${f.cant||f.el?'on':''}">${cant}</span>${estadoLinea(c,f)}<span class="chev">›</span></button>${ab?detalle(c,f):''}</div>`
+  }
+  h += `<section class="otros"><div class="t">OTRAS ACCIONES <span class="badge">${acciones.length}</span></div>`
+  acciones.forEach((a,i)=>{
+    h += `<div class="acc">${a.guardada?`<input value="${a.txt}" disabled><span class="ok">✓ Guardada ${a.guardada}</span>`:`<input data-i="${i}" placeholder="Describe la acción" value="${a.txt}"><div class="bts"><button class="g" data-a="gAcc" data-i="${i}" ${a.txt.trim()?'':'disabled'}>✓ Guardar</button><button class="pm" data-a="qAcc" data-i="${i}" aria-label="Quitar acción">🗑</button></div>`}</div>`
+  })
+  h += `<button class="anadirAcc" data-a="nAcc">+ Añadir acción</button></section>`
+  cuerpo.innerHTML = h; cuerpo.scrollTop = y
+  const hay = Object.values(F).some(f=>f.guardada||f.el) || acciones.some(a=>a.guardada)
+  document.getElementById('zona').classList.toggle('vis', hay)
+  pintarEscritorio()
+}
+function pintarEscritorio(){
+  document.getElementById('tablaE').innerHTML = COMPS.slice(0,7).map(c=>{
+    const f=F[c.p]; const cls = c.ya?'y':f.guardada?'g':''
+    const sku = f.el ? `<span>${f.sku??'— Elige color —'}</span>` : `<div class="b2"><i>+ Nueva</i><i class="r">↺ Reutilizada</i></div>`
+    return `<div class="filaE ${cls}"><span style="width:70px;font-size:18px;color:${f.cant?'#000':'#aaa'}">${f.el==='reutilizada'?'—':f.cant}</span><span style="width:100px">${c.n}</span><div style="width:240px">${sku}</div><span style="width:70px;text-align:center">${c.stock??'—'}</span><span style="width:140px">${marca(f)}</span><div style="width:250px">${f.obs?f.obs:'<span class="obsE">✎ Añadir observación</span>'}</div><span style="margin-left:auto;font-weight:700;color:var(--rec-tx)">${c.ya?'✓  Ya reparado':f.guardada?'✓ Guardada':''}</span></div>`
+  }).join('') + `<div class="filaE" style="color:#888;justify-content:center">… (el resto de componentes)</div>`
+}
+let ventanaPara = null
+document.getElementById('cuerpo').addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return
+  const comp = b.closest('.comp'); const p = comp?.dataset.p; const c = COMPS.find(x=>x.p===p); const f = p?F[p]:null
+  switch (b.dataset.a) {
+    case 'toggle': abiertas.has(p)?abiertas.delete(p):abiertas.add(p); break
+    case 'nueva': f.el='nueva'; f.cant=1; break
+    case 'reu': f.el='reutilizada'; f.cant=0; break
+    case 'sol': ventanaPara={p,tipo:'sol'}; abrirVentana(`Solicitar pieza · ${c.n}`, ''); return
+    case 'mas': f.cant++; break
+    case 'menos': f.cant--; break
+    case 'volver': Object.assign(f,{el:null,cant:0,sol:false,sku:c.color?null:c.skus[0]}); break
+    case 'obs': ventanaPara={p,tipo:'obs'}; abrirVentana(`Observación · ${c.n}`, ''); return
+    case 'borrarObs': f.obs=null; break
+    case 'guardar': f.guardada='15/12 17:40'; aviso(`${c.n} guardada`); break
+    case 'nAcc': acciones.push({txt:'',guardada:null}); pintar(); document.querySelector(`.acc input[data-i="${acciones.length-1}"]`)?.focus(); return
+    case 'gAcc': acciones[b.dataset.i].guardada='15/12 17:41'; aviso('Acción guardada'); break
+    case 'qAcc': acciones.splice(b.dataset.i,1); break
+  }
+  pintar()
+})
+document.getElementById('cuerpo').addEventListener('change', e => {
+  if (e.target.matches('select')) { const p=e.target.closest('.comp').dataset.p; F[p].sku=e.target.value.startsWith('—')?null:e.target.value; pintar() }
+})
+document.getElementById('cuerpo').addEventListener('input', e => {
+  if (e.target.matches('.acc input[data-i]')) { const i=+e.target.dataset.i; acciones[i].txt=e.target.value; const g=e.target.closest('.acc').querySelector('.g'); g.disabled=!e.target.value.trim() }
+})
+function abrirVentana(t,v){ document.getElementById('vTit').textContent=t; document.getElementById('vTxt').value=v; document.getElementById('ventana').classList.add('on') }
+document.getElementById('vCanc').onclick = () => document.getElementById('ventana').classList.remove('on')
+document.getElementById('vOk').onclick = () => {
+  const t = document.getElementById('vTxt').value.trim(); const f = F[ventanaPara.p]
+  if (ventanaPara.tipo==='obs') f.obs = t || null
+  else { f.sol = true; f.solTxt = t || 'sin descripción'; if (!f.el) { f.el='nueva'; f.cant=1 } }
+  document.getElementById('ventana').classList.remove('on'); pintar()
+}
+document.getElementById('terminar').onclick = () => aviso('Asignación terminada (en la web: confirma y vuelve a Pendientes)')
+document.getElementById('escenarios').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return
+  document.querySelectorAll('#escenarios button').forEach(x=>x.setAttribute('aria-pressed', String(x===b)))
+  inicial(b.dataset.esc)
+})
+inicial('nuevo')
+</script>
+</body>
+</html>

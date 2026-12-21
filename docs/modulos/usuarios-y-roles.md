@@ -32,7 +32,8 @@ Los nombres de este documento son de ejemplo («Técnico 1», «Logística 1»).
 | Stock › Stock actual | ✓ | ✓ | ✓ | ✓ |
 | Stock › Compras, Proveedores | | ✓ | | ✓ |
 | Teléfonos | | ✓ | | ✓ |
-| Estadísticas › Rendimiento (carga por puntos) | | | ✓ | ✓ |
+| Estadísticas › Rendimiento (1.15.0; ver [estadisticas.md](estadisticas.md)) | | | | ✓ |
+| Estadísticas › Carga por puntos (ver [rendimiento-y-carga.md](rendimiento-y-carga.md)) | | | ✓ | ✓ |
 | Clientes | ✓ | ✓ | ✓ | ✓ |
 | Gestión › Usuarios | | | ✓ (solo la lista y ⏱) | ✓ |
 | Gestión › Logs | | | | ✓ |
@@ -67,9 +68,8 @@ erDiagram
         int ID_TEC PK
         varchar NOMBRE
         bool ACTIVO "recibe trabajo"
-        bool ES_ESTADISTICA
         bool ES_GLASS
-        enum PAPEL_ESTADISTICA "TALLER o APOYO"
+        enum PAPEL_ESTADISTICA "1.15.0: REPARACION, CRISTAL, POSVENTA, APOYO o NO_CUENTA (de ahí sale el grupo Taller o Apoyo)"
     }
 ```
 
@@ -132,6 +132,12 @@ Solo ADMIN (desde la carga por puntos, también RENDIMIENTO, con solo el reloj �
 Todo queda en Logs: `CREAR_USUARIO`, `CAMBIAR_ROLES` (antes y después), `ACTIVAR_USUARIO`, `DESACTIVAR_USUARIO` y
 `ELIMINAR_USUARIO`.
 
+**Papel en estadísticas (1.15.0).** Columna y desplegable en cada usuario con rol Técnico: Reparación, Cristal, Posventa,
+Apoyo o No cuenta. Decide en qué grupo cuenta en Estadísticas › Rendimiento ([estadisticas.md](estadisticas.md)) y sustituye
+a la antigua casilla de excluir de estadísticas. `PUT /api/usuarios/{idUsu}/papel-estadistica` (solo ADMIN; 422 si la persona
+no tiene el rol Técnico), con el antes y el después en Logs (`PAPEL_ESTADISTICA`). Sin historial: el cambio vale también
+para lo ya calculado.
+
 ### Horario de cada técnico (1.11.0)
 
 Hay técnicos con jornada reducida. Cada técnico puede tener **periodos de horario**. Cada periodo vale desde una fecha
@@ -149,8 +155,8 @@ primero, usa el horario del taller.
 - **Etiqueta bajo el nombre** si **hoy** tiene horario propio: «L–V 8:30–14:30» si todos los días que trabaja son seguidos y
   con la misma franja; si no, «Horario propio · N h».
 - **Para qué sirve:** el % del panel de carga de Asignaciones va sobre las horas de hoy de cada técnico, y el reparto
-  automático de glass sobre sus horas semanales (ver [taller-asignaciones.md](taller-asignaciones.md)). Las estadísticas lo
-  leerán de aquí.
+  automático de glass sobre sus horas semanales (ver [taller-asignaciones.md](taller-asignaciones.md)). Las estadísticas
+  (1.15.0) sacan de aquí las jornadas y las horas extra de cada uno ([estadisticas.md](estadisticas.md)).
 
 ```mermaid
 flowchart LR
@@ -180,6 +186,10 @@ En el móvil: el diálogo ocupa la pantalla entera y la tabla se desplaza de lad
 - Casilla **Rendimiento** en el alta y en «Cambiar roles», junto a Técnico y Logística; las dos incompatibles se desactivan
   con el motivo. En «Cambiar roles», los técnicos tienen además el selector **Grupo** (Taller o Apoyo), solo para el ADMIN
   (`PUT /api/usuarios/{idUsu}/papel-estadistica`, Log `PAPEL_ESTADISTICA`).
+- **Grupo y «Papel en estadísticas» (provisional):** hasta que las Estadísticas de la 1.15.0 pasen a un solo equipo, el grupo
+  sale de la columna «Papel en estadísticas»: Taller = Reparación o Línea de cristal; Apoyo = Apoyo, Posventa o No cuenta.
+  Elegir Taller para alguien que no lo era lo deja en Reparación; Apoyo se guarda como Apoyo. Los dos controles escriben la
+  misma columna, avisan a la foto de las estadísticas y rehacen el mes del rendimiento. RENDIMIENTO ve el papel pero no lo cambia.
 - **Quien tiene RENDIMIENTO** (sin ser ADMIN) entra en Gestión › Usuarios: ve la misma tabla, pero en Acciones solo el reloj
   ⏱. `GET /api/usuarios`, las rutas del horario y las de los días que no viene admiten ADMIN y RENDIMIENTO; el resto de
   `/api/usuarios/**` sigue siendo solo ADMIN.
@@ -187,6 +197,50 @@ En el móvil: el diálogo ocupa la pantalla entera y la tabla se desplaza de lad
   Bajo el nombre, junto a la etiqueta del horario propio (ahora con un tooltip con cada día y el total de la semana), sale
   «No viene hoy» o «No viene 22/12 – 05/01».
 - Qué cambian esos días y cómo se quitan solos: [rendimiento-y-carga.md](rendimiento-y-carga.md) §4.
+
+### Color de la cuenta
+
+Cada persona elige el color de su propia cuenta en «Hola, …» › «Color de la cuenta» (azul marino, verde bosque, petróleo,
+granate, berenjena o grafito). Sirve para distinguir cuentas en un PC compartido. Cambia solo los tokens de marca (barra,
+pestaña activa de la columna, botones, fila seleccionada) y, desde la 1.13.1, el fondo gris de las pantallas
+(`fondo-vista`: un gris claro con el matiz de cada color; en azul, el de siempre). Los colores de estado de las filas, las
+tablas y los fondos de Gestión, del login y de los diálogos pequeños no cambian. Dos cuentas
+pueden tener el mismo color, y nadie elige el de otro (tampoco el admin).
+
+- **Dónde se guarda:** columna `Usuario.COLOR` (`VARCHAR(20)`, nula = azul), en `sql/migracion-color-cuenta.sql`, que va
+  **antes** del servidor nuevo. Vuelta atrás, con el servidor anterior ya puesto (quitar la columna antes rompe el login): `ALTER TABLE Usuario DROP COLUMN COLOR`. El servidor valida contra los seis
+  ids de `ColoresCuenta`; «azul» se guarda como nulo.
+- **Login:** `LoginResponse.color` (nulo si no eligió). La web lo guarda en la sesión y pone `data-tema` en `<html>`; el
+  login y la pantalla sin sesión siempre van en azul. Con varias pestañas abiertas el cambio se propaga por el evento
+  `storage`, sin recargar y con el mismo token.
+- **Cambio:** `PUT /api/usuarios/yo/color` con `{ "color": "granate" }`. Responde 204; 422 «Color no válido.» si no es uno
+  de los seis. El usuario sale del token, nunca de la URL ni del cuerpo: solo se puede cambiar el propio. No deja registro
+  en Logs.
+- **En la web:** el menú aplica el color al instante y guarda; si el guardado falla (y nada cambió entretanto), vuelve al color anterior y avisa «No
+  se ha podido guardar el color. Inténtalo de nuevo.». Código: `gestion-reparaciones-web/src/shared/tema/colores.ts` y
+  `gestion-reparaciones-web/src/shared/styles/colores-cuenta.css`.
+
+```mermaid
+sequenceDiagram
+    actor U as Usuario
+    participant M as Menú «Hola, …»
+    participant S as Sesión (localStorage)
+    participant H as html data-tema
+    participant API as PUT /api/usuarios/yo/color
+    U->>M: elige «Granate»
+    M->>S: cambiarColor(granate)
+    S->>H: data-tema = granate
+    M->>API: { color: granate }
+    alt 204
+        API-->>M: guardado (Usuario.COLOR)
+    else error
+        API-->>M: fallo
+        M->>S: cambiarColor(anterior)
+        M-->>U: aviso «No se ha podido guardar el color…»
+    end
+```
+
+Por qué en el servidor y por cuenta: [decisiones/2026-12-18-color-de-la-cuenta.md](../decisiones/2026-12-18-color-de-la-cuenta.md).
 
 ## 5. Qué mirar cuando algo falla
 

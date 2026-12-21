@@ -8,6 +8,12 @@ documento no coinciden, manda este.
 
 Los nombres y las cifras de este documento son de ejemplo («Técnico 1», «12,0 puntos»).
 
+**Junto a la 1.15.0 (provisional).** Desde que la rama lleva la 1.15.0 (Estadísticas › Rendimiento del taller, solo ADMIN;
+ver [estadisticas.md](estadisticas.md)), la vista de este módulo sale en el menú como **Estadísticas › Carga por puntos**
+(misma ruta, `/estadisticas/rendimiento`; `/estadisticas` es la de la 1.15.0) y el grupo Taller/Apoyo sale de la columna
+«Papel en estadísticas» de la 1.15.0 (Taller = Reparación o Línea de cristal). Las dos se juntan en un solo equipo en las
+tareas siguientes de esta rama.
+
 ## 1. Qué es
 
 El panel de carga de Asignaciones medía **asignaciones** (cada una, una fracción fija de la jornada). Ahora mide **trabajo en
@@ -377,7 +383,7 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
   añade lo hecho y lo pendiente en puntos, su 100 % y de dónde sale (su media o la mediana del taller) y el objetivo del día.
   Quien no viene hoy va abajo, bajo «No vienen hoy», atenuado, con «Ausente».
 - **Estadísticas › Rendimiento** (`src/modules/estadisticas/rendimiento/`, ruta `/estadisticas/rendimiento`, solo
-  RENDIMIENTO; `/estadisticas` lleva aquí). Cuatro pestañas:
+  RENDIMIENTO; en el menú, «Carga por puntos» mientras convive con la de la 1.15.0, que se queda `/estadisticas`). Cuatro pestañas:
   1. **Técnicos:** la línea «Taller» (puntos del equipo por día laborable, sin horas extra ni apoyo, este mes frente al anterior
      y esta semana frente a la anterior), lo que genera el taller («… puntos · + … de horas extra · + … de apoyo»), la tabla
      «Equipo» (nivel, objetivo, este mes, mes anterior, esta semana, semana anterior y horas extra; verde si llega al objetivo,
