@@ -1,6 +1,6 @@
 # Carga de técnicos por puntos: el 100 % de cada uno, un solo equipo con la escala de glass igualada y días que no viene
 
-Fecha: 17/12/2026 (cambios del 18/12) · Versión: la de la carga por puntos (número al salir) · Módulos:
+Fecha: 17/12/2026 (cambios del 18/12 y del 21/12) · Versión: la de la carga por puntos (número al salir) · Módulos:
 [rendimiento-y-carga.md](../modulos/rendimiento-y-carga.md), [usuarios-y-roles.md](../modulos/usuarios-y-roles.md),
 [taller-asignaciones.md](../modulos/taller-asignaciones.md) · Spec:
 [2026-12-17-carga-por-puntos-design.md](../superpowers/specs/2026-12-17-carga-por-puntos-design.md)
@@ -95,10 +95,18 @@ y la glass automática le repartía trabajo. Se decide:
 - Al desplegar, los valores de `Dificultad_puntos` pasan a la v7 y después los calcula el ERP. La vista previa de la migración
   guarda los de antes para volver atrás.
 - Esta versión y la de Estadísticas base hacen las mismas tres cosas: el motor v7, la tabla de puntos con tres decimales y el
-  grupo del técnico. Al principio esta iba primero y aquella las reutilizaba. El 18/12 se cambió el orden y sale antes
-  Estadísticas base (1.15.0). Por eso, antes de preprod, hay que juntar las dos. Del código queda un solo motor y una sola
-  pantalla de Rendimiento. La migración se reescribe sobre la base que deja la 1.15.0, cuyos grupos
-  `REPARACION/CRISTAL/POSVENTA/APOYO/NO_CUENTA` pasan a `TALLER/APOYO`.
+  grupo del técnico. Al principio esta iba primero y aquella las reutilizaba. El 18/12 se cambió el orden y salió antes
+  Estadísticas base (1.15.0, en producción el 21/12). Del código queda **un solo motor** y **un solo grupo**; las dos pantallas
+  siguen separadas (permisos distintos) hasta que se junten. Las Estadísticas pasan también a un solo equipo, con la tabla
+  igualada: [decisión del 21/12](2026-12-21-estadisticas-un-solo-equipo.md).
+- **Conversión de papeles (21/12):** la migración se reescribió sobre la base de la 1.15.0. Sus cinco papeles pasan a
+  `TALLER/APOYO`: `REPARACION` y `CRISTAL` → `TALLER`; `APOYO`, `NO_CUENTA` y `POSVENTA` → `APOYO`. Se guardan copias de antes
+  y no se pisa ningún valor de `Dificultad_puntos`: lo que el admin cambió desde la 1.15.0 queda «a mano». La migración no es
+  aditiva: fuera de horario, con corte de 40-60 s y vuelta atrás en `sql/vuelta-atras-carga-puntos.sql`.
+- **La calibración del despliegue (aceptada por Imad el 21/12):** la tarea de cada hora calibra e iguala en la primera hora
+  tras desplegar. Eso cambia todas las cifras de Estadísticas y rompe la coincidencia de la 1.15.0 con el programa externo
+  (1 493 de 1 510). Se prefirió el arranque automático a fijar la base a mano. Imad fija lo que quiera conservar nada más
+  desplegar, y el despliegue guarda los valores de antes y de después.
 - Los porcentajes del panel cambian para todos (ahora salen de los puntos y del nivel de cada uno). La glass automática no
   cambia, salvo por los días que no viene.
 - Un objetivo solo de puntos premia la rapidez: no se usa solo para premiar o penalizar hasta que el ERP tenga la calidad

@@ -69,7 +69,7 @@ erDiagram
         varchar NOMBRE
         bool ACTIVO "recibe trabajo"
         bool ES_GLASS
-        enum PAPEL_ESTADISTICA "1.15.0: REPARACION, CRISTAL, POSVENTA, APOYO o NO_CUENTA (de ahí sale el grupo Taller o Apoyo)"
+        enum PAPEL_ESTADISTICA "el grupo: TALLER o APOYO"
     }
 ```
 
@@ -115,7 +115,7 @@ Solo ADMIN (desde la carga por puntos, también RENDIMIENTO, con solo el reloj �
   contraseña temporal que se enseña una sola vez; quien la recibe la cambia al entrar. Con Técnico se le crea su ficha.
 - **Tabla:** Nombre · Usuario · Roles (una etiqueta por rol) · Estado · acciones (Cambiar roles, activar/desactivar,
   eliminar, restablecer contraseña). Sin administradores.
-- **Cambiar roles:** las tres casillas (y, en los técnicos, el Grupo) y el resumen «Antes → Después». No deja quitar Técnico a quien tiene trabajo sin
+- **Cambiar roles:** las tres casillas y el resumen «Antes → Después» (el grupo ya no se cambia aquí, sino en su columna). No deja quitar Técnico a quien tiene trabajo sin
   terminar (asignaciones de reparación, glass o pulido abiertas): hay que reasignarlo antes.
 - **Eliminar:** solo sin historial (reparaciones, revisiones, envíos…). Con historial se avisa antes y se puede desactivar.
 
@@ -132,11 +132,14 @@ Solo ADMIN (desde la carga por puntos, también RENDIMIENTO, con solo el reloj �
 Todo queda en Logs: `CREAR_USUARIO`, `CAMBIAR_ROLES` (antes y después), `ACTIVAR_USUARIO`, `DESACTIVAR_USUARIO` y
 `ELIMINAR_USUARIO`.
 
-**Papel en estadísticas (1.15.0).** Columna y desplegable en cada usuario con rol Técnico: Reparación, Cristal, Posventa,
-Apoyo o No cuenta. Decide en qué grupo cuenta en Estadísticas › Rendimiento ([estadisticas.md](estadisticas.md)) y sustituye
-a la antigua casilla de excluir de estadísticas. `PUT /api/usuarios/{idUsu}/papel-estadistica` (solo ADMIN; 422 si la persona
-no tiene el rol Técnico), con el antes y el después en Logs (`PAPEL_ESTADISTICA`). Sin historial: el cambio vale también
-para lo ya calculado.
+**Grupo (1.15.0, un solo equipo desde la carga por puntos).** Una sola columna «Grupo» en la tabla, con un desplegable
+**Taller / Apoyo** para el ADMIN (quien tiene RENDIMIENTO ve el texto) en cada usuario con rol Técnico. Decide en qué grupo
+cuenta en Estadísticas ([estadisticas.md](estadisticas.md) §3.5) y en la carga por puntos, y sustituye a la antigua casilla de
+excluir de estadísticas. `PUT /api/usuarios/{idUsu}/papel-estadistica` (solo ADMIN; 422 con un valor que no sea `TALLER` o
+`APOYO` y 422 si la persona no tiene el rol Técnico), con el antes y el después en Logs (`PAPEL_ESTADISTICA`). Con el mismo
+valor no hace nada. Sin historial: el cambio vale también para lo ya calculado, y avisa a la foto de las estadísticas y rehace
+el mes del rendimiento. A quien se le da el rol Técnico empieza en Taller. Los usuarios que ya no tienen rol Técnico no se
+pueden cambiar desde la web.
 
 ### Horario de cada técnico (1.11.0)
 
@@ -184,12 +187,12 @@ En el móvil: el diálogo ocupa la pantalla entera y la tabla se desplaza de lad
 ### Rendimiento, grupo y días que no viene (carga por puntos)
 
 - Casilla **Rendimiento** en el alta y en «Cambiar roles», junto a Técnico y Logística; las dos incompatibles se desactivan
-  con el motivo. En «Cambiar roles», los técnicos tienen además el selector **Grupo** (Taller o Apoyo), solo para el ADMIN
-  (`PUT /api/usuarios/{idUsu}/papel-estadistica`, Log `PAPEL_ESTADISTICA`).
-- **Grupo y «Papel en estadísticas» (provisional):** hasta que las Estadísticas de la 1.15.0 pasen a un solo equipo, el grupo
-  sale de la columna «Papel en estadísticas»: Taller = Reparación o Línea de cristal; Apoyo = Apoyo, Posventa o No cuenta.
-  Elegir Taller para alguien que no lo era lo deja en Reparación; Apoyo se guarda como Apoyo. Los dos controles escriben la
-  misma columna, avisan a la foto de las estadísticas y rehacen el mes del rendimiento. RENDIMIENTO ve el papel pero no lo cambia.
+  con el motivo.
+- **Grupo (Taller o Apoyo): un solo control**, el desplegable de la columna «Grupo» de la tabla, solo para el ADMIN (decisión
+  de Imad, 21/12). «Cambiar roles» vuelve a ser solo roles. El valor es el mismo para las Estadísticas de la 1.15.0 y para la
+  carga por puntos: no hay dos grupos. Al cambiarlo se avisa a la foto de las estadísticas y se rehace el mes del rendimiento.
+  RENDIMIENTO ve el grupo pero no lo cambia. Al desplegar, la migración convierte los papeles antiguos (REPARACION y CRISTAL →
+  Taller; APOYO, NO_CUENTA y POSVENTA → Apoyo) y Imad corrige a mano a quien haga falta.
 - **Quien tiene RENDIMIENTO** (sin ser ADMIN) entra en Gestión › Usuarios: ve la misma tabla, pero en Acciones solo el reloj
   ⏱. `GET /api/usuarios`, las rutas del horario y las de los días que no viene admiten ADMIN y RENDIMIENTO; el resto de
   `/api/usuarios/**` sigue siendo solo ADMIN.

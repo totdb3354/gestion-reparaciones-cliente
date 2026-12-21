@@ -276,8 +276,10 @@ El servidor no envía los campos de puntos a quien no tiene RENDIMIENTO (no bast
   el rendimiento del equipo (nivel, media, mejor, mediana, objetivo, puntos por jornada) pero sí en lo que genera el taller (teléfonos
   y puntos totales, aparte, §12.2).
 - Posventa queda fuera hasta que el ERP tenga las revisiones; «no cuenta» se funde con apoyo (Imad, 18/12).
-- El grupo se cambia en Gestión › Usuarios, en **«Cambiar roles» (✎), solo el ADMIN**, en los usuarios con TECNICO. El cambio va al
-  Log y rehace el nivel y el objetivo del mes.
+- El grupo se cambia en la columna **«Grupo» de Gestión › Usuarios, solo el ADMIN**, en los usuarios con TECNICO (Imad, 21/12:
+  un solo control; el selector de «Cambiar roles» se quita). El cambio va al Log y rehace el nivel y el objetivo del mes.
+- **Conversión del 21/12** (la base de la 1.15.0 trae cinco papeles): `REPARACION` y `CRISTAL` → `TALLER`; `APOYO`, `NO_CUENTA` y
+  `POSVENTA` → `APOYO`. Después Imad cambia a mano a quien haga falta.
 
 | Grupo | Panel (su 100 %) | Media, mejor y mediana | Objetivo | Lo que genera el taller |
 |---|---|---|---|---|
@@ -334,7 +336,13 @@ por tiempo, así que en vez de medirla se iguala con la de reparación:
 
 ## 11. Servidor
 
-### 11.1 Base de datos (`sql/migracion-carga-puntos.sql`, aditiva)
+### 11.1 Base de datos (`sql/migracion-carga-puntos.sql`)
+
+**Desde el 21/12 va sobre la base de la 1.15.0 y ya no es aditiva:** guarda copias (`Tecnico_papel_antes`,
+`Dificultad_puntos_antes`, sin `IF NOT EXISTS`: si existen, se para), convierte el papel (§9.3), **no pisa nunca**
+`Dificultad_puntos.PUNTOS` (solo añade las claves que falten y marca `A_MANO` lo que el admin cambió desde la 1.15.0 en las
+claves que calcula el ERP) y no toca los festivos. Su vuelta atrás está en `sql/vuelta-atras-carga-puntos.sql` y su
+comprobación en `sql/comprobar-carga-puntos.sql`. El resto de la tabla de abajo es lo que añade o cambia.
 
 | Cambio | Detalle |
 |---|---|
@@ -347,8 +355,9 @@ por tiempo, así que en vez de medirla se iguala con la de reparación:
 | `Ausencia` (nueva) | `ID_TEC` + `FECHA` PK, `CREADO_POR` (ID_USU), `CREADO_AT`. Índice por `FECHA` (§17) |
 
 Vista previa (valores actuales de `Dificultad_puntos` de producción, que pueden no ser los de la semilla), migración y comprobación,
-como las demás. La vuelta atrás es la versión anterior sin tocar la base: las columnas y tablas nuevas no le molestan; los valores
-antiguos de `Dificultad_puntos` quedan en el Log de la migración para restaurarlos si hiciera falta.
+como las demás. La vuelta atrás ya no es «la versión anterior sin tocar la base» (el servidor de la 1.15.0 no entiende el papel
+convertido): es `sql/vuelta-atras-carga-puntos.sql`, antes de arrancar el servidor anterior. Las tablas y columnas nuevas se quedan.
+Los valores antiguos salen de `Dificultad_puntos_antes`.
 
 ### 11.2 Paquetes (lógica pura, sin Spring)
 
@@ -424,14 +433,17 @@ Ruta `/estadisticas/rendimiento`. Cuatro pestañas (en el móvil, un desplegable
 3. **Estimación por asignación.** La tabla (§10.2) con el número de asignaciones de cada tipo.
 4. **Objetivos.** Pesos y mínimos, con la vista previa de los objetivos que saldrían.
 
-Las pestañas que prevé Estadísticas base (Hoy/Ayer, Equipo, Productividad, Datos y método) se añadirán a esta misma vista cuando
-salga esa versión.
+Las pestañas de Estadísticas base (Hoy/Ayer, Equipo, Productividad, Datos y método) **siguen en su pantalla**, «Estadísticas ›
+Rendimiento» (solo ADMIN), que desde el 21/12 usa el mismo grupo Taller/Apoyo y la misma tabla igualada. El menú tiene los dos
+enlaces y solo uno sale activo; el título de esta página es «Carga por puntos». Queda abierto juntar las dos pantallas y abrir
+`/api/estadisticas/**` al rol RENDIMIENTO: **en esta versión esas rutas son solo del ADMIN** (decisión de Imad, 21/12).
 
 ### 12.3 Gestión › Usuarios
 
 - Casilla **RENDIMIENTO** junto a TECNICO y LOGISTICA. Desactivada (con el motivo) si tiene TECNICO, y TECNICO desactivada si tiene
   RENDIMIENTO.
-- Selector **«Grupo»** (Taller / Apoyo) en «Cambiar roles» de los usuarios con TECNICO, solo ADMIN.
+- Columna **«Grupo»** (Taller / Apoyo) en la tabla, con desplegable solo para el ADMIN, en los usuarios con TECNICO. Es el único
+  control (Imad, 21/12): «Cambiar roles» ya no lleva el grupo. RENDIMIENTO ve el texto. Quien recibe el rol Técnico empieza en Taller.
 - **Quien tiene RENDIMIENTO** (sin ser ADMIN) entra en Gestión › Usuarios y ve **la misma tabla** que el ADMIN, pero en Acciones solo
   el reloj ⏱ de cada técnico: no cambia roles ni grupo, ni activa, elimina o restablece contraseñas. El menú le enseña Gestión ›
   Usuarios (no Logs).
@@ -466,6 +478,11 @@ decimales y sus claves, y `Tecnico.PAPEL_ESTADISTICA`. Al retomar Estadísticas 
 - **los grupos cambian** (18/12): `PAPEL_ESTADISTICA` es solo `TALLER` / `APOYO` y no hay «Línea de cristal» aparte (la escala se
   iguala, §10.3); posventa volverá con las revisiones;
 - usar `Ausencia` (§17) para los días que no viene.
+
+**Estado el 21/12.** La 1.15.0 salió antes (en producción el 21/12) y esta versión la trae: **lo de los grupos y la tabla
+igualada está hecho** (las Estadísticas usan Taller/Apoyo y la tabla igualada; ver la decisión
+[2026-12-21](../../decisiones/2026-12-21-estadisticas-un-solo-equipo.md)). **Sigue abierto** juntar las dos pantallas y abrirlas a
+RENDIMIENTO: por decisión de Imad, `/api/estadisticas/**` y las pantallas de la 1.15.0 siguen siendo **solo ADMIN** en esta versión.
 
 Avisar a la sesión de Estadísticas base al aprobar este spec.
 
@@ -517,10 +534,13 @@ cada rol.
 
 ## 15. Despliegue
 
-1. Migración (antes del servidor). Vista previa con los valores actuales de `Dificultad_puntos`.
+1. Migración (antes del servidor), **fuera de horario**: no es aditiva y el corte se estima en 40-60 s. Vista previa con los valores
+   actuales de `Dificultad_puntos` y el reparto de papeles.
 2. Servidor y web.
-3. **Base inicial:** calibración, estimación y niveles y objetivos del mes en curso, una vez.
-4. Con Imad: quién es apoyo (todos empiezan en Taller) y a quién se da el rol RENDIMIENTO (casilla en Usuarios). «Otro» no se fija a
+3. **Base inicial:** calibración, igualación, estimación y niveles y objetivos del mes en curso, una vez. **Cambia las cifras de las
+   Estadísticas de la 1.15.0 en la primera hora** y pierde la coincidencia con el programa externo (1 493 de 1 510); se aceptó
+   (Imad, 21/12). Quien quiera conservar un valor lo fija a mano nada más desplegar.
+4. Con Imad: quién es apoyo (la migración convierte los papeles de la 1.15.0: REPARACION y CRISTAL a Taller; APOYO, NO_CUENTA y POSVENTA a Apoyo) y a quién se da el rol RENDIMIENTO (casilla en Usuarios). «Otro» no se fija a
    mano: se mide como el resto (decisión de Imad, 17/12). Marcar el apoyo rehace el mes; conviene hacerlo nada más desplegar.
 
 ## 16. Fuera de alcance
