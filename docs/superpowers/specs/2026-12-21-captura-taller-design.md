@@ -92,20 +92,23 @@ ALTER TABLE Reparacion
 
 ### API
 
-- `POST /api/reparaciones/completa` (Terminar asignación): el cuerpo gana `pantallaRota: "GLASS" | "ABRIR" | null`. Solo se
-  acepta con un `idAsignacion` de glass (`AG…`); con otro tipo y un valor distinto de `null`, **400**. Se guarda en la `AG`
-  aunque la asignación no se cierre todavía (por solicitudes de pieza pendientes).
-- `GET /api/reparaciones/{idRep}/detalle-edicion` de una fila `G…`: devuelve `pantallaRota` de su asignación de glass y
-  `pantallaRotaEditable: true`. Si no se encuentra su `AG` (datos antiguos), `pantallaRota: null` y `pantallaRotaEditable: false`,
-  y la web no enseña la línea.
-- `PUT /api/reparaciones/{idRep}` (guardar la edición) de una fila `G…`: acepta `pantallaRota` y lo guarda en su `AG`,
-  recalculando a quién se carga. Sin el campo en el cuerpo, no se toca.
+La marca va por **llamadas propias**, no dentro de `completa` ni del `PUT` de la edición: así se guarda también cuando
+«Terminar» no llama a `completa` (solo agotados) y no toca las claves de idempotencia de esas escrituras. Poner un valor es
+idempotente por sí mismo: un reintento deja lo mismo.
+
+- `PATCH /api/reparaciones/asignaciones/{idRep}/pantalla-rota`, cuerpo `{ "pantallaRota": "GLASS" | "ABRIR" | null }`:
+  la usa «Terminar asignación» del formulario de glass, **antes** de los agotados y de `completa`, solo si hay marca. Solo
+  asignaciones `AG…` (otra cosa: **422**); 404 si no existe; mismas reglas de propiedad que `completa`
+  (`PropiedadAsignacion.exigirTrabajoPropio` + `tecnicoEfectivo`). Responde **204**.
+- `GET /api/reparaciones/{idRep}/pantalla-rota` (LOGISTICA, como la edición) de una fila `G…`: `{ pantallaRota, editable,
+  idTecCargado }`. Sin su `AG` (datos antiguos): `{ null, false, null }`. Con una fila que no es `G…`: **422**.
+- `PATCH /api/reparaciones/{idRep}/pantalla-rota` (LOGISTICA) de una fila `G…`: guarda la marca en su `AG` y recalcula a
+  quién se carga. 422 si no es `G…` o no tiene `AG`. Responde **204**. La usa «Guardar cambios» de la edición, al final y solo
+  si la marca cambió.
 - **La `AG` de una fila `G`:** la asignación de glass del mismo IMEI y el mismo técnico con la primera `FECHA_FIN` igual o
   posterior a la de la `G` (las filas `G` se guardan antes que el cierre de su `AG`, o a la vez); si no hay ninguna cerrada
   así, la que sigue abierta (asignación que espera una pieza solicitada).
-- Permisos, los de hoy: terminar, solo quien tiene la asignación; editar, quien hoy puede editar esa fila.
-- `Log_Actividad`: el guardado y la edición añaden «pantalla rota: en glass / al abrir / quitada» a su línea de siempre cuando
-  la marca cambia.
+- `Log_Actividad`: `PANTALLA_ROTA` con «ID_REP, IMEI, antes → después» cada vez que la marca cambia.
 - `api_contract` y `OpenApiContractTest` al día.
 
 ### Estadísticas y Carga por puntos
@@ -118,10 +121,12 @@ Se avisa a la sesión de la Carga por puntos de que la marca existe, porque est�
 ## Web
 
 - Componente nuevo `PantallaRota` en `src/modules/taller/formulario/`, entre las filas y `OtrasAcciones`, solo en modo
-  `glass` y en `editar` cuando `pantallaRotaEditable`.
+  `glass` y en `editar` cuando la `G` tiene su `AG` (`editable`).
 - El estado del formulario (`estado.ts`) gana `pantallaRota: 'GLASS' | 'ABRIR' | null` con su acción `MARCAR_PANTALLA_ROTA`
   (un clic en el marcado lo quita). Entra en `hayCambiosSinGuardar` y en el borrador.
-- `useGuardado`: lo manda en «Terminar asignación» y en el guardado de la edición.
+- `useGuardado`: «Terminar asignación» llama al `PATCH` de la asignación antes de los agotados y de `completa` (si hay marca);
+  «Guardar cambios» llama al `PATCH` de la `G` al final (si la marca cambió).
+- `cargarEditar`: de una fila `G…`, pide además `GET /{idRep}/pantalla-rota` (en silencio: si falla, la línea no sale).
 - Móvil: la misma pieza en `VistaMovilFormulario`, con las clases `max-md:` del apartado del móvil.
 - `shared/api/schema.d.ts` regenerado.
 
@@ -136,11 +141,11 @@ Se avisa a la sesión de la Carga por puntos de que la marca existe, porque est�
 ## Pruebas
 
 - **Servidor:** la regla de a quién se carga (en glass; al abrir con entrega de otro; al abrir con llegada propia; al abrir sin
-  entrega); `completa` con marca y sin ella, con filas y sin filas, con la asignación que no se cierra; 400 en una asignación
-  que no es de glass; edición que encuentra su `AG`, que la cambia y que la quita; `detalle-edicion` de una `G` antigua sin
-  `AG`; contrato.
+  entrega); el `PATCH` de la asignación (propia, ajena, no `AG`, inexistente, quitar); el `GET` y el `PATCH` de una `G` (con
+  su `AG` cerrada, con la `AG` abierta, sin `AG`, fila que no es `G`); el log; contrato.
 - **Web (Vitest):** marcar, cambiar, quitar con el mismo botón y con la «×»; la línea no sale en el formulario de reparación
-  ni en la edición de una `R`; borrador; envío en «Terminar» y en la edición.
+  ni en la edición de una `R` ni de una `G` sin `AG`; borrador; la llamada en «Terminar» (también con solo agotados) y en la
+  edición (solo si cambió); un cambio de la marca enseña «Guardar cambios» y pregunta al salir.
 - **Escritorio:** la prueba visual de siempre a 0 px de diferencia (el formulario de glass no está entre las capturas; el de
   reparación no cambia).
 - **Preprod (E2E, datos por API y limpieza):** glass con entrega de otro técnico → «Rota al abrir» → en la base, la `AG` con
