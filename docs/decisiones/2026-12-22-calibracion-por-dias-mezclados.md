@@ -1,6 +1,6 @@
 # La tabla de puntos por fila se calibra cada mes por «días mezclados», con la batería como referencia
 
-Fecha: 22/12/2026 · Versión: sin número, justo después de la 1.18.0 · Módulo:
+Fecha: 22/12/2026 · Versión: 1.20.0, después de la 1.18.0 · Módulo:
 [rendimiento-y-carga.md](../modulos/rendimiento-y-carga.md) (§5 y §6.1) · Spec:
 [2026-12-22-calibracion-dias-mezclados-design.md](../superpowers/specs/2026-12-22-calibracion-dias-mezclados-design.md) ·
 Decisión anterior: [2026-12-22-calibracion-por-tiempo-apagada.md](2026-12-22-calibracion-por-tiempo-apagada.md)
