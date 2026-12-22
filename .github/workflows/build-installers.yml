@@ -1,10 +1,8 @@
 name: Build Installers
 
 on:
+  # Solo a mano: el cliente JavaFX esta retirado y los tags v* ya son versiones de la web y el servidor.
   workflow_dispatch:
-  push:
-    tags:
-      - 'v*'
 
 defaults:
   run:
