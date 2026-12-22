@@ -84,7 +84,7 @@ fila y deja la opción apagada con el motivo debajo, en ámbar; el servidor los 
 El caso 2 mira `ES_SOLICITUD = 1` y `ESTADO_SOLICITUD <> 'RECHAZADA'` (en la web, `esSolicitud > 0`). El caso 3 mira
 `ENTREGADO_AT` o `ID_REP_ABRIR` no nulos. El caso 5 existe porque las incidencias se crean por tipo.
 
-### Quitar una incidencia (papelera)
+### Quitar una incidencia (papelera, 1.17.2)
 
 La papelera de una asignación que viene de una incidencia quita **esa** incidencia (la de su `ID_REP_ANTERIOR`) y las
 asignaciones abiertas que vienen de ella. Las demás asignaciones del mismo móvil no se tocan. Si el técnico la cierra en ese
@@ -153,7 +153,7 @@ elige igual que antes; uno con 0 h a la semana no entra.
 Los horarios de hoy se leen una vez por petición, junto con las asignaciones abiertas. Si esa lectura falla, todos van con el
 horario del taller: la carga no se cae por el horario.
 
-## 4c. Solicitudes de pieza y pulidos en lote
+## 4c. Solicitudes de pieza y pulidos en lote (1.17.2)
 
 - **Qué solicitud enseña la fila** cuando hay varias: primero una pendiente, después una gestionada («Recibido») y solo si no hay
   otra, una rechazada. A igualdad, la más antigua.

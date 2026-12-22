@@ -313,6 +313,7 @@ va al bot como las demás: el móvil pasa a «Pedidos realizados» y la reserva 
 | 1.0.1 | `/api/pedidos/vendidos` con `canal` (el plugin de la web) ya no trae los reservados; el bot sigue recibiéndolos |
 | 1.5.3 | (14/12 11:56, en producción) Una fila enviada sin IMEI no suelta la reserva: espera 2 días laborables al IMEI picado (libro o persona); pasado el tope, `SIN_PICAR` y el bot la devuelve. `ENVIADA_SIN_IMEI` ya no se apunta ni veta el móvil 30 días |
 | 1.8.0 | Una reserva que sigue valiendo cambia sola a un móvil libre de un puesto mejor (después de las filas sin reserva). El de antes se suelta como `MEJOR_PUESTO` y el bot lo devuelve. Interruptor `PEDIDOS_RESERVA_MEJORAR` |
+| 1.17.2 | El IMEI de una fila cancelada sin etiqueta impresa queda libre y su reserva se suelta al momento, aunque la fila tenga envío; más avisos en la píldora; el log avisa de marketplaces sin canal |
 | 1.3.1 | Grado ID solo con ID: a un pedido de ID solo un ID (si no, en blanco); se suelta la reserva de un ID que no va con su pedido (NO_VENDIBLE, el bot lo devuelve); aviso rojo GRADO_ID, validable |
 | 1.3.0 | Simulador: «cancelado» en la columna M (lo escribe el script de B2B cuando el cliente quita un móvil) cuenta como si la línea no estuviera; la cabecera de la hoja se busca con los espacios y saltos de línea juntados |
 | 1.2.1 | Stock: sin la píldora «N reservados»; el número de «Ver reservados» es el del modelo, capacidad y filtros que se ven |
