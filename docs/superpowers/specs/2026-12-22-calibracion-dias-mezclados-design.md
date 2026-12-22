@@ -1,7 +1,7 @@
 # Calibración de la tabla de puntos por «días mezclados» — diseño
 
 - **Fecha:** 22/12/2026. Diseño hablado y aprobado por partes con el responsable de IT.
-- **Versión:** 1.20.0 (reservada el 22/12). Sale después de la 1.18.0 (carga por puntos), en una versión propia con su paso por preprod.
+- **Versión:** 1.18.2 (reservada el 22/12 como 1.20.0; renumerada el mismo día). Sale después de la 1.18.0 (carga por puntos), en una versión propia con su paso por preprod.
 - **Parte de:** la 1.18.0. Esta apaga la calibración por tiempo (spec
   [`2026-12-17-carga-por-puntos-design.md`](2026-12-17-carga-por-puntos-design.md) §10.1 y decisión
   [`2026-12-22-calibracion-por-tiempo-apagada.md`](../../decisiones/2026-12-22-calibracion-por-tiempo-apagada.md)) y deja la tabla
