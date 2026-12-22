@@ -99,12 +99,12 @@ solo lo suyo; la del teléfono, lo de todos. «Teléfonos» del taller y de los 
 
 Por reparación del técnico:
 1. **Abrir y cerrar** solo se pagan si no hay otro trabajo con puntos ni pantalla (máximo 0,75).
-2. **Varias principales:** la de más valor entera y las demás × 0,5 (`comb_segunda`); batería o tapa con chasis, × 0,25
-   (`comb_bateria_chasis`).
+2. **Varias principales:** la tapa trasera con un chasis no suma (0; desde la 1.18.0, porque cambiar el chasis ya incluye la
+   tapa); la de más valor entera y las demás × 0,5 (`comb_segunda`); batería con chasis, 0,25 (`comb_bateria_chasis`).
 3. Los «otro» suman como mucho 1,5 (`comb_tope_otro`) y la reparación entera como mucho 4 (`comb_tope_telefono`), reduciendo
    en proporción línea a línea, para que el desglose por tipo cuadre con el total.
 
-Ejemplos: batería + pantalla = 2; chasis + batería = 3,25; abrir + cerrar solos = 0,75.
+Ejemplos: batería + pantalla = 2; chasis + batería = 3,25; chasis + tapa = 3; abrir + cerrar solos = 0,75.
 
 Todos los valores están en `Dificultad_puntos` y el admin los cambia en Datos y método: **cambiar uno recalcula todo el
 histórico** al momento.

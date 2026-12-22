@@ -165,7 +165,8 @@ Valores de partida (v7); desde el despliegue los calcula el ERP (§10):
 Por **reparación del técnico**, en este orden:
 1. **Abrir y cerrar** puntúan solo si en esa reparación no hay ningún otro trabajo con puntos ni ninguna pantalla (el láser no cuenta
    como otro trabajo). Como mucho 0,75 por reparación.
-2. **Principales:** la de más puntos cuenta entera; las demás al **50 %**. La batería o la tapa con un chasis valen **0,25**.
+2. **Principales:** la **tapa trasera con un chasis no suma** (0; añadido el 22/12: cambiar el chasis ya incluye la tapa); la de
+   más puntos cuenta entera; las demás al **50 %**. La batería con un chasis vale **0,25**.
    El orden en que se guardan las filas no importa.
 3. Los **«otro»** suman como mucho **1,5** por reparación; si pasan, se reducen en proporción.
 4. Una reparación no pasa de **4**; si pasa, todas sus líneas se reducen en proporción.

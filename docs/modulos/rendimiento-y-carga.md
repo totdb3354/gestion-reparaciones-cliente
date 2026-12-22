@@ -105,13 +105,13 @@ a un IMEI con un hueco de 3 días como mucho (`union_dias`). En cada una, en est
 
 1. **Abrir y cerrar** puntúan solo si no hay ningún otro trabajo con puntos ni ninguna pantalla (el láser no cuenta). Como
    mucho 0,75.
-2. **Principales:** la de más puntos, entera; las demás al **50 %** (`comb_segunda`). Batería o tapa con un chasis, **0,25**
-   (`comb_bateria_chasis`).
+2. **Principales:** la **tapa trasera con un chasis no suma** (0: cambiar el chasis ya incluye la tapa, desde el 22/12); la de
+   más puntos, entera; las demás al **50 %** (`comb_segunda`). Batería con un chasis, **0,25** (`comb_bateria_chasis`).
 3. Los **«otro»** suman como mucho **1,5** (`comb_tope_otro`); si pasan, se reducen en proporción.
 4. Una reparación no pasa de **4** (`comb_tope_telefono`); si pasa, todas sus líneas se reducen en proporción.
 5. Se ajusta **línea a línea**: cada línea conserva su día.
 
-Ejemplos: batería + pantalla = 2; chasis + batería = 3,25; abrir el lunes y cerrar el martes = 0,75, un teléfono.
+Ejemplos: batería + pantalla = 2; chasis + batería = 3,25; chasis + tapa = 3; abrir el lunes y cerrar el martes = 0,75, un teléfono.
 
 ### 2.3 La verde
 
