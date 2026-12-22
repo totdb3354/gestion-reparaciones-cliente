@@ -300,6 +300,12 @@ demás filas son solo a mano (§10.1).
 
 ### 10.1 Tabla de puntos por fila (verde)
 
+```markdown
+> **Después (22/12): la calibración vuelve, por «días mezclados»**, en una versión propia justo detrás de esta. Spec
+> [`2026-12-22-calibracion-dias-mezclados-design.md`](2026-12-22-calibracion-dias-mezclados-design.md) y decisión
+> [`2026-12-22-calibracion-por-dias-mezclados.md`](../../decisiones/2026-12-22-calibracion-por-dias-mezclados.md). Lo de
+> abajo cuenta por qué se apagó la de tiempo.
+>
 > **22/12: la calibración por tiempo está apagada** (Imad; decisión
 > [`2026-12-22-calibracion-por-tiempo-apagada.md`](../../decisiones/2026-12-22-calibracion-por-tiempo-apagada.md)).
 > - **Por qué:** medida con los datos reales de producción, salía mal. Casi todos los técnicos apuntan en tandas, así que el
@@ -388,7 +394,7 @@ Los valores antiguos salen de `Dificultad_puntos_antes`.
 - `estadisticas`: el motor v7, copiado tal cual del plan de Estadísticas base para que aquella versión lo encuentre hecho:
   `Tareas` (fila → tarea, §5.1), `Reparaciones` y `Puntos` (puntos por línea, §5.2, con la tabla vigente) y `Jornadas` (horario de
   cada técnico por fecha de la 1.11.0 + festivos → horas del día y si una línea es hora extra).
-- `rendimiento`: `Niveles` (nivel, jornadas, mediana y objetivo, §7 y §8), `CalibracionFilas` (§10.1; sin uso desde el 22/12), `Estimaciones` (§10.2) y
+- `rendimiento`: `Niveles` (nivel, jornadas, mediana y objetivo, §7 y §8), `CalibracionFilas` (§10.1; sin uso desde el 22/12 y borrada con la calibración por días mezclados, `CalibracionDias`), `Estimaciones` (§10.2) y
   `CargaPuntos` (verde, lo que queda y 100 % de hoy, §5.3, §6 y §7); junto a ellos, el DAO, el servicio, la tarea de cada hora y el
   controlador.
 

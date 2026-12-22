@@ -15,12 +15,13 @@ que cambia aquí cambia allí. Las dos pantallas están en el menú: **Estadíst
 solo una sale activa. Por qué siguen siendo dos, y cuándo se juntan:
 [decisión del 21/12](../decisiones/2026-12-21-estadisticas-un-solo-equipo.md).
 
-**La primera hora tras el despliegue.** La tarea de cada hora hace la base inicial sola: iguala glass, marco y láser (§6.2) y
-calcula el nivel y el objetivo de cada técnico (§5). **La tabla de puntos por fila no se calibra por tiempo** (apagado el
-22/12, §6.1): se queda en la v7, o en lo que el admin haya puesto, y solo cambia a mano. Las cifras de las dos pantallas
-cambian en esa hora por la igualación y el equipo único, y la coincidencia de la 1.15.0 con el programa externo (1 493 de
-1 510) se pierde. Se aceptó así (Imad, 21/12). Quien quiera conservar glass, marco o láser los **fija a mano** nada más
-desplegar: lo puesto a mano manda y no se pisa. El Log guarda los valores de antes y de después (`IGUALACION_GLASS`).
+**La primera hora tras el despliegue.** La tarea de cada hora hace la base inicial sola: **calibra** la tabla de puntos por
+fila con los días mezclados de los últimos 6 meses (§6.1), iguala glass, marco y láser con la tabla recién calibrada (§6.2)
+y calcula el nivel y el objetivo de cada técnico (§5). Las cifras de las dos pantallas cambian en esa hora por la
+calibración, la igualación y el equipo único, y la coincidencia de la 1.15.0 con el programa externo (1 493 de 1 510) se
+pierde. Se aceptó así (responsable de IT, 21/12 y 22/12). Lo puesto a mano manda y no se pisa: quien quiera conservar un
+valor lo **fija a mano** nada más desplegar. El Log guarda los valores de antes y de después (`CALIBRACION_PUNTOS`,
+`IGUALACION_GLASS`).
 
 ## 1. Qué es
 
@@ -65,7 +66,7 @@ flowchart LR
 ## 2. De dónde sale cada número
 
 Código: el motor v7 está en el paquete `estadisticas` (`Tareas`, `Reparaciones`, `Puntos`, `Jornadas`, todo lógica pura, sin
-Spring) y lo de esta versión en `rendimiento` (`Niveles`, `CalibracionFilas`, `IgualacionGlass`, `Estimaciones`,
+Spring) y lo de esta versión en `rendimiento` (`Niveles`, `CalibracionDias`, `Nnls`, `IgualacionGlass`, `Estimaciones`,
 `CargaPuntos`, puros; `RendimientoDAO`, `RendimientoService`, `TareaRendimiento` y `RendimientoController`).
 
 ### 2.1 De fila a tarea (`Tareas`)
@@ -82,12 +83,14 @@ La tarea sale del prefijo de `Componente.TIPO`:
 | `face` | Face ID | `g` + `i`/`ix` (en G) | Glass |
 | `otro…` | Según el texto | trabajo P | Pulido |
 
-Un **«otro»** se lee por su observación (sin tildes y en minúsculas; gana la primera regla que encaja): «abrir» y «cerrar»,
-«abrir», «cerrar», «laser», lavado, altavoz, botonera, puerto de carga, tapa, calibrar batería, lente, flex, sensor,
-micrófono, «pulir»… Todo lo que no es abrir, cerrar, láser, tapa ni pulir puntúa como «otro». Un «otro» que solo anota una
-pantalla rota es una **nota** (0 puntos); en un trabajo G, un «otro» que no es láser, abrir ni cerrar vale 0 («otro
-refurbish»). La misma pieza en el mismo teléfono, técnico y día cuenta una vez; la cantidad no multiplica. Las reglas de texto
-están en el código: cambiarlas es una versión.
+Un **«otro»** se lee por su observación (sin tildes y en minúsculas; gana la primera regla que encaja): «abrir» y «cerrar»
+(también con faltas: «abri», «cerar», «cerrrar», siempre al principio de palabra), «laser», lavado, **cámara** («camara» o
+«cam frontal», sin «lente»: es la tarea Cámara), altavoz, botonera, **puerto de carga** («puerto» o «carga», salvo «puerto
+sim» y «puerto esim»: es la tarea Puerto de carga), tapa, calibrar batería, lente, flex, sensor, micrófono, «pulir» y
+**vibrador** («vibr…», «taptic»). Todo lo que no es abrir, cerrar, láser, cámara, puerto de carga, tapa ni pulir puntúa como
+«otro». Un «otro» que solo anota una pantalla rota es una **nota** (0 puntos); en un trabajo G, un «otro» que no es láser,
+abrir ni cerrar vale 0 («otro refurbish»). La misma pieza en el mismo teléfono, técnico y día cuenta una vez; la cantidad no
+multiplica. Las reglas de texto están en el código: cambiarlas es una versión.
 
 ### 2.2 Valores y reglas (`Puntos`)
 
@@ -249,8 +252,10 @@ sequenceDiagram
     participant S as RendimientoService
     participant D as Base
     T->>S: tareaHoraria()
-    Note over S,D: sin calibración por tiempo (apagada el 22/12): la tabla de puntos por fila solo cambia a mano
-    alt sin igualación este mes (despliegue o día 1)
+    alt sin calibración este mes (despliegue o día 1)
+        S->>D: días mezclados (6 meses) → MEDIDO, MARGEN, MINUTOS, CASOS; PUNTOS y PUNTOS_ERP de las que pasan → CALIBRACION_MES
+    end
+    alt mes calibrado y sin igualación
         S->>D: R y G (6 meses) → glass, marco y láser = v7 × R/G (sin tocar lo puesto a mano) → Igualacion_glass
     end
     alt sin niveles del mes, la tabla acaba de cambiar o el mes quedó pendiente
@@ -263,10 +268,10 @@ sequenceDiagram
 ```
 
 - Cada paso va por separado: si uno falla, se apunta en el log del servidor, los demás siguen y se reintenta en una hora.
-- **No calibra (desde el 22/12).** La tarea ya no mide la tabla de puntos por fila por tiempo ni apunta `CALIBRACION_MES`
-  ([decisión](../decisiones/2026-12-22-calibracion-por-tiempo-apagada.md)). El código (`CalibracionFilas`,
-  `RendimientoService.calibrar()`) se queda, sin uso, para comparar con el estudio por «días mezclados» (§6.1).
-- **La igualación, una vez al mes:** si el mes en curso no tiene fila en `Igualacion_glass`, sin esperar a nada más. Va fuera de
+- **La calibración, una vez al mes y la primera:** si `Parametro CALIBRACION_MES` no es el mes en curso, calibra (§6.1) y lo
+  apunta al terminar. Si falla, no se apunta y se reintenta en una hora; mientras, la igualación espera, para medir siempre
+  con la tabla calibrada. Siempre que lo intenta, avisa a la foto de las Estadísticas y rehace el mes.
+- **La igualación, una vez al mes:** si el mes en curso no tiene fila en `Igualacion_glass`, detrás de la calibración. Va fuera de
   «si no hay niveles»: si algo rehízo el mes el día 1 antes que la tarea, se hace igual. Si escribe (aunque falle a medias),
   avisa a la foto de las Estadísticas y rehace el mes; si falla, se reintenta en una hora.
 - **Mes pendiente.** Si un recálculo del mes falla (el de la propia tarea, el de un día pasado que no vino, el de un cambio de
@@ -280,36 +285,80 @@ sequenceDiagram
 - El `PUT /api/valores-dificultad` antiguo (ADMIN, la web ya no lo usa) guarda en su propia transacción READ COMMITTED
   (`ValoresDificultadService.guardar`) y rehace el mes **después del commit, fuera de toda transacción**: dentro bloqueaba las
   filas mientras leía 6 meses, podía dar el error 1020 de MariaDB y la vista podía guardar datos sin confirmar.
-- El día 1 la tarea lee 6 meses dos veces (igualación y nivel; la estimación lee otros 6): medirlo en preprod.
+- El día 1 la tarea lee 6 meses tres veces (calibración, igualación y nivel; la estimación lee otros 6). La calibración se
+  midió con la copia de producción (objetivo: menos de 30 s); el total, medirlo en preprod.
 
 ## 6. Las tablas: valor del ERP o puesto a mano
 
 Las dos tablas funcionan como la reserva de IMEI de Pedidos: el valor del ERP se ve **tenue**; el puesto a mano, **normal con
 «×»**. Lo puesto a mano manda y el ERP no lo toca; con «×» vuelve el del ERP. Junto a un valor a mano se ve en tenue el del ERP
-y, si se separan más de un 15 %, cuánto. Guardar pide confirmar con la lista de cambios. En la de puntos por fila, desde el
-22/12, **el ERP solo calcula glass, marco y láser** (§6.2); las demás filas se cambian a mano, sin «×».
+y, si se separan más de un 15 %, cuánto. Guardar pide confirmar con la lista de cambios. En la de puntos por fila **el ERP calcula las calibrables** (§6.1) y glass, marco y láser (§6.2); batería (la referencia),
+abrir, cerrar, revisión y las reglas se cambian a mano, sin «×».
 
-### 6.1 Puntos por fila (`Dificultad_puntos`)
+### 6.1 Puntos por fila (`Dificultad_puntos`) y calibración por días mezclados (`CalibracionDias`)
 
-`PUNTOS` es siempre el vigente; `PUNTOS_ERP`, el último cálculo; `A_MANO`, si manda el puesto a mano; `MINUTOS`, `CASOS` y
-`CALCULADO_AT`, la medida. Tres decimales.
+`PUNTOS` es siempre el vigente; `PUNTOS_ERP`, el último cálculo; `A_MANO`, si manda el puesto a mano; `MEDIDO`, `MARGEN`,
+`MINUTOS`, `CASOS` y `CALCULADO_AT`, la última medida. Tres decimales.
 
-**La tabla se queda en la v7 y se cambia a mano** (Imad, 22/12;
-[decisión](../decisiones/2026-12-22-calibracion-por-tiempo-apagada.md)). Solo glass, marco y láser tienen valor del ERP (la
-igualación, §6.2); batería, chasis, pantalla, cámara, tapa, puerto de carga, Face ID, digitalizador, otro, pulido, abrir,
-cerrar, la revisión y las reglas (`comb_*`, `union_dias`) se cambian a mano, sin marca «a mano» ni «×» (no hay valor del ERP
-al que volver). En la pestaña, su columna «Medido» dice «a mano». Al guardar se rehace el mes. Log: `PUNTOS_FILA` (clave,
-antes y después).
+**Cada mes, la tarea de cada hora calibra la tabla** (spec 2026-12-22;
+[decisión](../decisiones/2026-12-22-calibracion-por-dias-mezclados.md)):
 
-**Calibración por tiempo (`CalibracionFilas`): apagada desde el 22/12.** Medía, una vez al mes, los minutos entre un teléfono y
-el siguiente del mismo técnico en las últimas 13 semanas (solo teléfonos de una única tarea principal; mediana por técnico y
-mediana de las medianas; fuera los técnicos que anotan en tanda) y guardaba puntos = minutos / 15. Medida con los datos reales
-de producción, salía mal: **casi todos los técnicos apuntan en tandas**, así que el hueco entre teléfonos mide cuándo apuntan
-y no lo que cuesta cada tarea. «Otro» salía a 1,60 (la v7 lo deja en 0,75) y «abrir», como una batería. El código y sus
-pruebas se quedan, sin uso. En su lugar se estudia aparte una medida por **«días mezclados»**: cada día de cada técnico es una
-ecuación (minutos de su horario = Σ unidades de cada tarea × minutos de esa tarea) y se resuelven cientos de días a la vez; con
-ella, batería, chasis, pulido, otro y glass + marco salen a ±10-20 % de las proporciones de la v7. Si se adopta, será un cambio
-propio, con su decisión.
+- **Días:** los de los técnicos del grupo Taller, activos o no, en la ventana del nivel (6 meses, desde el suelo), con
+  horario ese día, sin festivos, sin días que no vino y sin días de glass. Minutos del día = horas de su horario × 60; lo
+  anotado como hora extra no entra. Se quita el 5 % de días con menos y el 5 % con más puntos v7 por hora.
+- **Unidades:** cada evento que no es extra es una unidad de su tarea (sin reglas de combinación). Otro + sin comentario van
+  juntos; pulido + pulir; glass + marco; abrir + cerrar cuenta 1 en cada una. Lo que tiene menos de 40 unidades va a una
+  columna común («pocas») que no da valor.
+- **Ajuste:** minutos del día = Σ unidades × minutos de cada tarea ÷ velocidad del técnico. Se alterna NNLS
+  (`Nnls`, Lawson–Hanson sobre la matriz de Gram) para los minutos y mínimos cuadrados por técnico para la velocidad, con la
+  media de velocidades en 1.
+- **Puntos:** minutos de la tarea ÷ minutos de una batería × valor de la batería (1), con dos decimales. La batería es la
+  referencia y no cambia.
+- **Margen:** 200 remuestreos de días con la semilla del mes (año × 100 + mes); mitad del intervalo del 5 % al 95 %, en %.
+- **Con menos de 200 días o menos de 40 baterías** no se calibra ese mes (va al Log y no se toca nada).
+
+| Fila calibrable (chasis, pantalla, tapa, cámara, puerto de carga, Face ID, digitalizador, otro, pulido) | Vigente | Del ERP |
+|---|---|---|
+| Menos de 40 unidades | igual | igual |
+| Margen de más de ±20 % | igual | igual |
+| Puesta a mano | igual | = medido |
+| Se mueve menos de 0,05 | igual | igual |
+| Se mueve 0,05 o más | = medido | = medido |
+
+La medida se guarda siempre. Log: `CALIBRACION_PUNTOS` («Calibración por días mezclados: 288 días, batería 20,0 min. chasis
+3,0 → 3,3; pantalla: margen; otro: a mano»). Glass, marco y láser los lleva la igualación (§6.2); abrir y cerrar (0,375
+cada uno), la revisión y las reglas, a mano, sin «×».
+
+```mermaid
+flowchart TD
+    A[Día 1: tarea de cada hora] --> B{¿CALIBRACION_MES = este mes?}
+    B -->|no| C[Calibración: días mezclados → medida de cada fila]
+    C --> D[Aplica las que pasan; guarda la medida; Log]
+    D --> E[Apunta CALIBRACION_MES]
+    C -->|falla| X[Se reintenta en una hora; la igualación espera]
+    B -->|sí| F{¿Igualación este mes?}
+    E --> F
+    F -->|no| G[Igualación de glass con la tabla calibrada]
+    F -->|sí| H
+    G --> H[Aviso a la foto de Estadísticas y rehacer el mes]
+```
+
+En la pestaña, la columna **«Medido»** la escribe el servidor:
+- batería: «referencia · 1 punto = 20,5 min · 3.175 casos»;
+- calibrable aplicada: «medido 3,26 · 66,6 min · ±7 % · 896 casos · aplicado el 01/01»;
+- calibrable igual: «… · igual»;
+- poco precisa: «medido 1,25 · ±35 % · 258 casos · poco preciso, no se aplica»;
+- con pocos casos: «pocos casos (12; hacen falta 40)»;
+- a mano: «medido 0,92 · ±12 % · manda el valor a mano»;
+- antes de la primera calibración: «se mide el día 1 con los días de trabajo»;
+- glass, marco y láser: lo de la igualación;
+- abrir, cerrar y revisión: «a mano».
+
+Al guardar se rehace el mes. Log: `PUNTOS_FILA`, con la clave, el antes y el después.
+
+**Antes (hasta el 22/12):** la calibración por huecos entre teléfonos (`CalibracionFilas`) medía cuándo apuntan los técnicos
+y no lo que cuesta cada tarea; se apagó
+([decisión](../decisiones/2026-12-22-calibracion-por-tiempo-apagada.md)) y su código se borró con esta versión.
 
 ### 6.2 Igualación de glass, marco y láser (`IgualacionGlass`)
 
@@ -393,6 +442,18 @@ flowchart TD
 | `Parametro` | Las cuatro `OBJ_*` |
 | `Tecnico_papel_antes`, `Dificultad_puntos_antes` | Las copias de la vuelta atrás (se renombran a `*_devuelto` al volver) |
 
+**Calibración por días mezclados** (`sql/migracion-calibracion-dias.sql`, aditiva, antes del servidor):
+- copia `Dificultad_puntos_antes_cal`, que se llena una sola vez;
+- columnas `MEDIDO DECIMAL(5,3)` y `MARGEN DECIMAL(5,1)`;
+- puerto de carga de 1,5 a 1,2 si seguía en la v7; si no, se queda con su valor y pasa a mano;
+- las calibrables en su v7, con valor del ERP; las cambiadas con la 1.18.0, a mano;
+- se borran los minutos y casos de la calibración por tiempo.
+
+Se puede relanzar mientras el servidor nuevo no haya calibrado. Vuelta atrás: `sql/vuelta-atras-calibracion-dias.sql`,
+con el servidor nuevo parado. Devuelve todas las filas desde la copia, borra `CALIBRACION_MES`, quita las dos columnas y
+renombra la copia a `Dificultad_puntos_cal_devuelta`. En preprod, la primera calibración se fuerza borrando
+`CALIBRACION_MES`.
+
 ## 8. La API
 
 | Método y ruta | Quién | Qué |
@@ -430,7 +491,8 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
      «Equipo» (nivel, objetivo, este mes, mes anterior, esta semana, semana anterior y horas extra; verde si llega al objetivo,
      ámbar si supera su nivel, rojo si no) con la fila «Media del equipo», y la sección «Apoyo». Datos hasta ayer, con caché
      hasta medianoche o hasta que cambie algo que mueve los niveles o los objetivos.
-  2. **Puntos por fila:** la tabla (§6.1), las reglas, la calculadora y el registro de cambios.
+  2. **Puntos por fila:** la tabla (§6.1) con la columna «Medido» que explica cada fila (en el móvil se parte en líneas),
+     las reglas, la calculadora y el registro de cambios.
   3. **Estimación por asignación:** la tabla (§6.3) con cuántas asignaciones hay detrás de cada media.
   4. **Objetivos:** pesos y mínimos con la vista previa.
 - **Gestión › Usuarios:** casilla **Rendimiento** (incompatible con Técnico) y la columna **Grupo** (Taller o Apoyo), con el
@@ -455,11 +517,14 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
 | No deja marcar un día que no vino | El motivo del 422: festivo, sin horario o «ese día sí vino» (registró trabajo desde el formulario). Para quitar ese trabajo, borrar o corregir la reparación primero |
 | La marca de «no viene» desapareció sola | El Log `AUSENCIA` firmado por ERP: registró un trabajo hoy desde el formulario |
 | Un ausente recibió glass | Se le asignó a mano, o se marcó después del reparto: lo ya repartido no se mueve |
+| Una fila calibrable cambió de valor | Su «Medido» y el `CALIBRACION_PUNTOS` del mes: días, minutos de una batería, antes y después |
+| Una fila calibrable no se aplica nunca | «Medido»: pocos casos (menos de 40) o poco preciso (margen de más de ±20 %). Es lo esperado: se queda la de antes |
+| El día 1 no se igualó glass | La calibración falló (log del servidor): la igualación espera a que se calibre; se reintenta cada hora |
 
 ## 11. Pruebas
 
 - **Servidor, lógica pura:** `estadisticas/{TareasTest,PuntosTest,JornadasTest}` (los casos de la v7, el orden de guardado,
-  las horas extra) y `rendimiento/{NivelesTest,CalibracionFilasTest,IgualacionGlassTest,CargaPuntosTest}` (ventana y suelo,
+  las horas extra) y `rendimiento/{NivelesTest,CalibracionDiasTest,NnlsTest,IgualacionGlassTest,CargaPuntosTest,MigracionCalibracionDiasTest}` (ventana y suelo,
   mediana, mínimos de 60 y 20, apoyo, inactivos, días que no viene, tandas, pocos casos, factor sobre la v7).
 - **Servidor, con Spring y base simulada:** `RendimientoServiceTest`, `RendimientoCambiosTest`, `RendimientoRitmoTest`,
   `RendimientoControllerTest`, `RendimientoDAOTest`, `CargaTecnicosControllerTest` (roles y campos de puntos, el caso de fallo),
@@ -474,7 +539,7 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
   como RENDIMIENTO, «Cambiar roles» sin selector de grupo, el tooltip, las dos hojas del reloj y las cuatro pestañas de Rendimiento, a 1280 y a 390 px) más `tests/local/estadisticas.spec.ts` (las cuatro pestañas de la 1.15.0 con un solo grupo «Taller», sin desborde a 390 px). La referencia de 0 px es la web de la 1.15.0; las diferencias a propósito son el menú de Estadísticas (dos enlaces, uno activo), «Carga por puntos» como título de nuestra página, la casilla «Rendimiento» y la columna «Grupo» de Usuarios.
 - **Preproducción:** `tests/e2e/carga-puntos.spec.ts` (datos creados por la API y borrados al acabar; nunca contra
   producción): un día que no viene sale «Ausente» y se quita al registrar; roles; la verde sube al guardar una fila y lo
-  pendiente vuelve al cerrar; fijar a mano glass (la que tiene valor del ERP) y quitarlo; las cuatro pestañas y el menú con
+  pendiente vuelve al cerrar; fijar a mano glass y chasis (tienen valor del ERP) y quitarlo; los textos de «Medido»; las cuatro pestañas y el menú con
   un solo enlace activo. `tests/e2e/estadisticas.spec.ts` comprueba además (solo lee) que la 1.15.0 tiene un solo equipo,
   «Taller», sin «Línea de cristal», y que subir el pulido recalcula al momento (le devuelve su valor exacto al acabar).
 - **Comparación con el programa externo:** un script fuera del repositorio compara, con la misma copia del ERP, los puntos y
@@ -494,3 +559,7 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
 - Un ausente sigue pudiendo recibir asignaciones a mano.
 - Medios días que no viene y el motivo: fuera de alcance.
 - Las revisiones de NSYS (0,2) y la pantalla rota por el propio técnico no puntúan todavía.
+- La calibración mide proporciones con la batería, no personas: la velocidad de cada técnico se calcula, pero no se enseña.
+- «Otro» tiene un solo valor: con los datos de hoy no se distinguen altavoz, botonera, vibrador…
+- Las reglas de combinación (50 %, 0,25, topes) no se recalibran.
+- No hay botón para relanzar la calibración: se fuerza borrando `CALIBRACION_MES`.
