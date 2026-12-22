@@ -1,6 +1,7 @@
 # Ventas · Fase 2 del Simulador: logística trabaja el «Registro actividad» desde el ERP
 
-Fecha: 2026-12-14 · Estado: **diseño aprobado, pendiente de plan** · Prototipo: `assets/2026-12-14-ventas-simulador-bloques-prototipo.html`
+Fecha: 2026-12-14 · Estado: **entrega 1 probada en preprod; entrega 2 hecha, pendiente de preprod** (actualizado 22/12) ·
+Prototipo: `assets/2026-12-14-ventas-simulador-bloques-prototipo.html`
 Datos privados (clientes, ids de las hojas, cuentas, personas): en `Apuntes/simulador-integracion/`, fuera del repo.
 Parte de: fase 1 (`2026-11-30-pedidos-simulador-b2b-design.md`, en producción desde la 0.9.51) y 1.3.0
 (`2026-12-03-simulador-cancelado-en-m-design.md`). Estructura de módulos: `docs/arquitectura.md` §5.
@@ -39,6 +40,25 @@ fijo; llevar los bloques a Pedidos (ShippyPro), que queda como idea si esto func
 | 15 | **Tres entregas probadas por partes y un solo corte**: nunca se trabaja en dos sitios a la vez |
 | 16 | Arquitectura **mixta**: las líneas siguen siendo `Pedido_fila` (canal SIMULADOR); lo nuevo nace en el módulo `ventas` |
 
+### 2.1 Decisiones al implementar la entrega 2 (21-22/12/2026)
+
+Cambian o concretan lo de arriba y lo de §5-§8; el plan es `plans/2026-12-21-ventas-simulador-entrega2.md`.
+
+| # | Decisión |
+|---|---|
+| 17 | **Dos colas.** Las celdas (L, M, R) siguen en `Venta_linea` (entrega 1); las filas que crea el ERP (crear, borrar, cambiar G/H) van en `Venta_fila`, una por fila de la hoja (§8). No hay `Venta_volcado` |
+| 18 | **Marca oculta solo en las filas que crea el ERP**: metadato de fila de Sheets `erp-vfila=<ID_VFILA>` (visibilidad de proyecto, rango de una fila). El escritor encuentra esas filas por la marca, nunca por un número de fila guardado. Las filas de los demás pedidos se siguen encontrando por huella (Order id + SKU + orden) |
+| 19 | **Marca repetida = ambigua, nunca «no está».** Si una marca sale en dos filas (una fila copiada o insertada que arrastra la marca), si una fila lleva dos marcas o si sale la marca de una fila ya borrada, el ERP no toca ninguna de esas filas: ni escribe, ni la vuelve a crear, ni la cierra, ni la da de alta como nueva (reservaría otro móvil). Se avisa en el log |
+| 20 | **Orden de cada pasada del escritor:** primero la **estructura** (un `batchUpdate` por pedido, operaciones de abajo arriba para que cada índice siga valiendo), relectura y comprobación; después las **celdas**, con la tabla recién releída. Si algo no cuadra al releer, no se da por hecho |
+| 21 | **Pedido nuevo:** filas insertadas debajo de la última fila con datos, con su contenido y su marca en la misma petición. Se escriben **A, B, C, D, F, G y H** (B y C copiadas del último pedido del cliente en la ventana leída; D como fecha de verdad); nunca E, I-K (las pone el motor), L/M/R al crear ni de la N en adelante. Las columnas se confirman en preprod contra la copia del Simulador |
+| 22 | **Línea añadida** a un pedido ya escrito: antes de su primera fila de complemento, o detrás de su última fila |
+| 23 | **Order id:** al crear, el mayor de la A leída, de `Venta_pedido` y de los pedidos del Simulador en `Pedido_fila`, más uno, saltando los ocupados (si dos se crean a la vez, el segundo prueba con el siguiente). Si al ir a escribir el número ya está en la A en filas sin marca del ERP, **se renumera en la base antes de escribir** y se escribe con el nuevo; si aparece después (choque en el mismo segundo), se reescribe la A de las filas propias. El pedido guarda el número de antes (`NUMERO_CAMBIADO_DE`) y la web avisa «Número cambiado de N a M» |
+| 24 | **Editar** = añadir líneas, quitar líneas y cambiar SKU o cantidad **de los complementos**. Un móvil ya creado no cambia de SKU ni de cantidad: se quita y se añade otro (así su reserva se suelta y la nueva se pide por el camino de siempre). Cliente y fecha no cambian tras crear |
+| 25 | **Quitar una línea** la deja siempre en `BORRAR`, también si aún no estaba en la hoja (el escritor podría estar escribiéndola en ese momento). El escritor borra la fila de la hoja (o, si no llegó a estar, nada), la pasa a `BORRADA` y solo entonces cierra la `Pedido_fila` del móvil; su reserva la suelta la pasada de reservas. Una línea con el OK o con un IMEI picado no se quita (409 «Esa línea ya tiene el OK: no se quita» / «Quita antes el IMEI de la línea») |
+| 26 | **Cancelar pedido** = quitar las líneas sin OK ni IMEI. Si no queda ninguna, el pedido queda cancelado (`CANCELADO_EN`) y deja de verse (204). Si quedan, el pedido sigue con ellas (200) y la web avisa «No se canceló del todo: quedan N líneas con OK o IMEI». La confirmación dice «Se quitan de la hoja las líneas sin OK ni IMEI. Las que tienen OK o IMEI se quedan.» |
+| 27 | **Catálogo del formulario:** los SKUs de móvil del Simulador de los últimos 180 días y los complementos fijos, como sugerencias; quien valida es el servidor al guardar (un SKU de móvil que el maestro no conoce para el Simulador se rechaza: no reservaría nunca). Clientes: los del Registro sin los excluidos; se puede escribir uno nuevo |
+| 28 | **Interruptor apagado:** todo lo nuevo responde 409 («La fase 2 del Simulador está apagada») y no se buscan ni se escriben marcas |
+
 ## 3. Visión general
 
 ```mermaid
@@ -52,7 +72,7 @@ flowchart LR
     LEC["Lectura (pedidos)<br/>cada 5 min"]
     PF[("Pedido_fila<br/>canal SIMULADOR")]
     VP[("Venta_pedido")]
-    COLA[("Venta_volcado<br/>(cola)")]
+    COLA[("Venta_linea + Venta_fila<br/>(colas)")]
     ESC["Escritor de la hoja (ventas)"]
     WEB["Vista «Simulador»<br/>bloques + formulario"]
   end
@@ -101,7 +121,8 @@ lectura), id del marketplace (N de la primera fila, si lo hay) y **origen**:
 **Líneas:**
 - **Móviles** (SKU de teléfono, `Textos.pareceTelefono`): filas de Pedidos con reserva, celda, avisos y marcas.
 - **Complementos** (GLS24, GLS72, 12M10, BoxIphoneSmall): se ven con su precio; sin IMEI ni reserva.
-- **Identidad:** la marca oculta (`erp-fila=<ID_FILA>`) si la tiene; si no, Order id + SKU + orden dentro del pedido (fase 1).
+- **Identidad:** en las filas que crea el ERP, la marca oculta (`erp-vfila=<ID_VFILA>`, §2.1); en el resto, Order id + SKU + orden
+  dentro del pedido (fase 1).
 
 **Qué se lee de cada línea:**
 
@@ -120,8 +141,8 @@ la hoja → el ERP corrige o reabre; al apagar se sueltan las reservas.
 **Requisito:** la cuenta de servicio del ERP pasa de Lector a **Editor** en el Simulador real (el día del corte o antes, con el
 interruptor apagado).
 
-**Base de datos primero, hoja después.** Cada acción se guarda en el ERP (con historial y usuario) y deja una tarea en la cola
-`Venta_volcado`, que se procesa al momento. Si Google falla, la tarea espera y se reintenta con espera creciente; la línea sale
+**Base de datos primero, hoja después.** Cada acción se guarda en el ERP (con historial y usuario) y deja la línea pendiente en su
+cola (`Venta_linea` para las celdas, `Venta_fila` para las filas; §8), que el escritor recorre cada 20 s. Si Google falla, la tarea espera y se reintenta con espera creciente; la línea sale
 «pendiente de volcar».
 
 **Antes de cada escritura:** se relee la fila, se localiza por la marca (o por la huella) y se comprueba que la celda tiene **el último
@@ -164,6 +185,12 @@ pedido… (borra las filas sin OK).
 uno nuevo), fecha de hoy, línea de facturación y forma de pago solo lectura («las pone la hoja»), tabla de líneas SKU (catálogo, con
 los complementos) × cantidad, «+ Añadir línea».
 
+**En el móvil:** la fase 2 (vista de bloques, «+ Nuevo pedido», menú ⋮ con Editar…/Cancelar pedido…, ✕ por línea) es **solo de
+escritorio por ahora** (decisión del responsable del ERP, 22/12/2026). En el móvil, Pedidos enseña su vista móvil sin el Simulador.
+Por qué: logística trabaja estos pedidos en el ordenador; la vista de bloques y el formulario son tablas anchas que pedirían su propia
+adaptación, y una versión a medias en el móvil escribiría en la hoja que leen contabilidad y el motor de precios. Se adapta en una fase
+del móvil aparte; el escritorio no cambia (prueba visual a 0 píxeles en las vistas que ya existían).
+
 ## 7. Cuando algo falla
 
 | Caso | ERP | Logística ve |
@@ -184,14 +211,70 @@ vacía o se listan las líneas pendientes.
 
 ## 8. Datos
 
-- **`Venta_pedido`** (nueva): `ID_VENTA`, `ORDER_ID` (único), `CLIENTE`, `FECHA`, `ORIGEN` (`ERP`, `MARKETPLACE`, `WEB`, `HOJA`),
-  `ID_MARKETPLACE`, `EN_ESPERA` + usuario y fecha, `NOTA`, `FACTURADO_EN`, `CREADO_POR`, `UPDATED_AT`.
-- **`Pedido_fila`** (aditiva): `ID_VENTA` (FK), `ORDEN_EN_PEDIDO`, `NOTA_HOJA` (la nota de la L), `OK_EN` / `OK_USU`, y los últimos
-  valores vistos en la hoja de L y M para detectar «Cambiada en el Simulador».
-- **`Venta_volcado`** (nueva, la cola): `ID`, `ID_FILA` o `ID_VENTA`, `OPERACION`, `VALOR_ESPERADO`, `VALOR_NUEVO`, `INTENTOS`,
-  `ESTADO` (`PENDIENTE`, `HECHO`, `CONFLICTO`, `ERROR`), `ERROR`, `CREADO_EN`, `HECHO_EN`, `ID_USU`.
-- Historial: cada escritura queda en `Pedido_fila_cambio` (tipos nuevos `VOLCADO`, `CONFLICTO_HOJA`, `OK`, `OK_QUITADO`, `NOTA`).
-- Migración aditiva con vista previa y comprobación, como las anteriores.
+Como quedó al implementar (el diseño inicial hablaba de columnas nuevas en `Pedido_fila` y de una cola `Venta_volcado`: no existen).
+Dos migraciones aditivas, `sql/migracion-ventas-simulador.sql` (entrega 1) y `sql/migracion-ventas-simulador-e2.sql` (entrega 2),
+con `IF NOT EXISTS`, copiadas en `crear_bd.sql`; se ejecutan **antes** del servidor. `Pedido_fila` no cambia: cada móvil sigue siendo
+una fila suya del canal `SIMULADOR`, con su reserva.
+
+**`Venta_pedido`** — la cabecera de un pedido (un Order id):
+
+| Columna | Qué guarda |
+|---|---|
+| `ID_VENTA`, `ORDER_ID` (único) | Id interno y el Order id de la A |
+| `CLIENTE`, `FECHA`, `LINEA_FACT`, `FORMA_PAGO` | F, D, B y C (las dos últimas las manda la hoja) |
+| `ORIGEN` | `ERP`, `MARKETPLACE`, `WEB` u `HOJA` (§4) |
+| `ID_MARKETPLACE` | La N de la primera fila, si la hay |
+| `FACTURADO_EN` | La E (fecha de factura); nulo = abierto |
+| `EN_ESPERA_EN`, `EN_ESPERA_USU`, `NOTA` | «En espera» y la nota del pedido (solo en el ERP) |
+| `VISTO_EN`, `UPDATED_AT` | Última lectura en la que salió; último cambio |
+| `CREADO_USU` (e2) | Quién lo creó en el ERP (nulo si llegó de la hoja) |
+| `NUMERO_CAMBIADO_DE` (e2) | El Order id que tenía antes de renumerarlo por un choque (decisión 23); la web lo avisa |
+| `CANCELADO_EN` (e2) | Cuándo se canceló del todo (decisión 26); un pedido cancelado deja de verse y no se edita |
+
+**`Venta_linea`** — una por móvil (`ID_FILA` = su `Pedido_fila`), y la **cola de las celdas**: lo último que vio o escribió el ERP
+en la L y la M (`L_HOJA`, `OK_HOJA`), lo que quiere el ERP (`L_ERP`, `OK_ERP`, `OK_EN`, `OK_USU`), `PENDIENTE_DESDE` (no nulo = falta
+escribir), `INTENTOS`, `ULTIMO_INTENTO`, `ULTIMO_ERROR`, el conflicto («Cambiada en el Simulador»: `CONFLICTO_EN`, `CONFLICTO_HOJA`,
+`CONFLICTO_COL`), la huella (`SKU`, `ORDEN_SKU`), el aviso de tarifa y el precio leído.
+
+**`Venta_complemento`** — los complementos que trae la lectura, solo para enseñarlos (se reescriben en cada lectura).
+
+**`Venta_fila`** (entrega 2) — una por **fila de la hoja que crea el ERP**, y la **cola de estructura**:
+
+| Columna | Qué guarda |
+|---|---|
+| `ID_VFILA` | Id; es el valor de la marca oculta `erp-vfila` de su fila en la hoja |
+| `ID_VENTA` | Su pedido |
+| `ID_FILA` | Móvil: su `Pedido_fila` (única); complemento: nulo |
+| `SKU`, `CANTIDAD` | Lo que quiere el ERP en G y H (un móvil, siempre 1) |
+| `ORDEN` | Posición deseada dentro del pedido (1 = la primera) |
+| `ESTADO` | `CREAR`, `EN_HOJA`, `BORRAR` o `BORRADA` (abajo) |
+| `SKU_HOJA`, `CANTIDAD_HOJA` | Últimos G y H vistos o escritos por el ERP (para no pisar un cambio hecho en la hoja) |
+| `PENDIENTE_DESDE` | No nulo = falta llevarla a la hoja (crear, borrar o cambiar G/H) |
+| `INTENTOS`, `ULTIMO_INTENTO`, `ULTIMO_ERROR` | Reintentos con espera creciente, como en `Venta_linea` |
+| `CONFLICTO_EN`, `CONFLICTO_HOJA`, `CONFLICTO_COL` | G o H cambiadas en la hoja |
+| `CREADO_EN`, `CREADO_USU` | Cuándo y quién |
+
+Estados de una `Venta_fila`:
+
+| Estado | Qué quiere decir |
+|---|---|
+| `CREAR` | Creada en el ERP y aún no confirmada en la hoja. La lectura no cierra su `Pedido_fila` aunque no la vea |
+| `EN_HOJA` | Escrita, con su marca, y confirmada al releer. Si `SKU`/`CANTIDAD` difieren de lo de la hoja (y está pendiente), falta cambiar G/H |
+| `BORRAR` | Quitada en el ERP (decisión 25): falta borrarla de la hoja. Sigue protegida: la lectura la empareja por su marca y no da de alta otra |
+| `BORRADA` | Ya no está en la hoja. Final: no vuelve a ningún otro estado; su `Pedido_fila` (si es un móvil) se cierra en ese momento. Su marca, si aparece en otra fila (copiada a mano), se trata como ambigua |
+
+```mermaid
+stateDiagram-v2
+  [*] --> CREAR: crear o añadir línea
+  CREAR --> EN_HOJA: el escritor la inserta con su marca y la confirma
+  CREAR --> BORRAR: quitar / cancelar
+  EN_HOJA --> EN_HOJA: cambiar SKU o cantidad (complemento)
+  EN_HOJA --> BORRAR: quitar / cancelar
+  BORRAR --> BORRADA: el escritor borra la fila (o no llegó a estar)
+  BORRADA --> [*]: se cierra la Pedido_fila; la reserva la suelta la pasada
+```
+
+Historial: cada picado, OK y reserva sigue quedando en `Pedido_fila_cambio`, como en Pedidos.
 
 ## 9. Ajustes
 
