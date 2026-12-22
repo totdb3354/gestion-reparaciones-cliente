@@ -300,7 +300,6 @@ demás filas son solo a mano (§10.1).
 
 ### 10.1 Tabla de puntos por fila (verde)
 
-```markdown
 > **Después (22/12): la calibración vuelve, por «días mezclados»**, en una versión propia justo detrás de esta. Spec
 > [`2026-12-22-calibracion-dias-mezclados-design.md`](2026-12-22-calibracion-dias-mezclados-design.md) y decisión
 > [`2026-12-22-calibracion-por-dias-mezclados.md`](../../decisiones/2026-12-22-calibracion-por-dias-mezclados.md). Lo de
