@@ -2388,7 +2388,7 @@ class ReplayCalibracionLocalTest {
 Se copian de la sección «Montaje» de la nota privada `C:/Users/dev/Documents/Apuntes/preprod/calibracion-diagnostico-2026-12-22.md`. **No se escriben en ningún fichero del repo ni en el commit.**
 
 ```bash
-cd C:/Users/dev/Documents/wt/servidor-calibracion-dias && CAL_ERP_JSON="H:/Unidades compartidas/Reparaciones/Calidad taller/entrada/erp/erp_2026-12-21.json.gz" CAL_TALLER="<de la nota>" CAL_CORTOS="<de la nota>" CAL_SALIDA="C:/Users/dev/Documents/Apuntes/preprod/calibracion-dias-replay-2026-12-22.md" mvn -q test -Dtest=ReplayCalibracionLocalTest
+cd C:/Users/dev/Documents/wt/servidor-calibracion-dias && CAL_ERP_JSON="<la carpeta compartida>/erp_2026-12-21.json.gz" CAL_TALLER="<de la nota>" CAL_CORTOS="<de la nota>" CAL_SALIDA="C:/Users/dev/Documents/Apuntes/preprod/calibracion-dias-replay-2026-12-22.md" mvn -q test -Dtest=ReplayCalibracionLocalTest
 ```
 
 Expected:
