@@ -1,6 +1,6 @@
 # Móvil, fase 1: Asignaciones en el móvil
 
-Fecha: 21/12/2026 · Versión: **sin número** (se decide al final; reserva en `Apuntes/versiones.md`) ·
+Fecha: 21/12/2026 · Versión: **1.19.0** (decidida por Imad el 22/12: sale después de la carga por puntos, 1.18.0) ·
 Ramas: `dev_movil_asignaciones` en la web y `docs_movil_asignaciones` en la raíz, las dos desde `main` 1.17.1. Servidor sin
 cambios.
 
@@ -74,8 +74,9 @@ Una por asignación, en el orden de la tabla (urgentes → con cliente → resto
 - **Línea 2:** el modelo (`descripcionTrabajo`).
 - **Línea 3:** el **botón del técnico** («Nombre ▾», 44 px de alto). En solo lectura, el nombre como texto.
 - **Debajo:** los avisos de estado (`BadgesEstadoPendiente`: urgente, «Llegó HH:mm», etc.), el cliente, el comentario
-  completo (como en Pendientes, 1.9.0: en una tarjeta cabe y se lee sin tocar) y «dd/MM HH:mm · por X» (fecha de asignación y
-  quién asignó; «—» sin asignador).
+  completo (como en Pendientes, 1.9.0: en una tarjeta cabe y se lee sin tocar) y «por X» (quién asignó; «—» sin asignador).
+  La fecha de asignación ya sale arriba a la derecha, en la cabecera común (cambio de la revisión final, 22/12: salía dos
+  veces).
 - Tocar la tarjeta la selecciona (fondo de la fila seleccionada), como en la tabla.
 
 ### Hoja de técnicos
@@ -132,8 +133,13 @@ idempotencia. Solo cambia cómo se pinta en el móvil.
 - «Asignar →» hace lo del ordenador: carga el siguiente rojo si queda → su detalle; si no queda, vuelve a la lista con el
   campo listo. «Guardar cambios» de una verde vuelve a la lista.
 - Tocar una fila de las colas → su detalle.
-- «← Lista» o el gesto de atrás del móvil → la lista (el detalle abierto mete una entrada en el historial). Desde la lista,
-  atrás o la ✕ con IMEIs sin guardar → «Descartar», como hoy.
+- «← Lista» o el gesto de atrás del móvil → la lista. Desde la lista, atrás o la ✕ con IMEIs sin guardar → «Descartar»,
+  como hoy.
+- *Cambio al implementar (22/12):* el detalle **no** mete una entrada en el historial. Se aprovecha el bloqueo de atrás que
+  la ventana ya tenía (`GuardiaAtras`): en un detalle, un atrás bloqueado vuelve a la lista sin preguntar. **Límite
+  conocido, aceptado por Imad (22/12):** si Asignaciones es la primera página de la pestaña (marcador, icono en la pantalla
+  de inicio), atrás sale de la web y los IMEIs escaneados se pierden; con «Descartar» desde la lista ya pasaba lo mismo en
+  el escritorio. Se mira en preprod con un móvil de verdad.
 
 **Pulido:**
 - Arriba, el técnico que se aplica a lo que se escanee (desplegable a todo el ancho, 44 px). Debajo, el campo del IMEI y la

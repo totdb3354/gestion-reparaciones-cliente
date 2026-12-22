@@ -29,6 +29,10 @@ flowchart TD
 | En el móvil el panel de carga y su pastilla no se arrastran (y no se guarda posición) | Van fijos abajo a todo el ancho; arrastrar con el dedo estorba. En el móvil quedan por debajo de las ventanas, para no tapar sus botones (en el escritorio, por encima) |
 | En el móvil el panel de carga empieza **minimizado** (1.17.1, 21/12) | Abierto tapa media pantalla. Solo cuando el navegador no tiene nada guardado: lo que cada uno elija se respeta. Minimizado y no cerrado: la pastilla sigue enseñando la carga y un toque lo abre |
 | Prueba visual de escritorio con 0 píxeles de diferencia, en cada versión | Garantía de que el ordenador no cambia; las capturas, fuera del repo |
+| Asignaciones: el técnico **a la vista** en la tarjeta (un toque abre la hoja de técnicos) y el tipo dentro del «⋯» (21/12) | Reasignar es lo que más se hace en esa pantalla; cambiar el tipo, poco |
+| Asignaciones: las escrituras (reasignar, cambiar tipo, urgente, chasis, todas con «Deshacer») en hooks comunes que usan la tabla y las tarjetas | El móvil hace exactamente lo mismo que el escritorio, sin copiar lógica |
+| «Asignar trabajos» **por pasos** en el móvil: lista → detalle de un IMEI a pantalla completa → «Asignar →» → el siguiente rojo (21/12) | En una pantalla estrecha no caben la lista y el detalle a la vez. La lógica (el reductor) no cambia: el paso se deduce de su estado |
+| En un detalle de «Asignar trabajos», el gesto de atrás vuelve a la lista sin preguntar; en la lista, pregunta «Descartar» como siempre | Atrás en un detalle es «volver», no «salir»; se aprovecha el bloqueo que ya tenía la ventana (`GuardiaAtras`) |
 
 ## Regla para cada versión
 
@@ -46,6 +50,25 @@ flowchart TD
 | Stock de teléfonos (Móviles por pasos con la hoja «Filtros», Por pasar a NSYS y Qué revisar en tarjetas) y el detalle del IMEI (ficha en columna, trabajos en tarjetas con «⋯») | 1.16.0 |
 | Pedidos de teléfonos: tarjetas, hoja «Filtros», detalle de la fila a pantalla completa con el IMEI (`?fila=`) | 1.17.0 |
 | Común: fechas «Desde» / «Hasta» (`RangoFechas`) a 16 px y 44 px en el detalle del IMEI, Historial, Pulidos, Compras y Logs; panel de carga minimizado de entrada | 1.17.1 |
+| Asignaciones (taller): tarjetas con el técnico a la vista, hoja de técnicos con su % de carga, hoja «⋯», hoja «Filtros»; «Asignar trabajos» por pasos y «Técnicos de glass» a tamaño de dedo. Cierra la fase 1 | 1.19.0 |
+
+### «Asignar trabajos» por pasos (Asignaciones)
+
+```mermaid
+flowchart TD
+    L[Lista: escanear o pegar IMEIs] -->|meter un IMEI| D[Detalle del IMEI a pantalla completa]
+    L -->|tocar una fila| D
+    D -->|«Asignar →» en un rojo| S{¿Queda otro rojo?}
+    S -->|sí| D
+    S -->|no| L
+    D -->|«Guardar cambios» en un verde| L
+    D -->|«← Lista» o gesto de atrás| L
+    L -->|gesto de atrás| P[Pregunta «Descartar»]
+    L -->|«Asignar N»| F[Se crean las asignaciones]
+```
+
+Pulido es distinto: escanear **no** abre el detalle (en pulido se escanea de seguido); tocar una fila lo abre y «← Lista»
+o el gesto de atrás vuelven a la lista.
 
 ## Dónde está
 
@@ -58,7 +81,7 @@ flowchart TD
 - API falsa para las pruebas locales: `tests/local/apiFalsa.ts` (con sesión de técnico o supertécnico y pendientes
   inventados en `tests/local/pendientesFalsos.ts`).
 - Pruebas: `tests/local/movil-base.spec.ts` y `tests/local/movil-pendientes.spec.ts` (móvil, 390×844; el desborde se mide
-  en `main`) y `tests/local/escritorio-intacto.spec.ts` (escritorio: 87 capturas desde la 1.17.0, 29 por ancho: lo de la
+  en `main`) y `tests/local/escritorio-intacto.spec.ts` (escritorio: 87 capturas en la 1.17.0, 29 por ancho, y 99 desde la 1.19.0; lo de la
   1.6.0 más las pestañas de Pendientes con filas y Pulidos como supertécnico, el formulario de reparación abierto, Stock de
   teléfonos con datos en sus tres vistas, el detalle de un IMEI y Pedidos de teléfonos con datos). Las capturas de referencia están fuera del
   repo, en la carpeta que indica `ESCRITORIO_REF`.
@@ -79,12 +102,21 @@ flowchart TD
   escritorio en `useCampoImei.ts`; los textos de los fallos de guardado en el móvil, en `textosMovil.ts`. La hoja desde abajo
   común es `src/shared/ui/HojaInferior.tsx` (también la usa la hoja «Filtros» de Stock). Prueba `tests/local/movil-pedidos.spec.ts`
   (datos inventados en `tests/local/pedidosFalsos.ts`).
+- Asignaciones: `AsignacionesMovil`, `TarjetaAsignacion`, `HojaTecnicos`, `HojaFiltrosAsignaciones` y `opcionesHoja.ts` (las
+  opciones del «⋯») en `src/modules/taller/asignaciones/movil/`; las escrituras con «Deshacer», comunes con la tabla, en
+  `escriturasConDeshacer.ts`. La hoja «Filtros» congela el sondeo de la tabla mientras se ve, como cualquier ventana abierta.
+  «Asignar trabajos»: `usePasoMovil`, `PanelRicoMovil` y `PanelPulidoMovil` en `modal/movil/`, y el detalle del pulido
+  (`DetallePulido`) compartido con el escritorio. El buscador de cliente (`CampoAutocompletar`) tiene en el móvil filas de
+  44 px. Pruebas `tests/local/movil-asignaciones.spec.ts` (datos inventados en `tests/local/asignacionesFalsas.ts`) y, en
+  `escritorio-intacto.spec.ts`, la lista de Asignaciones con filas, «Asignar trabajos» (reparación y pulido) y «Técnicos de
+  glass»: 99 capturas, 33 por ancho, con las referencias en `capturas-escritorio/v1.17.1`.
 - API falsa: lo del armazón responde datos vacíos válidos y lo de cada pantalla 404; `esperarCarga` acepta los diálogos «Error».
 - Specs: `docs/superpowers/specs/2026-12-14-movil-fase0-design.md` (1.6.0),
   `docs/superpowers/specs/2026-12-15-movil-pendientes-design.md` (1.9.0),
   `docs/superpowers/specs/2026-12-15-movil-formulario-design.md` (1.14.0),
-  `docs/superpowers/specs/2026-12-17-movil-stock-telefonos-design.md` (1.16.0) y
-  `docs/superpowers/specs/2026-12-19-movil-pedidos-design.md` (1.17.0).
+  `docs/superpowers/specs/2026-12-17-movil-stock-telefonos-design.md` (1.16.0),
+  `docs/superpowers/specs/2026-12-19-movil-pedidos-design.md` (1.17.0) y
+  `docs/superpowers/specs/2026-12-21-movil-asignaciones-design.md` (1.19.0).
 
 ## Huecos conocidos y pruebas en preproducción
 
@@ -94,3 +126,9 @@ flowchart TD
   aviso breve; `FormularioReparacion` desplazado; barra superior con «NSYS sin datos».
 - Detalle del IMEI (1.16.0): las fechas, a 16 px desde la 1.17.1; los filtros de selección múltiple siguen con casillas
   bajas para el dedo (no hacen zoom: no son campos de texto). Descargar el Excel de Qué revisar en un iPhone real.
+- Asignaciones: mirar con un móvil real la barra fija de «Asignar N» (que no asome contenido por debajo, también con el
+  teclado abierto) y el gesto de atrás en un detalle de «Asignar trabajos» (las pruebas lo cubren, pero el navegador real es
+  el que manda). **Límite conocido (aceptado 22/12):** si Asignaciones es la primera página de la pestaña (marcador o icono
+  en la pantalla de inicio), atrás sale de la web y se pierden los IMEIs escaneados, como ya pasaba en el escritorio.
+- El buscador de cliente común (`CampoAutocompletar`) también cambia en el móvil en «Nuevo pedido» y en Logs (campo y filas
+  a 44 px, letra a 16 px): echarles un vistazo a 390 px.
