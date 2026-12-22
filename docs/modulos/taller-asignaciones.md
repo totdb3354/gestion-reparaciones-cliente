@@ -82,8 +82,14 @@ fila y deja la opción apagada con el motivo debajo, en ámbar; el servidor los 
 | 5 | Viene de una incidencia | Viene de una incidencia de `<ID anterior>`: su tipo lo marca el trabajo original. |
 
 El caso 2 mira `ES_SOLICITUD = 1` y `ESTADO_SOLICITUD <> 'RECHAZADA'` (en la web, `esSolicitud > 0`). El caso 3 mira
-`ENTREGADO_AT` o `ID_REP_ABRIR` no nulos. El caso 5 existe porque las incidencias se crean por tipo: cambiarlo dejaría de
-encontrarse al borrar la incidencia.
+`ENTREGADO_AT` o `ID_REP_ABRIR` no nulos. El caso 5 existe porque las incidencias se crean por tipo.
+
+### Quitar una incidencia (papelera)
+
+La papelera de una asignación que viene de una incidencia quita **esa** incidencia (la de su `ID_REP_ANTERIOR`) y las
+asignaciones abiertas que vienen de ella. Las demás asignaciones del mismo móvil no se tocan. Si el técnico la cierra en ese
+momento, gana el cierre: la incidencia queda resuelta y en el historial. Si dos asignaciones abiertas vienen de la misma
+incidencia, se borran las dos.
 
 ### Deshacer
 
@@ -146,6 +152,14 @@ elige igual que antes; uno con 0 h a la semana no entra.
 
 Los horarios de hoy se leen una vez por petición, junto con las asignaciones abiertas. Si esa lectura falla, todos van con el
 horario del taller: la carga no se cae por el horario.
+
+## 4c. Solicitudes de pieza y pulidos en lote
+
+- **Qué solicitud enseña la fila** cuando hay varias: primero una pendiente, después una gestionada («Recibido») y solo si no hay
+  otra, una rechazada. A igualdad, la más antigua.
+- **Completar pulidos en lote** (`POST /api/pulidos/asignaciones/completar-lote`) es solo para técnicos y solo con sus pulidos. Es
+  todo o nada: 422 si algún ID no es un pulido, 409 si alguno ya está completado o no existe, 403 si alguno es de otro técnico.
+- **Avisos en directo:** guardar el borrador del formulario y calcular la predicción de glass no avisan a los demás.
 
 ## 5. Qué mirar si algo falla
 

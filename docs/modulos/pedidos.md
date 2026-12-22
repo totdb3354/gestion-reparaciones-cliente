@@ -65,6 +65,12 @@ el PDF). Generarlas desde el ERP es de la fase 2.
   (cancelado, juntado con otro en la misma caja o enviado con una etiqueta hecha a mano). Si el pedido vuelve, se reabre.
 - Al final de cada lectura calcula la **fecha de salida** y el **país** de las filas vivas (§4).
 - Si la lectura falla o trae pedidos sin fecha válida, no cierra nada; lo dice la píldora de fuentes.
+- La píldora también se pone en ámbar, con su texto, si la lectura fue buena pero algo de la vuelta falló o hay que mirarlo: no
+  llega ningún pedido pendiente y quedan filas abiertas, no se pudieron hacer las reservas, no se pudo poner la fecha de salida,
+  no se pudo leer el Simulador, un pedido del Simulador no se pudo dar de alta o tiene un IMEI repetido (sigue en ámbar hasta que
+  se corrige en la hoja). Las filas reabiertas son normales y no avisan.
+- Los pedidos de un marketplace que no está en `pedidos.shippypro.canales` **no entran**. El log del backend lo avisa
+  («el marketplace … no tiene canal») la primera vez y cuando cambia el número de pedidos.
 
 ### 2.2 El lector de los libros de Amazon (`LecturaLibros`, cada 10 minutos)
 
@@ -139,8 +145,8 @@ sequenceDiagram
 ventas de Amazon. Si una fila con reserva sale con envío **sin IMEI**, la reserva no se quita: espera hasta **2 días laborables**
 desde lo último entre el envío y el cierre de la fila, a la misma hora, contando los festivos del calendario. Si ese día no es
 laborable, cuenta desde el siguiente laborable a las 00:00: sábado 01:00 → miércoles 00:00. Mientras espera, el móvil no se reserva a
-otra fila. Con «falta por enviar» la fila no ha salido y la reserva espera sin tope. «Cancelar móvil» con la etiqueta impresa sigue
-siendo `CON_ETIQUETA`.
+otra fila. Con «falta por enviar» la fila no ha salido y la reserva espera sin tope. «Cancelar móvil» no espera:
+sin etiqueta impresa la reserva se suelta al momento (`CANCELADA`), aunque la fila ya tenga envío; con ella, `CON_ETIQUETA`.
 
 - Si se pica el reservado, queda **confirmado**.
 - Si se pica otro, queda **sustituido** y el bot devuelve el reservado a su caja.
@@ -447,7 +453,7 @@ Desde la 0.9.47, el historial también recoge los tres apuntes del bot de NSYS a
   salida; después, «Con retraso». No se mira el tipo de envío. En sábado o domingo nunca sale «Sale hoy» (dice «Sale lun»). Laborable = de lunes a viernes y que no esté en la tabla `Calendario_festivo`
   (festivos locales; **hay que cargar los de cada año nuevo**).
 - **IMEI duplicado.** No se puede poner un IMEI que ya está en otra fila viva o con «Falta por enviar» (409 «Este IMEI ya está en el
-  pedido X»). Sí si la otra fila está cancelada o ya se envió (un móvil devuelto puede volver a salir). Quitar la cancelación pasa la misma comprobación: si el IMEI ya está en otra fila que cuenta, 409 y la fila sigue cancelada.
+  pedido X»). Sí si la otra fila está cancelada o ya se envió (un móvil devuelto puede volver a salir). El IMEI de una fila cancelada **sin etiqueta impresa** está libre: no avisa «en otro pedido», sale en Recomendados y se puede reservar. Con la etiqueta impresa, antes o después de cancelar, sigue contando como puesto, porque pudo salir (en un pedido de varias líneas ShippyPro da por impresas todas). Quitar la cancelación pasa la misma comprobación: si el IMEI ya está en otra fila que cuenta, 409 y la fila sigue cancelada.
 - **Lo que cuenta como vendido** (lista del bot, `GET /api/pedidos/vendidos`): las filas con IMEI puesto en los últimos días, salvo
   las canceladas y las que ya no están en ShippyPro sin envío (pedido anulado con el IMEI ya puesto: ese móvil no salió). Excepción:
   una fila web así **cuenta si la web la ha sincronizado** (pedidos juntados en una sola caja: el móvil sí salió). Con
@@ -564,7 +570,7 @@ responden 404 (apagadas) o 401.
 | Síntoma | Qué mirar |
 |---|---|
 | Píldora de ShippyPro en ámbar o rojo | Última lectura (tabla `Pedido_lectura`); clave o red de ShippyPro. Nada se cierra mientras falle |
-| No entran pedidos nuevos | `PEDIDOS_LECTURA_ACTIVA`, la píldora, el log del backend |
+| No entran pedidos nuevos | `PEDIDOS_LECTURA_ACTIVA`, la píldora, el log del backend; si faltan los de una sola tienda, el aviso «no tiene canal» del log |
 | Píldora de los libros en ámbar | Drive no responde o el libro no se comparte; se reintenta cada 10 min |
 | Muchas filas «para revisar» | Pedidos de Amazon con etiqueta sin IMEI en el ERP; IMEI cambiados en el libro y no en el ERP |
 | Fila «Ya no está en ShippyPro» que sí salió | Juntada con otro pedido o etiqueta hecha a mano; el stock lo cubre la sincronización de la web |
