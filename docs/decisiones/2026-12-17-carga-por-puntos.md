@@ -23,7 +23,7 @@ Fecha: 17/12/2026 (cambios del 18/12 y del 21/12) · Versión: la de la carga po
 | D2 | La barra de arriba es una **estimación**: cada asignación abierta vale lo mayor entre la estimación de su tipo y lo ya hecho; al cerrarla, solo lo hecho. Nunca por debajo de la verde |
 | D3 | El 100 % de cada técnico es **su propio nivel**: puntos por jornada de 8 h en sus últimos 6 meses, en horario laboral, escalado a sus horas de hoy |
 | D4 | **Objetivo mensual** = nivel + 10 % de lo que le falta para la media del resto + 20 % de lo que le falta para el mejor. Sin tope. Se fija el día 1 |
-| D5 | **Rol nuevo RENDIMIENTO**, que ve los puntos. Incompatible con TECNICO; el ADMIN lo tiene; Logística solo ve porcentajes |
+| D5 | **Rol nuevo RENDIMIENTO**, que ve los puntos. Al principio incompatible con TECNICO; desde el 22/12 un técnico puede tenerlo también y ve los puntos; el ADMIN lo tiene; Logística solo ve porcentajes |
 | D6 | **Dos tablas que se calculan solas** (puntos por fila y estimación por asignación). Lo puesto a mano manda hasta que se quita |
 | D7 | Las «otras acciones» se interpretan **por su texto**, sin desplegable en el formulario |
 | D8 | **El pulido cuenta** en la carga |
