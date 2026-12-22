@@ -14,7 +14,7 @@ Los nombres de este documento son de ejemplo («Técnico 1», «Logística 1»).
 | **TÉCNICO** | Reparar: «Pendientes», trabajo propio, solicitar piezas | Solo a quien lo tiene se le asigna trabajo (reparaciones, pulidos, glass). Cuenta en carga, capacidad, glass y estadísticas del taller |
 | **LOGÍSTICA** | Gestionar: asignar y corregir trabajos, Compras, Proveedores, Teléfonos (stock y pedidos), cambiar el cliente de un teléfono, previsión de compras | — |
 | **ADMIN** | Gestión › Usuarios y Logs, parámetros de previsión, ajustar mínimos, carga del histórico de pedidos | **Incluye LOGÍSTICA y RENDIMIENTO**; nunca incluye TÉCNICO |
-| **RENDIMIENTO** (carga por puntos) | Los puntos del panel de carga, Estadísticas › Rendimiento y, en Gestión › Usuarios, la lista y el reloj ⏱ (horario y días que no viene) | **Incompatible con TÉCNICO**. Ver [rendimiento-y-carga.md](rendimiento-y-carga.md) |
+| **RENDIMIENTO** (carga por puntos) | Los puntos del panel de carga, Estadísticas › Rendimiento y, en Gestión › Usuarios, la lista y el reloj ⏱ (horario y días que no viene) | Desde el 22/12/2026 **un técnico puede tener también RENDIMIENTO** y entonces ve los puntos como cualquier RENDIMIENTO, sin perder nada de lo del técnico. Ver [rendimiento-y-carga.md](rendimiento-y-carga.md) |
 
 - **Supertécnico** no es un rol: es tener TÉCNICO + LOGÍSTICA.
 - Los roles se **suman**: alguien con TÉCNICO + LOGÍSTICA ve y hace lo de los dos.
@@ -186,8 +186,8 @@ En el móvil: el diálogo ocupa la pantalla entera y la tabla se desplaza de lad
 
 ### Rendimiento, grupo y días que no viene (carga por puntos)
 
-- Casilla **Rendimiento** en el alta y en «Cambiar roles», junto a Técnico y Logística; las dos incompatibles se desactivan
-  con el motivo.
+- Casilla **Rendimiento** en el alta y en «Cambiar roles», junto a Técnico y Logística; se pueden marcar los tres a la vez (desde
+  el 22/12 Técnico y Rendimiento ya no se excluyen).
 - **Grupo (Taller o Apoyo): un solo control**, el desplegable de la columna «Grupo» de la tabla, solo para el ADMIN (decisión
   de Imad, 21/12). «Cambiar roles» vuelve a ser solo roles. El valor es el mismo para las Estadísticas de la 1.15.0 y para la
   carga por puntos: no hay dos grupos. Al cambiarlo se avisa a la foto de las estadísticas y se rehace el mes del rendimiento.

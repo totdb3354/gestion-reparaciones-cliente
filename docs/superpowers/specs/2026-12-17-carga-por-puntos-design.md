@@ -50,7 +50,7 @@
 | D2 | **Barra de arriba = estimación**. Cada asignación abierta vale lo mayor entre la **estimación de su tipo** y lo que ya lleva hecho; al cerrarla, solo lo hecho. Nunca queda por debajo de la verde (§6) |
 | D3 | **El 100 % de cada técnico es su propio nivel**: puntos por jornada de 8 h en sus últimos 6 meses, solo en horario laboral, escalado a sus horas de hoy (§7) |
 | D4 | **Objetivo mensual**: nivel + 10 % de lo que le falta para la media del resto del equipo + 20 % de lo que le falta para el mejor del equipo. Sin tope. Se fija el día 1 (§8) |
-| D5 | **Rol nuevo RENDIMIENTO**. Ve los puntos (vista de Rendimiento y cifras del panel). Incompatible con TECNICO. El ADMIN lo tiene. Logística solo ve porcentajes (§9) |
+| D5 | **Rol nuevo RENDIMIENTO**. Ve los puntos (vista de Rendimiento y cifras del panel). Se puede dar también a un técnico (desde el 22/12, ver §9.1). El ADMIN lo tiene. Logística solo ve porcentajes (§9) |
 | D6 | **Dos tablas que se calculan solas**: la de puntos por fila y la de estimación por asignación. Un valor puesto a mano manda y se queda fijo hasta que se quita; entonces vuelve el del ERP (§10) |
 | D7 | Las «otras acciones» se interpretan **por su texto**, con palabras clave. **Sin desplegable** en el formulario |
 | D8 | **El pulido cuenta** en la carga: 0,75 fijo, sin estimación |
@@ -253,7 +253,9 @@ adelante. Mientras tanto, el objetivo no debe usarse solo, sin mirar la calidad,
 ### 9.1 Rol RENDIMIENTO
 
 - Nuevo valor de `Usuario_Rol.ROL`. Se da en Gestión › Usuarios.
-- **Incompatible con TECNICO**: el servidor rechaza tener los dos y la pantalla desactiva la casilla con el motivo.
+- **Compatible con TECNICO** (cambio del 22/12/2026; antes eran incompatibles: «los técnicos no ven los puntos»). Un técnico puede tener también
+  RENDIMIENTO y entonces ve los puntos como cualquier usuario con RENDIMIENTO, y conserva todo lo del técnico (Pendientes, su trabajo).
+  Los roles se suman: no se oculta nada por ser también técnico. El técnico sin RENDIMIENTO sigue sin ver los puntos.
 - **El ADMIN lo tiene** (hay un solo admin, fuera de Gestión).
 - Puede tenerlo alguien con LOGISTICA.
 
@@ -469,8 +471,8 @@ enlaces y solo uno sale activo; el título de esta página es «Carga por puntos
 
 ### 12.3 Gestión › Usuarios
 
-- Casilla **RENDIMIENTO** junto a TECNICO y LOGISTICA. Desactivada (con el motivo) si tiene TECNICO, y TECNICO desactivada si tiene
-  RENDIMIENTO.
+- Casilla **RENDIMIENTO** junto a TECNICO y LOGISTICA. Se puede marcar junto a TECNICO
+  (desde el 22/12 ya no se desactivan entre sí).
 - Columna **«Grupo»** (Taller / Apoyo) en la tabla, con desplegable solo para el ADMIN, en los usuarios con TECNICO. Es el único
   control (Imad, 21/12): «Cambiar roles» ya no lleva el grupo. RENDIMIENTO ve el texto. Quien recibe el rol Técnico empieza en Taller.
 - **Quien tiene RENDIMIENTO** (sin ser ADMIN) entra en Gestión › Usuarios y ve **la misma tabla** que el ADMIN, pero en Acciones solo
@@ -535,7 +537,7 @@ Avisar a la sesión de Estadísticas base al aprobar este spec.
 ### 14.2 Servidor
 
 - Roles: TECNICO no recibe la carga; LOGISTICA la recibe sin `puntos`; RENDIMIENTO y ADMIN con `puntos`; `/api/rendimiento/**`
-  rechaza a TECNICO y LOGISTICA; TECNICO + RENDIMIENTO se rechaza al guardar roles.
+  rechaza a TECNICO y LOGISTICA; TECNICO + RENDIMIENTO se acepta al guardar roles y ve la carga con puntos, Carga por puntos y Gestión › Usuarios.
 - Contrato OpenAPI (`OpenApiContractTest`) y `schema.d.ts` de la web al día.
 
 ### 14.3 Comparación con el programa externo (la prueba principal)

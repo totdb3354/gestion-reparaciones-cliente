@@ -190,8 +190,9 @@ hasta la primera vuelta de la tarea de cada hora). Se apunta un aviso en el log 
 | Gestión › Usuarios: la lista y el reloj ⏱ (horario y días que no viene) | | | ✓ |
 | Gestión › Usuarios: roles, grupo, altas, activar, borrar, contraseñas | | | solo ADMIN |
 
-- **RENDIMIENTO** es un rol más de `Usuario_Rol`. Se da en Gestión › Usuarios. Es **incompatible con TECNICO** (el servidor lo
-  rechaza y la casilla sale desactivada con el motivo). `RolesEfectivos` se lo da siempre al ADMIN, igual que LOGISTICA.
+- **RENDIMIENTO** es un rol más de `Usuario_Rol`. Se da en Gestión › Usuarios. Desde el 22/12/2026 **se puede dar también a un técnico**
+  (antes eran incompatibles): quien tiene los dos ve los puntos como cualquier RENDIMIENTO y conserva todo lo del técnico. Un técnico sin
+  RENDIMIENTO sigue sin verlos. `RolesEfectivos` se lo da siempre al ADMIN, igual que LOGISTICA.
 - El servidor no manda los campos de puntos a quien no tiene RENDIMIENTO: no basta con ocultarlos.
 
 ### Grupo del técnico: Taller o Apoyo
@@ -495,7 +496,7 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
      las reglas, la calculadora y el registro de cambios.
   3. **Estimación por asignación:** la tabla (§6.3) con cuántas asignaciones hay detrás de cada media.
   4. **Objetivos:** pesos y mínimos con la vista previa.
-- **Gestión › Usuarios:** casilla **Rendimiento** (incompatible con Técnico) y la columna **Grupo** (Taller o Apoyo), con el
+- **Gestión › Usuarios:** casilla **Rendimiento** (compatible con Técnico desde el 22/12) y la columna **Grupo** (Taller o Apoyo), con el
   desplegable solo para el ADMIN; «Cambiar roles» ya no lleva el grupo. Quien tiene RENDIMIENTO sin ser ADMIN ve la misma tabla, pero en Acciones solo el reloj ⏱, y el menú le enseña
   Usuarios (no Logs). Bajo el nombre del técnico, la etiqueta del horario propio (con un tooltip con cada día y el total de la
   semana frente a las 40 h del taller) y «No viene hoy» o «No viene 22/12 – 05/01». La ventana del reloj tiene dos hojas:
