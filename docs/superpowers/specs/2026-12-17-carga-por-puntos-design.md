@@ -301,8 +301,9 @@ de un 15 %, cuánto («±20 %»).
   más) y mediana de esas medianas; se descartan técnicos que anotan en tanda (más del 40 % de sus teléfonos a 2 min o menos del
   anterior) y medianas por debajo de 8 min. Puntos = minutos / 15, con dos decimales.
 - **Con menos de 30 casos** se queda el último valor.
-- **No se miden por tiempo:** glass, marco y láser (se igualan, §10.3), revisión (a mano) y las reglas (50 %, 0,25, 1,5, 4, 3 días,
-  a mano).
+- **No se miden por tiempo:** glass, marco y láser (se igualan, §10.3), revisión (a mano), las reglas (50 %, 0,25, 1,5, 4, 3 días,
+  a mano) y **abrir y cerrar** (a mano, 0,375; preprod 22/12: un «abrir» suelto mide el ritmo de la línea, 16,5 min, no lo que
+  cuesta abrir). Abrir y cerrar tampoco impiden que un teléfono cuente como de una sola tarea (con otra tarea puntúan 0).
 - **Arranque:** automático desde el despliegue (decisión de Imad). Ojo: «otro» se midió en 18 min (1,2) y la v7 lo dejó en 0,75 a
   propósito, porque es lo más fácil de inflar. Si nadie lo fija, subirá.
 - **Al guardar** (a mano o con «×») se recalculan el nivel y el objetivo del mes en curso y, con ellos, el panel. El historial no se

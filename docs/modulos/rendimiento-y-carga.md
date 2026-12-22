@@ -296,8 +296,9 @@ y, si se separan más de un 15 %, cuánto. Guardar pide confirmar con la lista d
 `CALCULADO_AT`, la medida. Tres decimales.
 
 **Calibración (`CalibracionFilas`), una vez al mes:** para cada tarea que se mide por tiempo (batería, chasis, pantalla, cámara,
-tapa, puerto de carga, Face ID, digitalizador, otro, pulido, abrir y cerrar), los minutos entre un teléfono y el siguiente del
-mismo técnico en las últimas 13 semanas, solo con teléfonos de esa única tarea principal:
+tapa, puerto de carga, Face ID, digitalizador, otro y pulido), los minutos entre un teléfono y el siguiente del mismo técnico
+en las últimas 13 semanas, solo con teléfonos de esa única tarea principal (láser, abrir, cerrar y un «otro» sin texto no
+cuentan como otra tarea: con otra tarea, abrir y cerrar puntúan 0):
 
 - mediana por técnico (8 casos o más) y mediana de esas medianas (2 técnicos o más);
 - fuera los huecos de más de 90 min, los técnicos que anotan en tanda (más del 40 % de sus teléfonos a 2 min o menos del
@@ -305,8 +306,10 @@ mismo técnico en las últimas 13 semanas, solo con teléfonos de esa única tar
 - puntos = minutos / 15, con dos decimales; con menos de 30 casos se queda el último valor;
 - solo los técnicos del grupo Taller.
 
-No se miden por tiempo: glass, marco y láser (se igualan, §6.2), la revisión y las reglas (`comb_*`, `union_dias`): esas solo
-se cambian a mano y no tienen «×». «Otro» se mide como el resto (puede subir respecto a la v7). Al guardar a mano se rehace el
+No se miden por tiempo: glass, marco y láser (se igualan, §6.2), la revisión, las reglas (`comb_*`, `union_dias`), abrir y
+cerrar: esas solo se cambian a mano y no tienen «×». Abrir y cerrar se sacaron en preprod (22/12): un «abrir» suelto se apunta
+entre otros trabajos y el hueco mide el ritmo de la línea (salía 16,5 min, como una batería), no lo que cuesta abrir; el
+programa externo tampoco los mide sueltos. «Otro» se mide como el resto (puede subir respecto a la v7). Al guardar a mano se rehace el
 mes. Log: `PUNTOS_FILA` (clave, antes y después) y `CALIBRACION_PUNTOS` (solo las claves que cambian, con minutos y casos).
 
 ### 6.2 Igualación de glass, marco y láser (`IgualacionGlass`)
