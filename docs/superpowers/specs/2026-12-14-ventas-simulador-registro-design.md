@@ -1,6 +1,6 @@
 # Ventas · Fase 2 del Simulador: logística trabaja el «Registro actividad» desde el ERP
 
-Fecha: 2026-12-14 · Estado: **entrega 1 probada en preprod; entrega 2 hecha, pendiente de preprod** (actualizado 22/12) ·
+Fecha: 2026-12-14 · Estado: **entrega 1 probada en preprod; entrega 2 hecha y revisada (decisiones 17-35), pendiente de preprod** (actualizado 22/12) ·
 Prototipo: `assets/2026-12-14-ventas-simulador-bloques-prototipo.html`
 Datos privados (clientes, ids de las hojas, cuentas, personas): en `Apuntes/simulador-integracion/`, fuera del repo.
 Parte de: fase 1 (`2026-11-30-pedidos-simulador-b2b-design.md`, en producción desde la 0.9.51) y 1.3.0
@@ -57,7 +57,19 @@ Cambian o concretan lo de arriba y lo de §5-§8; el plan es `plans/2026-12-21-v
 | 25 | **Quitar una línea** la deja siempre en `BORRAR`, también si aún no estaba en la hoja (el escritor podría estar escribiéndola en ese momento). El escritor borra la fila de la hoja (o, si no llegó a estar, nada), la pasa a `BORRADA` y solo entonces cierra la `Pedido_fila` del móvil; su reserva la suelta la pasada de reservas. Una línea con el OK o con un IMEI picado no se quita (409 «Esa línea ya tiene el OK: no se quita» / «Quita antes el IMEI de la línea») |
 | 26 | **Cancelar pedido** = quitar las líneas sin OK ni IMEI. Si no queda ninguna, el pedido queda cancelado (`CANCELADO_EN`) y deja de verse (204). Si quedan, el pedido sigue con ellas (200) y la web avisa «No se canceló del todo: quedan N líneas con OK o IMEI». La confirmación dice «Se quitan de la hoja las líneas sin OK ni IMEI. Las que tienen OK o IMEI se quedan.» |
 | 27 | **Catálogo del formulario:** los SKUs de móvil del Simulador de los últimos 180 días y los complementos fijos, como sugerencias; quien valida es el servidor al guardar (un SKU de móvil que el maestro no conoce para el Simulador se rechaza: no reservaría nunca). Clientes: los del Registro sin los excluidos; se puede escribir uno nuevo |
-| 28 | **Interruptor apagado:** todo lo nuevo responde 409 («La fase 2 del Simulador está apagada») y no se buscan ni se escriben marcas |
+| 28 | **Interruptor apagado:** todo lo nuevo responde 409 («La fase 2 del Simulador está apagada») y no se escriben marcas. Mientras quede alguna `Venta_fila` viva, la lectura **sigue respetando** marcas y filas por crear (decisión 35); sin ninguna, todo es como antes de la entrega 2 |
+
+Decisiones añadidas tras la revisión final (22/12):
+
+| # | Decisión |
+|---|---|
+| 29 | **Order id en espera.** Un pedido del ERP sin ninguna fila escrita todavía deja su Order id «en espera» en la lectura: un pedido de script con ese mismo número no se funde con él (se importa cuando el escritor renumera el del ERP). Si la espera dura, hay aviso en el log y en el estado. La lectura **nunca cambia el cliente ni la fecha** de un pedido del ERP (el ERP es dueño de F y D) |
+| 30 | **Pedido vaciado o cancelado sin llegar a la hoja suelta su número.** Su Order id pasa a una lápida no numérica (`N-cancelado-ID`) y el número anterior queda en `NUMERO_CAMBIADO_DE`. Quitar la última línea de un pedido así **lo cancela**. La lectura ignora del todo las filas con marca de un pedido con lápida (también sus complementos) hasta que el escritor las borra, y ninguna fila con marca del ERP crea un pedido nuevo ni se une a otro. Un renumerado solo se aplica si el pedido sigue con el número que vio el plan y no está cancelado |
+| 31 | **Borrar o cambiar por número de fila:** justo antes, el escritor vuelve a buscar las marcas; si la fila objetivo se movió, no escribe en esa pasada. Si al releer parece que cayó en otra fila, conflicto «*» y ERROR «posible fila equivocada» en el log (con la fila escrita y la de la marca). Logística no debe ordenar la pestaña mientras el ERP escribe |
+| 32 | **No se borra una fila con IMEI u OK.** Una línea quitada cuya fila tiene IMEI en la L u OK en la M, o con IMEI u OK puesto en el ERP después de quitarla, no se borra: queda en conflicto. Su `Pedido_fila` solo se cierra sin IMEI |
+| 33 | **Avisos visibles y salida.** El error o conflicto de una `Venta_fila` llega a la vista (`avisoHoja`, texto fijo en castellano, nunca el texto de Google) y la web lo enseña en lugar de «⏳ por crear/quitar». Quitar, editar o cancelar limpian el conflicto. Un complemento que se está quitando se ve «⏳ por quitar de la hoja» (`porBorrar`), sin ✕ y fuera del formulario de editar. Las filas en conflicto no reciben escrituras de celdas, salvo L/M de una fila quitada en conflicto L/M (así se puede resolver desde el ERP). Los pendientes antiguos cuentan también las `Venta_fila` |
+| 34 | **Marca perdida.** Una fila quitada cuya marca no aparece solo se da por borrada si no queda en la ventana una fila sin marca con el mismo pedido y SKU. Si llega a error final por eso, un segundo «quitar» de una persona la da por borrada (`FORZAR_BORRADO`), con los mismos 409 de OK e IMEI |
+| 35 | **Apagar no es una vuelta atrás limpia** una vez hay pedidos del ERP: antes de apagar la escritura, la cola debe estar vacía (o cancelar los pedidos aún por crear); las filas `EN_HOJA` se quedan y la lectura sigue respetando sus marcas (una búsqueda de marcas por pasada) |
 
 ## 3. Visión general
 
@@ -205,9 +217,13 @@ del móvil aparte; el escritorio no cambia (prueba visual a 0 píxeles en las vi
 | Choque de Order id | Pasa al siguiente libre | «Número cambiado de 6606 a 6607» |
 | Pedido facturado mientras se edita | 409 | «Este pedido ya está facturado» |
 | Dos personas en la misma línea | 409 + clave de idempotencia | «Otra persona ha cambiado esta línea» |
+| Fila del ERP que no se puede escribir o borrar (conflicto, error final) | No la toca más; quitar, editar o cancelar la destraban | «⚠ motivo» en la línea (decisión 33) |
+| Filas movidas al ir a borrar o cambiar | No escribe esa pasada; si cayó en otra fila, conflicto «*» y ERROR | La línea en conflicto (decisión 31) |
+| Línea quitada que ya tiene IMEI u OK | No borra la fila | Conflicto en la línea (decisión 32) |
+| Error de configuración (credenciales, pestaña) | No escribe | «Falta configuración para escribir en el Simulador…» |
 
-**Vuelta atrás:** apagar `ventas.simulador.escribir`. Lo escrito ya está en la hoja; antes de apagar se comprueba que la cola está
-vacía o se listan las líneas pendientes.
+**Vuelta atrás:** apagar `ventas.simulador.escribir` **con la cola vacía** (decisión 35). Lo escrito ya está en la hoja; con algún
+pedido del ERP sin escribir, su Order id quedaría en espera y la lectura seguiría respetando las marcas.
 
 ## 8. Datos
 
@@ -220,7 +236,7 @@ una fila suya del canal `SIMULADOR`, con su reserva.
 
 | Columna | Qué guarda |
 |---|---|
-| `ID_VENTA`, `ORDER_ID` (único) | Id interno y el Order id de la A |
+| `ID_VENTA`, `ORDER_ID` (único) | Id interno y el Order id de la A; en un pedido cancelado sin llegar a la hoja, la lápida `N-cancelado-ID` (decisión 30) |
 | `CLIENTE`, `FECHA`, `LINEA_FACT`, `FORMA_PAGO` | F, D, B y C (las dos últimas las manda la hoja) |
 | `ORIGEN` | `ERP`, `MARKETPLACE`, `WEB` u `HOJA` (§4) |
 | `ID_MARKETPLACE` | La N de la primera fila, si la hay |
@@ -251,7 +267,8 @@ escribir), `INTENTOS`, `ULTIMO_INTENTO`, `ULTIMO_ERROR`, el conflicto («Cambiad
 | `SKU_HOJA`, `CANTIDAD_HOJA` | Últimos G y H vistos o escritos por el ERP (para no pisar un cambio hecho en la hoja) |
 | `PENDIENTE_DESDE` | No nulo = falta llevarla a la hoja (crear, borrar o cambiar G/H) |
 | `INTENTOS`, `ULTIMO_INTENTO`, `ULTIMO_ERROR` | Reintentos con espera creciente, como en `Venta_linea` |
-| `CONFLICTO_EN`, `CONFLICTO_HOJA`, `CONFLICTO_COL` | G o H cambiadas en la hoja |
+| `CONFLICTO_EN`, `CONFLICTO_HOJA`, `CONFLICTO_COL` | Conflicto: G o H cambiadas en la hoja, IMEI u OK en una fila quitada (L/M), A, o «*» posible fila equivocada |
+| `FORZAR_BORRADO` | 1 = un segundo «quitar» la da por borrada aunque no aparezca su marca (decisión 34) |
 | `CREADO_EN`, `CREADO_USU` | Cuándo y quién |
 
 Estados de una `Venta_fila`:
@@ -260,7 +277,7 @@ Estados de una `Venta_fila`:
 |---|---|
 | `CREAR` | Creada en el ERP y aún no confirmada en la hoja. La lectura no cierra su `Pedido_fila` aunque no la vea |
 | `EN_HOJA` | Escrita, con su marca, y confirmada al releer. Si `SKU`/`CANTIDAD` difieren de lo de la hoja (y está pendiente), falta cambiar G/H |
-| `BORRAR` | Quitada en el ERP (decisión 25): falta borrarla de la hoja. Sigue protegida: la lectura la empareja por su marca y no da de alta otra |
+| `BORRAR` | Quitada en el ERP (decisión 25): falta borrarla de la hoja. Sigue protegida: la lectura la empareja por su marca y no da de alta otra (si su pedido tiene lápida, la lectura la ignora: decisión 30). No se borra con IMEI u OK (decisión 32) |
 | `BORRADA` | Ya no está en la hoja. Final: no vuelve a ningún otro estado; su `Pedido_fila` (si es un móvil) se cierra en ese momento. Su marca, si aparece en otra fila (copiada a mano), se trata como ambigua |
 
 ```mermaid
