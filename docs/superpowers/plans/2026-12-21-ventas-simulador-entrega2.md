@@ -676,7 +676,7 @@ Comportamiento:
 - Modify: `tests/e2e/ventas-simulador.spec.ts` (web): casos E1-E8; `docs/superpowers/specs/2026-12-14-ventas-simulador-registro-design.md`
   (raíz): §8 con `Venta_fila` y las decisiones de este plan
 
-Casos de preprod (sobre la **misma copia** `1ysXSRCo…`, con la cuenta del ERP como Editor):
+Casos de preprod (sobre la **misma copia** del Simulador de preprod (su id, en Apuntes), con la cuenta del ERP como Editor):
 
 | # | Caso | Esperado |
 |---|---|---|
