@@ -8,11 +8,13 @@
 | **Prototipo** | [`assets/2026-12-17-carga-por-puntos-prototipo.html`](assets/2026-12-17-carga-por-puntos-prototipo.html) y, para horario y ausencias, [`assets/2026-12-18-ausencias-prototipo.html`](assets/2026-12-18-ausencias-prototipo.html) (datos inventados) |
 | **Cambios del 18/12** | Un solo equipo con la escala de glass igualada cada mes; grupos Taller y Apoyo; días que no viene (§9.3, §10.3, §17) |
 | **Cambios del 21/12** | La rama lleva la 1.15.0 y las Estadísticas pasan también a un solo equipo, Taller y Apoyo, con la tabla igualada; migración sobre la base de la 1.15.0 y vuelta atrás; un solo control del grupo, la columna «Grupo»; `/api/estadisticas/**` sigue solo ADMIN (§9.3, §11.1, §12.2, §12.3, §13, §15) |
+| **Cambios del 22/12** | **Calibración por tiempo apagada** (Imad, medida con datos reales): la tabla de puntos por fila se queda en la v7 y se cambia a mano; el ERP solo calcula glass, marco y láser (la igualación). Se estudia aparte una medida por «días mezclados» (§10.1; decisión [`2026-12-22-calibracion-por-tiempo-apagada.md`](../../decisiones/2026-12-22-calibracion-por-tiempo-apagada.md)) |
 | **Relación** | Adelanta de la versión de **Estadísticas base** (spec `2026-12-15-estadisticas-base-design.md`, rama `docs_estadisticas_base`) el cálculo de puntos v7, la tabla de valores y el papel del técnico. Esa versión los reutiliza (§13) |
 
 > **Nota de estado (20/12): lo que cambió o se concretó al implementar.**
 > - La tarea de cada hora calibra **una vez al mes** mirando si la tabla ya tiene medidas de este mes, no si hay niveles; la
->   igualación va después y solo si se calibró. Si una de las dos cambia la tabla, se rehace el mes.
+>   igualación va después y solo si se calibró. Si una de las dos cambia la tabla, se rehace el mes. **22/12: la calibración
+>   por tiempo se apaga** (§10.1); la igualación va sola, una vez al mes.
 > - Tabla nueva `Igualacion_glass` (la medida de cada mes, para la columna «Medido») y ruta nueva
 >   `GET /api/rendimiento/escala-glass?desde&hasta&v7` (R y G de un rango, para el script de comparación).
 > - `/api/rendimiento/ritmo` incluye a quien ya no está pero trabajó en el rango (§7 manda).
@@ -20,8 +22,8 @@
 >   «Completar» de pulidos), con el mismo criterio que la quita automática: una corrección de Logística o una edición no
 >   cuentan. La quita automática es solo la de **hoy**.
 > - Un ausente sigue pudiendo recibir asignaciones a mano; en el panel lleva los % a 0 y sin puntos.
-> - El pulido se mide por tiempo como el resto (§10.1) y tiene estimación propia en `Carga_estimacion` (0,75 de partida):
->   el «fijo, sin estimación» de D8 queda en que no depende de las piezas.
+> - El pulido tiene estimación propia en `Carga_estimacion` (0,75 de partida): el «fijo, sin estimación» de D8 queda en que
+>   no depende de las piezas. (Hasta el 22/12 se medía también por tiempo; desde entonces, a mano, como el resto, §10.1.)
 > - Cambiar los pesos del objetivo no rehace el mes: se aplica el día 1 siguiente (§8).
 > - **El orden cambió (Imad, 18/12): la 1.15.0 (Estadísticas base) salió antes** (en producción el 21/12). **Desde el 21/12 la
 >   rama la lleva** (merge de `main`) y `sql/migracion-carga-puntos.sql` está escrita para esa base: convierte
@@ -98,7 +100,7 @@ esté encendido a una hora fija:
 
 | Cuándo | Qué |
 |---|---|
-| El mes en curso aún no tiene niveles (el día 1, o al desplegar) | Calibración de la tabla de puntos por fila, después la igualación de glass (§10.3); nivel y objetivo de cada técnico para el mes |
+| El mes en curso aún no tiene niveles (el día 1, o al desplegar) | Igualación de glass (§10.3; la calibración por tiempo de la tabla de puntos por fila está apagada desde el 22/12, §10.1); nivel y objetivo de cada técnico para el mes |
 | La estimación no se ha calculado hoy | Estimación por asignación: media real de 6 meses por tipo |
 | Al guardar la tabla de puntos, cambiar el grupo de un técnico o marcar o quitar un día pasado que no vino | Nivel y objetivo del mes en curso, otra vez |
 
@@ -292,9 +294,25 @@ El servidor no envía los campos de puntos a quien no tiene RENDIMIENTO (no bast
 
 Funcionan como la reserva de IMEI de Pedidos: el valor del ERP se ve **tenue**; el puesto a mano, **normal con «×»**. Lo puesto a mano
 manda y el ERP no lo toca; con «×» se borra y vuelve el del ERP. Junto a un valor a mano se ve en tenue el del ERP y, si se separan más
-de un 15 %, cuánto («±20 %»).
+de un 15 %, cuánto («±20 %»). **Desde el 22/12, en la de puntos por fila el ERP solo calcula glass, marco y láser** (§10.3): las
+demás filas son solo a mano (§10.1).
 
 ### 10.1 Tabla de puntos por fila (verde)
+
+> **22/12: la calibración por tiempo está apagada** (Imad; decisión
+> [`2026-12-22-calibracion-por-tiempo-apagada.md`](../../decisiones/2026-12-22-calibracion-por-tiempo-apagada.md)).
+> - **Por qué:** medida con los datos reales de producción, salía mal. Casi todos los técnicos apuntan en tandas, así que el
+>   hueco entre un teléfono y el siguiente mide cuándo apuntan, no lo que cuesta la tarea: «otro» salía a 1,60 (la v7, 0,75) y
+>   «abrir», como una batería. Quitar a quien anota en tanda deja la medida en muy pocas personas.
+> - **Ahora:** la tabla se queda en la **v7** y **se cambia a mano**. La tarea de cada hora ya no calibra; solo glass, marco y
+>   láser tienen valor del ERP (la igualación, §10.3). Las demás filas no tienen «×» ni valor del ERP; en «Medido» dicen
+>   «a mano». La migración solo marca `A_MANO` en glass, marco y láser. El código de la calibración se queda, sin uso.
+> - **Lo siguiente, aparte:** una medida por **«días mezclados»**. Cada día de cada técnico es una ecuación (minutos de su
+>   horario = Σ unidades de cada tarea × minutos de esa tarea) y se resuelven cientos de días a la vez. En la primera prueba,
+>   batería, chasis, pulido, otro y glass + marco salen a ±10-20 % de las proporciones de la v7. Si se adopta, será un cambio
+>   propio, con su decisión.
+>
+> Lo de abajo es el diseño original (17/12), que quedó sin uso.
 
 - **Cálculo del ERP, el día 1 de cada mes** (calibración del programa externo): para cada tarea, minutos entre un teléfono y el
   siguiente del mismo técnico en las últimas 13 semanas, solo teléfonos con esa única tarea principal; mediana por técnico (8 casos o
@@ -317,7 +335,7 @@ de un 15 %, cuánto («±20 %»).
 - Cambiarla no recalcula nada: solo cambia lo que queda de las asignaciones abiertas.
 - Cada cambio a mano va al Log (`ESTIMACION_CARGA`).
 
-### 10.3 Igualación de glass, marco y láser (el día 1, después de la calibración)
+### 10.3 Igualación de glass, marco y láser (el día 1)
 
 El principio de la v7: **un día completo vale lo mismo en todas las líneas**. La línea de glass trabaja en tandas y no se puede medir
 por tiempo, así que en vez de medirla se iguala con la de reparación:
@@ -327,7 +345,7 @@ por tiempo, así que en vez de medirla se iguala con la de reparación:
 - **Día de glass:** igual, pero con el 90 % o más de sus puntos en glass, marco, láser y lo que acompaña a un trabajo G (abrir,
   cerrar).
 - Los días mixtos no entran en la medida, pero puntúan con los valores que salgan: por eso da igual cómo reparta cada uno su día.
-- **R** = puntos / jornadas de los días de reparación (con la tabla recién calibrada). **G** = lo mismo en los días de glass, con
+- **R** = puntos / jornadas de los días de reparación (con la tabla vigente; hasta el 22/12, «recién calibrada»). **G** = lo mismo en los días de glass, con
   los valores **v7** de glass (0,625), marco (0,625) y láser (0,25). **Factor** = R / G.
 - Valores del ERP: glass = 0,625 × factor, marco = 0,625 × factor, láser = 0,25 × factor, con tres decimales. Siempre sobre la v7,
   nunca sobre el mes anterior, para que no se acumule.
@@ -369,7 +387,7 @@ Los valores antiguos salen de `Dificultad_puntos_antes`.
 - `estadisticas`: el motor v7, copiado tal cual del plan de Estadísticas base para que aquella versión lo encuentre hecho:
   `Tareas` (fila → tarea, §5.1), `Reparaciones` y `Puntos` (puntos por línea, §5.2, con la tabla vigente) y `Jornadas` (horario de
   cada técnico por fecha de la 1.11.0 + festivos → horas del día y si una línea es hora extra).
-- `rendimiento`: `Niveles` (nivel, jornadas, mediana y objetivo, §7 y §8), `CalibracionFilas` (§10.1), `Estimaciones` (§10.2) y
+- `rendimiento`: `Niveles` (nivel, jornadas, mediana y objetivo, §7 y §8), `CalibracionFilas` (§10.1; sin uso desde el 22/12), `Estimaciones` (§10.2) y
   `CargaPuntos` (verde, lo que queda y 100 % de hoy, §5.3, §6 y §7); junto a ellos, el DAO, el servicio, la tarea de cada hora y el
   controlador.
 
@@ -432,7 +450,7 @@ Ruta `/estadisticas/rendimiento`. Cuatro pestañas (en el móvil, un desplegable
    puntos del mes por tipo. Etiquetas: «usa la mediana» (sin jornadas con puntos), «N/60 jornadas: aún no cuenta en el equipo», «jornada reducida». Al pie de la tabla, la fila
    **«Media del equipo»** con la media de cada columna entre quienes tienen 60 jornadas o más, para ver si mejora el equipo entero
    (pedido de Imad, 17/12).
-2. **Puntos por fila.** La tabla (§10.1) con columnas Puntos, Medido («46 min · 612 casos», «pocos casos», «igualado: …» (§10.3), «no se mide por tiempo»),
+2. **Puntos por fila.** La tabla (§10.1) con columnas Puntos, Medido («igualado: …» (§10.3) en glass, marco y láser; «a mano» en las demás desde el 22/12; antes, «46 min · 612 casos», «pocos casos» o «no se mide por tiempo»),
    Principal y Cómo la reconoce el ERP; las reglas; una **calculadora** (se pulsan piezas y sale el total con el detalle de cada
    línea); el registro de cambios. Guardar pide confirmar con la lista de cambios y el aviso del recálculo.
 3. **Estimación por asignación.** La tabla (§10.2) con el número de asignaciones de cada tipo.

@@ -132,7 +132,7 @@ Cada técnico tiene un **grupo** (`Tecnico.PAPEL_ESTADISTICA`), que el ADMIN cam
 | `APOYO` | Quien repara de vez en cuando | No | Cuenta en los teléfonos del taller, no en jornadas, medias ni objetivo; va al final, sin comparar |
 
 No hay una línea de cristal aparte: **glass, marco y láser se igualan cada mes con la reparación** (la tarea de cada hora, el
-día 1 después de la calibración; [rendimiento-y-carga.md](rendimiento-y-carga.md) §6.2) y la foto puntúa con esa tabla. Así
+día 1; [rendimiento-y-carga.md](rendimiento-y-carga.md) §6.2) y la foto puntúa con esa tabla. Así
 un día completo vale lo mismo en la línea de glass y en la de reparación, y quien hace las dos cosas se compara con todo el
 taller.
 
@@ -193,8 +193,8 @@ sequenceDiagram
 - **Se rehace al momento** si cambia algo que la afecta. Lo avisan con `EstadisticasService.invalidar()`, **después de
   confirmar la escritura** (fuera de la transacción, para que la foto nueva no lea lo de antes):
   - `DificultadController` (valores de puntos);
-  - `RendimientoService`: al guardar los puntos por fila (también si falla a medias) y la calibración y la igualación de la
-    tarea de cada hora;
+  - `RendimientoService`: al guardar los puntos por fila (también si falla a medias) y la igualación de la tarea de cada
+    hora (la calibración por tiempo está apagada desde el 22/12);
   - `UsuariosController` y `UsuarioController` (alta, roles, activar, desactivar, borrar, papel);
   - `HorarioController` (periodos de horario).
 
@@ -320,7 +320,7 @@ Cada pestaña enseña su propio error con «Reintentar» y «Cargando…» solo 
 | Festivos de `Calendario_festivo`; lo trabajado en uno es hora extra | Siempre |
 | Un solo equipo: el programa externo separa la línea de cristal; el ERP la mete en el taller con la escala igualada | Siempre |
 | Glass, marco y láser valen v7 × el factor del mes, no la v7 | Siempre |
-| Desde la primera hora tras el despliegue de la carga por puntos, la calibración automática cambia los valores medibles por tiempo («otro» sube de 0,75 a ~1,2, cifra estimada) y la igualación cambia glass, marco y láser. La comparación de la 1.15.0 (1 493 de 1 510) deja de valer; para comparar, el programa externo y el ERP tienen que usar la misma tabla. Lo que se quiera conservar se fija a mano (`A_MANO`) | Siempre (decisión de Imad, 21/12) |
+| Desde la primera hora tras el despliegue de la carga por puntos, la igualación cambia glass, marco y láser (las demás filas se quedan: la calibración por tiempo está apagada desde el 22/12, [decisión](../decisiones/2026-12-22-calibracion-por-tiempo-apagada.md)). La comparación de la 1.15.0 (1 493 de 1 510) deja de valer; para comparar, el programa externo y el ERP tienen que usar la misma tabla. Glass, marco o láser se conservan fijándolos a mano (`A_MANO`) | Siempre (decisiones de Imad, 21/12 y 22/12) |
 | El apoyo (antes también «no cuenta») cuenta en los teléfonos del taller | Siempre |
 | «Hoy» en vivo | Siempre |
 
@@ -341,7 +341,7 @@ conservar un valor lo fija a mano nada más desplegar.
 | Un técnico sale «sin objetivo» | Es del apoyo o tiene menos de 20 jornadas en 6 meses |
 | Un técnico no sale en el taller | Es del apoyo, o no tiene el rol Técnico |
 | Una cifra de glass, marco o láser cambió el día 1 | Es la igualación del mes (Log `IGUALACION_GLASS`; R, G y el factor en «Puntos por fila» de Carga por puntos) |
-| Cambiaron todas las cifras la primera hora tras el despliegue | Es la calibración automática (Log `CALIBRACION_PUNTOS`); §8 |
+| Cambiaron todas las cifras la primera hora tras el despliegue | Es la igualación de glass, marco y láser y el equipo único (Log `IGUALACION_GLASS`); §8 |
 | La primera carga tarda | Es la foto en frío; las siguientes van con la foto hecha. Mirar `RendimientoEstadisticasTest` |
 | Cifras distintas del programa externo | El §8. Para el resto, el script de comparación (`comparar.py`, en las notas del equipo) |
 

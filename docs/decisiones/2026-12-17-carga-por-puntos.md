@@ -108,7 +108,9 @@ y la glass automática le repartía trabajo. Se decide:
 - **La calibración del despliegue (aceptada por Imad el 21/12):** la tarea de cada hora calibra e iguala en la primera hora
   tras desplegar. Eso cambia todas las cifras de Estadísticas y rompe la coincidencia de la 1.15.0 con el programa externo
   (1 493 de 1 510). Se prefirió el arranque automático a fijar la base a mano. Imad fija lo que quiera conservar nada más
-  desplegar, y el despliegue guarda los valores de antes y de después.
+  desplegar, y el despliegue guarda los valores de antes y de después. **22/12: la calibración por tiempo se apaga** (medida
+  con datos reales, salía mal); la primera hora solo iguala glass, marco y láser. Ver
+  [2026-12-22-calibracion-por-tiempo-apagada.md](2026-12-22-calibracion-por-tiempo-apagada.md).
 - Los porcentajes del panel cambian para todos (ahora salen de los puntos y del nivel de cada uno). La glass automática no
   cambia, salvo por los días que no viene.
 - Un objetivo solo de puntos premia la rapidez: no se usa solo para premiar o penalizar hasta que el ERP tenga la calidad
