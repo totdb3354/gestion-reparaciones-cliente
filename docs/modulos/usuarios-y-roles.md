@@ -1,7 +1,8 @@
 # Módulo «Usuarios y roles» (Gestión › Usuarios)
 
 Desde la versión **1.4.0** cada persona tiene **varios roles, que se suman**: lo que puede hacer es la suma de lo que da
-cada uno. Este documento cuenta el módulo tal como está en la 1.4.0. El porqué de cada decisión está en el spec
+cada uno. Este documento cuenta el módulo desde la 1.4.0, con lo que añadieron el horario por técnico (1.11.0) y la carga
+por puntos (rol RENDIMIENTO, grupo y días que no viene). El porqué de cada decisión está en el spec
 `superpowers/specs/2026-12-03-roles-acumulables-design.md`.
 
 Los nombres de este documento son de ejemplo («Técnico 1», «Logística 1»).
@@ -12,7 +13,8 @@ Los nombres de este documento son de ejemplo («Técnico 1», «Logística 1»).
 |---|---|---|
 | **TÉCNICO** | Reparar: «Pendientes», trabajo propio, solicitar piezas | Solo a quien lo tiene se le asigna trabajo (reparaciones, pulidos, glass). Cuenta en carga, capacidad, glass y estadísticas del taller |
 | **LOGÍSTICA** | Gestionar: asignar y corregir trabajos, Compras, Proveedores, Teléfonos (stock y pedidos), cambiar el cliente de un teléfono, previsión de compras | — |
-| **ADMIN** | Gestión › Usuarios y Logs, parámetros de previsión, ajustar mínimos, carga del histórico de pedidos | **Incluye LOGÍSTICA**; nunca incluye TÉCNICO |
+| **ADMIN** | Gestión › Usuarios y Logs, parámetros de previsión, ajustar mínimos, carga del histórico de pedidos | **Incluye LOGÍSTICA y RENDIMIENTO**; nunca incluye TÉCNICO |
+| **RENDIMIENTO** (carga por puntos) | Los puntos del panel de carga, Estadísticas › Rendimiento y, en Gestión › Usuarios, la lista y el reloj ⏱ (horario y días que no viene) | Desde el 22/12/2026 **un técnico puede tener también RENDIMIENTO** y entonces ve los puntos como cualquier RENDIMIENTO, sin perder nada de lo del técnico. Ver [rendimiento-y-carga.md](rendimiento-y-carga.md) |
 
 - **Supertécnico** no es un rol: es tener TÉCNICO + LOGÍSTICA.
 - Los roles se **suman**: alguien con TÉCNICO + LOGÍSTICA ve y hace lo de los dos.
@@ -22,17 +24,19 @@ Los nombres de este documento son de ejemplo («Técnico 1», «Logística 1»).
 
 ### Menú según los roles
 
-| Grupo › pestaña | TÉCNICO | LOGÍSTICA | ADMIN |
-|---|:-:|:-:|:-:|
-| Reparaciones › Asignaciones (con su contador) | | ✓ | ✓ |
-| Reparaciones › Pendientes | ✓ | | |
-| Reparaciones › Historial, IMEIs | ✓ | ✓ | ✓ |
-| Stock › Stock actual | ✓ | ✓ | ✓ |
-| Stock › Compras, Proveedores | | ✓ | ✓ |
-| Teléfonos | | ✓ | ✓ |
-| Estadísticas › Rendimiento (1.15.0; ver [estadisticas.md](estadisticas.md)) | | | ✓ |
-| Clientes | ✓ | ✓ | ✓ |
-| Gestión › Usuarios, Logs | | | ✓ |
+| Grupo › pestaña | TÉCNICO | LOGÍSTICA | RENDIMIENTO | ADMIN |
+|---|:-:|:-:|:-:|:-:|
+| Reparaciones › Asignaciones (con su contador) | | ✓ | | ✓ |
+| Reparaciones › Pendientes | ✓ | | | |
+| Reparaciones › Historial, IMEIs | ✓ | ✓ | ✓ | ✓ |
+| Stock › Stock actual | ✓ | ✓ | ✓ | ✓ |
+| Stock › Compras, Proveedores | | ✓ | | ✓ |
+| Teléfonos | | ✓ | | ✓ |
+| Estadísticas › Rendimiento (1.15.0; ver [estadisticas.md](estadisticas.md)) | | | | ✓ |
+| Estadísticas › Carga por puntos (ver [rendimiento-y-carga.md](rendimiento-y-carga.md)) | | | ✓ | ✓ |
+| Clientes | ✓ | ✓ | ✓ | ✓ |
+| Gestión › Usuarios | | | ✓ (solo la lista y ⏱) | ✓ |
+| Gestión › Logs | | | | ✓ |
 
 Además, LOGÍSTICA (y por tanto el ADMIN) tiene la **campana** de solicitudes y alertas de stock. En Stock, el menú de una
 pieza es la suma: TÉCNICO «Solicitar pieza»; LOGÍSTICA «Pedir», «Editar stock» y «Activar/Desactivar»; ADMIN además
@@ -58,14 +62,14 @@ erDiagram
     }
     Usuario_Rol {
         int ID_USU PK
-        enum ROL PK "TECNICO, LOGISTICA o ADMIN"
+        enum ROL PK "TECNICO, LOGISTICA, ADMIN o RENDIMIENTO"
     }
     Tecnico {
         int ID_TEC PK
         varchar NOMBRE
         bool ACTIVO "recibe trabajo"
         bool ES_GLASS
-        enum PAPEL_ESTADISTICA "1.15.0: REPARACION, CRISTAL, POSVENTA, APOYO o NO_CUENTA"
+        enum PAPEL_ESTADISTICA "el grupo: TALLER o APOYO"
     }
 ```
 
@@ -105,19 +109,19 @@ sequenceDiagram
 
 ## 4. Gestión › Usuarios
 
-Solo ADMIN. Sustituye a la antigua «Técnicos» (`/gestion/tecnicos` lleva aquí).
+Solo ADMIN (desde la carga por puntos, también RENDIMIENTO, con solo el reloj ⏱: ver más abajo). Sustituye a la antigua «Técnicos» (`/gestion/tecnicos` lleva aquí).
 
-- **Alta:** Nombre, Nombre de usuario y las casillas **Técnico** y **Logística** (al menos una). El servidor genera una
+- **Alta:** Nombre, Nombre de usuario y las casillas **Técnico**, **Logística** y **Rendimiento** (al menos una). El servidor genera una
   contraseña temporal que se enseña una sola vez; quien la recibe la cambia al entrar. Con Técnico se le crea su ficha.
-- **Tabla:** Nombre · Usuario · Roles (una etiqueta por rol) · Estado · acciones (Cambiar roles, activar/desactivar,
+- **Tabla:** Nombre · Usuario · Roles (una etiqueta por rol) · Grupo (Taller o Apoyo, solo los técnicos) · Estado · acciones (Cambiar roles, activar/desactivar,
   eliminar, restablecer contraseña). Sin administradores.
-- **Cambiar roles:** las dos casillas y el resumen «Antes → Después». No deja quitar Técnico a quien tiene trabajo sin
+- **Cambiar roles:** las tres casillas y el resumen «Antes → Después» (el grupo ya no se cambia aquí, sino en su columna). No deja quitar Técnico a quien tiene trabajo sin
   terminar (asignaciones de reparación, glass o pulido abiertas): hay que reasignarlo antes.
 - **Eliminar:** solo sin historial (reparaciones, revisiones, envíos…). Con historial se avisa antes y se puede desactivar.
 
-| Ruta (solo ADMIN) | Qué hace |
+| Ruta (solo ADMIN, salvo donde se dice) | Qué hace |
 |---|---|
-| `GET /api/usuarios` | Lista sin administradores |
+| `GET /api/usuarios` | Lista sin administradores (ADMIN o RENDIMIENTO) |
 | `POST /api/usuarios` | Alta con roles (422 sin roles o con ADMIN; 409 si el nombre o el usuario ya existen) |
 | `PUT /api/usuarios/{idUsu}/roles` | Cambia los roles (409 si es un admin, si da ADMIN o si quita Técnico con trabajo pendiente) |
 | `PATCH /api/usuarios/{idUsu}/activar` · `/desactivar` | Activa o desactiva a la persona y su ficha (409 si es un admin) |
@@ -128,11 +132,14 @@ Solo ADMIN. Sustituye a la antigua «Técnicos» (`/gestion/tecnicos` lleva aqu�
 Todo queda en Logs: `CREAR_USUARIO`, `CAMBIAR_ROLES` (antes y después), `ACTIVAR_USUARIO`, `DESACTIVAR_USUARIO` y
 `ELIMINAR_USUARIO`.
 
-**Papel en estadísticas (1.15.0).** Columna y desplegable en cada usuario con rol Técnico: Reparación, Cristal, Posventa,
-Apoyo o No cuenta. Decide en qué grupo cuenta en Estadísticas › Rendimiento ([estadisticas.md](estadisticas.md)) y sustituye
-a la antigua casilla de excluir de estadísticas. `PUT /api/usuarios/{idUsu}/papel-estadistica` (solo ADMIN; 422 si la persona
-no tiene el rol Técnico), con el antes y el después en Logs (`PAPEL_ESTADISTICA`). Sin historial: el cambio vale también
-para lo ya calculado.
+**Grupo (1.15.0, un solo equipo desde la carga por puntos).** Una sola columna «Grupo» en la tabla, con un desplegable
+**Taller / Apoyo** para el ADMIN (quien tiene RENDIMIENTO ve el texto) en cada usuario con rol Técnico. Decide en qué grupo
+cuenta en Estadísticas ([estadisticas.md](estadisticas.md) §3.5) y en la carga por puntos, y sustituye a la antigua casilla de
+excluir de estadísticas. `PUT /api/usuarios/{idUsu}/papel-estadistica` (solo ADMIN; 422 con un valor que no sea `TALLER` o
+`APOYO` y 422 si la persona no tiene el rol Técnico), con el antes y el después en Logs (`PAPEL_ESTADISTICA`). Con el mismo
+valor no hace nada. Sin historial: el cambio vale también para lo ya calculado, y avisa a la foto de las estadísticas y rehace
+el mes del rendimiento. A quien se le da el rol Técnico empieza en Taller. Los usuarios que ya no tienen rol Técnico no se
+pueden cambiar desde la web.
 
 ### Horario de cada técnico (1.11.0)
 
@@ -164,7 +171,7 @@ flowchart LR
   P -.->|fecha anterior o sin periodos| T[Horario del taller]
 ```
 
-| Ruta (solo ADMIN) | Qué hace |
+| Ruta (ADMIN o RENDIMIENTO desde la carga por puntos; antes solo ADMIN) | Qué hace |
 |---|---|
 | `GET /api/usuarios/{idUsu}/horario` | Periodos, del más nuevo al más viejo, con `desde`, `hasta` (deducido) y sus días |
 | `PUT /api/usuarios/{idUsu}/horario/{desde}` | Crea o sustituye el periodo de esa fecha: `{taller: true}` o `{taller: false, dias: [...]}`. 422 con el texto del error; 409 «Solo los técnicos tienen horario.» |
@@ -176,6 +183,24 @@ fecha) y `Horario_Dia` (día 1–7, entrada y salida), en `sql/migracion-horario
 un horario sin más: [decisiones/2026-12-16-horario-por-periodos.md](../decisiones/2026-12-16-horario-por-periodos.md).
 
 En el móvil: el diálogo ocupa la pantalla entera y la tabla se desplaza de lado para llegar a las acciones.
+
+### Rendimiento, grupo y días que no viene (carga por puntos)
+
+- Casilla **Rendimiento** en el alta y en «Cambiar roles», junto a Técnico y Logística; se pueden marcar los tres a la vez (desde
+  el 22/12 Técnico y Rendimiento ya no se excluyen).
+- **Grupo (Taller o Apoyo): un solo control**, el desplegable de la columna «Grupo» de la tabla, solo para el ADMIN (decisión
+  de Imad, 21/12). «Cambiar roles» vuelve a ser solo roles. El valor es el mismo para las Estadísticas de la 1.15.0 y para la
+  carga por puntos: no hay dos grupos. Al cambiarlo se avisa a la foto de las estadísticas y se rehace el mes del rendimiento.
+  RENDIMIENTO ve el grupo pero no lo cambia.
+- **Vuelta atrás de la carga por puntos y el rol Rendimiento:** **Quien tiene solo RENDIMIENTO se queda sin roles:** la vuelta atrás borra todas las filas `RENDIMIENTO` de `Usuario_Rol` y deja el ENUM con tres valores. Antes de lanzarla, el guion lista quién tiene RENDIMIENTO y con qué otros roles (id, usuario y roles restantes; el resultado se apunta) y se da otro rol o se desactiva, desde la web, a quien lo tenga como único rol; después, a quien lo necesite se le devuelven sus roles a mano.
+- **Conversión de los papeles antiguos al desplegar:** la migración pasa REPARACION y CRISTAL → Taller y APOYO, NO_CUENTA y POSVENTA → Apoyo, y Imad corrige a mano a quien haga falta.
+- **Quien tiene RENDIMIENTO** (sin ser ADMIN) entra en Gestión › Usuarios: ve la misma tabla, pero en Acciones solo el reloj
+  ⏱. `GET /api/usuarios`, las rutas del horario y las de los días que no viene admiten ADMIN y RENDIMIENTO; el resto de
+  `/api/usuarios/**` sigue siendo solo ADMIN.
+- La ventana del reloj tiene dos hojas: **«⏱ Horario»** (la de arriba, sin cambios) y **«📅 Días que no viene»** (calendario).
+  Bajo el nombre, junto a la etiqueta del horario propio (ahora con un tooltip con cada día y el total de la semana), sale
+  «No viene hoy» o «No viene 22/12 – 05/01».
+- Qué cambian esos días y cómo se quitan solos: [rendimiento-y-carga.md](rendimiento-y-carga.md) §4.
 
 ### Color de la cuenta
 

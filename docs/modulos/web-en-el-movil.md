@@ -46,6 +46,7 @@ flowchart TD
 | Stock de teléfonos (Móviles por pasos con la hoja «Filtros», Por pasar a NSYS y Qué revisar en tarjetas) y el detalle del IMEI (ficha en columna, trabajos en tarjetas con «⋯») | 1.16.0 |
 | Pedidos de teléfonos: tarjetas, hoja «Filtros», detalle de la fila a pantalla completa con el IMEI (`?fila=`) | 1.17.0 |
 | Común: fechas «Desde» / «Hasta» (`RangoFechas`) a 16 px y 44 px en el detalle del IMEI, Historial, Pulidos, Compras y Logs; panel de carga minimizado de entrada | 1.17.1 |
+| Estadísticas › Carga por puntos (pestañas en desplegable, tablas con la columna del técnico fija), ventana del reloj ⏱ con el calendario de días que no viene, fila «Ausente» del panel (ver [rendimiento-y-carga.md](rendimiento-y-carga.md)) | 1.18.0 |
 
 ## Dónde está
 

@@ -2,16 +2,19 @@
 
 Desde la versión **1.15.0** el ERP calcula el rendimiento del taller: teléfonos reparados, puntos por jornada, horas extra,
 objetivos y controles de los datos. Lo hace con las mismas reglas que el programa externo «Calidad del taller» (valoración
-v7), que hasta ahora lo calculaba fuera del ERP cada noche. Este documento cuenta el módulo tal como está en la 1.15.0
-(subproyecto 1 de 7). El porqué de cada decisión está en el spec
+v7), que hasta ahora lo calculaba fuera del ERP cada noche. Este documento cuenta el módulo tal como lo deja la versión de la **carga por
+puntos** (que absorbe la 1.15.0, subproyecto 1 de 7: un solo equipo, Taller y Apoyo, con la escala de glass igualada; el
+número se pone al salir). El porqué de cada decisión está en el spec
 [`superpowers/specs/2026-12-15-estadisticas-base-design.md`](../superpowers/specs/2026-12-15-estadisticas-base-design.md)
-y en la decisión [foto en memoria](../decisiones/2026-12-15-estadisticas-foto-en-memoria.md).
+y en las decisiones [foto en memoria](../decisiones/2026-12-15-estadisticas-foto-en-memoria.md) y
+[un solo equipo](../decisiones/2026-12-21-estadisticas-un-solo-equipo.md).
 
 Los nombres de este documento son de ejemplo («Técnico 1»). Las cifras de los ejemplos son las de la valoración v7.
 
 ## 1. Quién lo ve y qué enseña
 
-**Solo el ADMIN.** El menú «Estadísticas › Rendimiento» solo sale con ese rol, las rutas lo comprueban (sin él, el aviso
+**Solo el ADMIN** (decisión de Imad, 21/12: abrirlo al rol RENDIMIENTO llegará cuando esta pantalla y la de
+[«Carga por puntos»](rendimiento-y-carga.md) se junten en una). El menú «Estadísticas › Rendimiento» solo sale con ese rol, las rutas lo comprueban (sin él, el aviso
 «No tienes permisos para realizar esta acción.») y el servidor devuelve **403** a cualquier otro rol. Enseña el rendimiento
 de cada persona, por eso no lo ve nadie más.
 
@@ -32,7 +35,7 @@ Datos: **solo los del ERP, desde el 11/06/2026** (el primer cierre en el ERP). U
 comparan también por día laborable.
 
 **Colores** (Equipo): verde si cumple su objetivo; rojo si sus puntos por jornada están un 15 % o más por debajo de sus 6
-meses; sin color entre los dos, y siempre sin color la posventa y el apoyo. Por debajo del mínimo de volumen (en jornadas:
+meses; sin color entre los dos, y siempre sin color el apoyo. Por debajo del mínimo de volumen (en jornadas:
 día 0,5, 7 días 2, semana 2, 2 semanas 4, mes 8, 6 meses 20) la cifra es un guion, nunca 0.
 
 ### Aspecto
@@ -96,12 +99,12 @@ solo lo suyo; la del teléfono, lo de todos. «Teléfonos» del taller y de los 
 
 Por reparación del técnico:
 1. **Abrir y cerrar** solo se pagan si no hay otro trabajo con puntos ni pantalla (máximo 0,75).
-2. **Varias principales:** la de más valor entera y las demás × 0,5 (`comb_segunda`); batería o tapa con chasis, × 0,25
-   (`comb_bateria_chasis`).
+2. **Varias principales:** la tapa trasera con un chasis no suma (0; desde la 1.18.0, porque cambiar el chasis ya incluye la
+   tapa); la de más valor entera y las demás × 0,5 (`comb_segunda`); batería con chasis, 0,25 (`comb_bateria_chasis`).
 3. Los «otro» suman como mucho 1,5 (`comb_tope_otro`) y la reparación entera como mucho 4 (`comb_tope_telefono`), reduciendo
    en proporción línea a línea, para que el desglose por tipo cuadre con el total.
 
-Ejemplos: batería + pantalla = 2; chasis + batería = 3,25; abrir + cerrar solos = 0,75.
+Ejemplos: batería + pantalla = 2; chasis + batería = 3,25; chasis + tapa = 3; abrir + cerrar solos = 0,75.
 
 Todos los valores están en `Dificultad_puntos` y el admin los cambia en Datos y método: **cambiar uno recalcula todo el
 histórico** al momento.
@@ -118,23 +121,29 @@ taller) y de `Calendario_festivo`.
 - **Horas extra estimadas:** desde su salida (o las 8:30 en días sin horario) hasta su último cierre en extra; mínimo 0,25 h.
 - El **ritmo** («por jornada») cuenta solo el horario normal; las horas extra van aparte.
 
-### 3.5 Grupos, papeles y objetivos
+### 3.5 Equipo y apoyo
 
-Cada técnico tiene un **papel** (`Tecnico.PAPEL_ESTADISTICA`), que el admin cambia en Gestión › Usuarios:
+Cada técnico tiene un **grupo** (`Tecnico.PAPEL_ESTADISTICA`), que el ADMIN cambia en la columna «Grupo» de Gestión › Usuarios
+([usuarios-y-roles.md](usuarios-y-roles.md)). Todos empiezan en Taller:
 
-| Papel | Grupo | Objetivo y colores | Notas |
+| Grupo | Qué es | Objetivo y colores | Notas |
 |---|---|---|---|
-| REPARACION | Reparación | Sí | — |
-| CRISTAL | Línea de cristal | Sí | — |
-| POSVENTA | Reparación | No | No entra en las medias de ritmo del grupo |
-| APOYO | Al final, sin comparar | No | No suma jornadas |
-| NO_CUENTA | Ninguno | — | Lo que cierra no entra en nada; si cierra trabajos, sale en los controles |
+| `TALLER` | El equipo: ritmo, objetivo y colores | Sí | Entra en las jornadas, las medias y la mediana |
+| `APOYO` | Quien repara de vez en cuando | No | Cuenta en los teléfonos del taller, no en jornadas, medias ni objetivo; va al final, sin comparar |
 
-- **Objetivo** de puntos por jornada (sobre 6 meses): si está por debajo de la media del resto de su grupo, la mitad del
-  camino hasta ella; si no, «mantener». Sin objetivo con menos de 20 jornadas en 6 meses.
+No hay una línea de cristal aparte: **glass, marco y láser se igualan cada mes con la reparación** (la tarea de cada hora, el
+día 1; [rendimiento-y-carga.md](rendimiento-y-carga.md) §6.2) y la foto puntúa con esa tabla. Así
+un día completo vale lo mismo en la línea de glass y en la de reparación, y quien hace las dos cosas se compara con todo el
+taller.
+
+- **Objetivo** de puntos por jornada (sobre 6 meses): si está por debajo de la media del resto del taller, la mitad del camino
+  hasta ella; si no, «mantener». Sin objetivo con menos de 20 jornadas en 6 meses.
 - **Lo más destacable:** ritmo un 15 % o más por debajo (o por encima) de sus 6 meses, con 3 jornadas o más en el periodo.
 - **Quien está inactivo** no se espera (no sale como «sin trabajo», ni en objetivos, ni en el control de días), pero su
   historial cuenta.
+- **Conversión del 21/12** (la migración de la carga por puntos, sobre la base de la 1.15.0): `REPARACION` y `CRISTAL` →
+  `TALLER`; `APOYO`, `NO_CUENTA` y `POSVENTA` → `APOYO`. Después Imad cambia a mano a quien haga falta. La posventa volverá
+  cuando el ERP tenga las revisiones.
 
 ### 3.6 Rendimiento a lo largo del día y calibración
 
@@ -143,13 +152,16 @@ Usan solo **días terminados**: el de hoy no entra hasta que acaba.
   comida detectada en el hueco más largo de 12:30 a 16:30. Un técnico que cierra muchos teléfonos en el mismo minuto, o con
   menos de 8 jornadas completas, sale «no fiable» y no suma al taller.
 - **Calibración** (13 semanas, trabajos R): minutos medidos entre teléfonos frente al estándar (puntos × 15 min); en rojo si
-  se desvía más del 20 %.
+  se desvía más del 20 %. La fila «Cristal (glass + marco)» se mide en los **días de glass de todo el taller**: un día en
+  horario laboral, de media jornada o más, con el 90 % o más de sus puntos en la línea de glass (la definición que usa la
+  igualación, `DiaDeLinea`). La referencia sigue siendo 12 cristales por día.
+- **Cómo anota** cada técnico: entran los del taller con **20 teléfonos R o más** en los 6 meses, y la media es la «Media del
+  taller».
 
 ### 3.7 Controles
 
 Avisan de datos que no dejan sacar conclusiones: piezas sin IMEI válido, técnicos con muchos menos días de lo normal en la
-última semana, «otro» sin comentario, teléfonos abiertos sin movimiento, NO_CUENTA que cierra trabajos, días laborables sin
-trabajo que no son festivo… Los que están en «REVISAR» salen primero en Datos y método y en la línea de aviso de cada
+última semana, «otro» sin comentario, teléfonos abiertos sin movimiento, días laborables sin trabajo que no son festivo… (el control de «No cuenta» ya no existe) Los que están en «REVISAR» salen primero en Datos y método y en la línea de aviso de cada
 pestaña. La tabla completa, con sus umbrales, en el spec §5.10.
 
 ## 4. La foto en memoria
@@ -177,12 +189,16 @@ sequenceDiagram
 ```
 
 - **Vale 5 minutos** (`EstadisticasService.VIGENCIA`). La web lo dice en la cabecera: «calculado a las HH:MM, se actualiza
-  cada 5 minutos o al cambiar valores, papeles u horarios».
+  cada 5 minutos o al cambiar valores, papeles u horarios» (el texto sigue diciendo «papeles»: son los grupos Taller y Apoyo).
 - **Se rehace al momento** si cambia algo que la afecta. Lo avisan con `EstadisticasService.invalidar()`, **después de
   confirmar la escritura** (fuera de la transacción, para que la foto nueva no lea lo de antes):
   - `DificultadController` (valores de puntos);
+  - `RendimientoService`: al guardar los puntos por fila (también si falla a medias) y la igualación de la tarea de cada
+    hora (la calibración por tiempo está apagada desde el 22/12);
   - `UsuariosController` y `UsuarioController` (alta, roles, activar, desactivar, borrar, papel);
   - `HorarioController` (periodos de horario).
+
+  La foto lee `Dificultad_puntos.PUNTOS` tal cual: los valores igualados y los puestos a mano.
 
   Los festivos no avisan: entran en la foto siguiente, como mucho a los 5 minutos.
 - Si dos peticiones llegan a la vez, se calcula **una sola vez**. Si calcular falla, la foto sigue caducada y la siguiente
@@ -213,7 +229,7 @@ Todas `@PreAuthorize("hasRole('ADMIN')")`; el resto de roles recibe 403.
 | `GET /api/estadisticas/productividad?periodo=` | Productividad |
 | `GET /api/estadisticas/metodo` | Datos y método |
 | `GET` / `PUT /api/valores-dificultad` | Valores de puntos. Valida de 0 a 99,99, guarda a tres decimales (menos de 0,001 de diferencia es «sin cambio»), todo o nada, con el antes y el después en Logs (`EDITAR_PUNTOS`) |
-| `PUT /api/usuarios/{idUsu}/papel-estadistica` | Papel de un técnico (422 sin rol Técnico), en Logs (`PAPEL_ESTADISTICA`) |
+| `PUT /api/usuarios/{idUsu}/papel-estadistica` | Grupo de un técnico, `TALLER` o `APOYO` (422 con otro valor o sin rol Técnico), en Logs (`PAPEL_ESTADISTICA`) |
 
 Contrato: esquemas `EstPeriodos`, `EstDia`, `EstEquipo`, `EstProductividad`, `EstMetodo`, `KpiEstadisticas`… en
 `gestion-reparaciones-servidor/docs/api_contract.md`. Solo son `nullable` los campos de `Vistas.REFERENCIAS_NULABLES`; los
@@ -224,8 +240,9 @@ huecos de las series son `null`, nunca 0.
 
 ## 6. Base de datos
 
-`sql/migracion-estadisticas-base.sql`, antes que el servidor. Aditiva salvo los valores de puntos; se puede relanzar sin
-pisar lo que el admin haya cambiado después.
+`sql/migracion-estadisticas-base.sql` (1.15.0) y, encima, `sql/migracion-carga-puntos.sql` (convierte el papel y añade las
+columnas de la carga por puntos; **no es aditiva**: ver [rendimiento-y-carga.md](rendimiento-y-carga.md) §7). Las dos van antes
+que el servidor.
 
 ```mermaid
 erDiagram
@@ -237,12 +254,17 @@ erDiagram
         int ID_TEC PK
         bool ACTIVO
         bool ES_GLASS
-        enum PAPEL_ESTADISTICA "1.15.0"
+        enum PAPEL_ESTADISTICA "TALLER o APOYO"
         bool ES_ESTADISTICA "sin uso desde la 1.15.0"
     }
     Dificultad_puntos {
         varchar CLAVE PK
-        decimal PUNTOS "DECIMAL(5,3) desde la 1.15.0"
+        decimal PUNTOS "DECIMAL(5,3), el valor vigente"
+        decimal PUNTOS_ERP "último cálculo del ERP"
+        bool A_MANO "fijado a mano: manda"
+        decimal MINUTOS "medido"
+        int CASOS "casos medidos"
+        datetime CALCULADO_AT
     }
     Calendario_festivo {
         date FECHA PK
@@ -253,12 +275,14 @@ erDiagram
 - `Dificultad_puntos`: `PUNTOS` pasa de `DECIMAL(4,2)` a `DECIMAL(5,3)` (con dos decimales, 0,625 sería 0,63), valores v7 y
   10 claves nuevas (láser, revisión, puerto de carga, Face ID, digitalizador y las cinco de combinación). La migración
   enseña antes los valores de ahora: son los de la vuelta atrás.
-- `Tecnico.PAPEL_ESTADISTICA`: relleno inicial `ES_ESTADISTICA = 0` → NO_CUENTA; si no, `ES_GLASS = 1` → CRISTAL; si no,
-  REPARACION. La posventa y el apoyo se ponen a mano después.
+- `Tecnico.PAPEL_ESTADISTICA`: la 1.15.0 lo creó con cinco valores; la migración de la carga por puntos lo **convierte** a
+  `ENUM('TALLER','APOYO')` (§3.5) y antes guarda lo de antes en las copias `Tecnico_papel_antes` y `Dificultad_puntos_antes`,
+  que son la vuelta atrás. A `Dificultad_puntos` se añaden las columnas `PUNTOS_ERP`, `A_MANO`, `MINUTOS`, `CASOS` y `CALCULADO_AT`; lo que el
+  admin cambió desde la 1.15.0 en las claves que calcula el ERP queda marcado `A_MANO`. **Nunca se pisa `PUNTOS`.**
 - `Calendario_festivo`: los festivos que faltaban desde el 11/06/2026.
 
-**Vuelta atrás:** servidor anterior, luego los valores de la vista previa y `DECIMAL(4,2)`. El papel, las claves nuevas y
-los festivos no molestan al servidor anterior.
+**Vuelta atrás de la 1.15.0:** servidor anterior, luego los valores de la vista previa y `DECIMAL(4,2)`. La de la carga por
+puntos es `sql/vuelta-atras-carga-puntos.sql`, antes de arrancar el servidor anterior (rendimiento-y-carga.md §7).
 
 ## 7. Web
 
@@ -277,6 +301,14 @@ Módulo `src/modules/estadisticas`:
 
 Cada pestaña enseña su propio error con «Reintentar» y «Cargando…» solo al cambiar de periodo o de día.
 
+- **Un grupo «Taller»** en cada pestaña (Equipo, Productividad, Datos y método) y el apoyo aparte, sin la «Línea de cristal».
+  Los textos que quedan: la fila de totales de Equipo y Productividad dice «Todo el equipo»; en Datos y método, la columna de
+  objetivos sigue llamándose «Resto del grupo» (es el resto del taller) y la media de «Cómo anota» es «Media del taller».
+- **Gestión › Usuarios** lleva la columna «Grupo» (Taller o Apoyo), con el desplegable solo para el ADMIN.
+- **El menú** de Estadísticas tiene «Rendimiento» (esta pantalla, ADMIN) y «Carga por puntos» (la de
+  [rendimiento-y-carga.md](rendimiento-y-carga.md), RENDIMIENTO); solo uno sale activo. `/estadisticas` lleva a Hoy / Ayer al ADMIN
+  y a «Carga por puntos» a quien solo tiene RENDIMIENTO.
+
 ## 8. Diferencias con el programa externo
 
 | Diferencia | Hasta |
@@ -286,11 +318,17 @@ Cada pestaña enseña su propio error con «Reintentar» y «Cargando…» solo 
 | Sin revisiones de entrada de NSYS en los puntos | Subproyecto 4 |
 | La pantalla puesta por una rotura propia puntúa | Subproyecto 3 |
 | Festivos de `Calendario_festivo`; lo trabajado en uno es hora extra | Siempre |
-| Lo que cierra un técnico NO_CUENTA no entra en nada | Siempre |
+| Un solo equipo: el programa externo separa la línea de cristal; el ERP la mete en el taller con la escala igualada | Siempre |
+| Glass, marco y láser valen v7 × el factor del mes, no la v7 | Siempre |
+| Desde la primera hora tras el despliegue de la carga por puntos, la igualación cambia glass, marco y láser (las demás filas se quedan: la calibración por tiempo está apagada desde el 22/12, [decisión](../decisiones/2026-12-22-calibracion-por-tiempo-apagada.md)). La comparación de la 1.15.0 (1 493 de 1 510) deja de valer; para comparar, el programa externo y el ERP tienen que usar la misma tabla. Glass, marco o láser se conservan fijándolos a mano (`A_MANO`) | Siempre (decisiones de Imad, 21/12 y 22/12) |
+| El apoyo (antes también «no cuenta») cuenta en los teléfonos del taller | Siempre |
 | «Hoy» en vivo | Siempre |
 
-Comprobado en preproducción con 20 semanas: **1 493 de 1 510 cifras iguales**; las 17 que quedan son técnicos NO_CUENTA que
-el programa externo sí cuenta y redondeos de horas extra (segundos frente a minutos). Ningún fallo del ERP.
+Comprobado en preproducción con 20 semanas, **con la 1.15.0 sola**: **1 493 de 1 510 cifras iguales**; las 17 que quedan son
+técnicos NO_CUENTA que el programa externo sí cuenta y redondeos de horas extra (segundos frente a minutos). Ningún fallo del
+ERP. **Esa coincidencia se pierde en la primera hora tras desplegar la carga por puntos** (tercera fila de arriba): el primer
+cálculo automático cambia los valores de la tabla y todas las cifras con ellos. Se aceptó para que arranque solo; quien quiera
+conservar un valor lo fija a mano nada más desplegar.
 
 ## 9. Qué mirar cuando algo falla
 
@@ -300,8 +338,10 @@ el programa externo sí cuenta y redondeos de horas extra (segundos frente a min
 | Una cifra no cambia tras cambiar un papel o un valor | La hora «calculado a las…» de la cabecera. Si no se ha movido, el controlador que escribió no llamó a `invalidar()`. Como mucho, 5 minutos |
 | Un festivo nuevo no se nota | Los festivos no invalidan la foto: esperar 5 minutos |
 | Sale un guion en vez de una cifra | Menos del mínimo de volumen en ese periodo (§1) |
-| Un técnico sale «sin objetivo» | Posventa, apoyo o menos de 20 jornadas en 6 meses |
-| Un técnico no sale en ningún grupo | Su papel es NO_CUENTA, o no tiene el rol Técnico |
+| Un técnico sale «sin objetivo» | Es del apoyo o tiene menos de 20 jornadas en 6 meses |
+| Un técnico no sale en el taller | Es del apoyo, o no tiene el rol Técnico |
+| Una cifra de glass, marco o láser cambió el día 1 | Es la igualación del mes (Log `IGUALACION_GLASS`; R, G y el factor en «Puntos por fila» de Carga por puntos) |
+| Cambiaron todas las cifras la primera hora tras el despliegue | Es la igualación de glass, marco y láser y el equipo único (Log `IGUALACION_GLASS`); §8 |
 | La primera carga tarda | Es la foto en frío; las siguientes van con la foto hecha. Mirar `RendimientoEstadisticasTest` |
 | Cifras distintas del programa externo | El §8. Para el resto, el script de comparación (`comparar.py`, en las notas del equipo) |
 
@@ -315,7 +355,7 @@ el programa externo sí cuenta y redondeos de horas extra (segundos frente a min
 - **Web:** Vitest de cada pestaña, del formulario de valores y del menú; Playwright local con API falsa a 1280 y 390 px
   (`tests/local/estadisticas.spec.ts`).
 - **Preproducción:** `tests/e2e/estadisticas.spec.ts` (solo contra preproducción): 403 del técnico, las cuatro pestañas,
-  cambiar el pulido recalcula, un papel APOYO saca al técnico de su grupo; lo deja todo como estaba.
+  cambiar el pulido recalcula, un grupo APOYO saca al técnico del taller; lo deja todo como estaba.
 
 ## 11. Lo que viene
 
