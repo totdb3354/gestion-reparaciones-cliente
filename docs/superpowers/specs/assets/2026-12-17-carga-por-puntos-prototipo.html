@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carga por puntos y vista de Rendimiento (prototipo)</title>
+<style>
+  :root {
+    --navy: #071a3a; --fondo: #dfe3ea; --fondo-gestion: #f4f6fa; --tinta: #14213d; --borde: #e3e7ee;
+    --azul-medio: #2C3B54; --azul-gris: #586376; --azul-noche: #001232; --texto-sub: #8A94A6; --pill-borde: #C8CDD5;
+    --pill-bg: #EEF1F6; --sel: #EAF1FF; --crema: #fdf6e3; --error: #c62828;
+    --pista: #E8EAF0; --verde: #4CAF50; --verde-txt: #2E7D32;
+    --alta: #E53935; --media: #F9A825; --baja: #1565C0; --alta-t: #C62828; --media-t: #B26A00; --baja-t: #0D47A1;
+    --pedidos: #7B1FA2; --total: #1565C0;
+    --ok-bg: #d8f0dc; --ok: #2f7d3b; --cerca-bg: #fdebc8; --cerca: #a15c07; --lejos-bg: #fde2e1; --lejos: #b3261e;
+    --tec: #1d4ed8; --tec-bg: #dbe8ff; --log: #a15c07; --log-bg: #fdebc8; --adm: #5b21b6; --adm-bg: #ede4ff;
+    --ren: #0f766e; --ren-bg: #d5f3ef;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; font-size: 13px; color: var(--tinta); background: var(--fondo);
+         height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+  button, input, select { font-family: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+  /* Barra morada del prototipo (no es parte del ERP) */
+  .proto { min-height: 36px; flex: none; background: #3b0764; color: #fff; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 4px 12px; font-size: 12px; }
+  .proto .t { font-weight: 700; }
+  .proto label { display: inline-flex; align-items: center; gap: 6px; }
+  .proto select { font-size: 12px; border-radius: 6px; border: 1px solid #7c3aed; padding: 2px 6px; color: #14213d; }
+  .proto .guia { margin-left: auto; background: #5b21b6; border: 1px solid #7c3aed; color: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  .guia-caja { display: none; position: fixed; top: 44px; right: 12px; width: 420px; max-width: calc(100vw - 24px); background: #fff; border: 2px solid #7c3aed;
+               border-radius: 10px; padding: 12px 16px; z-index: 50; box-shadow: 0 10px 30px rgba(0,0,0,.25); font-size: 12px; line-height: 1.5; }
+  .guia-caja.on { display: block; }
+  .guia-caja h3 { margin: 0 0 6px; color: #5b21b6; font-size: 13px; }
+  .guia-caja ol { margin: 0; padding-left: 18px; }
+
+  header { height: 56px; flex: none; background: var(--navy); color: #fff; display: flex; align-items: center; padding: 0 20px; gap: 14px; }
+  header .logo { width: 26px; height: 26px; border: 3px solid #fff; border-radius: 50% 50% 50% 0; }
+  header .app { font-weight: 700; } header .app span { font-weight: 400; }
+  header .usu { margin-left: auto; display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  header .usu i { width: 28px; height: 28px; border-radius: 50%; background: #fff; display: inline-block; }
+  .cuerpo { flex: 1; display: flex; min-height: 0; }
+  nav { width: 196px; flex: none; background: #fff; padding: 12px 8px; overflow: auto; }
+  nav .sec { font-size: 11px; font-weight: 700; color: #3c4a63; letter-spacing: .04em; margin: 12px 10px 6px; }
+  nav .it { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 8px 12px; border-radius: 10px; font-weight: 600; color: #22314f; cursor: pointer; }
+  nav .it:hover { background: var(--pill-bg); }
+  nav .it.on { background: var(--navy); color: #fff; }
+  nav .it .nuevo { font-size: 9px; font-weight: 700; background: var(--ren-bg); color: var(--ren); border-radius: 999px; padding: 1px 6px; margin-left: 4px; }
+
+  main { flex: 1; min-width: 0; background: var(--fondo-gestion); overflow: auto; }
+  .vacia { padding: 40px 48px; color: var(--azul-gris); }
+  .vacia h1 { font-size: 18px; color: var(--azul-medio); margin: 0 0 6px; }
+
+  .cab { padding: 24px 48px 0; }
+  .tit { display: flex; align-items: center; gap: 14px; }
+  .tit .logo2 { width: 46px; height: 46px; border-radius: 12px; background: var(--navy); flex: none; }
+  .tit h1 { margin: 0; font-size: 18px; color: var(--azul-medio); }
+  .tit p { margin: 2px 0 0; font-size: 12px; color: var(--azul-gris); }
+  .pestanas { display: flex; gap: 4px; margin-top: 18px; border-bottom: 1px solid #cdd4df; }
+  .pestanas button { border: 0; background: none; padding: 9px 14px; font-weight: 600; color: var(--azul-gris); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+  .pestanas button.on { color: var(--azul-noche); border-bottom-color: var(--navy); }
+  .pestanas-movil { display: none; margin-top: 14px; }
+  .pestanas-movil select { width: 100%; height: 38px; border: 1px solid #cdd4df; border-radius: 8px; padding: 0 10px; font-weight: 600; background: #fff; }
+  .zona { padding: 18px 48px 48px; display: flex; flex-direction: column; gap: 16px; }
+
+  .tarjeta { background: #fff; border-radius: 10px; border: 1px solid var(--borde); }
+  .tarjeta > h2 { margin: 0; padding: 12px 16px 0; font-size: 13px; color: var(--azul-medio); display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .tarjeta > h2 .ref { font-size: 11px; font-weight: 600; color: var(--azul-gris); }
+  .tarjeta > .nota { padding: 4px 16px 0; font-size: 11px; color: var(--azul-gris); }
+  .desliza { overflow-x: auto; padding: 10px 0 4px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: right; font-size: 11px; color: var(--azul-gris); font-weight: 700; padding: 6px 12px; border-bottom: 1px solid var(--borde); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  td { padding: 0 12px; height: 36px; border-top: 1px solid var(--borde); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  tbody tr:first-child td { border-top: 0; }
+  td.nom { font-weight: 700; color: var(--azul-medio); position: sticky; left: 0; background: #fff; cursor: pointer; }
+  td.nom .flecha-det { color: var(--texto-sub); font-size: 10px; margin-right: 4px; }
+  td.nivel { font-weight: 700; }
+  td.obj { font-weight: 700; color: var(--azul-noche); }
+  .cifra { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+  .cifra.ok { background: var(--ok-bg); color: var(--ok); }
+  .cifra.cerca { background: var(--cerca-bg); color: var(--cerca); }
+  .cifra.lejos { background: var(--lejos-bg); color: var(--lejos); }
+  .cifra.na { color: var(--texto-sub); font-weight: 600; }
+  .fl { font-size: 10px; font-weight: 700; }
+  .fl.sube { color: var(--ok); } .fl.baja { color: var(--lejos); } .fl.igual { color: var(--texto-sub); }
+  td.extra { color: var(--texto-sub); font-size: 12px; }
+  tr.det td { background: #f8fafc; height: auto; padding: 10px 16px; text-align: left; white-space: normal; font-size: 12px; color: var(--azul-gris); }
+  tr.det b { color: var(--azul-medio); }
+  .chip { display: inline-block; font-size: 10px; font-weight: 700; border-radius: 999px; padding: 1px 7px; margin-left: 6px; vertical-align: 1px; }
+  .chip.nuevo { background: var(--pill-bg); color: var(--azul-gris); }
+  .chip.red { background: var(--cerca-bg); color: var(--cerca); }
+  .leyenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11px; color: var(--azul-gris); padding: 0 2px; }
+
+  input.num { width: 72px; height: 30px; border: 1px solid #cdd4df; border-radius: 6px; padding: 0 8px; text-align: right; font-variant-numeric: tabular-nums; background: #fff; }
+  input.num.cambiado { border-color: #7c3aed; background: #f5f0ff; }
+  input.num::placeholder { color: var(--tinta); opacity: .45; }
+  input.num.manual { font-weight: 700; color: var(--azul-noche); }
+  .celda-valor { display: inline-flex; align-items: center; gap: 6px; }
+  .celda-valor .quitar { width: 22px; height: 22px; border: 0; border-radius: 6px; background: none; cursor: pointer; color: var(--azul-gris); font-size: 14px; }
+  .celda-valor .quitar:hover { background: var(--pill-bg); color: var(--azul-noche); }
+  .celda-valor .erp { font-size: 11px; color: var(--tinta); opacity: .45; }
+  .leyenda-v .muestra { display: inline-block; min-width: 40px; text-align: right; border: 1px solid #cdd4df; border-radius: 6px; padding: 1px 6px; background: #fff; }
+  .leyenda-v .muestra.auto { opacity: .55; } .leyenda-v .muestra.manual { font-weight: 700; color: var(--azul-noche); }
+  .pie { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--borde); flex-wrap: wrap; }
+  .pie .aviso { flex: 1; font-size: 11px; color: var(--azul-gris); min-width: 200px; }
+  .btn-pri { height: 36px; border: 0; background: var(--navy); color: var(--crema); border-radius: 24px; padding: 0 22px; font-weight: 700; cursor: pointer; }
+  .btn-pri:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-sec { height: 34px; border: 1px solid #b8c2d3; background: #fff; border-radius: 8px; padding: 0 14px; font-weight: 600; color: #22314f; cursor: pointer; }
+  .si { color: var(--ok); font-weight: 700; } .no { color: var(--texto-sub); }
+  td.reconoce { text-align: left; color: var(--azul-gris); font-size: 12px; white-space: normal; min-width: 220px; }
+  code { font-family: Consolas, monospace; font-size: 11px; background: var(--pill-bg); border-radius: 4px; padding: 0 4px; color: var(--azul-medio); }
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .reglas { padding: 10px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .regla { display: flex; align-items: center; gap: 10px; }
+  .regla span { flex: 1; color: var(--azul-medio); }
+  .calc { padding: 10px 16px 14px; }
+  .calc .piezas { display: flex; flex-wrap: wrap; gap: 6px; }
+  .calc .piezas button { border: 1px solid var(--pill-borde); background: #fff; border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; font-weight: 600; color: var(--azul-medio); }
+  .calc .piezas button:hover { background: var(--sel); }
+  .calc .elegidas { margin-top: 10px; min-height: 28px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .calc .elegidas span { background: var(--sel); border-radius: 999px; padding: 3px 4px 3px 10px; font-size: 12px; font-weight: 600; display: inline-flex; gap: 4px; align-items: center; }
+  .calc .elegidas span button { border: 0; background: none; cursor: pointer; color: var(--azul-gris); font-size: 13px; }
+  .calc .res { margin-top: 10px; font-size: 12px; color: var(--azul-gris); line-height: 1.7; }
+  .calc .res b.total { font-size: 18px; color: var(--azul-noche); }
+  .registro { padding: 6px 16px 12px; font-size: 12px; color: var(--azul-gris); display: flex; flex-direction: column; gap: 4px; }
+  .registro div b { color: var(--azul-medio); }
+  .desvio { font-size: 11px; font-weight: 700; color: var(--cerca); }
+  .prev { padding: 10px 16px 14px; font-size: 12px; color: var(--azul-gris); display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .prev b { color: var(--azul-medio); }
+
+  .velo { position: fixed; inset: 0; background: rgba(7, 26, 58, .35); display: none; align-items: center; justify-content: center; z-index: 40; }
+  .velo.on { display: flex; }
+  .dialogo { background: #fff; border-radius: 12px; width: 440px; max-width: calc(100vw - 24px); padding: 20px 22px; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+  .dialogo h3 { margin: 0 0 8px; color: var(--azul-medio); font-size: 15px; }
+  .dialogo p { margin: 0 0 8px; color: var(--azul-gris); line-height: 1.5; }
+  .dialogo .bot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--azul-noche); color: #fff; padding: 10px 18px; border-radius: 10px;
+           font-weight: 600; display: none; z-index: 45; }
+  .toast.on { display: block; }
+
+  /* Gestión › Usuarios (solo lo que cambia: el rol RENDIMIENTO y el grupo) */
+  .et { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; margin-right: 4px; white-space: nowrap; }
+  .et.TECNICO { background: var(--tec-bg); color: var(--tec); }
+  .et.LOGISTICA { background: var(--log-bg); color: var(--log); }
+  .et.RENDIMIENTO { background: var(--ren-bg); color: var(--ren); }
+  .casillas { display: inline-flex; gap: 12px; }
+  .casillas label { display: inline-flex; gap: 5px; align-items: center; font-weight: 600; font-size: 12px; cursor: pointer; }
+  .casillas label.off { opacity: .4; cursor: not-allowed; }
+  select.grupo { height: 30px; border: 1px solid #cdd4df; border-radius: 6px; padding: 0 6px; background: #fff; }
+
+  /* ── Panel flotante de carga (calco del real: 440 px, arriba a la derecha) ── */
+  .panel { position: fixed; top: 112px; right: 18px; width: 440px; background: #fff; border: 1px solid var(--pill-borde); border-radius: 10px;
+           box-shadow: 0 10px 25px rgba(0,0,0,.15); z-index: 30; display: flex; flex-direction: column; }
+  .panel .asa { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--pista); padding: 8px 10px 8px 12px; user-select: none; }
+  .panel .asa .puntos { font-size: 12px; letter-spacing: -2px; color: var(--texto-sub); }
+  .panel .asa h2 { margin: 0; font-size: 13px; color: var(--azul-medio); white-space: nowrap; }
+  .toggle { display: inline-flex; border: 1px solid var(--pill-borde); border-radius: 999px; overflow: hidden; }
+  .toggle button { border: 0; background: #fff; font-size: 11px; font-weight: 700; padding: 3px 9px; cursor: pointer; color: var(--azul-gris); display: inline-flex; gap: 4px; align-items: center; }
+  .toggle button.on { background: var(--pill-bg); color: var(--azul-noche); }
+  .toggle .p { color: var(--pedidos); } .toggle .t { color: var(--total); }
+  .panel .icono { width: 24px; height: 24px; border: 0; background: none; border-radius: 6px; cursor: pointer; color: var(--azul-gris); font-size: 15px; }
+  .panel .icono:hover { background: var(--pill-bg); }
+  .panel .lista { max-height: min(460px, calc(100vh - 200px)); overflow-y: auto; padding: 6px 8px; }
+  .panel ul { list-style: none; margin: 0; padding: 0; }
+  .panel li { padding: 3px 0; transition: opacity .15s; }
+  .panel ul:hover li { opacity: .35; } .panel ul li:hover { opacity: 1; }
+  .fila { display: flex; width: 100%; align-items: center; gap: 8px; border: 0; background: none; padding: 4px; border-radius: 6px; cursor: pointer; text-align: left; }
+  .fila:hover { background: var(--sel); }
+  .fila .n { width: 100px; flex: none; font-size: 13px; font-weight: 700; color: var(--azul-medio); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fila .barras { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+  .fila .carril { display: block; background: var(--pista); border-radius: 4px; }
+  .fila .carril.t { height: 10px; } .fila .carril.h { height: 5px; }
+  .fila .carril span { display: block; height: 100%; border-radius: 4px; }
+  .fila .cif { width: 58px; flex: none; display: flex; flex-direction: column; align-items: flex-end; }
+  .fila.con-puntos .cif { width: 96px; }
+  .fila .pct { display: flex; gap: 4px; align-items: center; font-size: 12px; font-weight: 700; }
+  .fila .pct i { font-style: normal; font-size: 10px; }
+  .fila .hecho { font-size: 10px; font-weight: 700; color: var(--verde-txt); display: flex; gap: 6px; align-items: baseline; }
+  .fila .pts { font-size: 10px; font-weight: 600; color: var(--texto-sub); font-variant-numeric: tabular-nums; }
+  .pastilla { position: fixed; top: 112px; right: 18px; z-index: 30; background: #fff; border: 1px solid var(--pill-borde); border-radius: 999px; padding: 6px 12px;
+              box-shadow: 0 6px 16px rgba(0,0,0,.12); display: none; align-items: center; gap: 8px; cursor: pointer; font-weight: 700; color: var(--azul-medio); }
+  .pastilla.on { display: flex; }
+  .pastilla .mini { display: flex; gap: 2px; align-items: flex-end; height: 16px; }
+  .pastilla .mini span { width: 4px; border-radius: 1px; }
+  .burbuja { position: fixed; z-index: 60; background: var(--azul-noche); color: #fff; font-size: 11px; line-height: 1.55; padding: 8px 10px; border-radius: 8px;
+             max-width: 300px; pointer-events: none; display: none; white-space: pre-line; }
+
+  @media (max-width: 767px) {
+    nav { display: none; }
+    .cab { padding: 16px 14px 0; }
+    .zona { padding: 14px 14px 140px; }
+    .pestanas { display: none; } .pestanas-movil { display: block; }
+    .dos { grid-template-columns: 1fr; }
+    .panel { top: auto !important; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 60dvh; }
+    .panel .lista { max-height: calc(60dvh - 50px); }
+    .fila.con-puntos .cif { width: 58px; }
+    .fila.con-puntos .pts { display: none; }
+    .pastilla { top: auto; bottom: 8px; right: 8px; }
+    .proto .guia { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="proto">
+  <span class="t">PROTOTIPO · carga por puntos</span>
+  <label>Entrar como
+    <select id="rol">
+      <option value="LOGISTICA">Logística (supertécnico)</option>
+      <option value="RENDIMIENTO" selected>Rendimiento</option>
+      <option value="ADMIN">Admin</option>
+    </select>
+  </label>
+  <label>Hora del día (jueves)
+    <select id="hora">
+      <option value="0.19">10:00</option>
+      <option value="0.55" selected>13:00</option>
+      <option value="1">18:30 (fin de jornada)</option>
+    </select>
+  </label>
+  <button class="guia" id="btnGuia">Qué probar</button>
+</div>
+<div class="guia-caja" id="guia">
+  <h3>Qué probar</h3>
+  <ol>
+    <li><b>Panel de carga</b> (arriba a la derecha): con <i>Rendimiento</i> o <i>Admin</i>, junto a la verde sale «hecho / su 100 % de hoy» en puntos. Cambia a <i>Logística</i>: solo porcentajes, como hoy.</li>
+    <li>Pasa el ratón por un técnico del panel: con Rendimiento sale su media, su objetivo del día y el pendiente estimado.</li>
+    <li>Cambia la <b>hora del día</b>: la verde avanza y la de arriba se corrige (nunca queda por debajo de la verde).</li>
+    <li><b>Rendimiento › Técnicos</b>: colores frente al objetivo del mes; pulsa un nombre para ver cómo sale su objetivo.</li>
+    <li><b>Puntos por fila</b>: los valores en tenue los calcula el ERP; «Otro» está puesto a mano (0,75) con su «×» para volver al del ERP. Escribe en una celda para fijarla y pulsa Guardar. Prueba la <b>calculadora</b> (pantalla + batería; chasis + batería).</li>
+    <li><b>Estimación por asignación</b>: igual: automática cada noche; «Glass» está puesto a mano (1,43) y el ERP calcula 1,71 (±20 %).</li>
+    <li><b>Objetivos</b>: cambia los pesos y mira cómo cambian los objetivos del mes.</li>
+    <li>Con <b>Admin</b>: Gestión › Usuarios, casilla RENDIMIENTO (desactivada si tiene TECNICO) y el grupo del técnico.</li>
+    <li>Estrecha la ventana (menos de 768 px): pestañas en desplegable, tablas que se desplazan y panel abajo.</li>
+  </ol>
+  <p style="margin:8px 0 0;color:#6b7a90">Todos los nombres y cifras son inventados.</p>
+</div>
+
+<header>
+  <span class="logo"></span>
+  <span class="app">Gestión <span>Reparaciones</span></span>
+  <span class="usu"><span id="usuNombre">Rendimiento</span><i></i></span>
+</header>
+
+<div class="cuerpo">
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
+
+<!-- Panel flotante de carga -->
+<section class="panel" id="panel" aria-label="Carga de técnicos">
+  <div class="asa">
+    <span class="puntos">⋮⋮</span>
+    <h2>Carga de técnicos</h2>
+    <span class="toggle">
+      <button id="tgPed"><span class="p">●</span>Pedidos</button>
+      <button id="tgTot" class="on"><span class="t">●</span>Total</button>
+    </span>
+    <span style="flex:1"></span>
+    <button class="icono" id="btnMin" title="Minimizar">–</button>
+  </div>
+  <div class="lista"><ul id="filas"></ul></div>
+</section>
+<div class="pastilla" id="pastilla" title="Abrir el panel de carga">Carga <span class="mini" id="mini"></span><span id="altas" style="font-size:11px;color:#C62828"></span></div>
+<div class="burbuja" id="burbuja"></div>
+
+<div class="velo" id="velo">
+  <div class="dialogo" role="dialog" aria-modal="true">
+    <h3 id="dlgTit"></h3>
+    <div id="dlgTxt"></div>
+    <div class="bot"><button class="btn-sec" id="dlgNo">Cancelar</button><button class="btn-pri" id="dlgSi">Guardar y recalcular</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ───────────────────────── Datos inventados ─────────────────────────
+// nivel = puntos por jornada de 8 h en 6 meses (horario laboral); jor = jornadas en 6 meses; horas = jornada de hoy (jueves)
+const TECNICOS = [
+  { id: 1, n: 'Ana',   g: 'Reparación', nivel: 14.3, jor: 118, horas: 8, ritmo: 1.08, cola: 0.75, ped: .7, mes: 15.1, mesAnt: 14.6, sem: 15.6, semAnt: 14.9, extra: 0 },
+  { id: 2, n: 'Bruno', g: 'Reparación', nivel: 15.4, jor: 121, horas: 8, ritmo: 0.92, cola: 0.62, ped: .5, mes: 15.2, mesAnt: 15.9, sem: 14.7, semAnt: 15.8, extra: 3.5 },
+  { id: 3, n: 'Carla', g: 'Reparación', nivel: 16.0, jor: 96,  horas: 6, ritmo: 1.02, cola: 0.95,  ped: .6, mes: 16.9, mesAnt: 16.2, sem: 17.2, semAnt: 16.4, extra: 0, reducida: '8:30 a 14:30' },
+  { id: 4, n: 'Dani',  g: 'Reparación', nivel: 16.9, jor: 117, horas: 8, ritmo: 1.0,  cola: 0.55, ped: .4, mes: 17.0, mesAnt: 16.8, sem: 17.6, semAnt: 16.6, extra: 0 },
+  { id: 5, n: 'Elena', g: 'Reparación', nivel: 17.5, jor: 120, horas: 8, ritmo: 1.12, cola: 1.15,  ped: .8, mes: 18.3, mesAnt: 17.9, sem: 18.6, semAnt: 18.1, extra: 6 },
+  { id: 6, n: 'Fran',  g: 'Reparación', nivel: 18.0, jor: 119, horas: 8, ritmo: 0.95, cola: 0.8,  ped: .5, mes: 17.6, mesAnt: 18.4, sem: 17.1, semAnt: 18.2, extra: 0 },
+  { id: 7, n: 'Gael',  g: 'Reparación', nivel: 18.4, jor: 115, horas: 8, ritmo: 1.05, cola: 0.9, ped: .6, mes: 18.9, mesAnt: 18.5, sem: 19.3, semAnt: 18.8, extra: 0 },
+  { id: 8, n: 'Hugo',  g: 'Reparación', nivel: 20.2, jor: 122, horas: 8, ritmo: 0.98, cola: 1.0, ped: .5, mes: 20.0, mesAnt: 20.4, sem: 19.8, semAnt: 20.6, extra: 2 },
+  { id: 9, n: 'Nora',  g: 'Reparación', nivel: null, jor: 12,  horas: 8, ritmo: 0.9,  cola: 0.7,  ped: .3, mes: 13.1, mesAnt: null, sem: 13.8, semAnt: 12.9, extra: 0 },
+  { id: 10, n: 'Irene', g: 'Cristal',   nivel: 15.8, jor: 110, horas: 8, ritmo: 1.0,  cola: 0.85,  ped: .2, mes: 16.1, mesAnt: 15.7, sem: 16.4, semAnt: 15.5, extra: 0 },
+  { id: 11, n: 'Jon',   g: 'Cristal',   nivel: 17.0, jor: 104, horas: 8, ritmo: 1.06, cola: 1.05,  ped: .2, mes: 17.4, mesAnt: 17.1, sem: 17.9, semAnt: 17.0, extra: 0 },
+  { id: 12, n: 'Lucas', g: 'Cristal',   nivel: 18.4, jor: 38,  horas: 8, ritmo: 1.0,  cola: 0.6,  ped: .2, mes: 18.6, mesAnt: 18.2, sem: 18.8, semAnt: 18.3, extra: 0 },
+  { id: 13, n: 'Mar',   g: 'Posventa',  nivel: 6.5,  jor: 112, horas: 8, ritmo: 1.0,  cola: 0.5,  ped: .9, mes: 6.8,  mesAnt: 6.3,  sem: 7.0,  semAnt: 6.6,  extra: 0 },
+]
+const USUARIOS = [
+  { n: 'Ana', u: 'ana', roles: ['TECNICO'], tec: 1 }, { n: 'Bruno', u: 'bruno', roles: ['TECNICO'], tec: 2 },
+  { n: 'Carla', u: 'carla', roles: ['TECNICO'], tec: 3 }, { n: 'Hugo', u: 'hugo', roles: ['TECNICO', 'LOGISTICA'], tec: 8 },
+  { n: 'Irene', u: 'irene', roles: ['TECNICO'], tec: 10 }, { n: 'Mar', u: 'mar', roles: ['TECNICO'], tec: 13 },
+  { n: 'Paula', u: 'paula', roles: ['LOGISTICA'] }, { n: 'Raúl', u: 'raul', roles: ['RENDIMIENTO'] },
+  { n: 'Sara', u: 'sara', roles: ['LOGISTICA', 'RENDIMIENTO'] },
+]
+
+// Tabla exacta por fila. auto = lo que calcula el ERP (minutos medidos en 13 semanas / 15); null = no se puede medir por tiempo
+// (siempre a mano, arranca con la v7). man = valor puesto a mano (manda hasta que se quita con «×»). min/casos = la medición.
+const PUNTOS = [
+  { k: 'chasis', n: 'Chasis', auto: 3.07, man: null, min: 46, casos: 612, p: true, r: 'SKU <code>cha…</code>' },
+  { k: 'pantalla', n: 'Pantalla (también «ic»)', auto: 1.47, man: null, min: 22, casos: 188, p: true, r: 'SKU <code>lcd…</code>' },
+  { k: 'puerto', n: 'Puerto de carga', auto: 1.5, man: null, min: null, casos: 21, p: true, r: 'texto de «otro» con <code>puerto</code> o <code>flex de carga</code>' },
+  { k: 'bateria', n: 'Batería', auto: 1.0, man: null, min: 15, casos: 2310, p: true, r: 'SKU <code>bat…</code>' },
+  { k: 'tapa', n: 'Tapa trasera', auto: 1.0, man: null, min: null, casos: 27, p: true, r: 'SKU <code>tapa…</code> o texto <code>tapa</code>' },
+  { k: 'faceid', n: 'Face ID / Digitalizador', auto: 1.0, man: null, min: null, casos: 4, p: true, r: 'texto de «otro»' },
+  { k: 'camara', n: 'Cámara', auto: 0.7, man: null, min: null, casos: 19, p: true, r: 'SKU <code>cam…</code> o texto <code>cam</code> + <code>frontal</code>/<code>lente</code>' },
+  { k: 'glass', n: 'Glass', auto: null, man: 0.625, p: false, r: 'SKU <code>g…</code>' },
+  { k: 'marco', n: 'Marco', auto: null, man: 0.625, p: false, r: 'SKU <code>mc…</code>' },
+  { k: 'pulido', n: 'Pulido', auto: 0.8, man: null, min: 12, casos: 241, p: false, r: 'asignación de pulido' },
+  { k: 'otro', n: 'Otro (lavado, altavoz, botonera…)', auto: 1.2, man: 0.75, min: 18, casos: 402, p: false, r: 'cualquier otro texto de «otro»' },
+  { k: 'abrir', n: 'Abrir', auto: 0.37, man: null, min: 5.5, casos: 960, p: false, r: 'texto que empieza por <code>abr</code>/<code>abi</code>' },
+  { k: 'cerrar', n: 'Cerrar', auto: 0.37, man: null, min: 5.5, casos: 960, p: false, r: 'texto que empieza por <code>cerr</code>' },
+  { k: 'laser', n: 'Máquina láser', auto: null, man: 0.25, p: false, r: 'texto con <code>laser</code>' },
+  { k: 'nota', n: 'Nota (rota, cedida…)', auto: null, man: 0, p: false, r: 'texto con <code>rota</code> o <code>cedida</code>' },
+]
+const ef = (x) => x.man ?? x.auto
+const REGLAS = { secundaria: 0.5, batChasis: 0.25, topeOtro: 1.5, tope: 4, dias: 3 }
+// Tabla estimada por asignación: auto = media real de 6 meses (cada noche); man = puesto a mano.
+const ESTIMACION = [
+  { k: 'normal', n: 'Reparación normal', auto: 1.14, man: null, tel: 7162 },
+  { k: 'chasis', n: 'Reparación con chasis', auto: 3.41, man: null, tel: 2124 },
+  { k: 'glass', n: 'Glass', auto: 1.71, man: 1.43, tel: 3075 },
+  { k: 'pulido', n: 'Pulido', auto: 0.75, man: null, tel: 768 },
+]
+const OBJ = { pesoMedia: 10, pesoMejor: 20, minMejor: 40, minObjetivo: 20 }
+const REGISTRO = [
+  { q: 'Admin', c: '17/12/2026 09:15', t: 'Glass (estimación): automático 1,71 → a mano 1,43' },
+  { q: 'Admin', c: '17/12/2026 09:10', t: 'Otro: automático 1,2 → a mano 0,75 (se mide 18 min, pero es lo más fácil de inflar)' },
+  { q: 'Admin', c: '17/12/2026 08:02', t: 'Cálculo inicial de las dos tablas y recálculo del historial (despliegue)' },
+]
+
+// ───────────────────────── Estado ─────────────────────────
+let rol = 'RENDIMIENTO', hora = 0.55, alcance = 'total', vista = 'rendimiento', pestana = 'tecnicos', minim = false
+const abiertos = new Set()
+const fmt = (x, d = 1) => x == null ? '—' : x.toFixed(d).replace('.', ',')
+const fmtP = (x) => (Math.round(x * 1000) / 1000).toString().replace('.', ',')
+const puedeVer = () => rol === 'RENDIMIENTO' || rol === 'ADMIN'
+const $ = (id) => document.getElementById(id)
+
+// ───────────────────────── Cálculos ─────────────────────────
+function mediana(xs) { const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 }
+const MEDIANA_TALLER = mediana(TECNICOS.filter(t => t.nivel != null && t.g !== 'Posventa').map(t => t.nivel))
+const nivelDe = (t) => t.nivel ?? MEDIANA_TALLER
+
+/** Objetivo del mes: nivel + pesoMedia % de lo que falta a la media del resto del grupo + pesoMejor % de lo que falta al mejor. */
+function objetivoDe(t) {
+  if (t.g === 'Posventa' || t.nivel == null || t.jor < OBJ.minObjetivo) return null
+  const resto = TECNICOS.filter(x => x.g === t.g && x.id !== t.id && x.nivel != null && x.jor >= OBJ.minObjetivo)
+  if (!resto.length) return { obj: t.nivel, media: null, mejor: null }
+  const media = resto.reduce((s, x) => s + x.nivel, 0) / resto.length
+  const candidatos = resto.filter(x => x.jor >= OBJ.minMejor)
+  const mejorT = candidatos.reduce((a, x) => (!a || x.nivel > a.nivel ? x : a), null)
+  const mejor = mejorT ? mejorT.nivel : null
+  let obj = t.nivel
+  if (media > t.nivel) obj += OBJ.pesoMedia / 100 * (media - t.nivel)
+  if (mejor != null && mejor > t.nivel) obj += OBJ.pesoMejor / 100 * (mejor - t.nivel)
+  return { obj, media, mejor, mejorN: mejorT ? mejorT.n : null }
+}
+function refGrupo(g) {
+  const xs = TECNICOS.filter(x => x.g === g && x.nivel != null && x.jor >= OBJ.minObjetivo)
+  const media = xs.reduce((s, x) => s + x.nivel, 0) / xs.length
+  const cand = xs.filter(x => x.jor >= OBJ.minMejor)
+  const mejor = cand.reduce((a, x) => (!a || x.nivel > a.nivel ? x : a), null)
+  return { media, mejor }
+}
+
+/** Carga de hoy de un técnico en puntos: cien = su 100 % del día; hecho avanza con la hora; la de arriba nunca baja de la verde. */
+function cargaDe(t) {
+  const cien = nivelDe(t) * t.horas / 8
+  const f = alcance === 'pedidos' ? t.ped : 1
+  const hecho = cien * hora * t.ritmo * f
+  const asignado = cien * t.cola * f
+  const pendiente = Math.max(asignado - hecho, 0) + (hora < 1 ? 0 : 0)
+  const total = hecho + pendiente
+  const o = objetivoDe(t)
+  return { cien, hecho, pendiente, pctTotal: total / cien * 100, pctHecho: hecho / cien * 100, objDia: o ? o.obj * t.horas / 8 : null }
+}
+const nivelCarga = (p) => p >= 90 ? 'alta' : p >= 70 ? 'media' : 'baja'
+const COLOR = { alta: 'var(--alta)', media: 'var(--media)', baja: 'var(--baja)' }
+const COLOR_T = { alta: 'var(--alta-t)', media: 'var(--media-t)', baja: 'var(--baja-t)' }
+
+/** v7: abrir/cerrar solo sin otro trabajo; principales: la mayor entera y el resto a la mitad (bat/tapa con chasis +0,25);
+ *  «otro» con tope; tope total por teléfono. Devuelve el total y el desglose línea a línea. */
+function puntuar(lista) {
+  const val = (k) => ef(PUNTOS.find(p => p.k === k))
+  const esPrin = (k) => PUNTOS.find(p => p.k === k).p
+  const L = lista.map(k => ({ k, v: val(k), nota: '' }))
+  const hayOtroTrabajo = L.some(x => !['abrir', 'cerrar', 'laser', 'nota'].includes(x.k) && x.v > 0)
+  L.filter(x => x.k === 'abrir' || x.k === 'cerrar').forEach(x => { if (hayOtroTrabajo) { x.v = 0; x.nota = 'incluido en el trabajo principal' } })
+  const prin = L.filter(x => esPrin(x.k) && x.v > 0).sort((a, b) => b.v - a.v)
+  if (prin.length > 1) {
+    const top = prin[0]; top.nota = 'principal: entera'
+    prin.slice(1).forEach(x => {
+      if ((x.k === 'bateria' || x.k === 'tapa') && top.k === 'chasis') { x.v = REGLAS.batChasis; x.nota = 'con chasis: +' + fmtP(REGLAS.batChasis) }
+      else { x.v = x.v * REGLAS.secundaria; x.nota = 'secundaria: al ' + Math.round(REGLAS.secundaria * 100) + ' %' }
+    })
+  }
+  const otros = L.filter(x => x.k === 'otro')
+  const so = otros.reduce((s, x) => s + x.v, 0)
+  if (so > REGLAS.topeOtro) otros.forEach(x => { x.v = x.v * REGLAS.topeOtro / so; x.nota = '«otro» con tope ' + fmtP(REGLAS.topeOtro) })
+  let tot = L.reduce((s, x) => s + x.v, 0)
+  let topado = false
+  if (tot > REGLAS.tope) { L.forEach(x => { x.v = x.v * REGLAS.tope / tot }); tot = REGLAS.tope; topado = true }
+  return { tot, L, topado }
+}
+
+// ───────────────────────── Navegación ─────────────────────────
+function pintarNav() {
+  const it = (id, t, extra = '') => `<button class="it ${vista === id ? 'on' : ''}" data-v="${id}">${t}${extra}</button>`
+  let h = `<div class="sec">REPARACIONES</div>${it('asignaciones', 'Asignaciones')}${it('pendientes', 'Pendientes')}`
+  h += `<div class="sec">STOCK</div>${it('stock', 'Stock actual')}`
+  h += `<div class="sec">ESTADÍSTICAS</div>`
+  if (puedeVer()) h += it('rendimiento', 'Rendimiento', '<span class="nuevo">nuevo</span>')
+  else h += it('placeholder', 'Rendimiento')
+  if (rol === 'ADMIN') h += `<div class="sec">GESTIÓN</div>${it('usuarios', 'Usuarios')}${it('logs', 'Logs')}`
+  $('nav').innerHTML = h
+  $('nav').querySelectorAll('.it').forEach(b => b.onclick = () => { vista = b.dataset.v; pintarTodo() })
+}
+
+function pintarMain() {
+  const m = $('main')
+  if (vista === 'rendimiento' && puedeVer()) return pintarRendimiento(m)
+  if (vista === 'usuarios' && rol === 'ADMIN') return pintarUsuarios(m)
+  const textos = {
+    asignaciones: ['Asignaciones', 'Pantalla de siempre (sin cambios en esta versión). El panel de carga flota encima.'],
+    pendientes: ['Pendientes', 'Sin cambios. La etiqueta «Por cerrar» sigue saliendo como aviso.'],
+    stock: ['Stock actual', 'Sin cambios.'],
+    placeholder: ['Estadísticas', 'Pendiente de migrar (como hoy). Sin el rol RENDIMIENTO no se ve la vista de puntos.'],
+    logs: ['Logs', 'Sin cambios.'],
+  }
+  const [t, p] = textos[vista] || textos.asignaciones
+  m.innerHTML = `<div class="vacia"><h1>${t}</h1><p>${p}</p></div>`
+}
+
+// ───────────────────────── Vista Rendimiento ─────────────────────────
+const PESTANAS = [['tecnicos', 'Técnicos'], ['puntos', 'Puntos por fila'], ['estimacion', 'Estimación por asignación'], ['objetivos', 'Objetivos']]
+function pintarRendimiento(m) {
+  m.innerHTML = `
+    <div class="cab">
+      <div class="tit"><span class="logo2"></span><div><h1>Rendimiento</h1>
+        <p>Puntos por jornada de 8 h, solo horario laboral · objetivos fijados el 01/12 · datos inventados</p></div></div>
+      <div class="pestanas">${PESTANAS.map(([k, t]) => `<button data-p="${k}" class="${pestana === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div class="pestanas-movil"><select id="selPest">${PESTANAS.map(([k, t]) => `<option value="${k}" ${pestana === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+    </div>
+    <div class="zona" id="zona"></div>`
+  m.querySelectorAll('.pestanas button').forEach(b => b.onclick = () => { pestana = b.dataset.p; pintarMain() })
+  $('selPest').onchange = (e) => { pestana = e.target.value; pintarMain() }
+  const z = $('zona')
+  if (pestana === 'tecnicos') pintarTecnicos(z)
+  if (pestana === 'puntos') pintarPuntos(z)
+  if (pestana === 'estimacion') pintarEstimacion(z)
+  if (pestana === 'objetivos') pintarObjetivos(z)
+}
+
+function claseFrente(v, t) {
+  const o = objetivoDe(t)
+  if (v == null) return 'na'
+  if (!o) return 'na'
+  if (v >= o.obj) return 'ok'
+  if (v >= t.nivel) return 'cerca'
+  return 'lejos'
+}
+function flecha(a, b) {
+  if (a == null || b == null) return ''
+  const d = a - b
+  if (Math.abs(d) < 0.15) return `<span class="fl igual">=</span>`
+  return d > 0 ? `<span class="fl sube">▲ ${fmt(d)}</span>` : `<span class="fl baja">▼ ${fmt(-d)}</span>`
+}
+function celda(v, t, ant) {
+  const c = claseFrente(v, t)
+  return `<td><span class="cifra ${c}">${fmt(v)}</span> ${flecha(v, ant)}</td>`
+}
+
+function pintarTecnicos(z) {
+  const grupos = ['Reparación', 'Cristal', 'Posventa']
+  let h = `<div class="leyenda"><span><span class="cifra ok">18,6</span> llega a su objetivo</span>
+    <span><span class="cifra cerca">17,2</span> por encima de su nivel, sin llegar al objetivo</span>
+    <span><span class="cifra lejos">14,9</span> por debajo de su nivel</span><span>▲▼ frente al periodo anterior</span></div>`
+  for (const g of grupos) {
+    const ts = TECNICOS.filter(t => t.g === g)
+    let ref = ''
+    if (g !== 'Posventa') { const r = refGrupo(g); ref = `<span class="ref">media ${fmt(r.media)} · mejor ${fmt(r.mejor?.nivel)} (${r.mejor?.n})</span>` }
+    else ref = `<span class="ref">sin objetivo · no cuenta en medias ni mejor</span>`
+    h += `<div class="tarjeta"><h2>${g} ${ref}</h2><div class="desliza"><table>
+      <thead><tr><th>Técnico</th><th title="Su 100 %: puntos por jornada de 8 h en 6 meses">Nivel (6 meses)</th><th>Objetivo del mes</th>
+      <th>Este mes</th><th>Mes anterior</th><th>Esta semana</th><th>Semana anterior</th><th title="Horas extra del mes: no cuentan para nivel ni objetivo">Horas extra (mes)</th></tr></thead><tbody>`
+    for (const t of ts) {
+      const o = objetivoDe(t)
+      const chips = (t.nivel == null ? `<span class="chip nuevo">${t.jor} jornadas · usa la mediana</span>` : '')
+        + (t.reducida ? `<span class="chip red">jornada ${t.reducida}</span>` : '')
+        + (t.jor < OBJ.minMejor && t.nivel != null && g !== 'Posventa' ? `<span class="chip nuevo">${t.jor} jornadas: no puede ser «el mejor»</span>` : '')
+      h += `<tr><td class="nom" data-t="${t.id}"><span class="flecha-det">${abiertos.has(t.id) ? '▼' : '▶'}</span>${t.n}${chips}</td>
+        <td class="nivel">${t.nivel == null ? fmt(MEDIANA_TALLER) + '*' : fmt(t.nivel)}</td>
+        <td class="obj">${o ? fmt(o.obj) : '<span class="no">—</span>'}</td>
+        ${celda(t.mes, t, t.mesAnt)}${celda(t.mesAnt, t, null)}${celda(t.sem, t, t.semAnt)}${celda(t.semAnt, t, null)}
+        <td class="extra">${t.extra ? fmt(t.extra) + ' h' : '—'}</td></tr>`
+      if (abiertos.has(t.id)) h += `<tr class="det"><td colspan="8">${detalle(t, o)}</td></tr>`
+    }
+    h += `</tbody></table></div></div>`
+  }
+  h += `<p class="leyenda">* Con menos de ${OBJ.minObjetivo} jornadas en 6 meses, su 100 % es la mediana del taller (${fmt(MEDIANA_TALLER)}) y no tiene objetivo todavía.</p>`
+  z.innerHTML = h
+  z.querySelectorAll('td.nom').forEach(td => td.onclick = () => { const id = +td.dataset.t; abiertos.has(id) ? abiertos.delete(id) : abiertos.add(id); pintarMain() })
+}
+function detalle(t, o) {
+  if (t.g === 'Posventa') return `<b>Posventa</b>: tiene su 100 % (${fmt(t.nivel)}) para la carga, pero no objetivo ni entra en medias.`
+  if (!o) return `<b>Sin objetivo todavía</b>: ${t.jor} jornadas en 6 meses (hacen falta ${OBJ.minObjetivo}). Su 100 % en la carga es la mediana del taller.`
+  const partes = [`su nivel <b>${fmt(t.nivel)}</b>`]
+  if (o.media > t.nivel) partes.push(`${OBJ.pesoMedia} % de lo que le falta a la media del resto (${fmt(o.media)} − ${fmt(t.nivel)})`)
+  else partes.push(`está por encima de la media del resto (${fmt(o.media)}): sin empuje hacia la media`)
+  if (o.mejor != null && o.mejor > t.nivel) partes.push(`${OBJ.pesoMejor} % de lo que le falta al mejor, ${o.mejorN} (${fmt(o.mejor)} − ${fmt(t.nivel)})`)
+  else partes.push(`es el mejor de su grupo: mantiene su nivel`)
+  return `<b>Objetivo de diciembre = ${fmt(o.obj, 2)}</b> = ${partes.join(' + ')}. Fijado el 01/12; no cambia en el mes aunque mejore.
+    <br>Puntos de este mes por tipo: reparación ${fmt(t.mes * 0.62)} · chasis ${fmt(t.mes * 0.24)} · pulido ${fmt(t.mes * 0.06)} · abrir/cerrar ${fmt(t.mes * 0.08)} (por jornada).`
+}
+
+let pend = {}  // cambios sin guardar: número = a mano; 'auto' = quitar lo puesto a mano
+/** Celda de valor como la reserva de IMEI: lo del ERP en tenue (placeholder); lo puesto a mano en negro con «×» para volver al ERP. */
+function celdaValor(x, clave) {
+  const p = pend[clave]
+  const man = p === 'auto' ? null : (p ?? x.man)
+  const cambiado = p !== undefined
+  const quitar = man != null && x.auto != null
+    ? `<button class="quitar" data-quitar="${clave}" title="Quitar el valor a mano: vuelve al del ERP (${fmtP(x.auto)})">×</button>` : ''
+  const erp = man != null && x.auto != null ? `<span class="erp">ERP ${fmtP(x.auto)}</span>` : ''
+  const desv = man != null && x.auto != null && man > 0 && Math.abs(x.auto - man) / man > 0.15
+    ? `<span class="desvio" title="Lo que calcula el ERP se separa más de un 15 % de lo puesto a mano">±${Math.round(Math.abs(x.auto - man) / man * 100)} %</span>` : ''
+  return `<span class="celda-valor"><input class="num ${man != null ? 'manual' : 'auto'} ${cambiado ? 'cambiado' : ''}" data-v="${clave}"
+    value="${man != null ? fmtP(man) : ''}" placeholder="${x.auto != null ? fmtP(x.auto) : ''}" inputmode="decimal"
+    title="${man != null ? 'Puesto a mano' : 'Lo calcula el ERP: escribe para fijarlo a mano'}">${quitar}${erp}${desv}</span>`
+}
+function enlazarCeldas(z, buscar, alGuardar, tituloDlg, textoDlg) {
+  z.querySelectorAll('input[data-v]').forEach(inp => inp.onchange = () => {
+    const k = inp.dataset.v; const x = buscar(k)
+    const t = inp.value.trim()
+    if (t === '') {
+      if (x.auto == null) return pintarMain()
+      if (x.man != null) pend[k] = 'auto'; else delete pend[k]
+      return pintarMain()
+    }
+    const v = parseFloat(t.replace(',', '.'))
+    if (isNaN(v) || v < 0) return pintarMain()
+    if (v === x.man) delete pend[k]; else pend[k] = v
+    pintarMain()
+  })
+  z.querySelectorAll('[data-quitar]').forEach(b => b.onclick = () => { const k = b.dataset.quitar; const x = buscar(k); if (x.man != null) pend[k] = 'auto'; else delete pend[k]; pintarMain() })
+  const guardar = z.querySelector('.btnGuardarT'), deshacer = z.querySelector('.btnDeshacerT')
+  if (deshacer) deshacer.onclick = () => { pend = {}; pintarMain() }
+  if (guardar) guardar.onclick = () => {
+    const lineas = Object.entries(pend).map(([k, v]) => {
+      if (k.startsWith('regla:')) { const r = k.slice(6); const antes = r === 'secundaria' ? REGLAS[r] * 100 : REGLAS[r]; return `regla «${r}»: ${fmtP(antes)} → ${fmtP(v)}` }
+      const x = buscar(k); const antes = x.man != null ? `a mano ${fmtP(x.man)}` : `automático ${fmtP(x.auto)}`
+      return v === 'auto' ? `${x.n}: ${antes} → automático ${fmtP(x.auto)}` : `${x.n}: ${antes} → a mano ${fmtP(v)}`
+    })
+    dialogo(tituloDlg, `<p>Cambios:</p><p><b>${lineas.join('<br>')}</b></p>${textoDlg}`, () => {
+      Object.entries(pend).forEach(([k, v]) => {
+        if (k.startsWith('regla:')) { const r = k.slice(6); REGLAS[r] = r === 'secundaria' ? v / 100 : v }
+        else buscar(k).man = v === 'auto' ? null : v
+      })
+      REGISTRO.unshift({ q: rol === 'ADMIN' ? 'Admin' : 'Raúl', c: '17/12/2026 ' + new Date().toTimeString().slice(0, 5), t: lineas.join(' · ') })
+      pend = {}; alGuardar(); pintarMain(); pintarPanel()
+    })
+  }
+}
+const pieGuardar = (aviso) => `<div class="pie"><span class="aviso">${aviso}</span>
+  <button class="btn-sec btnDeshacerT" ${Object.keys(pend).length ? '' : 'disabled'}>Deshacer</button>
+  <button class="btn-pri btnGuardarT" ${Object.keys(pend).length ? '' : 'disabled'}>Guardar</button></div>`
+const leyendaValores = (cuando) => `<p class="nota leyenda-v"><span class="muestra auto">1,47</span> lo calcula el ERP (${cuando}) ·
+  <span class="muestra manual">0,75</span> puesto a mano: se queda fijo hasta que se pulsa <b>×</b> · escribe en una celda para fijarla</p>`
+
+function pintarPuntos(z) {
+  let h = `<div class="tarjeta"><h2>Lo que vale cada fila <span class="ref">1 punto = 15 min de trabajo estándar · medido en las últimas 13 semanas</span></h2>
+    ${leyendaValores('el día 1 de cada mes; próximo: 01/01/2027')}
+    <div class="desliza"><table><thead><tr><th>Pieza o acción</th><th style="text-align:left">Puntos</th><th>Medido</th><th>Principal</th><th style="text-align:left">Cómo la reconoce el ERP</th></tr></thead><tbody>`
+  for (const p of PUNTOS) {
+    const medido = p.auto == null ? '<span class="no">no se mide por tiempo</span>'
+      : p.min == null ? `<span class="no">pocos casos (${p.casos}): se queda ${fmtP(p.auto)}</span>`
+      : `${fmtP(p.min)} min · ${p.casos.toLocaleString('es-ES')} casos`
+    h += `<tr><td>${p.n}</td><td style="text-align:left">${celdaValor(p, p.k)}</td><td class="extra">${medido}</td>
+      <td>${p.p ? '<span class="si">sí</span>' : '<span class="no">no</span>'}</td><td class="reconoce">${p.r}</td></tr>`
+  }
+  h += `</tbody></table></div>${pieGuardar('Al guardar se recalcula <b>todo el historial</b>: el 100 % y el objetivo de cada técnico pueden cambiar.')}</div>`
+  h += `<div class="dos">
+    <div class="tarjeta"><h2>Reglas cuando un teléfono lleva varias cosas <span class="ref">siempre a mano</span></h2><div class="reglas">
+      ${regla('La principal (la de más puntos) cuenta entera; las demás principales al', 'secundaria', REGLAS.secundaria * 100, '%')}
+      ${regla('Batería o tapa junto a un chasis suman', 'batChasis', REGLAS.batChasis, 'pts')}
+      ${regla('Los «otro» de un teléfono suman como mucho', 'topeOtro', REGLAS.topeOtro, 'pts')}
+      ${regla('Un teléfono suma como mucho', 'tope', REGLAS.tope, 'pts')}
+      ${regla('Mismo técnico e IMEI con hasta este hueco = una reparación', 'dias', REGLAS.dias, 'días')}
+      <div class="regla"><span style="color:#586376">Abrir y cerrar solo puntúan si en esa reparación no hay otro trabajo con puntos (el láser no cuenta como otro trabajo).</span></div>
+    </div></div>
+    <div class="tarjeta"><h2>Calculadora <span class="ref">pulsa piezas para ver cuánto vale un teléfono</span></h2><div class="calc">
+      <div class="piezas">${PUNTOS.filter(p => p.k !== 'pulido').map(p => `<button data-add="${p.k}">+ ${p.n.replace(/ \(.*\)/, '')}</button>`).join('')}</div>
+      <div class="elegidas" id="elegidas"></div><div class="res" id="res"></div>
+    </div></div></div>`
+  h += `<div class="tarjeta"><h2>Registro de cambios</h2><div class="registro">${REGISTRO.map(r => `<div><b>${r.c}</b> · ${r.q} · ${r.t}</div>`).join('')}</div></div>`
+  z.innerHTML = h
+  z.querySelectorAll('input.num[data-r]').forEach(inp => inp.onchange = () => {
+    const v = parseFloat(inp.value.replace(',', '.')); if (isNaN(v) || v < 0) return pintarMain()
+    pend['regla:' + inp.dataset.r] = v; pintarMain()
+  })
+  enlazarCeldas(z, (k) => PUNTOS.find(x => x.k === k), () => toast('Tabla guardada. Historial recalculado (2,1 s).'), '¿Guardar la tabla de puntos?',
+    '<p>Se recalculan todos los puntos del historial. El 100 % y el objetivo de cada técnico se recalculan al momento; el panel de carga lo refleja en la siguiente actualización.</p>')
+  window.__eleg = window.__eleg || ['pantalla', 'bateria']
+  pintarCalc()
+  z.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { window.__eleg.push(b.dataset.add); pintarCalc() })
+}
+function regla(t, k, v, u) {
+  const pv = pend['regla:' + k]
+  return `<div class="regla"><span>${t}</span><input class="num ${pv != null ? 'cambiado' : ''}" data-r="${k}" value="${fmtP(pv ?? v)}"> <b style="width:30px;color:#586376">${u}</b></div>`
+}
+function pintarCalc() {
+  const el = window.__eleg
+  const nom = (k) => PUNTOS.find(p => p.k === k).n.replace(/ \(.*\)/, '')
+  $('elegidas').innerHTML = el.length ? el.map((k, i) => `<span>${nom(k)}<button data-q="${i}" title="Quitar">×</button></span>`).join('') : '<i style="color:#8A94A6">Sin piezas</i>'
+  $('elegidas').querySelectorAll('[data-q]').forEach(b => b.onclick = () => { el.splice(+b.dataset.q, 1); pintarCalc() })
+  if (!el.length) { $('res').innerHTML = ''; return }
+  const r = puntuar(el)
+  $('res').innerHTML = r.L.map(x => `${nom(x.k)}: <b>${fmtP(Math.round(x.v * 1000) / 1000)}</b>${x.nota ? ' · ' + x.nota : ''}`).join('<br>')
+    + (r.topado ? `<br><i>Pasaba de ${fmtP(REGLAS.tope)}: todo reducido en proporción.</i>` : '')
+    + `<br>Total del teléfono: <b class="total">${fmtP(Math.round(r.tot * 1000) / 1000)}</b>`
+}
+
+function pintarEstimacion(z) {
+  let h = `<div class="tarjeta"><h2>Lo que se espera de una asignación abierta (barra de arriba) <span class="ref">media real de 6 meses</span></h2>
+    ${leyendaValores('cada noche')}
+    <p class="nota">Mientras la asignación está abierta cuenta lo mayor entre este valor y lo que ya lleva hecho; al cerrarla, solo lo hecho. En espera de pieza: 0. «Por cerrar» no cambia nada.</p>
+    <div class="desliza"><table><thead><tr><th>Tipo de asignación</th><th style="text-align:left">Puntos</th><th>Teléfonos (6 meses)</th></tr></thead><tbody>`
+  for (const e of ESTIMACION) h += `<tr><td>${e.n}</td><td style="text-align:left">${celdaValor(e, e.k)}</td><td>${e.tel.toLocaleString('es-ES')}</td></tr>`
+  h += `</tbody></table></div>${pieGuardar('Cambiarla no recalcula el historial: solo cambia lo pendiente de hoy en adelante.')}</div>`
+  z.innerHTML = h
+  enlazarCeldas(z, (k) => ESTIMACION.find(x => x.k === k), () => toast('Estimación guardada.'), '¿Guardar la estimación?',
+    '<p>Solo cambia lo pendiente de las asignaciones abiertas; el historial no se toca.</p>')
+}
+
+function pintarObjetivos(z) {
+  let h = `<div class="tarjeta"><h2>Cómo se fija el objetivo de cada mes <span class="ref">el día 1, con sus últimos 6 meses en horario laboral</span></h2>
+    <div class="reglas">
+      <div class="regla"><span>Empuje hacia la media del resto de su grupo (solo si está por debajo)</span><input class="num" id="oMed" value="${OBJ.pesoMedia}"> <b style="width:30px;color:#586376">%</b></div>
+      <div class="regla"><span>Empuje hacia el mejor de su grupo</span><input class="num" id="oMej" value="${OBJ.pesoMejor}"> <b style="width:30px;color:#586376">%</b></div>
+      <div class="regla"><span>Jornadas mínimas (6 meses) para poder ser «el mejor»</span><input class="num" id="oMinM" value="${OBJ.minMejor}"> <b style="width:30px;color:#586376"></b></div>
+      <div class="regla"><span>Jornadas mínimas para tener objetivo (si no, su 100 % es la mediana del taller)</span><input class="num" id="oMinO" value="${OBJ.minObjetivo}"> <b style="width:30px;color:#586376"></b></div>
+      <div class="regla"><span style="color:#586376">objetivo = nivel + empuje a la media × (media − nivel) + empuje al mejor × (mejor − nivel). Las horas extra no cuentan.</span></div>
+    </div>
+    <div class="pie"><span class="aviso">Los cambios se aplican el próximo día 1 (el objetivo del mes en curso no se mueve).</span><button class="btn-pri" id="btnGuardarO">Guardar</button></div></div>
+    <div class="tarjeta"><h2>Con estos valores, el objetivo de cada uno sería</h2><div class="prev" id="prev"></div></div>`
+  z.innerHTML = h
+  const prev = () => {
+    $('prev').innerHTML = TECNICOS.filter(t => t.g !== 'Posventa').map(t => { const o = objetivoDe(t); return `<span>${t.n}: <b>${o ? fmt(o.obj) : '—'}</b> ${o ? `(+${fmt((o.obj / t.nivel - 1) * 100)} %)` : ''}</span>` }).join('')
+  }
+  ;['oMed', 'oMej', 'oMinM', 'oMinO'].forEach(id => $(id).oninput = () => {
+    const n = (x) => parseFloat($(x).value.replace(',', '.')) || 0
+    OBJ.pesoMedia = n('oMed'); OBJ.pesoMejor = n('oMej'); OBJ.minMejor = n('oMinM'); OBJ.minObjetivo = n('oMinO'); prev()
+  })
+  $('btnGuardarO').onclick = () => toast('Guardado: se aplica el 01/01/2027.')
+  prev()
+}
+
+// ───────────────────────── Gestión › Usuarios (solo admin) ─────────────────────────
+function pintarUsuarios(m) {
+  let h = `<div class="cab"><div class="tit"><span class="logo2"></span><div><h1>Usuarios</h1><p>Solo lo que cambia: el rol RENDIMIENTO y el grupo del técnico</p></div></div></div>
+    <div class="zona"><div class="tarjeta"><div class="desliza"><table><thead><tr><th>Nombre</th><th style="text-align:left">Roles</th><th style="text-align:left">Grupo (técnicos)</th></tr></thead><tbody>`
+  USUARIOS.forEach((u, i) => {
+    const tec = u.roles.includes('TECNICO')
+    const t = TECNICOS.find(x => x.id === u.tec)
+    h += `<tr><td class="nom" style="cursor:default">${u.n}</td><td style="text-align:left"><span class="casillas">
+      ${['TECNICO', 'LOGISTICA', 'RENDIMIENTO'].map(r => {
+        const off = (r === 'RENDIMIENTO' && tec) || (r === 'TECNICO' && u.roles.includes('RENDIMIENTO'))
+        const tit = r === 'RENDIMIENTO' && tec ? 'Un técnico no puede ver puntos' : r === 'TECNICO' && off ? 'Quien tiene RENDIMIENTO no puede reparar' : ''
+        return `<label class="${off ? 'off' : ''}" title="${tit}"><input type="checkbox" data-u="${i}" data-r="${r}" ${u.roles.includes(r) ? 'checked' : ''} ${off ? 'disabled' : ''}> <span class="et ${r}">${r}</span></label>`
+      }).join('')}</span></td>
+      <td style="text-align:left">${tec ? `<select class="grupo">${['Reparación', 'Cristal', 'Posventa', 'No cuenta'].map(g => `<option ${t && t.g === g ? 'selected' : ''}>${g}</option>`).join('')}</select>` : '<span class="no">—</span>'}</td></tr>`
+  })
+  h += `</tbody></table></div><p class="nota" style="padding:4px 16px 12px">El admin no sale en esta lista y ya lo tiene todo.</p></div></div>`
+  m.innerHTML = h
+  m.querySelectorAll('input[data-u]').forEach(c => c.onchange = () => {
+    const u = USUARIOS[+c.dataset.u]; const r = c.dataset.r
+    u.roles = c.checked ? [...u.roles, r] : u.roles.filter(x => x !== r); pintarMain()
+  })
+}
+
+// ───────────────────────── Panel flotante ─────────────────────────
+function pintarPanel() {
+  $('panel').style.display = minim ? 'none' : 'flex'
+  $('pastilla').classList.toggle('on', minim)
+  const filas = TECNICOS.map(t => ({ t, c: cargaDe(t) })).sort((a, b) => b.c.pctTotal - a.c.pctTotal)
+  const ver = puedeVer()
+  $('filas').innerHTML = filas.map(({ t, c }) => {
+    const niv = nivelCarga(c.pctTotal)
+    return `<li><button class="fila ${ver ? 'con-puntos' : ''}" data-t="${t.id}">
+      <span class="n">${t.n}</span>
+      <span class="barras">
+        <span class="carril t"><span style="width:${Math.min(c.pctTotal, 100)}%;background:${COLOR[niv]}"></span></span>
+        <span class="carril h"><span style="width:${Math.min(c.pctHecho, 100)}%;background:var(--verde)"></span></span>
+      </span>
+      <span class="cif">
+        <span class="pct" style="color:${COLOR_T[niv]}"><i style="color:${alcance === 'pedidos' ? 'var(--pedidos)' : 'var(--total)'}">●</i>${Math.round(c.pctTotal)}%</span>
+        <span class="hecho">✓ ${Math.round(c.pctHecho)}%${ver ? `<span class="pts">${fmt(c.hecho)} / ${fmt(c.cien)}</span>` : ''}</span>
+      </span></button></li>`
+  }).join('')
+  $('filas').querySelectorAll('.fila').forEach(b => {
+    const t = TECNICOS.find(x => x.id === +b.dataset.t)
+    b.onmouseenter = (e) => mostrarBurbuja(e, t)
+    b.onmousemove = (e) => moverBurbuja(e)
+    b.onmouseleave = () => { $('burbuja').style.display = 'none' }
+    b.onclick = () => { vista = 'asignaciones'; pintarTodo(); toast(`Asignaciones filtradas por ${t.n}`) }
+  })
+  $('mini').innerHTML = filas.map(({ c }) => `<span style="height:${Math.max(3, Math.min(c.pctTotal, 100) * 0.16)}px;background:${COLOR[nivelCarga(c.pctTotal)]}"></span>`).join('')
+  const altas = filas.filter(({ c }) => c.pctTotal >= 90).length
+  $('altas').textContent = altas ? `${altas} al 90 %+` : ''
+}
+function mostrarBurbuja(e, t) {
+  const c = cargaDe(t)
+  const n = Math.round(c.pendiente / 1.3), h = Math.round(c.hecho / 1.3)
+  let txt = `Pendiente: ${Math.max(n, 0)} normales, 1 chasis — Hecho hoy: ${h} normales, 1 pulido`
+  if (t.reducida) txt += `\nJornada de hoy: ${t.horas} h (horario propio)`
+  if (puedeVer()) {
+    txt += `\n\nHecho hoy: ${fmt(c.hecho)} pts · pendiente estimado: ${fmt(c.pendiente)} pts`
+    txt += `\nSu 100 % hoy: ${fmt(c.cien)} pts (${t.nivel == null ? 'mediana del taller' : 'media ' + fmt(t.nivel) + ' por jornada de 8 h'})`
+    txt += c.objDia != null ? `\nObjetivo del día: ${fmt(c.objDia)} pts (${Math.round(c.objDia / c.cien * 100)} %)` : `\nSin objetivo todavía`
+  }
+  txt += `\nClick: ver sus asignaciones`
+  $('burbuja').textContent = txt; $('burbuja').style.display = 'block'; moverBurbuja(e)
+}
+function moverBurbuja(e) {
+  const b = $('burbuja'); const w = b.offsetWidth
+  b.style.left = Math.max(8, Math.min(e.clientX - w - 14, window.innerWidth - w - 8)) + 'px'
+  b.style.top = (e.clientY + 12) + 'px'
+}
+
+// ───────────────────────── Utilidades ─────────────────────────
+function dialogo(t, html, alSi) {
+  $('dlgTit').textContent = t; $('dlgTxt').innerHTML = html; $('velo').classList.add('on')
+  $('dlgNo').onclick = () => $('velo').classList.remove('on')
+  $('dlgSi').onclick = () => { $('velo').classList.remove('on'); alSi() }
+}
+let tt
+function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('on'), 2600) }
+
+function pintarTodo() {
+  $('usuNombre').textContent = rol === 'ADMIN' ? 'Admin' : rol === 'RENDIMIENTO' ? 'Raúl (Rendimiento)' : 'Paula (Logística)'
+  if (!puedeVer() && (vista === 'rendimiento')) vista = 'asignaciones'
+  if (rol !== 'ADMIN' && vista === 'usuarios') vista = 'asignaciones'
+  pintarNav(); pintarMain(); pintarPanel()
+}
+
+$('rol').onchange = (e) => { rol = e.target.value; vista = puedeVer() ? 'rendimiento' : 'asignaciones'; pintarTodo() }
+$('hora').onchange = (e) => { hora = parseFloat(e.target.value); pintarPanel() }
+$('tgPed').onclick = () => { alcance = 'pedidos'; $('tgPed').classList.add('on'); $('tgTot').classList.remove('on'); pintarPanel() }
+$('tgTot').onclick = () => { alcance = 'total'; $('tgTot').classList.add('on'); $('tgPed').classList.remove('on'); pintarPanel() }
+$('btnMin').onclick = () => { minim = true; pintarPanel() }
+$('pastilla').onclick = () => { minim = false; pintarPanel() }
+$('btnGuia').onclick = () => $('guia').classList.toggle('on')
+vista = 'rendimiento'
+pintarTodo()
+</script>
+</body>
+</html>
