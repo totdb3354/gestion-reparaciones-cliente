@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · Ventas: formulario «Nuevo / Editar pedido de venta» (entrega 2)</title>
+<style>
+  :root { --azul-noche:#001232; --azul-medio:#2C3B54; --azul-gris:#586376; --fondo:#DDE1E7; --fondo-vista:#F3F5F8; --borde:#D4D8DE;
+          --sep:#C2C8D0; --cab:#F6F7F9; --fila-brd:#E0E0E0; --texto-sub:#8A94A6; --sel:#EAF1FF; --verde:#2E7D32; --verde-bg:#E8F5E9;
+          --ambar:#B45309; --ambar-bg:#FFF3E0; --rojo:#B71C1C; --proto:#3b0764; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; font-size:13px; color:var(--azul-noche); background:var(--fondo); font-variant-numeric:tabular-nums; }
+  button, input { font-family:inherit; font-size:12.5px; }
+  .proto { background:var(--proto); color:#fff; padding:6px 12px; font-size:12px; font-weight:700; }
+  .guia { position:relative; z-index:10; background:#f4f1fb; border-bottom:1px solid #d9cff3; padding:6px 16px; font-size:12px; line-height:1.55; }
+  .guia b { color:var(--proto); } .guia ul { margin:2px 0 4px; padding-left:20px; }
+  .guia label { margin-right:14px; cursor:pointer; white-space:nowrap; }
+  /* Fondo: la vista de bloques atenuada detrás del modal */
+  .fondo-vista { padding:16px; opacity:.55; filter:grayscale(.3); pointer-events:none; }
+  .fondo-vista .barra { display:flex; gap:10px; align-items:center; background:#fff; border:1px solid var(--borde); border-radius:6px; padding:8px 12px; }
+  .fondo-vista .bloq { margin-top:10px; height:240px; background:#fff; border:1px solid var(--borde); border-radius:6px; }
+  .btn { border:0; background:var(--azul-medio); color:#fff; font-weight:700; border-radius:6px; padding:7px 16px; cursor:pointer; }
+  .btn.sec { background:#fff; color:var(--azul-medio); border:1px solid var(--sep); font-weight:600; }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .velo { position:fixed; inset:0; background:rgba(0,18,50,.35); display:flex; align-items:flex-start; justify-content:center; padding-top:150px; }
+  /* DialogoPedidoBase: 880 px, máx. 100% - 2rem, p-7, fondo-vista, título 24 px */
+  .dialogo { width:880px; max-width:min(880px, calc(100% - 2rem)); max-height:calc(100vh - 72px); overflow-y:auto; background:var(--fondo-vista);
+             border-radius:10px; padding:28px; box-shadow:0 18px 50px rgba(0,0,0,.25); display:flex; flex-direction:column; gap:16px; position:relative; }
+  .dialogo h1 { margin:0; font-size:24px; color:var(--azul-medio); }
+  .cerrar { position:absolute; right:16px; top:14px; border:0; background:none; font-size:18px; color:var(--azul-gris); cursor:pointer; }
+  .datos { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:12px; }
+  .campo label { display:block; font-size:11.5px; color:var(--azul-gris); font-weight:600; margin-bottom:4px; }
+  .campo input { width:100%; height:32px; border:1px solid var(--sep); border-radius:6px; padding:0 9px; background:#fff; color:var(--azul-noche); }
+  .campo input:disabled, .campo input[readonly] { background:#eef0f3; color:var(--azul-gris); }
+  .campo .ayuda { font-size:11px; color:var(--texto-sub); margin-top:3px; }
+  .fijo { font-size:11.5px; color:var(--azul-gris); background:#fff; border:1px dashed var(--sep); border-radius:6px; padding:6px 10px; }
+  /* CampoAutocompletar: lista bajo el campo, filas de 30 px, 6 visibles */
+  .auto { position:relative; }
+  .lista { position:absolute; z-index:5; left:0; top:34px; min-width:100%; background:#fff; border:1px solid var(--sep); border-radius:6px;
+           box-shadow:0 6px 20px rgba(0,0,0,.15); max-height:180px; overflow-y:auto; padding:2px 0; }
+  .lista div { height:30px; line-height:30px; padding:0 10px; cursor:pointer; white-space:nowrap; }
+  .lista div.act { background:var(--sel); }
+  .lista div small { color:var(--texto-sub); margin-left:6px; }
+  .lista .grupo { height:22px; line-height:22px; font-size:10.5px; color:var(--texto-sub); font-weight:700; text-transform:uppercase; cursor:default; }
+  /* TablaLineasVenta */
+  .envoltura { overflow:visible; background:#fff; border:1px solid var(--borde); border-radius:6px; }
+  table { border-collapse:separate; border-spacing:0; width:100%; min-width:420px; table-layout:fixed; }
+  th { text-align:left; padding:6px 8px; font-size:11.5px; color:var(--azul-gris); font-weight:600; border-bottom:1px solid var(--sep); background:var(--cab); }
+  td { padding:4px 8px; border-bottom:1px solid var(--fila-brd); height:40px; vertical-align:middle; }
+  tr:last-child td { border-bottom:0; }
+  td input { width:100%; height:30px; border:1px solid var(--sep); border-radius:5px; padding:0 8px; background:#fff; }
+  td input[readonly] { background:#f3f4f6; color:var(--azul-gris); border-style:dashed; }
+  td.n { color:var(--texto-sub); font-size:11.5px; }
+  td.x { text-align:center; }
+  .quitar { border:0; background:none; color:var(--azul-gris); width:28px; height:28px; border-radius:4px; cursor:pointer; font-size:14px; }
+  .quitar:hover { background:#fde8e8; color:var(--rojo); }
+  .quitar:disabled { color:#c5cad3; cursor:default; background:none; }
+  .tipo { font-size:10.5px; border-radius:9px; padding:1px 7px; border:1px solid var(--sep); color:var(--azul-gris); white-space:nowrap; }
+  .tipo.movil { color:#1e3a8a; border-color:#93c5fd; background:#eff6ff; }
+  .tipo.comp { color:#7c2d12; border-color:#fdba74; background:#fff7ed; }
+  .tipo.ok { color:var(--verde); border-color:#a5d6a7; background:var(--verde-bg); }
+  .tipo.err { color:var(--rojo); border-color:#f5b5b5; background:#fdecea; }
+  tr.mal td input { border-color:var(--rojo); }
+  .solo-movil { display:none; }
+  .anadir { align-self:flex-start; border:1px dashed var(--sep); background:#fff; color:var(--azul-medio); font-weight:600; border-radius:6px; padding:6px 12px; cursor:pointer; }
+  .info { font-size:11px; color:var(--azul-gris); margin:0; }
+  .alerta { font-size:11px; color:var(--rojo); margin:0; }
+  .pie { display:flex; align-items:center; gap:10px; }
+  .pie .der { margin-left:auto; display:flex; gap:10px; }
+  .nota-proto { font-size:11px; color:var(--proto); background:#f4f1fb; border:1px dashed #d9cff3; border-radius:6px; padding:6px 10px; }
+  /* Móvil (< 768 px): el modal ocupa el ancho (max-md:), los datos en una columna, la tabla se desplaza si no cabe */
+  @media (max-width: 767px) {
+    .velo { padding-top:8px; }
+    .envoltura { overflow-x:auto; }
+    .dialogo { padding:16px; max-height:calc(100vh - 16px); gap:12px; }
+    .dialogo h1 { font-size:20px; padding-right:24px; }
+    .datos { grid-template-columns:minmax(0,1fr); }
+    td input, .campo input { height:36px; font-size:16px; } /* 16 px: el iPhone no hace zoom al enfocar */
+    .quitar { width:36px; height:36px; }
+    /* Sin la columna de la etiqueta: SKU, Cant. y ✕ caben sin desplazar (el OK / IMEI van en el título de la ✕ desactivada) */
+    table { min-width:0; }
+    th:nth-child(4), td:nth-child(4) { display:none; }
+    col.c-tipo { width:0 !important; }
+    .solo-movil { display:inline-block !important; } td.x .quitar:disabled { display:none; }
+    col.c-n { width:9% !important; } col.c-sku { width:57% !important; } col.c-cant { width:19% !important; } col.c-x { width:15% !important; }
+    td { padding:4px 4px; }
+    .pie { flex-wrap:wrap; } .pie .der { width:100%; } .pie .der .btn { flex:1; }
+  }
+</style>
+</head>
+<body>
+<div class="proto">PROTOTIPO · no es la web real · Ventas › Simulador › formulario del pedido de venta (entrega 2) · datos inventados</div>
+<div class="guia">
+  <b>Qué mirar:</b>
+  <ul>
+    <li><b>Nuevo pedido</b>: cliente con sugerencias (se puede escribir uno nuevo), fecha de hoy fija, líneas «SKU × cantidad». Un móvil × 2 son 2 filas en la hoja; un complemento × 3 es 1 fila con H = 3.</li>
+    <li><b>Editar pedido</b>: cliente y fecha fijos; los móviles ya creados no cambian de SKU ni cantidad (se quitan y se añade otro); un móvil con OK o con IMEI no se puede quitar; los complementos sí cambian.</li>
+    <li>Los errores del servidor salen en rojo encima de los botones y el diálogo <b>no se cierra</b>.</li>
+  </ul>
+  Estado:
+  <label><input type="radio" name="e" value="nuevo" checked> Nuevo pedido</label>
+  <label><input type="radio" name="e" value="lista"> Nuevo · lista de SKU abierta</label>
+  <label><input type="radio" name="e" value="error"> Nuevo · error de validación</label>
+  <label><input type="radio" name="e" value="servidor"> Nuevo · error del servidor</label>
+  <label><input type="radio" name="e" value="editar"> Editar pedido 6606</label>
+</div>
+
+<div class="fondo-vista" aria-hidden="true">
+  <div class="barra"><b>Pedidos</b> <span style="margin-left:auto"></span><button class="btn">+ Nuevo pedido</button></div>
+  <div class="bloq"></div>
+</div>
+
+<div class="velo"><div class="dialogo" role="dialog" aria-labelledby="titulo" id="dlg"></div></div>
+
+<script>
+const MOVILES = ['i13128NegroA','i13128AzulB','i14256MoradoA','i15128NegroA','iSE64BlancoB','i12mini64RojoC'];
+const COMPLEMENTOS = ['GLS24','GLS72','12M10','BoxIphoneSmall'];
+const CLIENTES = ['Cliente Ejemplo 1','Cliente Ejemplo 2','Tienda Demo'];
+const hoy = new Date().toLocaleDateString('es-ES');
+const esComp = (s) => COMPLEMENTOS.some((c) => c.toLowerCase() === s.toLowerCase()) || /^gls/i.test(s);
+
+const ESTADOS = {
+  nuevo:    { titulo:'Nuevo pedido de venta', boton:'Crear pedido', cliente:'Cliente Ejemplo 1', editar:false,
+              lineas:[{sku:'i13128NegroA',cant:'2'},{sku:'GLS24',cant:'1'},{sku:'',cant:'1'}], info:'3 filas en la hoja: 2 del móvil y 1 de la GLS24.' },
+  lista:    { titulo:'Nuevo pedido de venta', boton:'Crear pedido', cliente:'Cliente Ejemplo 1', editar:false, lista:2,
+              lineas:[{sku:'i13128NegroA',cant:'2'},{sku:'GLS24',cant:'1'},{sku:'i1',cant:'1'}], info:null },
+  error:    { titulo:'Nuevo pedido de venta', boton:'Crear pedido', cliente:'', editar:false,
+              lineas:[{sku:'i13128NegroA',cant:'60', mal:true},{sku:'GLS24',cant:'1'}], alerta:'Línea 1: la cantidad va de 1 a 50.' },
+  servidor: { titulo:'Nuevo pedido de venta', boton:'Crear pedido', cliente:'Tienda Demo', editar:false,
+              lineas:[{sku:'i99128VerdeA',cant:'1', mal:true},{sku:'GLS24',cant:'1'}], alerta:'El maestro no conoce el SKU i99128VerdeA' },
+  editar:   { titulo:'Editar pedido 6606', boton:'Guardar', cliente:'Cliente Ejemplo 2', editar:true,
+              lineas:[{sku:'i14256MoradoA',cant:'1',fijo:true,ok:true},{sku:'i14256MoradoA',cant:'1',fijo:true,imei:true},
+                      {sku:'i13128AzulB',cant:'1',fijo:true},{sku:'GLS24',cant:'1'},{sku:'iSE64BlancoB',cant:'1',nueva:true}],
+              info:'Al guardar: se añade 1 fila a la hoja (la del iSE64BlancoB).' },
+};
+
+function etiqueta(l) {
+  if (l.ok) return '<span class="tipo ok" title="Tiene el OK: no se quita">✓ OK</span>';
+  if (l.imei) return '<span class="tipo movil" title="Tiene IMEI picado: quita antes el IMEI">IMEI picado</span>';
+  if (l.nueva) return '<span class="tipo">nueva</span>';
+  if (!l.sku) return '';
+  return esComp(l.sku) ? '<span class="tipo comp">complemento</span>' : '<span class="tipo movil">móvil</span>';
+}
+
+function lista(texto) {
+  const t = texto.toLowerCase();
+  const m = MOVILES.filter((s) => s.toLowerCase().includes(t)), c = COMPLEMENTOS.filter((s) => s.toLowerCase().includes(t));
+  return '<div class="lista" role="listbox">'
+    + (m.length ? '<div class="grupo">Móviles · últimos 180 días</div>' + m.map((s, i) => `<div role="option"${i===0?' class="act"':''}>${s}</div>`).join('') : '')
+    + (c.length ? '<div class="grupo">Complementos</div>' + c.map((s) => `<div role="option">${s}</div>`).join('') : '')
+    + '</div>';
+}
+
+function pintar(clave) {
+  const e = ESTADOS[clave];
+  const filas = e.lineas.map((l, i) => {
+    const bloqueada = l.ok || l.imei;
+    const titulo = l.ok ? 'Tiene el OK: no se quita' : l.imei ? 'Quita antes el IMEI de la línea' : `Quitar línea ${i+1}`;
+    return `<tr class="${l.mal?'mal':''}">
+      <td class="n">${i+1}</td>
+      <td><div class="auto"><input aria-label="SKU de la línea ${i+1}" value="${l.sku}" placeholder="SKU (móvil o complemento)" ${l.fijo?'readonly title="Para cambiar el SKU de un móvil, quítalo y añade otro"':''}>${e.lista===i?lista(l.sku):''}</div></td>
+      <td><input aria-label="Cantidad de la línea ${i+1}" inputmode="numeric" value="${l.cant}" ${l.fijo?'readonly':''}></td>
+      <td>${etiqueta(l)}</td>
+      <td class="x"><button class="quitar" aria-label="Quitar línea ${i+1}" title="${titulo}" ${bloqueada?'disabled':''}>✕</button>${l.ok?'<span class="tipo ok solo-movil" title="Tiene el OK: no se quita">OK</span>':l.imei?'<span class="tipo movil solo-movil" title="Quita antes el IMEI de la línea">IMEI</span>':''}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('dlg').innerHTML = `
+    <button class="cerrar" aria-label="Cerrar">✕</button>
+    <h1 id="titulo">${e.titulo}</h1>
+    <div class="datos">
+      <div class="campo"><label for="cli">Cliente</label>
+        <div class="auto"><input id="cli" value="${e.cliente}" placeholder="Escribe o elige un cliente" ${e.editar?'disabled title="El cliente no cambia después de crear el pedido"':''}></div>
+        ${e.editar?'':'<div class="ayuda">Sugerencias: los clientes de pedidos anteriores. Se puede escribir uno nuevo.</div>'}</div>
+      <div class="campo"><label for="fec">Fecha</label><input id="fec" value="${hoy}" readonly></div>
+    </div>
+    <div class="fijo">Línea de facturación y forma de pago: las pone la hoja.</div>
+    <div class="envoltura"><table>
+      <colgroup><col class="c-n" style="width:6%"><col class="c-sku" style="width:52%"><col class="c-cant" style="width:14%"><col class="c-tipo" style="width:20%"><col class="c-x" style="width:8%"></colgroup>
+      <thead><tr><th>#</th><th>SKU</th><th>Cant.</th><th></th><th></th></tr></thead>
+      <tbody>${filas}</tbody></table></div>
+    <button class="anadir">+ Añadir línea</button>
+    ${e.info?`<p class="info" role="status">${e.info}</p>`:''}
+    ${e.alerta?`<p class="alerta" role="alert">${e.alerta}</p>`:''}
+    <div class="pie"><div class="der"><button class="btn sec">Cancelar</button><button class="btn">${e.boton}</button></div></div>
+    <div class="nota-proto">Prototipo: las listas de SKU y cliente son el <b>CampoAutocompletar</b> del ERP (no un desplegable nativo del navegador); admiten texto libre y el servidor valida al guardar.</div>`;
+}
+document.querySelectorAll('input[name=e]').forEach((r) => r.addEventListener('change', () => pintar(r.value)));
+const inicial = new URLSearchParams(location.search).get('estado');
+if (inicial && ESTADOS[inicial]) { document.querySelector(`input[value=${inicial}]`).checked = true; pintar(inicial); } else pintar('nuevo');
+</script>
+</body>
+</html>
