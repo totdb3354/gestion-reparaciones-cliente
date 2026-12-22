@@ -2410,6 +2410,8 @@ Expected: `git status` vacío. Sin commit en esta tarea.
 
 ### Task 13: Web — tipos, columna «Medido» y pruebas unitarias
 
+> **Del prototipo (22/12):** la celda «Cómo la reconoce el ERP» lleva también `max-md:min-w-64`. Con los textos largos de «Medido», sin ese mínimo la última columna se aprieta a 390 px y las filas salen muy altas. Y el texto de la tapa en `TextosPuntos` (Task 6) pasa a ser «Pieza «tapa…»; con un chasis no suma»: un «otro» con «tapa» no cuenta como tapa.
+
 > Solo con el prototipo de la Task 1 aprobado.
 
 **Files:**
