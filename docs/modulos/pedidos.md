@@ -65,6 +65,12 @@ el PDF). Generarlas desde el ERP es de la fase 2.
   (cancelado, juntado con otro en la misma caja o enviado con una etiqueta hecha a mano). Si el pedido vuelve, se reabre.
 - Al final de cada lectura calcula la **fecha de salida** y el **país** de las filas vivas (§4).
 - Si la lectura falla o trae pedidos sin fecha válida, no cierra nada; lo dice la píldora de fuentes.
+- La píldora también se pone en ámbar, con su texto, si la lectura fue buena pero algo de la vuelta falló o hay que mirarlo: no
+  llega ningún pedido pendiente y quedan filas abiertas, no se pudieron hacer las reservas, no se pudo poner la fecha de salida,
+  no se pudo leer el Simulador, un pedido del Simulador no se pudo dar de alta o tiene un IMEI repetido (sigue en ámbar hasta que
+  se corrige en la hoja). Las filas reabiertas son normales y no avisan.
+- Los pedidos de un marketplace que no está en `pedidos.shippypro.canales` **no entran**. El log del backend lo avisa
+  («el marketplace … no tiene canal») la primera vez y cuando cambia el número de pedidos.
 
 ### 2.2 El lector de los libros de Amazon (`LecturaLibros`, cada 10 minutos)
 
@@ -139,8 +145,9 @@ sequenceDiagram
 ventas de Amazon. Si una fila con reserva sale con envío **sin IMEI**, la reserva no se quita: espera hasta **2 días laborables**
 desde lo último entre el envío y el cierre de la fila, a la misma hora, contando los festivos del calendario. Si ese día no es
 laborable, cuenta desde el siguiente laborable a las 00:00: sábado 01:00 → miércoles 00:00. Mientras espera, el móvil no se reserva a
-otra fila. Con «falta por enviar» la fila no ha salido y la reserva espera sin tope. «Cancelar móvil» con la etiqueta impresa sigue
-siendo `CON_ETIQUETA`.
+otra fila. Con «falta por enviar» la fila no ha salido y la reserva espera sin tope. «Cancelar móvil» no espera:
+la reserva se suelta al momento (`CANCELADA`), aunque la fila ya tenga envío o la etiqueta impresa (desde la 1.17.2). `CON_ETIQUETA`
+queda para las otras marcas.
 
 - Si se pica el reservado, queda **confirmado**.
 - Si se pica otro, queda **sustituido** y el bot devuelve el reservado a su caja.
@@ -307,6 +314,7 @@ va al bot como las demás: el móvil pasa a «Pedidos realizados» y la reserva 
 | 1.0.1 | `/api/pedidos/vendidos` con `canal` (el plugin de la web) ya no trae los reservados; el bot sigue recibiéndolos |
 | 1.5.3 | (14/12 11:56, en producción) Una fila enviada sin IMEI no suelta la reserva: espera 2 días laborables al IMEI picado (libro o persona); pasado el tope, `SIN_PICAR` y el bot la devuelve. `ENVIADA_SIN_IMEI` ya no se apunta ni veta el móvil 30 días |
 | 1.8.0 | Una reserva que sigue valiendo cambia sola a un móvil libre de un puesto mejor (después de las filas sin reserva). El de antes se suelta como `MEJOR_PUESTO` y el bot lo devuelve. Interruptor `PEDIDOS_RESERVA_MEJORAR` |
+| 1.17.2 | El IMEI de una fila cancelada queda libre, su reserva se suelta al momento y el bot lo devuelve a su caja, aunque la fila tenga envío o la etiqueta impresa; más avisos en la píldora; el log avisa de marketplaces sin canal |
 | 1.3.1 | Grado ID solo con ID: a un pedido de ID solo un ID (si no, en blanco); se suelta la reserva de un ID que no va con su pedido (NO_VENDIBLE, el bot lo devuelve); aviso rojo GRADO_ID, validable |
 | 1.3.0 | Simulador: «cancelado» en la columna M (lo escribe el script de B2B cuando el cliente quita un móvil) cuenta como si la línea no estuviera; la cabecera de la hoja se busca con los espacios y saltos de línea juntados |
 | 1.2.1 | Stock: sin la píldora «N reservados»; el número de «Ver reservados» es el del modelo, capacidad y filtros que se ven |
@@ -447,7 +455,7 @@ Desde la 0.9.47, el historial también recoge los tres apuntes del bot de NSYS a
   salida; después, «Con retraso». No se mira el tipo de envío. En sábado o domingo nunca sale «Sale hoy» (dice «Sale lun»). Laborable = de lunes a viernes y que no esté en la tabla `Calendario_festivo`
   (festivos locales; **hay que cargar los de cada año nuevo**).
 - **IMEI duplicado.** No se puede poner un IMEI que ya está en otra fila viva o con «Falta por enviar» (409 «Este IMEI ya está en el
-  pedido X»). Sí si la otra fila está cancelada o ya se envió (un móvil devuelto puede volver a salir). Quitar la cancelación pasa la misma comprobación: si el IMEI ya está en otra fila que cuenta, 409 y la fila sigue cancelada.
+  pedido X»). Sí si la otra fila está cancelada o ya se envió (un móvil devuelto puede volver a salir). El IMEI de una fila cancelada está libre, **también con la etiqueta impresa** (desde la 1.17.2: pudo imprimirse por error, y quien cancela ya lo ha revisado): no avisa «en otro pedido», sale en Recomendados y se puede reservar. No en el Simulador: allí el IMEI de la hoja es la venta. Quitar la cancelación pasa la misma comprobación: si el IMEI ya está en otra fila que cuenta, 409 y la fila sigue cancelada.
 - **Lo que cuenta como vendido** (lista del bot, `GET /api/pedidos/vendidos`): las filas con IMEI puesto en los últimos días, salvo
   las canceladas y las que ya no están en ShippyPro sin envío (pedido anulado con el IMEI ya puesto: ese móvil no salió). Excepción:
   una fila web así **cuenta si la web la ha sincronizado** (pedidos juntados en una sola caja: el móvil sí salió). Con
@@ -499,7 +507,7 @@ Lo que hace con el ERP:
   de «Pedidos realizados» al destino que le da el ERP.
 
 **Qué pide devolver el ERP** (`ReglaDevoluciones`): un móvil que el bot descontó (DESCONTADO OK), que después salió de su fila
-(otro IMEI encima, «Cancelar móvil» sin etiqueta impresa, reserva soltada —cancelada, marcada, no vendible, desde la 1.5.3 sin picar en 2 días laborables o, desde la 1.8.0, cambiada a un puesto mejor— o sustituida) y que el espejo de NSYS sigue viendo en
+(otro IMEI encima, «Cancelar móvil» —desde la 1.17.2 también con la etiqueta impresa—, reserva soltada —cancelada, marcada, no vendible, desde la 1.5.3 sin picar en 2 días laborables o, desde la 1.8.0, cambiada a un puesto mejor— o sustituida) y que el espejo de NSYS sigue viendo en
 «Pedidos realizados» desde ese descuento, salvo que otra fila lo esté vendiendo o ya haya salido (vender gana a devolver). Va a
 **la caja de la que lo sacó el bot**, solo si cuenta como stock (Listos, Reparación, Pantalla rota, Pulir, Glass, Funcionalidad
 pendiente). Desde la 0.9.48.3, lo que salió **sin caja** («En revisión») vuelve a la localización `--------------` (NSYS no deja
@@ -564,7 +572,7 @@ responden 404 (apagadas) o 401.
 | Síntoma | Qué mirar |
 |---|---|
 | Píldora de ShippyPro en ámbar o rojo | Última lectura (tabla `Pedido_lectura`); clave o red de ShippyPro. Nada se cierra mientras falle |
-| No entran pedidos nuevos | `PEDIDOS_LECTURA_ACTIVA`, la píldora, el log del backend |
+| No entran pedidos nuevos | `PEDIDOS_LECTURA_ACTIVA`, la píldora, el log del backend; si faltan los de una sola tienda, el aviso «no tiene canal» del log |
 | Píldora de los libros en ámbar | Drive no responde o el libro no se comparte; se reintenta cada 10 min |
 | Muchas filas «para revisar» | Pedidos de Amazon con etiqueta sin IMEI en el ERP; IMEI cambiados en el libro y no en el ERP |
 | Fila «Ya no está en ShippyPro» que sí salió | Juntada con otro pedido o etiqueta hecha a mano; el stock lo cubre la sincronización de la web |
