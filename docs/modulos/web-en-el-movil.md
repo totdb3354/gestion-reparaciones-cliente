@@ -27,6 +27,7 @@ flowchart TD
 | Enfoque C: clases para lo común y vistas propias solo para las tablas pesadas | Sin duplicar código salvo donde una tabla no se puede usar en el móvil |
 | El menú reutiliza `GrupoLateral` de la columna | Lo que cambie en la columna cambia en el menú |
 | En el móvil el panel de carga y su pastilla no se arrastran (y no se guarda posición) | Van fijos abajo a todo el ancho; arrastrar con el dedo estorba. En el móvil quedan por debajo de las ventanas, para no tapar sus botones (en el escritorio, por encima) |
+| En el móvil el panel de carga empieza **minimizado** (1.17.1, 21/12) | Abierto tapa media pantalla. Solo cuando el navegador no tiene nada guardado: lo que cada uno elija se respeta. Minimizado y no cerrado: la pastilla sigue enseñando la carga y un toque lo abre |
 | Prueba visual de escritorio con 0 píxeles de diferencia, en cada versión | Garantía de que el ordenador no cambia; las capturas, fuera del repo |
 
 ## Regla para cada versión
@@ -42,6 +43,9 @@ flowchart TD
 |---|---|
 | Pendientes de los técnicos (Reparaciones, Glass, Pulidos): tarjetas, hoja «⋯» (`HojaAcciones`), barra de Pulidos | 1.9.0 |
 | Formulario de reparación (Añadir y Editar): lista de componentes que se abren (`LineaComponente`), cabecera y zona de guardar fijas, opciones de los combos a 44 px | 1.14.0 |
+| Stock de teléfonos (Móviles por pasos con la hoja «Filtros», Por pasar a NSYS y Qué revisar en tarjetas) y el detalle del IMEI (ficha en columna, trabajos en tarjetas con «⋯») | 1.16.0 |
+| Pedidos de teléfonos: tarjetas, hoja «Filtros», detalle de la fila a pantalla completa con el IMEI (`?fila=`) | 1.17.0 |
+| Común: fechas «Desde» / «Hasta» (`RangoFechas`) a 16 px y 44 px en el detalle del IMEI, Historial, Pulidos, Compras y Logs; panel de carga minimizado de entrada | 1.17.1 |
 
 ## Dónde está
 
@@ -54,19 +58,39 @@ flowchart TD
 - API falsa para las pruebas locales: `tests/local/apiFalsa.ts` (con sesión de técnico o supertécnico y pendientes
   inventados en `tests/local/pendientesFalsos.ts`).
 - Pruebas: `tests/local/movil-base.spec.ts` y `tests/local/movil-pendientes.spec.ts` (móvil, 390×844; el desborde se mide
-  en `main`) y `tests/local/escritorio-intacto.spec.ts` (escritorio: 66 capturas desde la 1.14.0, 22 por ancho: lo de la
-  1.6.0 más las pestañas de Pendientes con filas y Pulidos como supertécnico y el formulario de reparación abierto). Las capturas de referencia están fuera del
+  en `main`) y `tests/local/escritorio-intacto.spec.ts` (escritorio: 87 capturas desde la 1.17.0, 29 por ancho: lo de la
+  1.6.0 más las pestañas de Pendientes con filas y Pulidos como supertécnico, el formulario de reparación abierto, Stock de
+  teléfonos con datos en sus tres vistas, el detalle de un IMEI y Pedidos de teléfonos con datos). Las capturas de referencia están fuera del
   repo, en la carpeta que indica `ESCRITORIO_REF`.
-- Formulario de reparación (1.14.0; se hizo como 1.12.0, se renumeró a 1.13.0 el 17/12 y a 1.14.0 el 19/12, cuando la 1.13.0 fue el color de la cuenta): `VistaMovilFormulario` y `LineaComponente` (`src/modules/taller/formulario/`; el estado de qué líneas están abiertas es `lineasAbiertas` y la marca/clase por estado de la fila, `presentacionFila`, se comparte con la tabla del escritorio); `ComboNavy` con la opción `grande` (en el móvil el botón y las filas de la lista a 44 px); prueba `tests/local/movil-formulario.spec.ts` y, en `escritorio-intacto.spec.ts`, 66 capturas (22 por ancho: el formulario abierto y con una pieza elegida).
+- Formulario de reparación (1.14.0; se hizo como 1.12.0, se renumeró a 1.13.0 el 17/12 y a 1.14.0 el 19/12, cuando la 1.13.0 fue el color de la cuenta): `VistaMovilFormulario` y `LineaComponente` (`src/modules/taller/formulario/`; el estado de qué líneas están abiertas es `lineasAbiertas` y la marca/clase por estado de la fila, `presentacionFila`, se comparte con la tabla del escritorio); `ComboNavy` con la opción `grande` (en el móvil el botón y las filas de la lista a 44 px); prueba `tests/local/movil-formulario.spec.ts` y, en `escritorio-intacto.spec.ts`, el formulario abierto y con una pieza elegida.
+- Stock de teléfonos (1.16.0): `MovilesMovil` (Móviles por pasos: modelos → capacidad, pestañas y tabla color × grado con el
+  color fijo a la izquierda), `TarjetaMovil` (un IMEI), `HojaFiltros` (los filtros en una hoja desde abajo) y `TarjetaFila`
+  (`Columna<T>`, `TarjetaFila`, `ListaFilas`: las tablas de Por pasar a NSYS y de Qué revisar en tarjetas, a partir de las
+  mismas columnas) en `src/modules/telefonos/stock/`; las celdas e interruptores compartidos con el escritorio en
+  `CeldasStock.tsx` e `InterruptoresStock.tsx`. Detalle del IMEI: `TrabajosMovil` y `opcionesHistorial` (las opciones del
+  «⋯», las mismas que el menú del escritorio) en `src/modules/taller/`. Prueba `tests/local/movil-stock.spec.ts` (datos
+  inventados en `tests/local/stockFalso.ts`). Los campos de texto de las ventanas de descartar, «Pegar varios» e incidencia
+  van a 16 px en el móvil (si no, el iPhone hace zoom).
+- Pedidos de teléfonos (1.17.0): `PedidosMovil` (lista o detalle según `?fila=`; abrir una fila apila una entrada en el
+  historial, así el gesto de atrás vuelve a la lista), `ListaPedidosMovil` (tarjetas que empiezan por el final; con más de
+  200 filas, `UMBRAL_TARJETAS`, se pintan en ventana con TanStack Virtual), `TarjetaPedido`, `HojaFiltrosPedidos` y
+  `DetallePedidoMovil` / `CampoImeiMovil` (el IMEI, «Ahora» y «Reservado», recomendados, «Guardar igual», «Siguiente sin IMEI
+  →» y los botones del panel) en `src/modules/telefonos/pedidos/`. La lógica del campo del IMEI se comparte con la celda del
+  escritorio en `useCampoImei.ts`; los textos de los fallos de guardado en el móvil, en `textosMovil.ts`. La hoja desde abajo
+  común es `src/shared/ui/HojaInferior.tsx` (también la usa la hoja «Filtros» de Stock). Prueba `tests/local/movil-pedidos.spec.ts`
+  (datos inventados en `tests/local/pedidosFalsos.ts`).
 - API falsa: lo del armazón responde datos vacíos válidos y lo de cada pantalla 404; `esperarCarga` acepta los diálogos «Error».
 - Specs: `docs/superpowers/specs/2026-12-14-movil-fase0-design.md` (1.6.0),
-  `docs/superpowers/specs/2026-12-15-movil-pendientes-design.md` (1.9.0) y
-  `docs/superpowers/specs/2026-12-15-movil-formulario-design.md` (1.14.0).
+  `docs/superpowers/specs/2026-12-15-movil-pendientes-design.md` (1.9.0),
+  `docs/superpowers/specs/2026-12-15-movil-formulario-design.md` (1.14.0),
+  `docs/superpowers/specs/2026-12-17-movil-stock-telefonos-design.md` (1.16.0) y
+  `docs/superpowers/specs/2026-12-19-movil-pedidos-design.md` (1.17.0).
 
 ## Huecos conocidos y pruebas en preproducción
 
 - Ventanas con su propia ✕ (`FormularioReparacion`, `DialogoDescripcionSolicitud`, `CambiarPasswordDialog`): sin la ✕ fija.
 - Panel de notificaciones con pestañas de alto fijo: mirarlo apaisado.
-- La prueba visual de escritorio no tiene pantalla con filas de tabla: añadir una antes de la fase 1.
 - Con un móvil en preproducción: ventana con el panel de carga abierto y minimizado; notificaciones apaisado; rastro del IMEI y
   aviso breve; `FormularioReparacion` desplazado; barra superior con «NSYS sin datos».
+- Detalle del IMEI (1.16.0): las fechas, a 16 px desde la 1.17.1; los filtros de selección múltiple siguen con casillas
+  bajas para el dedo (no hacen zoom: no son campos de texto). Descargar el Excel de Qué revisar en un iPhone real.
