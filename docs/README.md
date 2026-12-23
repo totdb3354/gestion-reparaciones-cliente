@@ -7,7 +7,10 @@ privadas del equipo.
 ## Por dónde empezar
 
 1. **[arquitectura.md](arquitectura.md):** qué piezas hay, cómo se hablan y quién manda en cada dato. Con diagramas.
-2. **[modulos/](modulos/):** un documento por módulo, con lo que hace el programa, sus flujos y estados, sus reglas, sus
+2. **[reglas-de-medicion.md](reglas-de-medicion.md):** las reglas oficiales de los puntos del taller, sin código: qué es un
+   punto, la tabla y las reglas de combinación, la calibración mensual, la igualación de glass, el nivel y el objetivo, y cómo
+   comparar los números en el tiempo. Vigente desde la 1.18.2; cada versión que cambie una regla lo pone al día.
+3. **[modulos/](modulos/):** un documento por módulo, con lo que hace el programa, sus flujos y estados, sus reglas, sus
    ajustes y qué mirar cuando algo falla.
    - [modulos/estadisticas.md](modulos/estadisticas.md): Estadísticas › Rendimiento del taller (Hoy / Ayer, Equipo,
      Productividad, Datos y método; valoración v7, papel de cada técnico, foto en memoria; 1.15.0).
@@ -23,7 +26,7 @@ privadas del equipo.
      Usuarios (1.4.0), con el horario de cada técnico (1.11.0).
    - [modulos/rendimiento-y-carga.md](modulos/rendimiento-y-carga.md): el panel de carga en puntos (valoración v7), el 100 %
      y el objetivo de cada técnico, Estadísticas › Rendimiento y los días que no viene (carga por puntos).
-3. **Contratos del servidor** (`gestion-reparaciones-servidor/docs/`): `api_contract.md` (rutas y DTO), `schema.md` (tablas),
+4. **Contratos del servidor** (`gestion-reparaciones-servidor/docs/`): `api_contract.md` (rutas y DTO), `schema.md` (tablas),
    `deployment.md` (variables de entorno y despliegue genérico) y `autorizacion_endpoints.md`.
 
 ## Cómo se trabaja cada cambio

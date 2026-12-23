@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo — Puntos por fila con la calibración por días mezclados</title>
+<style>
+  :root { --fondo-gestion:#f4f6fa; --azul-medio:#2C3B54; --azul-gris:#586376; --azul-noche:#001232; --borde:#e3e7ee; --crema:#fdf6e3; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--fondo-gestion); font-family: system-ui, sans-serif; color: var(--azul-medio); }
+  .nota { max-width: 1200px; margin: 0 auto 12px; font-size: 12px; color: var(--azul-gris); }
+  .caja { max-width: 1200px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  h2 { font-size: 14px; margin: 0 0 8px; }
+  .marco { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 8px 12px; text-align: left; font-size: 11px; font-weight: 600; color: var(--azul-gris); }
+  td { padding: 8px 12px; text-align: left; font-size: 13px; border-top: 1px solid var(--borde); vertical-align: top; }
+  td:first-child, th:first-child { position: sticky; left: 0; background: #fff; font-weight: 600; }
+  .valor { font-weight: 400; }
+  .valor.amano { font-weight: 700; }
+  .x { margin-left: 4px; color: var(--azul-gris); cursor: pointer; }
+  .erp { margin-left: 6px; font-size: 11px; color: var(--azul-gris); opacity: .45; }
+  .medido { color: var(--azul-gris); white-space: normal; }
+  .reconoce { color: var(--azul-gris); }
+  @media (max-width: 767px) {
+    body { padding: 8px; }
+    .caja { padding: 12px; }
+    .medido { min-width: 14rem; }   /* max-md:min-w-56 */
+    .reconoce { min-width: 16rem; } /* max-md:min-w-64: con «Medido» largo, la última columna no se aprieta */
+  }
+</style>
+</head>
+<body>
+<p class="nota">Prototipo (datos inventados). Solo cambia la columna «Medido»: la escribe el servidor. Las calibrables llevan el valor
+del ERP en tenue y «×» cuando están a mano, como glass, marco y láser.</p>
+<div class="caja">
+  <h2>Puntos por fila</h2>
+  <div class="marco">
+    <table aria-label="Puntos por fila">
+      <thead><tr><th>Tarea</th><th>Puntos</th><th>Medido</th><th>Principal</th><th>Cómo la reconoce el ERP</th></tr></thead>
+      <tbody>
+        <tr><td>Chasis</td><td><span class="valor">3,26</span></td><td class="medido">medido 3,26 · 66,6 min · ±7 % · 896 casos · aplicado el 01/01</td><td>✓</td><td class="reconoce">Pieza «cha…»</td></tr>
+        <tr><td>Pantalla</td><td><span class="valor">1,5</span></td><td class="medido">medido 1,25 · ±35 % · 258 casos · poco preciso, no se aplica</td><td>✓</td><td class="reconoce">Pieza «lcd…» (también las acabadas en «ic»)</td></tr>
+        <tr><td>Puerto de carga</td><td><span class="valor">1,2</span></td><td class="medido">se mide el día 1 con los días de trabajo</td><td>✓</td><td class="reconoce">Pieza «carg…», u «otro» que dice «puerto» o «carga» (no «puerto sim»)</td></tr>
+        <tr><td>Batería</td><td><span class="valor">1,0</span></td><td class="medido">referencia · 1 punto = 20,5 min · 3.175 casos</td><td>✓</td><td class="reconoce">Pieza «bat…»</td></tr>
+        <tr><td>Tapa trasera</td><td><span class="valor amano">1,1</span><span class="x" title="Quitar el valor puesto a mano">×</span><span class="erp">ERP 0,92</span></td><td class="medido">medido 0,92 · ±12 % · manda el valor a mano</td><td>✓</td><td class="reconoce">Pieza «tapa…»; con un chasis no suma</td></tr>
+        <tr><td>Face ID</td><td><span class="valor">1,0</span></td><td class="medido">pocos casos (12; hacen falta 40)</td><td>✓</td><td class="reconoce">Pieza «face…»</td></tr>
+        <tr><td>Cámara</td><td><span class="valor">0,7</span></td><td class="medido">medido 0,72 · 14,8 min · ±15 % · 120 casos · igual</td><td>✓</td><td class="reconoce">Pieza «cam…» o «flexcam…», u «otro» que dice «cámara» o «cam frontal» (no «lente»)</td></tr>
+        <tr><td>Otro</td><td><span class="valor">0,8</span></td><td class="medido">medido 0,82 · 16,8 min · ±9 % · 293 casos · igual</td><td></td><td class="reconoce">«Otro» con cualquier otro texto: lavado, altavoz, botonera, vibrador… (máximo 1,5 por teléfono)</td></tr>
+        <tr><td>Pulido</td><td><span class="valor">0,75</span></td><td class="medido">medido 0,78 · 16,0 min · ±11 % · 410 casos · igual</td><td></td><td class="reconoce">Trabajo de pulido, u «otro» que dice «pulir»</td></tr>
+        <tr><td>Glass</td><td><span class="valor">0,688</span></td><td class="medido">igualado: día de glass 12,0 → día de reparación 13,2 (factor 1,10; 150 y 300 días)</td><td></td><td class="reconoce">Pieza «gi…» o «gix…» en un trabajo de glass</td></tr>
+        <tr><td>Marco</td><td><span class="valor">0,688</span></td><td class="medido">igualado: día de glass 12,0 → día de reparación 13,2 (factor 1,10; 150 y 300 días)</td><td></td><td class="reconoce">Pieza «mc…» en un trabajo de glass</td></tr>
+        <tr><td>Abrir</td><td><span class="valor">0,375</span></td><td class="medido">a mano</td><td></td><td class="reconoce">«Otro» que dice «abrir»; solo si el teléfono no lleva otro trabajo con puntos ni pantalla</td></tr>
+        <tr><td>Cerrar</td><td><span class="valor">0,375</span></td><td class="medido">a mano</td><td></td><td class="reconoce">«Otro» que dice «cerrar»; igual que abrir</td></tr>
+        <tr><td>Láser</td><td><span class="valor">0,275</span></td><td class="medido">igualado: día de glass 12,0 → día de reparación 13,2 (factor 1,10; 150 y 300 días)</td><td></td><td class="reconoce">«Otro» que dice «laser»</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</body>
+</html>
