@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo — objetivo por racha y mejor semana (Técnicos y Objetivos)</title>
+<style>
+  :root { --fondo-gestion:#f4f6fa; --azul-medio:#2C3B54; --azul-gris:#586376; --azul-noche:#001232; --borde:#e3e7ee; --crema:#fdf6e3;
+          --verde:#1f7a4d; --rojo:#b3261e; --ambar:#9a6700; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo-gestion); font-family: system-ui, sans-serif; color: var(--azul-medio); }
+  .nota { margin: 0; padding: 12px 48px; font-size: 12px; color: var(--azul-gris); background: #fff8e1; }
+  header { padding: 24px 48px 0; }
+  h1 { font-size: 18px; margin: 0 0 12px; }
+  .pestanas { display: flex; gap: 4px; border-bottom: 1px solid var(--borde); }
+  .pestana { padding: 8px 12px; font-size: 13px; color: var(--azul-gris); }
+  .pestana.activa { color: var(--azul-medio); font-weight: 700; border-bottom: 2px solid var(--azul-medio); }
+  main { padding: 16px 48px 32px; display: flex; flex-direction: column; gap: 16px; }
+  .separador { margin: 24px 0 0; padding: 0 48px; font-size: 12px; font-weight: 700; color: var(--azul-gris); text-transform: uppercase; letter-spacing: .04em; }
+  .caja { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .cabecera { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 8px; }
+  h2 { font-size: 14px; margin: 0; }
+  .sub { font-size: 12px; color: var(--azul-gris); }
+  .marco { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 8px 12px; text-align: right; font-size: 11px; font-weight: 600; color: var(--azul-gris); white-space: nowrap; }
+  td { padding: 8px 12px; text-align: right; font-size: 13px; border-top: 1px solid var(--borde); white-space: nowrap; vertical-align: top; }
+  th:first-child, td:first-child { position: sticky; left: 0; background: #fff; text-align: left; }
+  td:first-child { font-weight: 600; }
+  .nuevo { background: #eef6ff; }               /* columnas nuevas, solo para el prototipo */
+  th.nuevo { color: var(--azul-medio); }
+  .fecha { display: block; font-size: 10px; color: var(--azul-gris); font-weight: 400; }
+  .etiqueta { display: block; font-size: 10px; color: var(--azul-gris); font-weight: 400; }
+  .bien { color: var(--verde); font-weight: 600; } .mal { color: var(--rojo); font-weight: 600; } .medio { color: var(--ambar); font-weight: 600; }
+  .flecha { font-size: 10px; margin-left: 4px; }
+  tr.equipo td { border-top: 2px solid var(--borde); font-style: italic; color: var(--azul-gris); }
+  tr.detalle td { background: var(--fondo-gestion); text-align: left; white-space: normal; padding: 10px 16px; }
+  .pegado { position: sticky; left: 16px; max-width: min(100%, calc(100vw - 64px)); }
+  .detalle p { margin: 0 0 4px; font-size: 12px; }
+  .detalle .cuenta { font-weight: 600; }
+  .detalle .gris { color: var(--azul-gris); }
+  .formula { font-weight: 700; }
+  .lista { margin: 0; padding-left: 18px; font-size: 13px; }
+  .lista li { margin-bottom: 4px; }
+  .campos { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--azul-gris); }
+  input { width: 224px; border: 1px solid var(--borde); border-radius: 8px; padding: 6px 10px; font-size: 13px; color: var(--azul-medio); }
+  input.cambiado { border-color: var(--azul-medio); }
+  .btn { font-size: 12px; border-radius: 4px; padding: 6px 12px; border: 1px solid var(--borde); background: #fff; color: var(--azul-medio); }
+  .btn.primario { background: var(--azul-noche); color: var(--crema); font-weight: 700; border-color: var(--azul-noche); }
+  .tabla-izq th, .tabla-izq td { text-align: left; }
+  .burbuja { display: inline-block; background: var(--azul-noche); color: var(--crema); border-radius: 8px; padding: 8px 12px; font-size: 12px; line-height: 1.5; }
+  @media (max-width: 767px) {
+    .nota, header, .separador { padding-left: 16px; padding-right: 16px; }
+    main { padding: 12px 8px 24px; }
+    .caja { padding: 12px; }
+    input { width: 100%; }
+    .campos { flex-direction: column; align-items: stretch; }
+  }
+</style>
+</head>
+<body>
+<p class="nota">Prototipo (técnicos y valores inventados; el mes es enero y el año medido va hasta el 31/12). En azul claro, lo nuevo.
+El nivel (su 100 % en el panel) pasa a medirse en el último año; el objetivo sale de la <b>racha</b> (sus mejores 20 jornadas seguidas
+del año) y de la <b>referencia</b> del mejor ((su mejor semana + su racha) ÷ 2). Pesos de partida: 10 % hacia la media de rachas y 25 %
+hacia la referencia.</p>
+
+<p class="separador">1 · Pestaña «Técnicos»</p>
+<header>
+  <h1>Carga por puntos</h1>
+  <nav class="pestanas"><span class="pestana activa">Técnicos</span><span class="pestana">Puntos</span><span class="pestana">Objetivos</span></nav>
+</header>
+<main>
+  <section class="caja">
+    <div class="cabecera">
+      <h2>Equipo</h2>
+      <span class="sub nuevo">media de rachas 17,7 · mejor: Técnico A (racha 21,0 · mejor semana 24,0) · referencia 22,5</span>
+    </div>
+    <div class="marco">
+      <table aria-label="Equipo">
+        <thead><tr>
+          <th>Técnico</th><th>Nivel</th><th class="nuevo">Racha</th><th class="nuevo">Mejor semana</th><th>Objetivo</th>
+          <th>Este mes</th><th>Mes anterior</th><th>Esta semana</th><th>Semana anterior</th><th>Horas extra</th>
+        </tr></thead>
+        <tbody>
+          <tr><td>▼ Técnico A</td><td>19,2</td><td class="nuevo">21,0<span class="fecha">25/11 – 22/12</span></td><td class="nuevo">24,0<span class="fecha">sem. del 14/12</span></td><td>21,38</td>
+              <td><span class="bien">21,6</span><span class="flecha bien">▲ 0,9</span></td><td class="bien">20,7</td><td class="medio">20,1</td><td class="bien">22,0</td><td>3,5 h</td></tr>
+          <tr class="detalle"><td colspan="10"><div class="pegado">
+            <p class="cuenta">Es el mejor del equipo: referencia = (mejor semana 24,0 + racha 21,0) ÷ 2 = 22,5</p>
+            <p class="cuenta">21,0 + 25 % × (22,5 − 21,0) = 21,38</p>
+            <p class="gris">Racha: 20 jornadas seguidas del 25/11 al 22/12 · Mejor semana: 24,0 la del 14/12 (5 días) · Nivel: 19,2 en 221 jornadas del año</p>
+            <p class="gris">Puntos del mes por tipo: <span class="nuevo">Chasis 159,5 (50 u.) · Batería 96,0 (101 u.) · Pantalla 54,9 (38 u.) · Glass 42,1 (68 u.) · Pulido 18,0 (23 u.)</span></p>
+          </div></td></tr>
+          <tr><td>▶ Técnico B</td><td>17,6</td><td class="nuevo">19,5<span class="fecha">10/11 – 05/12</span></td><td class="nuevo">22,1<span class="fecha">sem. del 01/12</span></td><td>20,25</td>
+              <td><span class="medio">18,9</span><span class="flecha bien">▲ 0,4</span></td><td class="medio">18,5</td><td class="medio">19,0</td><td class="medio">18,2</td><td>—</td></tr>
+          <tr><td>▶ Técnico C</td><td>16,4</td><td class="nuevo">18,0<span class="fecha">17/11 – 12/12</span></td><td class="nuevo">20,3<span class="fecha">sem. del 07/12</span></td><td>19,13</td>
+              <td><span class="medio">17,2</span><span class="flecha mal">▼ 0,3</span></td><td class="medio">17,5</td><td class="medio">16,9</td><td class="mal">15,8</td><td>1,0 h</td></tr>
+          <tr><td>▼ Técnico D<span class="etiqueta">jornada reducida</span></td><td>14,8</td><td class="nuevo">16,0<span class="fecha">06/10 – 12/11</span></td><td class="nuevo">18,4<span class="fecha">sem. del 20/10</span></td><td>17,80</td>
+              <td><span class="medio">15,9</span><span class="flecha bien">▲ 0,6</span></td><td class="medio">15,3</td><td class="medio">16,2</td><td class="mal">14,1</td><td>—</td></tr>
+          <tr class="detalle"><td colspan="10"><div class="pegado">
+            <p class="cuenta">16,0 + 10 % × (17,7 − 16,0) + 25 % × (22,5 − 16,0) = 16,0 + 0,17 + 1,63 = 17,80</p>
+            <p class="gris">Racha: 20 jornadas seguidas del 06/10 al 12/11 (27 días de 6 h) · Mejor semana: 18,4 la del 20/10 (5 días) · Nivel: 14,8 en 168 jornadas del año</p>
+            <p class="gris">Puntos del mes por tipo: <span class="nuevo">Batería 88,0 (92 u.) · Chasis 63,8 (20 u.) · Pantalla 46,4 (33 u.) · Pulido 31,5 (41 u.)</span></p>
+          </div></td></tr>
+          <tr><td>▶ Técnico E</td><td>12,9</td><td class="nuevo">14,0<span class="fecha">22/09 – 17/10</span></td><td class="nuevo">16,2<span class="fecha">sem. del 29/09</span></td><td>16,50</td>
+              <td><span class="mal">13,1</span><span class="flecha bien">▲ 0,2</span></td><td class="mal">12,9</td><td class="mal">13,4</td><td class="mal">12,0</td><td>—</td></tr>
+          <tr><td>▶ Técnico F<span class="etiqueta">35/60 jornadas: aún no cuenta en el equipo</span></td><td>15,5</td><td class="nuevo">16,8<span class="fecha">10/11 – 05/12</span></td><td class="nuevo">18,0<span class="fecha">sem. del 24/11</span></td><td>18,32</td>
+              <td><span class="medio">16,4</span></td><td class="medio">15,9</td><td class="medio">16,7</td><td class="medio">16,1</td><td>—</td></tr>
+          <tr class="equipo"><td>Media del equipo</td><td>16,18</td><td class="nuevo">17,70</td><td class="nuevo">—</td><td>19,01</td><td>17,34</td><td>16,98</td><td>17,12</td><td>16,42</td><td>4,5 h</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<p class="separador">2 · Pestaña «Objetivos» (al entrar, sin cambiar nada)</p>
+<header>
+  <nav class="pestanas"><span class="pestana">Técnicos</span><span class="pestana">Puntos</span><span class="pestana activa">Objetivos</span></nav>
+</header>
+<main>
+  <section class="caja">
+    <p style="margin:0 0 8px;font-size:13px">Cada día 1 se calcula el objetivo del mes de cada técnico con lo que ha hecho en el último año (desde el 06/07/2026 mientras no
+      haya un año de datos), solo en su horario:</p>
+    <ul class="lista">
+      <li><b>Nivel</b>: puntos ÷ jornadas de 8 h del año. Es su 100 % en el panel de carga.</li>
+      <li class="nuevo"><b>Racha</b>: su mejor media de 20 jornadas seguidas del año (los días que no trabaja no la cortan). Con menos de 20 jornadas no tiene racha ni objetivo.</li>
+      <li class="nuevo"><b>Mejor semana</b>: su semana de lunes a viernes con más puntos por jornada del año, con 4 días trabajados o más.</li>
+      <li class="nuevo"><b>Referencia</b> = (mejor semana del mejor + racha del mejor) ÷ 2. El mejor es el de racha más alta entre los que cuentan en el equipo.</li>
+    </ul>
+    <p class="formula" style="margin:10px 0">objetivo = racha + 10 % × (media de rachas − racha) + 25 % × (referencia − racha), cada parte solo si es positiva</p>
+    <p class="sub" style="margin:0 0 12px">Con 60 jornadas en el año cuenta en la media, el mejor y la mediana del equipo, así un nuevo no
+      rebaja la media. Los dos pesos juntos, menos de 100: así a quien hace más siempre se le pide más.</p>
+    <div class="campos">
+      <label>Peso de la media de rachas (%)<input value="10"></label>
+      <label>Peso de la referencia del mejor (%)<input value="25"></label>
+      <label class="nuevo" style="padding:2px">Jornadas seguidas de la racha<input value="20"></label>
+      <label>Jornadas mínimas para contar en el equipo<input value="60"></label>
+      <div style="display:flex;gap:8px"><span class="btn" style="opacity:.5">Descartar</span><span class="btn primario" style="opacity:.5">Guardar</span></div>
+    </div>
+    <p class="sub" style="margin:10px 0 0">Al cambiar un valor sale debajo, como hoy, la vista previa: cada técnico con su nivel, racha, mejor semana y
+      «objetivo de este mes → con estos valores». Se aplica el día 1 del mes que viene.</p>
+  </section>
+</main>
+
+<p class="separador">3 · Panel de carga (Asignaciones): la burbuja de un técnico, sin cambios de forma</p>
+<main>
+  <div><span class="burbuja">Puntos: 10,8 hechos + 3,1 estimados<br>100 % de hoy: 11,1 (su media del año)<br>Objetivo de hoy: 13,4</span></div>
+  <p class="sub" style="margin:0">Técnico D a las 12:00, jornada de 6 h: 100 % = 14,8 × 6 ÷ 8; objetivo = 17,80 × 6 ÷ 8. Solo cambia de dónde salen las dos cifras.</p>
+</main>
+</body>
+</html>
