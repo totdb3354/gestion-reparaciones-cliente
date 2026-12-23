@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo — pestaña «Puntos»: puntos por fila y estimación por asignación juntas</title>
+<style>
+  :root { --fondo-gestion:#f4f6fa; --azul-medio:#2C3B54; --azul-gris:#586376; --azul-noche:#001232; --borde:#e3e7ee; --crema:#fdf6e3; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo-gestion); font-family: system-ui, sans-serif; color: var(--azul-medio); }
+  .nota { margin: 0; padding: 12px 48px; font-size: 12px; color: var(--azul-gris); background: #fff8e1; }
+  header { padding: 24px 48px 0; }
+  h1 { font-size: 18px; margin: 0 0 12px; }
+  .pestanas { display: flex; gap: 4px; border-bottom: 1px solid var(--borde); }
+  .pestana { padding: 8px 12px; font-size: 13px; color: var(--azul-gris); }
+  .pestana.activa { color: var(--azul-medio); font-weight: 700; border-bottom: 2px solid var(--azul-medio); }
+  main { padding: 16px 48px 32px; display: flex; flex-direction: column; gap: 16px; }
+  .rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  .caja { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .cabecera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  h2 { font-size: 14px; margin: 0; }
+  .ayuda { font-size: 12px; color: var(--azul-gris); margin: 0 0 8px; }
+  .botones { display: flex; gap: 8px; }
+  .btn { font-size: 12px; border-radius: 4px; padding: 6px 12px; border: 1px solid var(--borde); background: #fff; color: var(--azul-medio); opacity: .5; }
+  .btn.primario { background: var(--azul-noche); color: var(--crema); font-weight: 700; border-color: var(--azul-noche); }
+  .marco { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 8px 12px; text-align: left; font-size: 11px; font-weight: 600; color: var(--azul-gris); }
+  td { padding: 7px 12px; text-align: left; font-size: 13px; border-top: 1px solid var(--borde); }
+  td:first-child, th:first-child { position: sticky; left: 0; background: #fff; font-weight: 600; }
+  td.medidas { color: var(--azul-gris); white-space: nowrap; }
+  .valor { font-size: 12px; cursor: pointer; }
+  .valor.calculado { opacity: .45; }          /* lo calcula el ERP: atenuado */
+  .valor.amano { font-weight: 700; }          /* puesto a mano: normal y en negrita */
+  .volver { margin-left: 8px; display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: var(--azul-gris);
+            border: 1px solid var(--borde); border-radius: 999px; padding: 1px 8px; background: #fff; cursor: pointer; white-space: nowrap; }
+  .volver:hover { color: var(--azul-medio); border-color: var(--azul-gris); }
+  .resto { color: var(--azul-gris); font-size: 12px; }
+  @media (max-width: 767px) {
+    .nota, header { padding-left: 16px; padding-right: 16px; }
+    main { padding: 12px 8px 24px; }
+    .rejilla { grid-template-columns: 1fr; }
+    .caja { padding: 12px; }
+  }
+</style>
+</head>
+<body>
+<p class="nota">Prototipo (valores inventados). La pestaña «Estimación por asignación» desaparece: su tabla pasa a la pestaña «Puntos», al lado de
+«Puntos por fila» (debajo en el móvil). Lo que calcula el ERP sale atenuado; lo puesto a mano, en negrita, con el botón «↺ ERP …» que lo
+devuelve al valor del ERP (antes, la «×»). Batería, abrir, cerrar y revisión no los calcula el ERP: normales, sin botón.</p>
+<header>
+  <h1>Carga por puntos</h1>
+  <nav class="pestanas"><span class="pestana">Técnicos</span><span class="pestana activa">Puntos</span><span class="pestana">Objetivos</span></nav>
+</header>
+<main>
+  <div class="rejilla">
+    <section class="caja">
+      <div class="cabecera">
+        <h2>Puntos por fila</h2>
+        <div class="botones"><span class="btn">Descartar</span><span class="btn primario">Guardar cambios</span></div>
+      </div>
+      <p class="ayuda">Lo atenuado lo calcula el ERP el día 1 de cada mes. Al escribir un valor queda a mano, en negrita.</p>
+      <div class="marco">
+        <table aria-label="Puntos por fila">
+          <thead><tr><th>Tarea</th><th>Puntos</th></tr></thead>
+          <tbody>
+            <tr><td>Batería</td><td><span class="valor">1</span></td></tr>
+            <tr><td>Chasis</td><td><span class="valor calculado">3,2</span></td></tr>
+            <tr><td>Pantalla</td><td><span class="valor calculado">1,5</span></td></tr>
+            <tr><td>Puerto de carga</td><td><span class="valor calculado">1,2</span></td></tr>
+            <tr><td>Tapa trasera</td><td><span class="valor amano">1,1</span><span class="volver" title="Volver al valor del ERP (1)">↺ ERP 1</span></td></tr>
+            <tr><td>Face ID</td><td><span class="valor calculado">1</span></td></tr>
+            <tr><td>Digitalizador</td><td><span class="valor calculado">1</span></td></tr>
+            <tr><td>Cámara</td><td><span class="valor calculado">0,7</span></td></tr>
+            <tr><td>Otro</td><td><span class="valor calculado">0,75</span></td></tr>
+            <tr><td>Pulido</td><td><span class="valor calculado">0,8</span></td></tr>
+            <tr><td>Glass</td><td><span class="valor calculado">0,6</span></td></tr>
+            <tr><td>Marco</td><td><span class="valor calculado">0,6</span></td></tr>
+            <tr><td>Abrir</td><td><span class="valor">0,375</span></td></tr>
+            <tr><td>Cerrar</td><td><span class="valor">0,375</span></td></tr>
+            <tr><td>Láser</td><td><span class="valor calculado">0,24</span></td></tr>
+            <tr><td>Revisión</td><td><span class="valor">0,2</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section class="caja">
+      <div class="cabecera">
+        <h2>Estimación por asignación</h2>
+        <div class="botones"><span class="btn">Descartar</span><span class="btn primario">Guardar cambios</span></div>
+      </div>
+      <p class="ayuda">Lo que se espera de cada asignación abierta mientras no tiene filas: la media real de los últimos 6 meses, recalculada cada noche.</p>
+      <div class="marco">
+        <table aria-label="Estimación por asignación">
+          <thead><tr><th>Tipo</th><th>Puntos por asignación</th><th>Asignaciones medidas</th></tr></thead>
+          <tbody>
+            <tr><td>Reparación normal</td><td><span class="valor calculado">1,1</span></td><td class="medidas">5000 asignaciones</td></tr>
+            <tr><td>Reparación con chasis</td><td><span class="valor amano">3,5</span><span class="volver" title="Volver al valor del ERP (3,3)">↺ ERP 3,3</span></td><td class="medidas">1500 asignaciones</td></tr>
+            <tr><td>Glass</td><td><span class="valor calculado">1,35</span></td><td class="medidas">2400 asignaciones</td></tr>
+            <tr><td>Pulido</td><td><span class="valor calculado">0,75</span></td><td class="medidas">600 asignaciones</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+  <section class="caja"><h2>Reglas de combinación</h2><p class="resto">(como ahora)</p></section>
+  <div class="rejilla">
+    <section class="caja"><h2>Calculadora</h2><p class="resto">(como ahora)</p></section>
+    <section class="caja"><h2>Últimos cambios</h2><p class="resto">(como ahora)</p></section>
+  </div>
+</main>
+</body>
+</html>
