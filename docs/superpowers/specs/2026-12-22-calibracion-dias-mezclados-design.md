@@ -152,6 +152,15 @@ El cálculo no toca el cerrojo de `rehacerMes`: lee, calcula y escribe las filas
 
 ## 8. Pantalla «Puntos por fila»
 
+> **Cambio del 23/12 (decisión del responsable de IT, prototipo
+> [`2026-12-23-puntos-solo-tarea-y-puntos-prototipo.html`](assets/2026-12-23-puntos-solo-tarea-y-puntos-prototipo.html)):** la
+> columna «Medido» **no se enseña**. «Puntos por fila» se queda con **Tarea y Puntos** (fuera también «Principal» y «Cómo la
+> reconoce el ERP») y comparte la pestaña **«Puntos»** con «Estimación por asignación», que deja de ser una pestaña propia
+> (`?pestana=estimacion` abre «Puntos»). En las dos tablas lo que calcula el ERP sale **atenuado**; lo puesto a mano, en negrita,
+> con un botón **«↺ ERP …»** que lo devuelve al valor del ERP (sustituye a la «×», que parecía una multiplicación). Batería,
+> abrir, cerrar y revisión salen normales y sin botón. El servidor sigue armando el texto de «Medido» (API sin cambios) y lo
+> guarda en el Log. Lo de abajo queda como diseño de ese texto.
+
 Lo único que cambia es la columna **«Medido»**, que pasa a explicar cada fila (texto armado en el servidor):
 
 | Fila | Texto (ejemplos) |
