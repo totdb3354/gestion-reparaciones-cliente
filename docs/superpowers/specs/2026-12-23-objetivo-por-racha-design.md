@@ -110,9 +110,12 @@ flowchart TD
   no, cualquier rehacer a mitad de mes mezclaría reglas. (Decidido por el responsable de IT el 23/12.)
 - **La calibración, la igualación de glass y la estimación por asignación siguen con 6 meses** (hoy usan la ventana del
   nivel: se separa la constante).
-- `Objetivo_mes`, columnas nuevas (anulables, migración aditiva): `RACHA`, `RACHA_DESDE`, `RACHA_HASTA`, `SEMANA`,
-  `SEMANA_DESDE` (lunes), `SEMANA_DIAS`, `REFERENCIA`, `ID_TEC_MEJOR`. `PUNTOS`, `JORNADAS` y `NIVEL` pasan a ser del año;
-  `MEDIA_GRUPO` = media de rachas; `MEJOR_GRUPO` = racha del mejor. Los meses ya guardados no se tocan.
+- `Objetivo_mes`, columnas nuevas (anulables, migración aditiva): `RACHA`, `RACHA_DESDE`, `RACHA_HASTA`, `RACHA_DIAS`,
+  `SEMANA`, `SEMANA_DESDE` (lunes), `SEMANA_DIAS`, `REFERENCIA`, `ID_TEC_MEJOR` y `REGLA` (`'RACHA'` en lo calculado con
+  esta regla). `PUNTOS`, `JORNADAS` y `NIVEL` pasan a ser del año; `MEDIA_GRUPO` = media de rachas; `MEJOR_GRUPO` = racha
+  del mejor. Los meses ya guardados no se tocan.
+- Cómo se rehace el mes al desplegar: la tarea de cada hora rehace el mes si sus filas no tienen `REGLA = 'RACHA'`. Así no
+  hay que borrar filas en la migración y el panel de carga sigue teniendo objetivo hasta que se rehace.
 - **Vista previa** de la pestaña Objetivos: cambiar N obliga a recalcular las rachas. El servidor guarda en memoria la serie
   de días de cada técnico del último rehacer del mes (es pequeña: un valor por técnico y día); la vista previa la usa y, si no
   está (servidor reiniciado), la rehace leyendo el año.
