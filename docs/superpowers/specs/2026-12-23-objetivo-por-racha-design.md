@@ -107,7 +107,7 @@ flowchart TD
 - Como hoy: el día 1 (tarea de cada hora), y cada vez que se rehace el mes (cambio de la tabla de puntos, de días que no
   viene, de grupo; calibración e igualación). El objetivo queda guardado para todo el mes en `Objetivo_mes`.
 - **Al desplegar se rehace el mes en curso** con la regla nueva (los objetivos cambian ese día, no el día 1 siguiente): si
-  no, cualquier rehacer a mitad de mes mezclaría reglas. *(A confirmar por el responsable de IT al revisar este spec.)*
+  no, cualquier rehacer a mitad de mes mezclaría reglas. (Decidido por el responsable de IT el 23/12.)
 - **La calibración, la igualación de glass y la estimación por asignación siguen con 6 meses** (hoy usan la ventana del
   nivel: se separa la constante).
 - `Objetivo_mes`, columnas nuevas (anulables, migración aditiva): `RACHA`, `RACHA_DESDE`, `RACHA_HASTA`, `SEMANA`,
