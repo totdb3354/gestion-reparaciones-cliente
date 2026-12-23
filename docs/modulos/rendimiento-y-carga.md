@@ -291,10 +291,11 @@ sequenceDiagram
 
 ## 6. Las tablas: valor del ERP o puesto a mano
 
-Las dos tablas funcionan como la reserva de IMEI de Pedidos: el valor del ERP se ve **tenue**; el puesto a mano, **normal con
-«×»**. Lo puesto a mano manda y el ERP no lo toca; con «×» vuelve el del ERP. Junto a un valor a mano se ve en tenue el del ERP
-y, si se separan más de un 15 %, cuánto. Guardar pide confirmar con la lista de cambios. En la de puntos por fila **el ERP calcula las calibrables** (§6.1) y glass, marco y láser (§6.2); batería (la referencia),
-abrir, cerrar, revisión y las reglas se cambian a mano, sin «×».
+Las dos tablas van juntas en la pestaña **Puntos** (desde la 1.18.2): el valor del ERP se ve **atenuado**; el puesto a mano,
+**en negrita** con el botón **«↺ ERP …»** (con el valor del ERP), que lo devuelve al del ERP. Lo puesto a mano manda y el ERP no
+lo toca. Guardar pide confirmar con la lista de cambios. En la de puntos por fila **el ERP calcula las calibrables** (§6.1) y
+glass, marco y láser (§6.2); batería (la referencia), abrir, cerrar, revisión y las reglas se cambian a mano: salen normales y
+sin botón. Las reglas para quien usa los puntos, sin código: [reglas-de-medicion.md](../reglas-de-medicion.md).
 
 ### 6.1 Puntos por fila (`Dificultad_puntos`) y calibración por días mezclados (`CalibracionDias`)
 
@@ -328,7 +329,7 @@ abrir, cerrar, revisión y las reglas se cambian a mano, sin «×».
 
 La medida se guarda siempre. Log: `CALIBRACION_PUNTOS` («Calibración por días mezclados: 288 días, batería 20,0 min. chasis
 3,0 → 3,3; pantalla: margen; otro: a mano»). Glass, marco y láser los lleva la igualación (§6.2); abrir y cerrar (0,375
-cada uno), la revisión y las reglas, a mano, sin «×».
+cada uno), la revisión y las reglas, a mano, sin botón «↺ ERP».
 
 ```mermaid
 flowchart TD
@@ -344,7 +345,9 @@ flowchart TD
     G --> H[Aviso a la foto de Estadísticas y rehacer el mes]
 ```
 
-En la pestaña, la columna **«Medido»** la escribe el servidor:
+El servidor arma un texto **«Medido»** por fila (`GET /api/rendimiento/puntos-fila`, campo `medido`). Desde la 1.18.2 la pestaña
+**no lo enseña** (solo Tarea y Puntos; decisión del 23/12); el motivo de cada fila queda en el Log `CALIBRACION_PUNTOS`. Los
+textos:
 - batería: «referencia · 1 punto = 20,5 min · 3.175 casos»;
 - calibrable aplicada: «medido 3,26 · 66,6 min · ±7 % · 896 casos · aplicado el 01/01»;
 - calibrable igual: «… · igual»;
@@ -378,7 +381,7 @@ reparación, una vez al mes, en la ventana del nivel y con los técnicos del gru
 > glass = 0,625 × R/G · marco = 0,625 × R/G · láser = 0,25 × R/G (tres decimales, siempre sobre la v7)
 
 - Con menos de 30 días de cada tipo se quedan los valores de antes.
-- La medida de cada mes se guarda en `Igualacion_glass` y la columna «Medido» de esas tres dice «igualado: día de glass 12,0 →
+- La medida de cada mes se guarda en `Igualacion_glass` y el texto «Medido» de esas tres dice «igualado: día de glass 12,0 →
   día de reparación 13,2 (factor 1,10; 150 y 300 días)» (o «se iguala el día 1 con la línea de reparación» si aún no hay).
 - Log: `IGUALACION_GLASS` con R, G, el factor, los días y las claves que cambian.
 - **Límite:** iguala líneas, no personas. Si toda la línea de glass fuera más lenta, no se vería. `GET
@@ -486,16 +489,17 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
   Quien no viene hoy va abajo, bajo «No vienen hoy», atenuado, con «Ausente».
 - **Estadísticas › Carga por puntos** (`src/modules/estadisticas/rendimiento/`, ruta `/estadisticas/rendimiento`, solo
   RENDIMIENTO; la de la 1.15.0 es «Rendimiento», solo ADMIN, en `/estadisticas`). La página se titula «Carga por puntos» como
-  el menú. Cuatro pestañas:
+  el menú. Tres pestañas:
   1. **Técnicos:** la línea «Taller» (puntos del equipo por día laborable, sin horas extra ni apoyo, este mes frente al anterior
      y esta semana frente a la anterior), lo que genera el taller («… puntos · + … de horas extra · + … de apoyo»), la tabla
      «Equipo» (nivel, objetivo, este mes, mes anterior, esta semana, semana anterior y horas extra; verde si llega al objetivo,
      ámbar si supera su nivel, rojo si no) con la fila «Media del equipo», y la sección «Apoyo». Datos hasta ayer, con caché
      hasta medianoche o hasta que cambie algo que mueve los niveles o los objetivos.
-  2. **Puntos por fila:** la tabla (§6.1) con la columna «Medido» que explica cada fila (en el móvil se parte en líneas),
-     las reglas, la calculadora y el registro de cambios.
-  3. **Estimación por asignación:** la tabla (§6.3) con cuántas asignaciones hay detrás de cada media.
-  4. **Objetivos:** pesos y mínimos con la vista previa.
+  2. **Puntos** (desde la 1.18.2 junta las que eran «Puntos por fila» y «Estimación por asignación»; `?pestana=estimacion`
+     abre esta): a la izquierda «Puntos por fila» solo con **Tarea y Puntos** (§6.1) y a la derecha «Estimación por asignación»
+     con cuántas asignaciones hay detrás de cada media (§6.3); en el móvil, una debajo de otra. Debajo, las reglas, la
+     calculadora y el registro de cambios.
+  3. **Objetivos:** pesos y mínimos con la vista previa.
 - **Gestión › Usuarios:** casilla **Rendimiento** (compatible con Técnico desde el 22/12) y la columna **Grupo** (Taller o Apoyo), con el
   desplegable solo para el ADMIN; «Cambiar roles» ya no lleva el grupo. Quien tiene RENDIMIENTO sin ser ADMIN ve la misma tabla, pero en Acciones solo el reloj ⏱, y el menú le enseña
   Usuarios (no Logs). Bajo el nombre del técnico, la etiqueta del horario propio (con un tooltip con cada día y el total de la
@@ -513,13 +517,13 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
 | El panel no enseña puntos a quien debería | Que tenga RENDIMIENTO (y haya vuelto a entrar tras el cambio de roles). Si nadie los ve: el log del servidor («La carga en puntos falló; se usa la de antes») y si `Objetivo_mes` tiene filas del mes |
 | Al principio de mes no hay niveles nuevos | El Log: `IGUALACION_GLASS` y la fecha de `Objetivo_mes`. La tarea lo reintenta cada hora |
 | El 100 % de un técnico parece alto o bajo | Sus jornadas en la vista (pocas jornadas dan un nivel extremo que se ajusta solo), su horario, sus días que no viene y si usa la mediana |
-| Glass, marco o láser cambiaron de valor | La columna «Medido» y el `IGUALACION_GLASS` del mes: R, G, el factor y los días |
-| Un valor a mano no se mueve | Es lo esperado: manda hasta que se quita con «×» |
+| Glass, marco o láser cambiaron de valor | El `IGUALACION_GLASS` del mes en el Log: R, G, el factor y los días |
+| Un valor a mano no se mueve | Es lo esperado: manda hasta que se vuelve al del ERP con «↺ ERP …» |
 | No deja marcar un día que no vino | El motivo del 422: festivo, sin horario o «ese día sí vino» (registró trabajo desde el formulario). Para quitar ese trabajo, borrar o corregir la reparación primero |
 | La marca de «no viene» desapareció sola | El Log `AUSENCIA` firmado por ERP: registró un trabajo hoy desde el formulario |
 | Un ausente recibió glass | Se le asignó a mano, o se marcó después del reparto: lo ya repartido no se mueve |
-| Una fila calibrable cambió de valor | Su «Medido» y el `CALIBRACION_PUNTOS` del mes: días, minutos de una batería, antes y después |
-| Una fila calibrable no se aplica nunca | «Medido»: pocos casos (menos de 40) o poco preciso (margen de más de ±20 %). Es lo esperado: se queda la de antes |
+| Una fila calibrable cambió de valor | El `CALIBRACION_PUNTOS` del mes en el Log: días, minutos de una batería, antes y después |
+| Una fila calibrable no se aplica nunca | El `CALIBRACION_PUNTOS` del mes: pocos casos (menos de 40) o poco preciso (margen de más de ±20 %). Es lo esperado: se queda la de antes |
 | El día 1 no se igualó glass | La calibración falló (log del servidor): la igualación espera a que se calibre; se reintenta cada hora |
 
 ## 11. Pruebas
@@ -537,10 +541,10 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
   y el menú (`app/shell/*.test.ts*`).
 - **Visual (local, API falsa):** `tests/local/escritorio-intacto.spec.ts` (0 px en el escritorio salvo lo que cambia a
   propósito) y `tests/local/carga-puntos-visual.spec.ts` (panel con y sin RENDIMIENTO y con un ausente, Usuarios como ADMIN y
-  como RENDIMIENTO, «Cambiar roles» sin selector de grupo, el tooltip, las dos hojas del reloj y las cuatro pestañas de Rendimiento, a 1280 y a 390 px) más `tests/local/estadisticas.spec.ts` (las cuatro pestañas de la 1.15.0 con un solo grupo «Taller», sin desborde a 390 px). La referencia de 0 px es la web de la 1.15.0; las diferencias a propósito son el menú de Estadísticas (dos enlaces, uno activo), «Carga por puntos» como título de nuestra página, la casilla «Rendimiento» y la columna «Grupo» de Usuarios.
+  como RENDIMIENTO, «Cambiar roles» sin selector de grupo, el tooltip, las dos hojas del reloj y las tres pestañas de Rendimiento, a 1280 y a 390 px) más `tests/local/estadisticas.spec.ts` (las cuatro pestañas de la 1.15.0 con un solo grupo «Taller», sin desborde a 390 px). La referencia de 0 px es la web de la 1.15.0; las diferencias a propósito son el menú de Estadísticas (dos enlaces, uno activo), «Carga por puntos» como título de nuestra página, la casilla «Rendimiento» y la columna «Grupo» de Usuarios.
 - **Preproducción:** `tests/e2e/carga-puntos.spec.ts` (datos creados por la API y borrados al acabar; nunca contra
   producción): un día que no viene sale «Ausente» y se quita al registrar; roles; la verde sube al guardar una fila y lo
-  pendiente vuelve al cerrar; fijar a mano glass y chasis (tienen valor del ERP) y quitarlo; los textos de «Medido»; las cuatro pestañas y el menú con
+  pendiente vuelve al cerrar; fijar a mano glass y chasis (tienen valor del ERP) y quitarlo; la pestaña Puntos (Tarea y Puntos, estimación al lado, «↺ ERP»); las tres pestañas y el menú con
   un solo enlace activo. `tests/e2e/estadisticas.spec.ts` comprueba además (solo lee) que la 1.15.0 tiene un solo equipo,
   «Taller», sin «Línea de cristal», y que subir el pulido recalcula al momento (le devuelve su valor exacto al acabar).
 - **Comparación con el programa externo:** un script fuera del repositorio compara, con la misma copia del ERP, los puntos y
