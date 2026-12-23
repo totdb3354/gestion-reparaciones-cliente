@@ -1,5 +1,9 @@
 # Captura en el taller: pantalla rota en glass (sin número)
 
+> **SUSTITUIDA el 23/12/2026** por [`2026-12-23-pantalla-rota-etiqueta-design.md`](2026-12-23-pantalla-rota-etiqueta-design.md):
+> la marca pasa a ser una etiqueta del IMEI que se pone desde el menú de la asignación, no una línea del formulario de glass.
+> Esta versión llegó a preprod (22/12) pero no a producción.
+
 Fecha: 21/12/2026 · Estadísticas, subproyecto 2 de 7 (ver [`2026-12-15-estadisticas-base-design.md`](2026-12-15-estadisticas-base-design.md)).
 Ramas: `docs_captura_taller` en la raíz (worktree `wt/docs-captura-taller`); `dev_captura_taller` en servidor y web (sin crear).
 Número: se reserva en `Apuntes/versiones.md` al programarla.
