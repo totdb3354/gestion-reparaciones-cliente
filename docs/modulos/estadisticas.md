@@ -35,7 +35,7 @@ Datos: **solo los del ERP, desde el 11/06/2026** (el primer cierre en el ERP). U
 comparan también por día laborable.
 
 **Colores** (Equipo): verde si cumple su objetivo; rojo si sus puntos por jornada están un 15 % o más por debajo de su nivel
-(desde la versión del objetivo por racha, número por asignar: el del último año; antes, el de sus 6 meses); sin color entre los dos, y siempre sin color el apoyo. Por debajo del mínimo de volumen (en jornadas:
+(desde la 1.18.4: el del último año; antes, el de sus 6 meses); sin color entre los dos, y siempre sin color el apoyo. Por debajo del mínimo de volumen (en jornadas:
 día 0,5, 7 días 2, semana 2, 2 semanas 4, mes 8, 6 meses 20) la cifra es un guion, nunca 0.
 
 ### Aspecto
@@ -136,7 +136,7 @@ día 1; [rendimiento-y-carga.md](rendimiento-y-carga.md) §6.2) y la foto puntú
 un día completo vale lo mismo en la línea de glass y en la de reparación, y quien hace las dos cosas se compara con todo el
 taller.
 
-- **Objetivo** de puntos por jornada: desde la versión del objetivo por racha (número por asignar) es **el mismo que el de la
+- **Objetivo** de puntos por jornada: desde la 1.18.4 es **el mismo que el de la
   carga por puntos**. Estadísticas no lo calcula: lee el del mes en curso de `Objetivo_mes`, con su nivel (racha, mejor semana,
   media de rachas y referencia del mejor: [rendimiento-y-carga.md](rendimiento-y-carga.md) §2.6). Los colores: «bueno» si
   llega al objetivo; «malo» si queda en el 85 % de su nivel o menos. Sin objetivo guardado (apoyo, o quien no tiene racha: con

@@ -143,7 +143,7 @@ una pantalla → verde 2 y arriba 2; cierra → las dos en 2.
 >
 > 100 % de hoy = nivel × horas laborales de hoy / 8
 
-- **Ventana (desde la versión del objetivo por racha, número por asignar):** los 12 meses anteriores al día 1 (**un año**),
+- **Ventana (desde la 1.18.4):** los 12 meses anteriores al día 1 (**un año**),
   **nunca antes del 06/07/2026** (`Niveles.SUELO`: antes el ERP no tenía todas las reparaciones). Hasta julio de 2027 la
   ventana es «desde julio». **Dos ventanas:** el nivel, la racha y la mejor semana usan el año; la calibración (§6.1), la
   igualación de glass (§6.2) y la estimación por asignación (§6.3) **siguen en 6 meses** (constantes separadas).
@@ -161,7 +161,7 @@ una pantalla → verde 2 y arriba 2; cierra → las dos en 2.
 
 ### 2.6 El objetivo del mes
 
-Desde la versión del objetivo por racha (número por asignar). Se calcula el día 1 (y al rehacer el mes), con las medidas del
+Desde la 1.18.4. Se calcula el día 1 (y al rehacer el mes), con las medidas del
 último año de cada técnico, solo para el grupo Taller. Las reglas de medición, con el mismo ejemplo, están en
 [reglas-de-medicion.md](../reglas-de-medicion.md) §8; el porqué, en la decisión
 [2026-12-23](../decisiones/2026-12-23-objetivo-por-racha-y-mejor-semana.md).
@@ -453,7 +453,7 @@ decimales. Cambiarla a mano solo cambia lo que queda de las abiertas. Log: `ESTI
 
 ### 6.4 Pesos y mínimos del objetivo (`Parametro`)
 
-Desde la versión del objetivo por racha (número por asignar):
+Desde la 1.18.4:
 
 | Clave | De partida | Límites | Qué es |
 |---|---|---|---|
@@ -506,7 +506,7 @@ flowchart TD
 | `Dificultad_puntos` | Columnas nuevas `PUNTOS_ERP`, `A_MANO`, `MINUTOS`, `CASOS`, `CALCULADO_AT`. El tipo `DECIMAL(5,3)` y las 21 claves ya los trae la 1.15.0: la migración solo añade (`INSERT IGNORE`) las que falten con su v7 y **nunca pisa `PUNTOS`**; lo que el admin cambió desde la 1.15.0 en las claves que calcula el ERP queda `A_MANO` |
 | `Tecnico.PAPEL_ESTADISTICA` | `ENUM('TALLER','APOYO') NOT NULL DEFAULT 'TALLER'` |
 | `Carga_estimacion` | Una fila por tipo (`NORMAL`, `CHASIS`, `GLASS`, `PULIDO`) con vigente, ERP, a mano, casos y fecha |
-| `Objetivo_mes` | Por mes y técnico: grupo, puntos y jornadas **del año**, nivel, si usa la mediana, `MEDIA_GRUPO` (media de rachas), `MEJOR_GRUPO` (racha del mejor), objetivo y, desde la versión del objetivo por racha (número por asignar), las columnas nuevas (anulables, migración aditiva): `RACHA`, `RACHA_DESDE`, `RACHA_HASTA`, `RACHA_DIAS`, `SEMANA`, `SEMANA_DESDE` (lunes), `SEMANA_DIAS`, `REFERENCIA`, `ID_TEC_MEJOR`, `REGLA` (`'RACHA'` en lo calculado con la regla nueva) y los valores con que se calculó el mes (`P_PESO_MEDIA`, `P_PESO_REF`, `P_RACHA`, `P_MIN_EQUIPO`): catorce columnas nuevas en total. Los meses ya guardados no se tocan |
+| `Objetivo_mes` | Por mes y técnico: grupo, puntos y jornadas **del año**, nivel, si usa la mediana, `MEDIA_GRUPO` (media de rachas), `MEJOR_GRUPO` (racha del mejor), objetivo y, desde la 1.18.4, las columnas nuevas (anulables, migración aditiva): `RACHA`, `RACHA_DESDE`, `RACHA_HASTA`, `RACHA_DIAS`, `SEMANA`, `SEMANA_DESDE` (lunes), `SEMANA_DIAS`, `REFERENCIA`, `ID_TEC_MEJOR`, `REGLA` (`'RACHA'` en lo calculado con la regla nueva) y los valores con que se calculó el mes (`P_PESO_MEDIA`, `P_PESO_REF`, `P_RACHA`, `P_MIN_EQUIPO`): catorce columnas nuevas en total. Los meses ya guardados no se tocan |
 | `Igualacion_glass` | Por mes: R, G, días de cada tipo y factor (nulo con pocos días) |
 | `Ausencia` | Técnico y fecha (clave), quién la marcó y cuándo; índice por fecha |
 | `Parametro` | Las cuatro `OBJ_*` |

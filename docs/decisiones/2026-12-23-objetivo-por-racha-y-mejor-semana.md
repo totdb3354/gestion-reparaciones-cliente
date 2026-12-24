@@ -1,6 +1,6 @@
 # El objetivo del mes sale de la racha y la mejor semana, a un año, y es uno solo en el ERP
 
-Fecha: 23/12/2026 · Versión: la del objetivo por racha (número por asignar), después de la 1.18.2 · Módulos:
+Fecha: 23/12/2026 · Versión: 1.18.4 (después de la 1.18.2 y la 1.18.3) · Módulos:
 [rendimiento-y-carga.md](../modulos/rendimiento-y-carga.md) (§2.5, §2.6 y §6.4), [estadisticas.md](../modulos/estadisticas.md) ·
 Reglas: [reglas-de-medicion.md](../reglas-de-medicion.md) §8 · Spec:
 [2026-12-23-objetivo-por-racha-design.md](../superpowers/specs/2026-12-23-objetivo-por-racha-design.md) · Decisión anterior:

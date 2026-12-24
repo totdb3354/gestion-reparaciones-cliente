@@ -177,7 +177,7 @@ Batería, abrir, cerrar, revisión y las reglas no tienen valor del ERP: se ven 
 
 ## 8. Lo que se espera de cada técnico
 
-Desde la versión del objetivo por racha (número por asignar). Las medidas son del **último año**: los 12 meses antes del día 1
+Desde la 1.18.4. Las medidas son del **último año**: los 12 meses antes del día 1
 del mes, sin ir antes del 06/07/2026 (antes el ERP no tiene todas las reparaciones; hasta julio de 2027 «el último año» es
 «desde julio»), con las reglas del §4 (solo horario laboral, sin horas extra, sin los días que no viene).
 
@@ -253,4 +253,4 @@ Los cambios son graduales: el nivel es la media de un año y se mueve despacio; 
 | 1.15.0 | Valoración v7 en el ERP: tabla, reglas de combinación, jornadas por horario y horas extra |
 | 1.18.0 | Panel de carga en puntos, nivel y objetivo mensual; un solo equipo Taller/Apoyo; igualación mensual de glass, marco y láser; la tapa con chasis no suma; la calibración por tiempo entre teléfonos, apagada |
 | 1.18.2 | Calibración mensual por días completos con la batería como referencia; el puerto de carga pasa de 1,5 a 1,2; la igualación usa la tabla recién calibrada; pestaña **Puntos** con el valor del ERP atenuado y el botón «↺ ERP» |
-| Desde la versión del objetivo por racha (número por asignar) | Objetivo por racha y mejor semana a un año, un solo objetivo en el ERP. Antes: nivel de 6 meses + 10 % hacia la media del resto + 20 % hacia el mejor del resto (1.18.0) y, en Estadísticas, la mitad del camino hasta la media del resto (1.15.0) |
+| Desde la 1.18.4 | Objetivo por racha y mejor semana a un año, un solo objetivo en el ERP. Antes: nivel de 6 meses + 10 % hacia la media del resto + 20 % hacia el mejor del resto (1.18.0) y, en Estadísticas, la mitad del camino hasta la media del resto (1.15.0) |
