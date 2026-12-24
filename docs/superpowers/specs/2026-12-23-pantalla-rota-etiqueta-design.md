@@ -83,8 +83,8 @@ producción; en preprod se borran en el P1.
 
 ## 6. Pantallas
 
-- **Etiqueta** «Pantalla rota · en glass» / «Pantalla rota · al abrir», con los colores azul neutro ya aprobados el 21/12
-  (nada de rojo fuerte), junto a las otras etiquetas de la fila o tarjeta («Urgente», «Llegó…»):
+- **Etiqueta** «P.rota glass» / «P.rota taller» (cambiado en la prueba de preprod, Imad 23/12: antes «Pantalla rota · en
+  glass / al abrir» en azul), en **lila suave** (`fila-parcial`): ni el azul de la fila seleccionada ni rojo, junto a las otras etiquetas de la fila o tarjeta («Urgente», «Llegó…»):
   - Pendientes (pestañas Reparaciones y Glass), escritorio y móvil;
   - Asignaciones (escritorio);
   - formulario de la reparación, bajo la cabecera.
