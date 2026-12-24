@@ -185,8 +185,10 @@ flowchart TD
 - **Quién:** el técnico solo desde **su** AG abierta; logística y admin desde cualquier `A…` o `AG…` abierta. Pulidos y
   asignaciones cerradas: 422. Ruta `PUT /api/reparaciones/asignaciones/{idRep}/pantalla-rota` con `{tipo}` (`GLASS`, `ABRIR` o
   `null` para quitar).
-- **Dónde se ve:** columna Estado de Pendientes (Reparaciones y Glass, tarjeta en el móvil) y de Asignaciones, y la cabecera del
-  formulario. Asignaciones tiene el filtro «Pantalla rota» dentro del desplegable «Estado».
+- **Dónde se ve:** etiqueta lila «P.rota glass» / «P.rota taller» (taller = rota al abrir) en la columna Estado de Pendientes
+  (Reparaciones y Glass, tarjeta en el móvil) y de Asignaciones, y en la cabecera del formulario. Asignaciones tiene el filtro
+  «Pantalla rota» dentro del desplegable «Estado». El **Rastro del teléfono** (Teléfonos › IMEIs, solo si el IMEI está en NSYS)
+  enseña cada marca: puesta (a quién se carga y quién la puso), cerrada con la `R…` y quitada.
 - **A quién se carga:** `GLASS` al técnico de la AG; `ABRIR` a quien firmó la entrega a glass; sin AG o sin entrega, a nadie.
 - **Datos:** tabla `Pantalla_rota`, una marca abierta por IMEI; las cerradas y quitadas quedan como rastro. Cada cambio deja
   `PANTALLA_ROTA` en el log.
