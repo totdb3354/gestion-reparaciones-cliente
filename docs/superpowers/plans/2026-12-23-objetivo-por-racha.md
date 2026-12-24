@@ -1677,10 +1677,10 @@ número de versión se pone al numerar.
 - [ ] **Step 3: Comprobar que no hay datos privados y commit**
 
 ```bash
-cd D && grep -rn -i "fonestore\|victor\|víctor" docs/reglas-de-medicion.md docs/modulos docs/decisiones/2026-12-23-objetivo-por-racha-y-mejor-semana.md docs/superpowers/specs/2026-12-23-objetivo-por-racha-design.md
+cd D && grep -rn -i -f "$LISTA_NOMBRES_PRIVADOS" docs/reglas-de-medicion.md docs/modulos docs/decisiones/2026-12-23-objetivo-por-racha-y-mejor-semana.md docs/superpowers/specs/2026-12-23-objetivo-por-racha-design.md
 git add docs && git commit -m "docs(rendimiento): reglas de medicion, modulo y decision del objetivo por racha y mejor semana"
 ```
-Expected: el `grep` no encuentra nada.
+Expected: el `grep` no encuentra nada (`LISTA_NOMBRES_PRIVADOS` = fichero privado, fuera del repo, con los nombres de personas y de la empresa).
 
 ---
 
