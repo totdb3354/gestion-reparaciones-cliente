@@ -32,7 +32,7 @@ puntos**, con la valoración **v7** que el taller ya usaba en su programa extern
 |---|---|
 | **La verde** | Los puntos exactos de las filas hechas hoy por el técnico |
 | **La de arriba** | La verde más lo que se espera que quede de sus asignaciones abiertas (la estimación de su tipo menos lo ya hecho en cada una) |
-| **El 100 %** | El nivel del técnico: lo que hace en una jornada de 8 h, medido en el último año, escalado a sus horas de hoy |
+| **El 100 %** | Su objetivo del mes escalado a sus horas de hoy (objetivo × horas de hoy ÷ 8). Sin objetivo (apoyo, o menos jornadas que la racha), su nivel o la mediana del taller |
 | **El objetivo** | Su racha (la mejor media de 20 jornadas seguidas del año) más una parte de lo que le falta para la media de rachas y para la referencia del mejor. Se fija el día 1 |
 | **La vista** | Estadísticas › Carga por puntos: el equipo, las tablas de puntos y estimación, y los pesos del objetivo |
 
@@ -141,7 +141,7 @@ una pantalla → verde 2 y arriba 2; cierra → las dos en 2.
 
 > nivel = puntos en horario laboral / jornadas en horario laboral, en el último año antes del día 1 del mes
 >
-> 100 % de hoy = nivel × horas laborales de hoy / 8
+> 100 % de hoy = objetivo del mes × horas laborales de hoy / 8 (sin objetivo: nivel o mediana del taller, en lugar del objetivo)
 
 - **Ventana (desde la 1.18.4):** los 12 meses anteriores al día 1 (**un año**),
   **nunca antes del 06/07/2026** (`Niveles.SUELO`: antes el ERP no tenía todas las reparaciones). Hasta julio de 2027 la
@@ -155,7 +155,10 @@ una pantalla → verde 2 y arriba 2; cierra → las dos en 2.
 - **Técnico nuevo:** su nivel es lo suyo desde la primera jornada. Solo sin ninguna jornada con puntos usa la **mediana del
   taller**: la de los niveles del equipo con 60 jornadas o más (`OBJ_MIN_EQUIPO`); si nadie llega, la de todos los del
   equipo con nivel propio. El apoyo no entra.
-- **Apoyo:** no tiene nivel; su 100 % es la mediana del taller.
+- **Apoyo:** no tiene nivel ni objetivo; su 100 % es la mediana del taller.
+- **Desde la 1.18.4 el 100 % es el objetivo:** quien asigna llena a cada uno hasta lo que se espera de él (un solo objetivo en el ERP). El nivel
+  sigue siendo la base del objetivo y el rojo de Estadísticas. Quien no tiene objetivo (apoyo, menos jornadas que la racha *N*) conserva su
+  nivel o la mediana. Con la misma carga el porcentaje sale algo más bajo que con el nivel, y se asigna un poco más. La burbuja lo dice.
 - **Inactivos:** salen de todo desde el siguiente cálculo; lo que hicieron sigue en la línea «Taller».
 - Sin jornada hoy: «—». Las barras saturan al 100 %; la cifra sigue.
 
@@ -168,7 +171,7 @@ Desde la 1.18.4. Se calcula el día 1 (y al rehacer el mes), con las medidas del
 
 | Medida | Qué es |
 |---|---|
-| **Nivel** | puntos ÷ jornadas del año: su 100 % del panel, los colores y la mediana del taller |
+| **Nivel** | puntos ÷ jornadas del año: base del objetivo, los colores, la mediana del taller y el 100 % del panel de quien no tiene objetivo |
 | **Racha** | la mejor media de *N* jornadas seguidas del año (`OBJ_MIN_OBJETIVO`, 20 de partida). Los días sin jornada no cortan la racha. Empate: la más reciente. Con menos de *N* jornadas, no hay racha ni objetivo |
 | **Mejor semana** | su semana de lunes a domingo con más puntos por jornada, con 4 días con jornada o más (`MIN_DIAS_SEMANA`). Empate: la más reciente |
 
@@ -212,8 +215,9 @@ flowchart TD
   REF --> O
   PAR[Valores del mes<br/>guardados en Objetivo_mes] --> O
   G[Guardar en Objetivos] -.->|solo Parametro: no rehace el mes| PAR2[Parametro<br/>para el próximo mes]
-  N --> P[Panel de carga: 100 % de hoy]
-  O --> P2[Panel: objetivo de hoy · Técnicos · Estadísticas]
+  N -->|sin objetivo| P[Panel de carga: 100 % de hoy]
+  O -->|objetivo × horas de hoy ÷ 8| P
+  O --> P2[Técnicos · Estadísticas]
 ```
 
 - **Un solo objetivo en el ERP:** Estadísticas › Rendimiento del taller ya no calcula el suyo («la mitad del camino hasta la
@@ -258,7 +262,7 @@ Estadísticas y rehace el mes. Al desplegar se convierten los papeles de la 1.15
 
 | Grupo | Su 100 % | Media, mejor y mediana | Objetivo | Lo que genera el taller |
 |---|---|---|---|---|
-| Taller | su nivel | sí, con 60 jornadas o más | sí, con 20 o más | sí |
+| Taller | su objetivo (sin él, su nivel) | sí, con 60 jornadas o más | sí, con 20 o más | sí |
 | Apoyo | mediana del taller | no | no | sí, aparte |
 
 No hay grupos de reparación y de cristal: todos se comparan juntos, con la escala de glass igualada cada mes (§6.2).
@@ -551,7 +555,7 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
 
 - **Panel de carga** (`src/modules/taller/asignaciones/panel/`): sin RENDIMIENTO, igual que antes. Con RENDIMIENTO, bajo el
   «✓ %» verde, en gris pequeño, «10,8 / 17,5» (hecho / su 100 % de hoy), y la columna de cifras pasa de 58 a 96 px. La burbuja
-  añade lo hecho y lo pendiente en puntos, su 100 % y de dónde sale (su media del año o la mediana del taller) y el objetivo del día.
+  añade lo hecho y lo pendiente en puntos, su 100 % y de dónde sale (su objetivo del mes, su media del año o la mediana del taller) y el objetivo del día.
   Quien no viene hoy va abajo, bajo «No vienen hoy», atenuado, con «Ausente».
 - **Estadísticas › Carga por puntos** (`src/modules/estadisticas/rendimiento/`, ruta `/estadisticas/rendimiento`, solo
   RENDIMIENTO; la de la 1.15.0 es «Rendimiento», solo ADMIN, en `/estadisticas`). La página se titula «Carga por puntos» como

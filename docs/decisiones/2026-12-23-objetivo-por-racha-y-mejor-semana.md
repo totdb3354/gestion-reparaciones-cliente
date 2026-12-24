@@ -107,6 +107,20 @@ Por qué: la explicación siempre suma (se lee con los valores del mes) y un cam
 cálculo del mes (el día 1, o el de después de desplegar) toma los de `Parametro`. La vista Técnicos lleva `parametros`, su fila
 «Media del equipo» usa el mínimo del mes y el panel de carga calcula la mediana del taller con ese mismo mínimo.
 
+## El 100 % del panel es el objetivo (24/12)
+
+En el panel de carga («Carga de técnicos»), el 100 % de cada técnico era su nivel (la media del año). Quien asigna llena a cada uno hasta
+lo que se espera de él, y eso es el objetivo.
+
+| Opción | Qué hace |
+|---|---|
+| Seguir con el nivel | El panel y el objetivo del resto del ERP miden contra denominadores distintos para la misma persona |
+| **Elegida: el objetivo del mes** | 100 % = objetivo × horas de hoy ÷ 8. Sin objetivo (apoyo, menos jornadas que la racha), su nivel o la mediana del taller |
+
+Por qué: un solo objetivo en el ERP; el porcentaje del panel significa «cuánto de lo esperado de él lleva». Efecto: con la misma carga el
+porcentaje sale algo más bajo y se asigna un poco más. El nivel sigue siendo la base del objetivo y el rojo de Estadísticas. La burbuja
+del panel dice qué es el 100 %. Entra en la versión 1.18.4.
+
 ## Alternativas descartadas
 
 | Alternativa | Por qué no |

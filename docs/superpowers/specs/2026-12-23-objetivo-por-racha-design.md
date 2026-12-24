@@ -33,7 +33,7 @@ puntos en su horario, sin horas extra, sin los días que no viene; jornada = hor
 
 | Medida | Qué es | Para qué |
 |---|---|---|
-| **Nivel** | puntos ÷ jornadas del año | su 100 % en el panel de carga, los colores, la mediana del taller |
+| **Nivel** | puntos ÷ jornadas del año | base del objetivo, los colores, la mediana del taller y el 100 % de quien no tiene objetivo en el panel de carga |
 | **Racha** | la mejor media de *N* jornadas seguidas del año (*N* = 20 de partida) | punto de partida del objetivo |
 | **Mejor semana** | su semana con más puntos por jornada del año | la referencia del mejor (§3) |
 
@@ -151,6 +151,10 @@ día 1 del mes que viene», como hoy:
   racha y el mínimo del equipo del mes; nulo si el mes no los tiene) y su fila «Media del equipo» usa el mínimo del mes. El panel
   de carga calcula la mediana del taller (el respaldo de quien no tiene nivel propio) con el mínimo de jornadas del mes.
   La migración añade **catorce columnas** anulables a `Objetivo_mes` (las diez de la regla y las cuatro `P_`).
+- **El 100 % del panel de carga es el objetivo** (decidido por el responsable de IT el 24/12, versión 1.18.4): el 100 % de cada técnico
+  es su objetivo del mes escalado a las horas de hoy (objetivo × horas de hoy ÷ 8), no su nivel. Quien no tiene objetivo (el grupo
+  Apoyo, o menos jornadas que la racha *N*) conserva su nivel o la mediana del taller. La burbuja del panel dice qué es el 100 %.
+  El nivel sigue siendo la base del objetivo y el rojo de Estadísticas.
 
 ## 7. Un solo objetivo en todo el ERP
 
@@ -179,7 +183,7 @@ día 1 del mes que viene», como hoy:
 ## 9. Panel de carga
 
 Sin cambios de forma. «100 % de hoy: … (su media)» pasa a decir «(su media del año)»; «Objetivo de hoy» sale del objetivo
-nuevo. El reparto (barras, porcentajes, colores) sigue con el nivel.
+nuevo. El 100 % del panel pasa a ser el objetivo del mes (§6).
 
 ## 10. En el móvil
 

@@ -181,8 +181,9 @@ Desde la 1.18.4. Las medidas son del **último año**: los 12 meses antes del d�
 del mes, sin ir antes del 06/07/2026 (antes el ERP no tiene todas las reparaciones; hasta julio de 2027 «el último año» es
 «desde julio»), con las reglas del §4 (solo horario laboral, sin horas extra, sin los días que no viene).
 
-- **Nivel (su 100 %):** sus puntos en horario laboral ÷ sus jornadas del año. El 100 % de hoy es el nivel por las horas de
-  hoy ÷ 8. Un técnico sin ninguna jornada con puntos, y el apoyo, usan la mediana del taller.
+- **Nivel:** sus puntos en horario laboral ÷ sus jornadas del año. Es la base del objetivo. El 100 % del panel de carga de hoy es su
+  objetivo del mes por las horas de hoy ÷ 8; quien no tiene objetivo usa su nivel, y sin ninguna jornada con puntos, o el apoyo, la
+  mediana del taller.
 - **Racha:** la mejor media de *N* jornadas seguidas del año (*N* = 20 de partida). La serie son sus días con jornada, en
   orden de fecha: los días sin jornada no cortan la racha. Empate: la más reciente. Con menos de *N* jornadas en el año no hay
   racha y, sin racha, tampoco objetivo.
