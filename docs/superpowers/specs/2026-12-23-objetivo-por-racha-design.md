@@ -167,7 +167,7 @@ día 1 del mes que viene», como hoy:
 - **Columnas nuevas** entre Nivel y Objetivo: **Racha** (con sus fechas debajo, «25/11 – 22/12») y **Mejor semana** (con
   «sem. del 14/12» debajo). El resto de columnas no cambia; los colores siguen comparando con nivel y objetivo.
 - **Cabecera del equipo:** «media de rachas 17,7 · mejor: <nombre> (racha 21,0 · mejor semana 24,0) · referencia 22,5».
-- **Fila desplegada:** la cuenta del objetivo con sus números («16,0 + 10 % × (17,7 − 16,0) + 25 % × (22,5 − 16,0) = 17,80»);
+- **Fila desplegada:** la cuenta del objetivo con sus números («16,0 + 10 % × (17,7 − 16,0) + 25 % × (22,5 − 16,0) = 17,8»);
   para el mejor, primero la referencia («Es el mejor del equipo: referencia = (24,0 + 21,0) ÷ 2 = 22,5»). Debajo, de dónde salen
   racha, mejor semana y nivel (fechas, días, jornadas del año). Sin racha: «Con menos de 20 jornadas aún no tiene racha ni
   objetivo». Por debajo de 60 jornadas, la etiqueta de siempre «35/60 jornadas: aún no cuenta en el equipo».
