@@ -111,8 +111,8 @@ flowchart TD
 - **La calibración, la igualación de glass y la estimación por asignación siguen con 6 meses** (hoy usan la ventana del
   nivel: se separa la constante).
 - `Objetivo_mes`, columnas nuevas (anulables, migración aditiva): `RACHA`, `RACHA_DESDE`, `RACHA_HASTA`, `RACHA_DIAS`,
-  `SEMANA`, `SEMANA_DESDE` (lunes), `SEMANA_DIAS`, `REFERENCIA`, `ID_TEC_MEJOR` y `REGLA` (`'RACHA'` en lo calculado con
-  esta regla). `PUNTOS`, `JORNADAS` y `NIVEL` pasan a ser del año; `MEDIA_GRUPO` = media de rachas; `MEJOR_GRUPO` = racha
+  `SEMANA`, `SEMANA_DESDE` (lunes), `SEMANA_DIAS`, `REFERENCIA`, `ID_TEC_MEJOR`, `REGLA` (`'RACHA'` en lo calculado con
+  esta regla) y los cuatro valores con que se calculó el mes (`P_PESO_MEDIA`, `P_PESO_REF`, `P_RACHA`, `P_MIN_EQUIPO`, §6). `PUNTOS`, `JORNADAS` y `NIVEL` pasan a ser del año; `MEDIA_GRUPO` = media de rachas; `MEJOR_GRUPO` = racha
   del mejor. Los meses ya guardados no se tocan.
 - Cómo se rehace el mes al desplegar: la tarea de cada hora rehace el mes si sus filas no tienen `REGLA = 'RACHA'`. Así no
   hay que borrar filas en la migración y el panel de carga sigue teniendo objetivo hasta que se rehace.
@@ -140,6 +140,11 @@ día 1 del mes que viene», como hoy:
 - La vista previa (al cambiar un valor) enseña por técnico: grupo, nivel, racha, mejor semana, «objetivo de este mes» y
   «objetivo con estos valores».
 - Log `OBJETIVOS_RENDIMIENTO` con los nombres nuevos («peso referencia», «jornadas de la racha»).
+- **El día 1 de verdad** (decidido por el responsable de IT el 24/12): cada mes guarda en `Objetivo_mes` los cuatro valores
+  con que se calculó (`P_PESO_MEDIA`, `P_PESO_REF`, `P_RACHA`, `P_MIN_EQUIPO`). El primer cálculo del mes (el día 1, o el de
+  después de desplegar) usa los de `Parametro`; los recálculos del mismo mes (tabla de puntos, días que no viene, grupo,
+  calibración, igualación) usan los del mes. Guardar en Objetivos no rehace el mes. La pestaña Técnicos explica el objetivo
+  con los valores del mes, así la cuenta siempre cuadra.
 
 ## 7. Un solo objetivo en todo el ERP
 
