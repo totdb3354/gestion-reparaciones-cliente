@@ -357,7 +357,7 @@ sin botón. Las reglas para quien usa los puntos, sin código: [reglas-de-medici
 **Cada mes, la tarea de cada hora calibra la tabla** (spec 2026-12-22;
 [decisión](../decisiones/2026-12-22-calibracion-por-dias-mezclados.md)):
 
-- **Días:** los de los técnicos del grupo Taller, activos o no, en la ventana del nivel (6 meses, desde el suelo), con
+- **Días:** los de los técnicos del grupo Taller, activos o no, en la ventana de la tabla (6 meses, desde el suelo; el nivel usa un año), con
   horario ese día, sin festivos, sin días que no vino y sin días de glass. Minutos del día = horas de su horario × 60; lo
   anotado como hora extra no entra. Se quita el 5 % de días con menos y el 5 % con más puntos v7 por hora.
 - **Unidades:** cada evento que no es extra es una unidad de su tarea (sin reglas de combinación). Otro + sin comentario van
@@ -419,7 +419,7 @@ y no lo que cuesta cada tarea; se apagó
 ### 6.2 Igualación de glass, marco y láser (`IgualacionGlass`)
 
 Un día completo vale lo mismo en todas las líneas. La de glass trabaja en tandas y no se mide por tiempo: se iguala con la de
-reparación, una vez al mes, en la ventana del nivel y con los técnicos del grupo Taller:
+reparación, una vez al mes, en la ventana de la tabla (6 meses) y con los técnicos del grupo Taller:
 
 - **Día de reparación:** un día de un técnico en horario laboral, de 0,5 jornadas o más, con el 10 % o menos de sus puntos en
   glass, marco o láser. **Día de glass:** igual, con el 90 % o más en la línea de glass (glass, marco, láser y lo que acompaña
@@ -557,7 +557,7 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
      equipo» (añade la media de rachas; la mejor semana, «—»), y la sección «Apoyo». La cabecera del equipo dice «media de
      rachas · mejor (racha y mejor semana) · referencia». La fila desplegada enseña la cuenta del objetivo con sus números
      (para el mejor, primero la referencia), de dónde salen racha, mejor semana y nivel, y los puntos del mes por tipo con sus
-     unidades («Chasis 159,5 (50 u.) · Batería 96,0 (101 u.) · …»). Datos hasta ayer, con caché
+     unidades («Chasis 159,5 (50 u.) · Batería 96,0 (101 u.) · …»; las unidades son las tareas de ese tipo que dieron puntos en el mes, en su horario y sin los días que no viene: una tarea que vale 0, como la tapa con un chasis, ni suma ni cuenta). Datos hasta ayer, con caché
      hasta medianoche o hasta que cambie algo que mueve los niveles o los objetivos.
   2. **Puntos** (desde la 1.18.2 junta las que eran «Puntos por fila» y «Estimación por asignación»; `?pestana=estimacion`
      abre esta): a la izquierda «Puntos por fila» solo con **Tarea y Puntos** (§6.1) y a la derecha «Estimación por asignación»

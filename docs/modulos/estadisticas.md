@@ -139,11 +139,11 @@ taller.
 - **Objetivo** de puntos por jornada: desde la versión del objetivo por racha (número por asignar) es **el mismo que el de la
   carga por puntos**. Estadísticas no lo calcula: lee el del mes en curso de `Objetivo_mes`, con su nivel (racha, mejor semana,
   media de rachas y referencia del mejor: [rendimiento-y-carga.md](rendimiento-y-carga.md) §2.6). Los colores: «bueno» si
-  llega al objetivo; «malo» si queda en el 85 % de su nivel o menos. Sin objetivo guardado (apoyo, o menos de 20 jornadas
-  seguidas: sin racha), sin objetivo ni color. Desaparece «mantener». Antes de esa versión (1.15.0 a 1.18.2) era «la mitad del
+  llega al objetivo; «malo» si queda en el 85 % de su nivel o menos. Sin objetivo guardado (apoyo, o quien no tiene racha: con
+  menos de *N* jornadas en el año, 20 de partida y se cambia en Objetivos), sin objetivo ni color. Desaparece «mantener». Antes de esa versión (1.15.0 a 1.18.2) era «la mitad del
   camino hasta la media del resto»; queda en el historial de reglas
   ([reglas-de-medicion.md](../reglas-de-medicion.md) §11).
-- **Lo más destacable:** ritmo un 15 % o más por debajo (o por encima) de su nivel (el del último año), con 3 jornadas o más en el periodo.
+- **Lo más destacable:** ritmo un 15 % o más por debajo (o por encima) de sus 6 meses, con 3 jornadas o más en el periodo.
 - **Quien está inactivo** no se espera (no sale como «sin trabajo», ni en objetivos, ni en el control de días), pero su
   historial cuenta.
 - **Conversión del 21/12** (la migración de la carga por puntos, sobre la base de la 1.15.0): `REPARACION` y `CRISTAL` →
@@ -319,7 +319,7 @@ Cada pestaña enseña su propio error con «Reintentar» y «Cargando…» solo 
 | Diferencia | Hasta |
 |---|---|
 | Horario de cada técnico en vez del del taller con un factor | Siempre |
-| Datos desde el 11/06/2026: los 6 meses de referencia y los objetivos difieren mientras el programa externo use datos anteriores | Enero de 2027 |
+| Datos desde el 11/06/2026: los 6 meses de referencia difieren mientras el programa externo use datos anteriores. El objetivo es uno solo, el que lee de `Objetivo_mes` | Enero de 2027 |
 | Sin revisiones de entrada de NSYS en los puntos | Subproyecto 4 |
 | La pantalla puesta por una rotura propia puntúa | Subproyecto 3 |
 | Festivos de `Calendario_festivo`; lo trabajado en uno es hora extra | Siempre |

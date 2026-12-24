@@ -234,7 +234,7 @@ más. No sale ×2, porque el día viejo también se recalcula.
   mes, que se recalcula, y no contra una cifra fija;
 - **lo que vale un punto en minutos:** si la batería se acelera, un punto pasa a ser menos tiempo.
 
-Los cambios son graduales: la ventana es de 6 meses, así que una mejora real se va notando mes a mes.
+Los cambios son graduales: el nivel es la media de un año y se mueve despacio; la racha recoge enseguida un buen tramo reciente (una mejora real que dure 20 jornadas seguidas ya cuenta).
 
 ## 10. Dónde queda constancia
 

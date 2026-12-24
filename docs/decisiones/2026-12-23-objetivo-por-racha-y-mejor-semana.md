@@ -22,12 +22,12 @@ Premisa (responsable de IT, 23/12): **siempre hay trabajo que asignar**. Un baj�
 
 ## Opciones
 
-| Opción | Qué es | Por qué no / por qué sí |
+| Opción | Qué es | Qué hace con el objetivo |
 |---|---|---|
-| A. Objetivo = racha | Cada técnico se mide por su mejor media de 20 jornadas seguidas del año | Nadie sube más allá de lo suyo: no hay presión hacia el resto ni hacia el mejor |
-| B. Un paso hacia la racha | El nivel avanza un trozo hacia la racha | Se queda a medias en lo que se quería: el objetivo sigue partiendo de la media, y el mejor no se mueve |
-| C. Lo de hoy + un trozo hacia la racha | Nivel + 10 % hacia la media + 20 % hacia el mejor + parte de la racha | Mezcla dos ideas en una cuenta que no se explica en una línea |
-| **Elegida: racha + media + referencia del mejor** | objetivo = R + p_media × (M − R) + p_ref × (referencia − R), cada paréntesis solo si es positivo | Parte de lo demostrado (la racha), acerca a quien menos hace a la media, y todos, también el mejor, tiran hacia la referencia |
+| A. Objetivo = racha | Cada técnico se mide por su mejor media de 20 jornadas seguidas del año | El objetivo es la racha; nadie pasa de su mejor tramo |
+| B. Un paso hacia la racha | El nivel avanza un trozo hacia la racha | El objetivo parte del nivel (la media del año) y avanza un paso hacia la racha |
+| C. Lo de hoy + un trozo hacia la racha | Nivel + 10 % hacia la media + 20 % hacia el mejor + parte de la racha | Conserva la regla de la 1.18.0 (hacia la media y hacia el mejor del resto) y le suma un trozo hacia la racha |
+| **Elegida: racha + media + referencia del mejor** | objetivo = R + p_media × (M − R) + p_ref × (referencia − R), cada paréntesis solo si es positivo | Parte de la racha de cada uno, le suma un trozo hacia la media de rachas y otro hacia la referencia del mejor (mejor semana y racha), y al mejor también le sube |
 
 ## Decisión
 
@@ -41,7 +41,7 @@ Premisa (responsable de IT, 23/12): **siempre hay trabajo que asignar**. Un baj�
 - **Un solo objetivo en el ERP:** Estadísticas deja de calcular el suyo y lee `Objetivo_mes`. La regla vieja de Estadísticas
   queda en el historial de reglas.
 - **La calibración, la igualación de glass y la estimación por asignación siguen en 6 meses:** se separa la constante de la
-  ventana del nivel.
+  ventana del nivel (que pasa a un año).
 - **Al desplegar se rehace el mes en curso** con la regla nueva (la tarea de cada hora lo hace si las filas no tienen
   `REGLA = 'RACHA'`); si no, cualquier rehacer a mitad de mes mezclaría reglas.
 
@@ -66,7 +66,7 @@ flowchart LR
 ## Por qué
 
 - **Se pide más a quien más hace, y más subida a quien menos hace.** Con los pesos sumando menos de 100 %, la pendiente es
-  siempre positiva: ningún técnico queda con un objetivo menor que el de otro con menos racha.
+  siempre positiva: ningún técnico queda con un objetivo menor que el de otro con menos racha, porque los dos pesos suman menos de 100 %.
 - **El mejor también sube:** su parte de la referencia es la mitad de la distancia entre su mejor semana y su racha, nunca
   negativa.
 - **Un año aguanta la temporada alta:** la punta de Navidad sigue en la medida hasta el año siguiente.
@@ -77,11 +77,11 @@ flowchart LR
 
 ## Consecuencias
 
-- **El objetivo casi solo sube durante un año.** La racha del año solo baja cuando la mejor tanda sale de la ventana; hasta
-  entonces el objetivo no baja con un mal mes. Si hay una baja larga o un cambio de puesto, de momento se corrige con el grupo
-  o con los días que no viene; un ajuste a mano del objetivo queda fuera de esta versión.
-- **Premisa «siempre hay trabajo»:** si un mes falta trabajo, el objetivo no se mueve y el técnico saldrá por debajo sin culpa
-  suya. Hay que mirarlo antes de usar el número.
+- **El objetivo casi solo sube durante un año.** La racha es la mejor tanda del año: solo baja cuando esa tanda sale de la
+  ventana, y un mal mes no la baja. Un ajuste a mano del objetivo (p. ej. tras una baja larga) queda fuera de esta versión; de
+  momento, el grupo o los días que no viene.
+- **Premisa «siempre hay trabajo que asignar»** (responsable de IT): un bajón es de ritmo, no de falta de trabajo; el diseño
+  se apoya en ella.
 - **Hasta julio de 2027 «el último año» es «desde julio»** (antes el ERP no tiene todas las reparaciones): las rachas se
   miden sobre menos meses.
 - **Migración aditiva:** diez columnas anulables en `Objetivo_mes` (`RACHA`, `RACHA_DESDE`, `RACHA_HASTA`, `RACHA_DIAS`,
