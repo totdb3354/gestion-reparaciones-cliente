@@ -143,7 +143,10 @@ día 1 del mes que viene», como hoy:
 - **El día 1 de verdad** (decidido por el responsable de IT el 24/12): cada mes guarda en `Objetivo_mes` los cuatro valores
   con que se calculó (`P_PESO_MEDIA`, `P_PESO_REF`, `P_RACHA`, `P_MIN_EQUIPO`). El primer cálculo del mes (el día 1, o el de
   después de desplegar) usa los de `Parametro`; los recálculos del mismo mes (tabla de puntos, días que no viene, grupo,
-  calibración, igualación) usan los del mes. Guardar en Objetivos no rehace el mes. La pestaña Técnicos explica el objetivo
+  calibración, igualación) usan los del mes. Guardar en Objetivos no rehace el mes. Mientras el mes no tiene su primer
+  cálculo hecho (desde las 00:00 del día 1 hasta la primera vuelta de la tarea horaria, o tras desplegar), lo que se guarde
+  en Objetivos sí entra en ese mes, porque ese primer cálculo lee los valores vigentes. Un mes con filas de la regla nueva
+  pero sin los cuatro valores cuenta como no calculado y la tarea horaria lo rehace. La pestaña Técnicos explica el objetivo
   con los valores del mes, así la cuenta siempre cuadra. La vista Técnicos lleva `parametros` (los pesos, las jornadas de la
   racha y el mínimo del equipo del mes; nulo si el mes no los tiene) y su fila «Media del equipo» usa el mínimo del mes. El panel
   de carga calcula la mediana del taller (el respaldo de quien no tiene nivel propio) con el mínimo de jornadas del mes.
