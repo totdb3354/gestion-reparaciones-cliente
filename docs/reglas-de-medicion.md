@@ -177,18 +177,46 @@ Batería, abrir, cerrar, revisión y las reglas no tienen valor del ERP: se ven 
 
 ## 8. Lo que se espera de cada técnico
 
-- **Nivel (su 100 %):** sus puntos en horario laboral ÷ sus jornadas, en los 6 meses antes del día 1. El 100 % de hoy es el
-  nivel por las horas de hoy ÷ 8. Un técnico sin ninguna jornada con puntos, y el apoyo, usan la mediana del taller.
-- **Objetivo del mes** (solo grupo Taller, con 20 jornadas o más):
+Desde la versión del objetivo por racha (número por asignar). Las medidas son del **último año**: los 12 meses antes del día 1
+del mes, sin ir antes del 06/07/2026 (antes el ERP no tiene todas las reparaciones; hasta julio de 2027 «el último año» es
+«desde julio»), con las reglas del §4 (solo horario laboral, sin horas extra, sin los días que no viene).
 
-  > objetivo = nivel + 10 % × (media del resto − nivel) + 20 % × (mejor − nivel)
+- **Nivel (su 100 %):** sus puntos en horario laboral ÷ sus jornadas del año. El 100 % de hoy es el nivel por las horas de
+  hoy ÷ 8. Un técnico sin ninguna jornada con puntos, y el apoyo, usan la mediana del taller.
+- **Racha:** la mejor media de *N* jornadas seguidas del año (*N* = 20 de partida). La serie son sus días con jornada, en
+  orden de fecha: los días sin jornada no cortan la racha. Empate: la más reciente. Con menos de *N* jornadas en el año no hay
+  racha y, sin racha, tampoco objetivo.
+- **Mejor semana:** su semana de lunes a domingo con más puntos por jornada del año, contando solo semanas con 4 días con
+  jornada o más. Empate: la más reciente.
+- **Equipo:** cuentan los del grupo Taller, activos, con racha y 60 jornadas o más en el año. Quien no llega tiene su objetivo
+  pero no mueve el de los demás.
+- **Media de rachas (M):** la media de las rachas de los que cuentan (todos, él incluido).
+- **El mejor:** el de racha más alta de los que cuentan (empate: más jornadas; luego, el de menor id).
+- **Referencia:** (mejor semana del mejor + racha del mejor) ÷ 2, y nunca menos que la racha del mejor.
+- **Objetivo del mes** (solo grupo Taller, con racha):
 
-  cada parte solo si es positiva. La media y el mejor son de los del equipo con 60 jornadas o más. Los pesos y los mínimos se
-  cambian en la pestaña Objetivos y se aplican el día 1 siguiente.
+  > objetivo = R + p_media × (M − R) + p_ref × (referencia − R)
 
-  Ejemplo: nivel 12,0, media del resto 14,0, mejor 16,0 → 12,0 + 0,2 + 0,8 = **13,0**.
+  R es su racha; cada paréntesis solo cuenta si es positivo. Pesos de partida: p_media = 10 %, p_ref = 25 %. Los dos juntos
+  deben sumar menos de 100 %, y así el objetivo siempre crece con la racha: se pide más a quien más hace y más subida a quien
+  menos hace. El mejor también sube (su parte de la referencia es la mitad de la distancia entre su mejor semana y su racha).
+  Una racha por encima de la referencia se queda en su racha: no baja. Si nadie cuenta en el equipo, el objetivo es la racha.
+  Los pesos, las jornadas de la racha y el mínimo del equipo se cambian en la pestaña Objetivos y se aplican el día 1
+  siguiente. El objetivo de cada día es el del mes × horas de hoy ÷ 8.
+
+  Ejemplo (valores inventados; media de rachas 17,7; el mejor tiene racha 21,0 y mejor semana 24,0, así que la referencia es
+  22,5):
+
+  | Técnico | Racha | Hacia la media | Hacia la referencia | Objetivo |
+  |---|---|---|---|---|
+  | A (el mejor) | 21,0 | 0 | 0,25 × 1,5 = 0,38 | 21,38 |
+  | B | 18,0 | 0 | 0,25 × 4,5 = 1,13 | 19,13 |
+  | C | 16,0 | 0,1 × 1,7 = 0,17 | 0,25 × 6,5 = 1,63 | 17,80 |
+  | D | 14,0 | 0,1 × 3,7 = 0,37 | 0,25 × 8,5 = 2,13 | 16,50 |
+
+  Es un solo objetivo para todo el ERP: el panel de carga, Carga por puntos y Estadísticas leen el mismo (`Objetivo_mes`).
 - **Estimación por asignación:** lo que se espera de una asignación abierta mientras no tiene filas. Es la media de las
-  asignaciones cerradas de su tipo (normal, con chasis, glass, pulido) en 6 meses, recalculada cada noche, con 30 o más.
+  asignaciones cerradas de su tipo (normal, con chasis, glass, pulido) en 6 meses (la calibración, la igualación y esta estimación siguen en 6 meses), recalculada cada noche, con 30 o más.
 
 ## 9. Cómo se comparan los números en el tiempo
 
@@ -225,3 +253,4 @@ Los cambios son graduales: la ventana es de 6 meses, así que una mejora real se
 | 1.15.0 | Valoración v7 en el ERP: tabla, reglas de combinación, jornadas por horario y horas extra |
 | 1.18.0 | Panel de carga en puntos, nivel y objetivo mensual; un solo equipo Taller/Apoyo; igualación mensual de glass, marco y láser; la tapa con chasis no suma; la calibración por tiempo entre teléfonos, apagada |
 | 1.18.2 | Calibración mensual por días completos con la batería como referencia; el puerto de carga pasa de 1,5 a 1,2; la igualación usa la tabla recién calibrada; pestaña **Puntos** con el valor del ERP atenuado y el botón «↺ ERP» |
+| Desde la versión del objetivo por racha (número por asignar) | Objetivo por racha y mejor semana a un año, un solo objetivo en el ERP. Antes: nivel de 6 meses + 10 % hacia la media del resto + 20 % hacia el mejor del resto (1.18.0) y, en Estadísticas, la mitad del camino hasta la media del resto (1.15.0) |

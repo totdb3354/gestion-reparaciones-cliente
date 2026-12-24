@@ -34,8 +34,8 @@ Datos: **solo los del ERP, desde el 11/06/2026** (el primer cierre en el ERP). U
 6 meses (26 semanas). Los que no han acabado salen «(en curso)»; los que tienen un festivo, «con festivo», y entonces se
 comparan también por día laborable.
 
-**Colores** (Equipo): verde si cumple su objetivo; rojo si sus puntos por jornada están un 15 % o más por debajo de sus 6
-meses; sin color entre los dos, y siempre sin color el apoyo. Por debajo del mínimo de volumen (en jornadas:
+**Colores** (Equipo): verde si cumple su objetivo; rojo si sus puntos por jornada están un 15 % o más por debajo de su nivel
+(desde la versión del objetivo por racha, número por asignar: el del último año; antes, el de sus 6 meses); sin color entre los dos, y siempre sin color el apoyo. Por debajo del mínimo de volumen (en jornadas:
 día 0,5, 7 días 2, semana 2, 2 semanas 4, mes 8, 6 meses 20) la cifra es un guion, nunca 0.
 
 ### Aspecto
@@ -136,9 +136,14 @@ día 1; [rendimiento-y-carga.md](rendimiento-y-carga.md) §6.2) y la foto puntú
 un día completo vale lo mismo en la línea de glass y en la de reparación, y quien hace las dos cosas se compara con todo el
 taller.
 
-- **Objetivo** de puntos por jornada (sobre 6 meses): si está por debajo de la media del resto del taller, la mitad del camino
-  hasta ella; si no, «mantener». Sin objetivo con menos de 20 jornadas en 6 meses.
-- **Lo más destacable:** ritmo un 15 % o más por debajo (o por encima) de sus 6 meses, con 3 jornadas o más en el periodo.
+- **Objetivo** de puntos por jornada: desde la versión del objetivo por racha (número por asignar) es **el mismo que el de la
+  carga por puntos**. Estadísticas no lo calcula: lee el del mes en curso de `Objetivo_mes`, con su nivel (racha, mejor semana,
+  media de rachas y referencia del mejor: [rendimiento-y-carga.md](rendimiento-y-carga.md) §2.6). Los colores: «bueno» si
+  llega al objetivo; «malo» si queda en el 85 % de su nivel o menos. Sin objetivo guardado (apoyo, o menos de 20 jornadas
+  seguidas: sin racha), sin objetivo ni color. Desaparece «mantener». Antes de esa versión (1.15.0 a 1.18.2) era «la mitad del
+  camino hasta la media del resto»; queda en el historial de reglas
+  ([reglas-de-medicion.md](../reglas-de-medicion.md) §11).
+- **Lo más destacable:** ritmo un 15 % o más por debajo (o por encima) de su nivel (el del último año), con 3 jornadas o más en el periodo.
 - **Quien está inactivo** no se espera (no sale como «sin trabajo», ni en objetivos, ni en el control de días), pero su
   historial cuenta.
 - **Conversión del 21/12** (la migración de la carga por puntos, sobre la base de la 1.15.0): `REPARACION` y `CRISTAL` →
@@ -338,7 +343,7 @@ conservar un valor lo fija a mano nada más desplegar.
 | Una cifra no cambia tras cambiar un papel o un valor | La hora «calculado a las…» de la cabecera. Si no se ha movido, el controlador que escribió no llamó a `invalidar()`. Como mucho, 5 minutos |
 | Un festivo nuevo no se nota | Los festivos no invalidan la foto: esperar 5 minutos |
 | Sale un guion en vez de una cifra | Menos del mínimo de volumen en ese periodo (§1) |
-| Un técnico sale «sin objetivo» | Es del apoyo o tiene menos de 20 jornadas en 6 meses |
+| Un técnico sale «sin objetivo» | Es del apoyo o no tiene racha (menos de 20 jornadas en el último año): no hay fila de objetivo guardada |
 | Un técnico no sale en el taller | Es del apoyo, o no tiene el rol Técnico |
 | Una cifra de glass, marco o láser cambió el día 1 | Es la igualación del mes (Log `IGUALACION_GLASS`; R, G y el factor en «Puntos por fila» de Carga por puntos) |
 | Cambiaron todas las cifras la primera hora tras el despliegue | Es la igualación de glass, marco y láser y el equipo único (Log `IGUALACION_GLASS`); §8 |
