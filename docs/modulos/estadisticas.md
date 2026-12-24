@@ -71,6 +71,17 @@ Cada **evento** es una fila de pieza de un trabajo cerrado (`FECHA_FIN` no nulo)
 (pulido), con `ES_SOLICITUD = 0`: fecha y hora del cierre (hora de Madrid), IMEI, técnico, tarea y puntos. Un IMEI que no
 tiene 14 o 15 dígitos se descarta y sale en los controles. Un trabajo cerrado sin piezas no puntúa ni cuenta como teléfono.
 
+### Pantalla rota (captura del subproyecto 2)
+
+Para saber qué pantallas se ponen por una rotura propia, el taller captura una **etiqueta del IMEI** («en glass» o «al abrir»)
+con a quién se carga la rotura. Cuando el técnico guarda una reparación del IMEI con una pieza `lcd…` (nueva o reutilizada), la
+marca pasa a cerrada con esa reparación y la hora: esa fila es la que alimentará la pestaña Calidad (subproyecto 3: pantallas
+rotas y reincidencia). Aún no puntúa ni se enseña en Estadísticas. Flujo, reglas y diagrama en
+[Asignaciones › Pantalla rota](taller-asignaciones.md#4d-pantalla-rota-etiqueta-del-imei-1181).
+
+**Decisión (23/12).** Etiqueta del IMEI y no línea del formulario de glass: la marca debe sobrevivir a que logística borre la
+asignación de glass y verla quien repara.
+
 ## 3. Reglas
 
 Siguen al programa externo; las diferencias están en el §8. El detalle, con los ejemplos, en el spec §5.
@@ -366,7 +377,7 @@ conservar un valor lo fija a mano nada más desplegar.
 
 | # | Subproyecto | Qué añade |
 |---|---|---|
-| 2 | Captura en el taller | Motivo del cambio de pantalla, «rota en glass», «pendiente de pantalla», «otro» de una lista |
+| 2 | Captura en el taller | **En rama (23/12):** «Pantalla rota» como etiqueta del IMEI (en glass / al abrir), que se cierra al guardar una reparación con pieza `lcd…`. Sustituye a la línea del formulario de glass del 21/12 ([spec](../superpowers/specs/2026-12-23-pantalla-rota-etiqueta-design.md)). Descartados: motivo en la fila Pantalla, «pendiente de pantalla», «otro» de una lista |
 | 3 | Calidad | Pantallas rotas y reincidencia; pestaña Calidad |
 | 4 | Revisiones de NSYS | Revisiones de entrada en los puntos; pestaña «Lo que llega» |
 | 5 | Proveedores | Pestaña Proveedores |
