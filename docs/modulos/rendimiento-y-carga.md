@@ -210,6 +210,8 @@ flowchart TD
   R --> O[Objetivo = R + p_media × M − R + p_ref × Referencia − R<br/>cada parte solo si es positiva]
   M --> O
   REF --> O
+  PAR[Valores del mes<br/>guardados en Objetivo_mes] --> O
+  G[Guardar en Objetivos] -.->|solo Parametro: no rehace el mes| PAR2[Parametro<br/>para el próximo mes]
   N --> P[Panel de carga: 100 % de hoy]
   O --> P2[Panel: objetivo de hoy · Técnicos · Estadísticas]
 ```
@@ -335,7 +337,9 @@ sequenceDiagram
   marcar o quitar un día pasado que no vino. Cambiar los valores de la pestaña Objetivos no lo rehace: se aplican el día 1
   siguiente. Cada mes guarda los cuatro valores con que se calculó (`P_PESO_MEDIA`, `P_PESO_REF`, `P_RACHA`, `P_MIN_EQUIPO`)
   y los recálculos del mismo mes usan esos, no los de `Parametro`; el primer cálculo del mes (el día 1, o el de después de
-  desplegar) toma los de `Parametro`. La pestaña Técnicos explica el objetivo con los valores del mes.
+  desplegar) toma los de `Parametro`. La pestaña Técnicos explica el objetivo con los valores del mes (la vista lleva
+  `parametros`, o nulo si el mes no los tiene) y su fila «Media del equipo» usa el mínimo del mes. El panel de carga calcula la
+  mediana del taller, su respaldo para quien no tiene nivel propio, con ese mismo mínimo del mes.
   Cambiar la estimación no rehace nada.
 - El `PUT /api/valores-dificultad` antiguo (ADMIN, la web ya no lo usa) guarda en su propia transacción READ COMMITTED
   (`ValoresDificultadService.guardar`) y rehace el mes **después del commit, fuera de toda transacción**: dentro bloqueaba las
@@ -502,7 +506,7 @@ flowchart TD
 | `Dificultad_puntos` | Columnas nuevas `PUNTOS_ERP`, `A_MANO`, `MINUTOS`, `CASOS`, `CALCULADO_AT`. El tipo `DECIMAL(5,3)` y las 21 claves ya los trae la 1.15.0: la migración solo añade (`INSERT IGNORE`) las que falten con su v7 y **nunca pisa `PUNTOS`**; lo que el admin cambió desde la 1.15.0 en las claves que calcula el ERP queda `A_MANO` |
 | `Tecnico.PAPEL_ESTADISTICA` | `ENUM('TALLER','APOYO') NOT NULL DEFAULT 'TALLER'` |
 | `Carga_estimacion` | Una fila por tipo (`NORMAL`, `CHASIS`, `GLASS`, `PULIDO`) con vigente, ERP, a mano, casos y fecha |
-| `Objetivo_mes` | Por mes y técnico: grupo, puntos y jornadas **del año**, nivel, si usa la mediana, `MEDIA_GRUPO` (media de rachas), `MEJOR_GRUPO` (racha del mejor), objetivo y, desde la versión del objetivo por racha (número por asignar), las columnas nuevas (anulables, migración aditiva): `RACHA`, `RACHA_DESDE`, `RACHA_HASTA`, `RACHA_DIAS`, `SEMANA`, `SEMANA_DESDE` (lunes), `SEMANA_DIAS`, `REFERENCIA`, `ID_TEC_MEJOR`, `REGLA` (`'RACHA'` en lo calculado con la regla nueva) y los valores con que se calculó el mes (`P_PESO_MEDIA`, `P_PESO_REF`, `P_RACHA`, `P_MIN_EQUIPO`). Los meses ya guardados no se tocan |
+| `Objetivo_mes` | Por mes y técnico: grupo, puntos y jornadas **del año**, nivel, si usa la mediana, `MEDIA_GRUPO` (media de rachas), `MEJOR_GRUPO` (racha del mejor), objetivo y, desde la versión del objetivo por racha (número por asignar), las columnas nuevas (anulables, migración aditiva): `RACHA`, `RACHA_DESDE`, `RACHA_HASTA`, `RACHA_DIAS`, `SEMANA`, `SEMANA_DESDE` (lunes), `SEMANA_DIAS`, `REFERENCIA`, `ID_TEC_MEJOR`, `REGLA` (`'RACHA'` en lo calculado con la regla nueva) y los valores con que se calculó el mes (`P_PESO_MEDIA`, `P_PESO_REF`, `P_RACHA`, `P_MIN_EQUIPO`): catorce columnas nuevas en total. Los meses ya guardados no se tocan |
 | `Igualacion_glass` | Por mes: R, G, días de cada tipo y factor (nulo con pocos días) |
 | `Ausencia` | Técnico y fecha (clave), quién la marcó y cuándo; índice por fecha |
 | `Parametro` | Las cuatro `OBJ_*` |
@@ -525,7 +529,7 @@ renombra la copia a `Dificultad_puntos_cal_devuelta`. En preprod, la primera cal
 | Método y ruta | Quién | Qué |
 |---|---|---|
 | `GET /api/reparaciones/carga-tecnicos` | LOGISTICA, RENDIMIENTO | Los % (ya en puntos) y el desglose de siempre. Con RENDIMIENTO, además `puntosHecho`, `puntosPendiente`, `puntosCien`, `objetivoDia` y `usaMediana` (nulos para los demás y para el ausente). `ausente` para todos |
-| `GET /api/rendimiento/tecnicos` | RENDIMIENTO | Pestaña Técnicos: línea «Taller», lo que genera el taller, la tabla del equipo (con racha y mejor semana) con su fila «Media del equipo», la cabecera del equipo (media de rachas, el mejor, referencia) y el apoyo |
+| `GET /api/rendimiento/tecnicos` | RENDIMIENTO | Pestaña Técnicos: línea «Taller», lo que genera el taller, la tabla del equipo (con racha y mejor semana) con su fila «Media del equipo», la cabecera del equipo (media de rachas, el mejor, referencia), el apoyo y `parametros` (los valores del mes, o nulo) |
 | `GET` / `PUT /api/rendimiento/puntos-fila` | RENDIMIENTO | Tabla, reglas y registro de cambios (el registro trae también `EDITAR_PUNTOS`, los cambios hechos desde «Datos y método» de la 1.15.0). El PUT lleva `[{clave, puntos}]`; `puntos: null` quita lo puesto a mano. 204 o 422 |
 | `GET` / `PUT /api/rendimiento/estimacion` | RENDIMIENTO | Lo mismo con la estimación (`clave` = el tipo) |
 | `GET` / `PUT /api/rendimiento/objetivos` | RENDIMIENTO | Pesos, jornadas de la racha y mínimo del equipo (el PUT rechaza pesos que sumen 100 o más) |

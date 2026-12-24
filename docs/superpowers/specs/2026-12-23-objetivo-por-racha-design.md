@@ -144,7 +144,10 @@ día 1 del mes que viene», como hoy:
   con que se calculó (`P_PESO_MEDIA`, `P_PESO_REF`, `P_RACHA`, `P_MIN_EQUIPO`). El primer cálculo del mes (el día 1, o el de
   después de desplegar) usa los de `Parametro`; los recálculos del mismo mes (tabla de puntos, días que no viene, grupo,
   calibración, igualación) usan los del mes. Guardar en Objetivos no rehace el mes. La pestaña Técnicos explica el objetivo
-  con los valores del mes, así la cuenta siempre cuadra.
+  con los valores del mes, así la cuenta siempre cuadra. La vista Técnicos lleva `parametros` (los pesos, las jornadas de la
+  racha y el mínimo del equipo del mes; nulo si el mes no los tiene) y su fila «Media del equipo» usa el mínimo del mes. El panel
+  de carga calcula la mediana del taller (el respaldo de quien no tiene nivel propio) con el mínimo de jornadas del mes.
+  La migración añade **catorce columnas** anulables a `Objetivo_mes` (las diez de la regla y las cuatro `P_`).
 
 ## 7. Un solo objetivo en todo el ERP
 

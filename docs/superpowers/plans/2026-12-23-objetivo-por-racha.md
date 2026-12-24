@@ -1691,3 +1691,11 @@ Expected: el `grep` no encuentra nada (`LISTA_NOMBRES_PRIVADOS` = fichero privad
 - Guion de preprod en `Apuntes/preprod/` (privado): migración, arranque, primer rehacer con la regla nueva (tiempo), la
   tabla de objetivos de antes y de después por técnico con 25 % y con otros pesos (los datos reales para decidir el peso),
   E2E (Objetivos, Técnicos, Estadísticas Equipo) y la vuelta atrás.
+
+## Cambio posterior: el día 1 de verdad
+
+Decidido el 24/12 (no cambia las tareas de arriba). Cada mes guarda en `Objetivo_mes` los cuatro valores con que se calculó
+(`P_PESO_MEDIA`, `P_PESO_REF`, `P_RACHA`, `P_MIN_EQUIPO`; la migración pasa a catorce columnas). Los recálculos del mismo mes
+los reutilizan, el primer cálculo del mes toma los de `Parametro` y guardar en Objetivos ya no rehace el mes. La vista Técnicos
+lleva `parametros` (o nulo), la fila «Media del equipo» y la mediana del panel de carga usan el mínimo del mes. Ver la decisión
+y el spec §6.

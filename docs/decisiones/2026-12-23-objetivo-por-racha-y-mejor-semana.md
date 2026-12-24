@@ -93,6 +93,20 @@ flowchart LR
   Mejor semana y la cuenta del objetivo en la fila desplegada.
 - Un objetivo solo de puntos premia la rapidez: no debe usarse solo, sin mirar la calidad, para premiar o penalizar.
 
+## Día 1 de verdad (24/12)
+
+Los valores de la pestaña Objetivos (pesos, jornadas de la racha, mínimo del equipo) debían aplicarse «el día 1»; pero cualquier
+recálculo a mitad de mes (tabla de puntos, días que no viene, grupo) los habría leído de `Parametro` y movido los objetivos.
+
+| Opción | Qué hace |
+|---|---|
+| Aplicar en el siguiente recálculo | Lo guardado entra en cuanto algo rehace el mes: los objetivos se mueven a mitad de mes y la explicación de Técnicos puede no cuadrar |
+| **Elegida: congelar por mes** | Cada mes guarda en `Objetivo_mes` los cuatro valores con que se calculó (`P_PESO_MEDIA`, `P_PESO_REF`, `P_RACHA`, `P_MIN_EQUIPO`); los recálculos del mes los reutilizan y guardar en Objetivos no rehace el mes |
+
+Por qué: la explicación siempre suma (se lee con los valores del mes) y un cambio no mueve los objetivos a mitad de mes. El primer
+cálculo del mes (el día 1, o el de después de desplegar) toma los de `Parametro`. La vista Técnicos lleva `parametros`, su fila
+«Media del equipo» usa el mínimo del mes y el panel de carga calcula la mediana del taller con ese mismo mínimo.
+
 ## Alternativas descartadas
 
 | Alternativa | Por qué no |
