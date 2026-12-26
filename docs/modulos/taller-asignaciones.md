@@ -166,6 +166,38 @@ el cálculo en puntos falla. Quien no viene hoy sale abajo como «Ausente» y la
   todo o nada: 422 si algún ID no es un pulido, 409 si alguno ya está completado o no existe, 403 si alguno es de otro técnico.
 - **Avisos en directo:** guardar el borrador del formulario y calcular la predicción de glass no avisan a los demás.
 
+## 4d. Pantalla rota, etiqueta del IMEI (1.18.1)
+
+La pantalla rota no es una línea del formulario: es una **etiqueta del IMEI**, igual que «marcar entregado a glass». Spec:
+[`2026-12-23-pantalla-rota-etiqueta-design.md`](../superpowers/specs/2026-12-23-pantalla-rota-etiqueta-design.md).
+
+```mermaid
+flowchart TD
+    A[Técnico de glass: menú de su AG] -->|Pantalla rota en glass / al abrir| M[Marca abierta del IMEI]
+    L[Logística: cualquier asignación abierta] -->|poner, cambiar o quitar| M
+    M --> E[Etiqueta en la AG y en la A del IMEI<br/>Pendientes, Asignaciones, formulario]
+    E --> B[Logística borra la AG: la marca sigue en el IMEI]
+    B --> R[Técnico de la reparación pone pantalla nueva]
+    R -->|guarda una R con pieza lcd…, nueva o reutilizada| C[Marca CERRADA con esa R<br/>cuenta como rotura]
+    M -->|error: logística quita la marca| Q[Marca QUITADA]
+```
+
+- **Quién:** el técnico solo desde **su** AG abierta; logística y admin desde cualquier `A…` o `AG…` abierta. Pulidos y
+  asignaciones cerradas: 422. Ruta `PUT /api/reparaciones/asignaciones/{idRep}/pantalla-rota` con `{tipo}` (`GLASS`, `ABRIR` o
+  `null` para quitar).
+- **Dónde se ve:** etiqueta lila «P.rota glass» / «P.rota taller» (taller = rota al abrir) en la columna Estado de Pendientes
+  (Reparaciones y Glass, tarjeta en el móvil) y de Asignaciones, y en la cabecera del formulario. Asignaciones tiene el filtro
+  «Pantalla rota» dentro del desplegable «Estado». El **Rastro del teléfono** (Teléfonos › IMEIs, solo si el IMEI está en NSYS)
+  enseña cada marca: puesta (a quién se carga y quién la puso), cerrada con la `R…` y quitada.
+- **A quién se carga:** `GLASS` al técnico de la AG; `ABRIR` a quien firmó la entrega a glass; sin AG o sin entrega, a nadie.
+- **Datos:** tabla `Pantalla_rota`, una marca abierta por IMEI; las cerradas y quitadas quedan como rastro. Cada cambio deja
+  `PANTALLA_ROTA` en el log.
+
+**Decisión (23/12).** El 21/12 la marca iba en el formulario de glass y se guardaba en la asignación de glass al terminar.
+No servía: con la pantalla rota el glass no se hace, logística suele borrar esa asignación (y la marca con ella) y el
+técnico de la reparación no se enteraba. Por eso es una etiqueta del IMEI, que sobrevive al borrado de la asignación y la ven
+todas las asignaciones abiertas.
+
 ## 5. Qué mirar si algo falla
 
 | Síntoma | Qué mirar |
