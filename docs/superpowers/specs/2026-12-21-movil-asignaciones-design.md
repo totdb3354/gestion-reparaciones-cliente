@@ -99,10 +99,11 @@ La hoja de acciones de Pendientes (`HojaAcciones`, 1.9.0). Cada opción sale sol
 | Editar cliente | Con LOGISTICA |
 | Marcar urgente / Quitar urgente | Con LOGISTICA, si no es pulido |
 | Marcar chasis / Quitar chasis | Con LOGISTICA, solo reparación |
+| Pantalla rota en glass / al abrir; cambiarla o quitarla | Con LOGISTICA, si no es pulido; las mismas opciones que el menú del escritorio (`opcionesPantallaRota`, desde la 1.18.3) |
 | Copiar IMEI | Siempre |
 | Borrar asignación | Con LOGISTICA; la misma confirmación de ahora |
 
-Urgente, chasis y tipo escriben con «Deshacer», como en el menú del escritorio; los editores abren los mismos diálogos
+Urgente, chasis, pantalla rota y tipo escriben con «Deshacer», como en el menú del escritorio; los editores abren los mismos diálogos
 (`useEditores`), que en el móvil ya salen a pantalla completa. Abierta, congela el sondeo.
 
 ### «Asignar trabajos» por pasos

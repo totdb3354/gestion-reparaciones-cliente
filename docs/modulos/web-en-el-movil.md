@@ -104,13 +104,16 @@ o el gesto de atrás vuelven a la lista.
   común es `src/shared/ui/HojaInferior.tsx` (también la usa la hoja «Filtros» de Stock). Prueba `tests/local/movil-pedidos.spec.ts`
   (datos inventados en `tests/local/pedidosFalsos.ts`).
 - Asignaciones: `AsignacionesMovil`, `TarjetaAsignacion`, `HojaTecnicos`, `HojaFiltrosAsignaciones` y `opcionesHoja.ts` (las
-  opciones del «⋯») en `src/modules/taller/asignaciones/movil/`; las escrituras con «Deshacer», comunes con la tabla, en
-  `escriturasConDeshacer.ts`. La hoja «Filtros» congela el sondeo de la tabla mientras se ve, como cualquier ventana abierta.
+  opciones del «⋯», también la pantalla rota de la 1.18.3) en `src/modules/taller/asignaciones/movil/`; las escrituras con
+  «Deshacer», comunes con la tabla, en `escriturasConDeshacer.ts`. La etiqueta lila «P.rota …» sale en la tarjeta con los
+  demás avisos (`BadgesEstadoPendiente`) y la casilla «Pantalla rota» de los filtros, en la hoja «Filtros». La hoja «Filtros» congela el sondeo de la tabla mientras se ve, como cualquier ventana abierta.
   «Asignar trabajos»: `usePasoMovil`, `PanelRicoMovil` y `PanelPulidoMovil` en `modal/movil/`, y el detalle del pulido
   (`DetallePulido`) compartido con el escritorio. El buscador de cliente (`CampoAutocompletar`) tiene en el móvil filas de
   44 px. Pruebas `tests/local/movil-asignaciones.spec.ts` (datos inventados en `tests/local/asignacionesFalsas.ts`) y, en
   `escritorio-intacto.spec.ts`, la lista de Asignaciones con filas, «Asignar trabajos» (reparación y pulido) y «Técnicos de
-  glass»: 99 capturas, 33 por ancho, con las referencias en `capturas-escritorio/v1.18.0` (hechas desde `main` 1.18.0, que añade «Carga por puntos» al menú).
+  glass»: 99 capturas, 33 por ancho, con las referencias en `capturas-escritorio/v1.18.3` (hechas desde `main` 1.18.3 con los
+  `tests/local` de la rama). La de «Asignar trabajos» deja la ventana arriba antes de capturar: el foco vuelve al campo de
+  escaneo y, según cuándo llegue, la desplazaba 14 px.
 - API falsa: lo del armazón responde datos vacíos válidos y lo de cada pantalla 404; `esperarCarga` acepta los diálogos «Error».
 - Specs: `docs/superpowers/specs/2026-12-14-movil-fase0-design.md` (1.6.0),
   `docs/superpowers/specs/2026-12-15-movil-pendientes-design.md` (1.9.0),
