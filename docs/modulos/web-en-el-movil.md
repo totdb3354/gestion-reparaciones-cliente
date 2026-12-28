@@ -52,6 +52,7 @@ flowchart TD
 | Común: fechas «Desde» / «Hasta» (`RangoFechas`) a 16 px y 44 px en el detalle del IMEI, Historial, Pulidos, Compras y Logs; panel de carga minimizado de entrada | 1.17.1 |
 | Estadísticas › Carga por puntos (pestañas en desplegable, tablas con la columna del técnico fija), ventana del reloj ⏱ con el calendario de días que no viene, fila «Ausente» del panel (ver [rendimiento-y-carga.md](rendimiento-y-carga.md)) | 1.18.0 |
 | Asignaciones (taller): tarjetas con el técnico a la vista, hoja de técnicos con su % de carga, hoja «⋯», hoja «Filtros»; «Asignar trabajos» por pasos y «Técnicos de glass» a tamaño de dedo. Cierra la fase 1 | 1.19.0 (en producción el 28/12) |
+| Asignaciones: la hoja de técnicos pone abajo, tras «No vienen hoy», a los que no vienen hoy (atenuados, «Ausente» en vez del %), como el panel de carga; tocarlos reasigna igual, con «Deshacer» | 1.19.1 |
 
 ### «Asignar trabajos» por pasos (Asignaciones)
 
@@ -119,8 +120,9 @@ o el gesto de atrás vuelven a la lista.
   `docs/superpowers/specs/2026-12-15-movil-pendientes-design.md` (1.9.0),
   `docs/superpowers/specs/2026-12-15-movil-formulario-design.md` (1.14.0),
   `docs/superpowers/specs/2026-12-17-movil-stock-telefonos-design.md` (1.16.0),
-  `docs/superpowers/specs/2026-12-19-movil-pedidos-design.md` (1.17.0) y
-  `docs/superpowers/specs/2026-12-21-movil-asignaciones-design.md` (1.19.0).
+  `docs/superpowers/specs/2026-12-19-movil-pedidos-design.md` (1.17.0),
+  `docs/superpowers/specs/2026-12-21-movil-asignaciones-design.md` (1.19.0) y
+  `docs/superpowers/specs/2026-12-28-movil-hoja-tecnicos-ausentes-design.md` (1.19.1).
 
 ## Huecos conocidos y pruebas en preproducción
 
@@ -134,7 +136,7 @@ o el gesto de atrás vuelven a la lista.
   teclado abierto) y el gesto de atrás en un detalle de «Asignar trabajos» (las pruebas lo cubren, pero el navegador real es
   el que manda). **Límite conocido (aceptado 22/12):** si Asignaciones es la primera página de la pestaña (marcador o icono
   en la pantalla de inicio), atrás sale de la web y se pierden los IMEIs escaneados, como ya pasaba en el escritorio.
-- Asignaciones (1.19.0): la hoja de técnicos del móvil enseña el % de carga de cada uno, pero no separa abajo a los que no
-  vienen hoy, como sí hace el panel del escritorio desde la 1.18.0.
+- Asignaciones (1.19.1): la hoja de técnicos separa a los que no vienen hoy. En preproducción, con un técnico de verdad marcado
+  como ausente: abrir la hoja a tamaño de iPhone, reasignar a ese técnico y deshacer.
 - El buscador de cliente común (`CampoAutocompletar`) también cambia en el móvil en «Nuevo pedido» y en Logs (campo y filas
   a 44 px, letra a 16 px): echarles un vistazo a 390 px.
