@@ -646,7 +646,7 @@ en producción tardó menos de un segundo y el corte fue de unos 20 s. Vuelta at
 el servidor nuevo parado: borra las filas del mes en curso (la versión anterior las rehace con su regla) y devuelve
 `OBJ_PESO_MEJOR` a 20; las columnas se quedan (la versión anterior no las lee). Ensayada en preprod.
 
-**Salida del día** (1.20.0; `sql/migracion-salida-dia.sql`, aditiva y repetible): crea `Salida_dia`, vacía. Va **antes** del
+**Salida del día** (1.20.0, en producción desde el 28/12/2026, con un corte de unos 8 s; `sql/migracion-salida-dia.sql`, aditiva y repetible): crea `Salida_dia`, vacía. Va **antes** del
 servidor nuevo; sin la tabla, el panel sale con el horario de cada uno y un aviso en el log, y la ventana del reloj da error.
 Vuelta atrás: la versión anterior del servidor y de la web. La tabla puede quedarse (la versión anterior no la lee) o borrarse
 después con `DROP TABLE Salida_dia`; al borrarla se pierden las salidas marcadas.
