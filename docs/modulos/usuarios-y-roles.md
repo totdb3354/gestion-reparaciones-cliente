@@ -14,7 +14,7 @@ Los nombres de este documento son de ejemplo («Técnico 1», «Logística 1»).
 | **TÉCNICO** | Reparar: «Pendientes», trabajo propio, solicitar piezas | Solo a quien lo tiene se le asigna trabajo (reparaciones, pulidos, glass). Cuenta en carga, capacidad, glass y estadísticas del taller |
 | **LOGÍSTICA** | Gestionar: asignar y corregir trabajos, Compras, Proveedores, Teléfonos (stock y pedidos), cambiar el cliente de un teléfono, previsión de compras | — |
 | **ADMIN** | Gestión › Usuarios y Logs, parámetros de previsión, ajustar mínimos, carga del histórico de pedidos | **Incluye LOGÍSTICA y RENDIMIENTO**; nunca incluye TÉCNICO |
-| **RENDIMIENTO** (carga por puntos) | Los puntos del panel de carga, Estadísticas › Rendimiento y, en Gestión › Usuarios, la lista y el reloj ⏱ (horario y días que no viene) | Desde el 22/12/2026 **un técnico puede tener también RENDIMIENTO** y entonces ve los puntos como cualquier RENDIMIENTO, sin perder nada de lo del técnico. Ver [rendimiento-y-carga.md](rendimiento-y-carga.md) |
+| **RENDIMIENTO** (carga por puntos) | Los puntos del panel de carga y su reloj (la salida del día, 1.20.0), Estadísticas › Rendimiento y, en Gestión › Usuarios, la lista y el reloj ⏱ (horario y días que no viene) | Desde el 22/12/2026 **un técnico puede tener también RENDIMIENTO** y entonces ve los puntos como cualquier RENDIMIENTO, sin perder nada de lo del técnico. Ver [rendimiento-y-carga.md](rendimiento-y-carga.md) |
 
 - **Supertécnico** no es un rol: es tener TÉCNICO + LOGÍSTICA.
 - Los roles se **suman**: alguien con TÉCNICO + LOGÍSTICA ve y hace lo de los dos.
@@ -159,7 +159,8 @@ primero, usa el horario del taller.
   con la misma franja; si no, «Horario propio · N h».
 - **Para qué sirve:** el % del panel de carga de Asignaciones va sobre las horas de hoy de cada técnico, y el reparto
   automático de glass sobre sus horas semanales (ver [taller-asignaciones.md](taller-asignaciones.md)). Las estadísticas
-  (1.15.0) sacan de aquí las jornadas y las horas extra de cada uno ([estadisticas.md](estadisticas.md)).
+  (1.15.0) sacan de aquí las jornadas y las horas extra de cada uno ([estadisticas.md](estadisticas.md)). Para cambiar solo la
+  salida de hoy en el panel, sin tocar el horario: la salida del día, 1.20.0 ([rendimiento-y-carga.md](rendimiento-y-carga.md) §2.8).
 
 ```mermaid
 flowchart LR

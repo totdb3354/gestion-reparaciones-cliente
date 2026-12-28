@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sale hoy a las… (prototipo)</title>
+<style>
+  :root {
+    --navy: #071a3a; --fondo: #dfe3ea; --tinta: #14213d; --borde: #e3e7ee; --borde-input: #C8CDD5;
+    --azul-medio: #1f3b66; --azul-gris: #5b6b85; --error: #c62828; --texto-sub: #8A94A6; --pista: #E8EAF0;
+    --sel: #EAF1FF; --activo: #1d4ed8; --activo-bg: #dbe8ff;
+    --aus: #9a3412; --aus-bg: #fde4d3;
+    --verde: #4CAF50; --verde-txt: #2E7D32;
+    --alta: #E53935; --alta-t: #B71C1C; --media: #F9A825; --media-t: #8D6E00; --baja: #1565C0; --baja-t: #0D47A1;
+    --pedidos: #7c3aed; --total: #0f766e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; font-size: 13px; color: var(--tinta); background: var(--fondo);
+         min-height: 100vh; }
+  button { font-family: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+  /* barra morada: solo del prototipo */
+  .proto { min-height: 36px; background: #3b0764; color: #fff; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 4px 12px; font-size: 12px; }
+  .proto .t { font-weight: 700; }
+  .proto .grupo-b { display: inline-flex; gap: 4px; }
+  .proto .grupo-b button { background: transparent; border: 1px solid #7c3aed; color: #fff; border-radius: 6px; padding: 3px 10px; cursor: pointer; font-size: 12px; }
+  .proto .grupo-b button[aria-pressed="true"] { background: #7c3aed; }
+  .proto .guia { margin-left: auto; background: #5b21b6; border: 1px solid #7c3aed; color: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  .guia-panel { position: fixed; right: 16px; top: 46px; width: 440px; max-width: calc(100vw - 32px); max-height: calc(100vh - 60px); overflow: auto; background: #fff;
+                border: 2px solid #7c3aed; border-radius: 10px; padding: 12px 14px; z-index: 90; display: none; font-size: 12.5px; box-shadow: 0 10px 25px rgba(0,0,0,.2); }
+  .guia-panel.on { display: block; }
+  .guia-panel h4 { margin: 0 0 6px; color: #5b21b6; } .guia-panel ol { margin: 0; padding-left: 18px; } .guia-panel li { margin: 4px 0; }
+
+  header { height: 48px; background: var(--navy); color: #fff; display: flex; align-items: center; padding: 0 20px; gap: 18px; font-weight: 600; }
+  header nav { display: flex; gap: 14px; font-weight: 500; font-size: 12.5px; opacity: .85; }
+  header nav b { opacity: 1; border-bottom: 2px solid #fff; padding-bottom: 2px; }
+  .cab { padding: 20px 48px 8px; } .cab h1 { margin: 0; font-size: 20px; color: var(--azul-medio); }
+  .cab p { margin: 4px 0 0; color: var(--azul-gris); }
+  .zona { padding: 8px 48px 40px; }
+  .tabla-fake { background: #fff; border-radius: 10px; height: 340px; max-width: 560px; display: flex; align-items: center; justify-content: center; color: var(--texto-sub); }
+  .registro { background: #fff; border-radius: 10px; max-width: 560px; margin-top: 14px; padding: 10px 14px; }
+  .registro h3 { margin: 0 0 6px; font-size: 13px; color: var(--azul-medio); }
+  .registro ul { margin: 0; padding-left: 16px; color: var(--azul-gris); font-size: 12px; }
+  .registro li { margin: 3px 0; }
+
+  /* ── panel de carga (calco del real) ── */
+  .panel { position: fixed; top: 96px; right: 18px; width: 470px; background: #fff; border: 1px solid var(--borde-input); border-radius: 10px;
+           box-shadow: 0 10px 25px rgba(0,0,0,.15); z-index: 30; display: flex; flex-direction: column; }
+  .panel .asa { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--pista); padding: 8px 12px; }
+  .panel .asa h2 { margin: 0; font-size: 13px; color: var(--azul-medio); flex: 1; }
+  .toggle { display: inline-flex; border: 1px solid var(--borde-input); border-radius: 999px; overflow: hidden; }
+  .toggle button { border: 0; background: #fff; padding: 2px 10px; font-size: 11.5px; cursor: pointer; color: var(--azul-gris); }
+  .toggle button[aria-pressed="true"] { background: var(--azul-medio); color: #fff; font-weight: 600; }
+  .panel .lista-p { max-height: min(460px, calc(100vh - 220px)); overflow-y: auto; padding: 6px 8px; }
+  .panel ul { list-style: none; margin: 0; padding: 0; }
+  .panel li { display: flex; align-items: center; gap: 4px; padding: 1px 0; }
+  .fila { display: flex; flex: 1; min-width: 0; align-items: center; gap: 8px; border: 0; background: none; padding: 4px; border-radius: 6px; cursor: pointer; text-align: left; }
+  .fila:hover { background: var(--sel); }
+  .fila .nom { width: 100px; flex: none; display: flex; flex-direction: column; }
+  .fila .n { font-size: 13px; font-weight: 700; color: var(--azul-medio); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fila .hasta { font-size: 10.5px; font-weight: 700; color: var(--activo); white-space: nowrap; }
+  .fila .barras { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+  .fila .carril { display: block; background: var(--pista); border-radius: 4px; }
+  .fila .carril.t { height: 10px; } .fila .carril.h { height: 5px; }
+  .fila .carril span { display: block; height: 100%; border-radius: 4px; transition: width .35s; }
+  .fila .cif { width: 96px; flex: none; display: flex; flex-direction: column; align-items: flex-end; }
+  .fila .cif.estrecha { width: 58px; }
+  .fila .pct { font-size: 12px; font-weight: 700; display: flex; gap: 4px; align-items: center; }
+  .fila .hecho { font-size: 10px; font-weight: 700; color: var(--verde-txt); }
+  .fila .pts { font-size: 10px; color: var(--texto-sub); }
+  .fila.ausente { opacity: .55; }
+  .fila.ausente .vacio { flex: 1; font-size: 12px; color: var(--azul-gris); font-style: italic; }
+  .pill-aus { border-radius: 999px; background: var(--aus-bg); color: var(--aus); padding: 0 8px; font-size: 10.5px; font-weight: 700; }
+  .reloj { width: 24px; height: 24px; flex: none; border: 1px solid transparent; border-radius: 6px; background: none; cursor: pointer; color: var(--azul-gris);
+           display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+  .reloj:hover { background: var(--sel); border-color: var(--borde-input); }
+  .reloj.on { color: var(--activo); background: var(--activo-bg); }
+  .reloj-hueco { width: 24px; flex: none; }
+  .separador { font-size: 10.5px; font-weight: 700; color: var(--texto-sub); text-transform: uppercase; letter-spacing: .04em; padding: 8px 4px 2px; border-top: 1px solid var(--pista); margin-top: 4px; }
+  /* burbuja del ERP (la de «Trabajos» en IMEIs): bg-foreground #2c3b54, texto #f6f6f6, flecha hacia la fila */
+  .burbuja { position: fixed; z-index: 60; background: #2c3b54; color: #f6f6f6; font-size: 12px; line-height: 1.45; padding: 8px 12px; border-radius: 6px;
+             width: max-content; max-width: 330px; pointer-events: none; display: none; box-shadow: 0 6px 16px rgba(0,0,0,.18); }
+  .burbuja::after { content: ""; position: absolute; right: -5px; top: var(--flecha, 16px); width: 10px; height: 10px; background: #2c3b54; transform: rotate(45deg); border-radius: 2px; }
+  .burbuja .b-cab { font-weight: 700; display: flex; justify-content: space-between; gap: 14px; }
+  .burbuja .b-cab span { font-weight: 400; opacity: .8; }
+  .burbuja .b-sec { margin-top: 7px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; opacity: .65; }
+  .burbuja .b-items { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; row-gap: 1px; margin-top: 2px; padding-left: 4px; }
+  .burbuja .b-items b { text-align: right; font-variant-numeric: tabular-nums; }
+  .burbuja .b-items .det { opacity: .7; }
+  .burbuja .b-vacio { padding-left: 4px; opacity: .7; font-style: italic; }
+  .burbuja .b-lin { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(246,246,246,.18); }
+  .burbuja .b-lin div { opacity: .9; }
+  .burbuja .b-pista { margin-top: 6px; font-size: 11px; opacity: .6; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #001232; color: #fff; padding: 9px 16px; border-radius: 10px; font-size: 12.5px;
+           z-index: 80; display: none; max-width: calc(100vw - 32px); }
+  .toast.on { display: block; }
+
+  /* ── diálogo (como HorarioDialog) ── */
+  .velo { position: fixed; inset: 0; background: rgba(7,26,58,.45); z-index: 70; display: none; align-items: center; justify-content: center; }
+  .velo.on { display: flex; }
+  .dlg { background: #fff; border-radius: 12px; width: min(520px, calc(100% - 2rem)); max-height: calc(100vh - 24px); overflow-y: auto; padding: 22px 24px;
+         display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 40px rgba(0,0,0,.25); position: relative; }
+  .dlg h3 { margin: 0; font-size: 16px; color: var(--azul-medio); }
+  .dlg .sub { margin: -8px 0 0; font-size: 12px; color: var(--azul-gris); line-height: 1.45; }
+  .dlg .x { position: absolute; top: 12px; right: 12px; border: 0; background: none; font-size: 18px; cursor: pointer; color: var(--azul-gris); }
+  .campo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .campo > label, .campo > .et { width: 92px; font-weight: 700; color: var(--azul-medio); }
+  .campo .gris { color: var(--azul-gris); font-size: 12px; }
+  /* ComboNavy (calco) */
+  .combo { position: relative; }
+  .combo > button { height: 32px; min-width: 130px; display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px;
+                    border: 1px solid var(--borde-input); border-radius: 6px; background: #fff; cursor: pointer; font-size: 13px; color: var(--azul-medio); font-weight: 600; }
+  .combo > button::after { content: ""; width: 7px; height: 7px; border-right: 2px solid var(--azul-gris); border-bottom: 2px solid var(--azul-gris); transform: rotate(45deg) translateY(-2px); }
+  .combo .menu { position: absolute; top: 34px; left: 0; z-index: 75; background: #fff; border: 1px solid var(--borde-input); border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,.15);
+                 max-height: 220px; overflow-y: auto; min-width: 100%; display: none; padding: 4px; }
+  .combo .menu.on { display: block; }
+  .combo .menu button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 13px; white-space: nowrap; }
+  .combo .menu button:hover { background: var(--sel); }
+  .combo .menu button.elegida { background: var(--azul-medio); color: #fff; }
+  .combo .menu button .nota { color: var(--texto-sub); font-size: 11px; margin-left: 6px; }
+  .combo .menu button.elegida .nota { color: #cfd8e8; }
+  /* TogglePill (calco) */
+  .pills { display: inline-flex; border: 1px solid var(--borde-input); border-radius: 999px; overflow: hidden; }
+  .pills button { border: 0; background: #fff; padding: 5px 14px; font-size: 12.5px; cursor: pointer; color: var(--azul-gris); }
+  .pills button[aria-pressed="true"] { background: var(--azul-medio); color: #fff; font-weight: 600; }
+  .resumen { border-radius: 8px; background: #f4f6fa; padding: 8px 12px; font-size: 12.5px; color: var(--azul-medio); line-height: 1.5; }
+  .resumen .salta { color: var(--media-t); }
+  .marcadas { display: flex; flex-direction: column; gap: 6px; }
+  .marcadas h4 { margin: 0; font-size: 12.5px; color: var(--azul-medio); }
+  .tramos { display: flex; flex-direction: column; border: 1px solid var(--borde); border-radius: 10px; overflow: hidden; }
+  .tramo { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 12px; border-top: 1px solid var(--borde); font-size: 12.5px; }
+  .tramo:first-child { border-top: 0; }
+  .tramo b { color: var(--azul-medio); width: 78px; } .tramo .h { color: var(--activo); font-weight: 700; } .tramo .por { color: var(--azul-gris); margin-left: auto; font-size: 11.5px; }
+  .tramo .q { border: 0; background: none; cursor: pointer; color: var(--azul-gris); font-size: 14px; width: 26px; height: 26px; border-radius: 6px; }
+  .tramo .q:hover { background: #fdecea; color: var(--error); }
+  .vacio-m { font-size: 12px; color: var(--texto-sub); font-style: italic; }
+  .quitar-todos { align-self: flex-start; border: 0; background: none; color: var(--error); cursor: pointer; font-size: 12px; padding: 2px 0; text-decoration: underline; }
+  .error-l { background: #fdecea; color: var(--error); border-radius: 8px; padding: 7px 12px; font-size: 12.5px; display: none; }
+  .error-l.on { display: block; }
+  .botones { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+  .btn { height: 34px; padding: 0 16px; border-radius: 6px; border: 1px solid var(--borde-input); background: #fff; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--azul-medio); }
+  .btn.prim { background: var(--azul-medio); color: #fff; border-color: var(--azul-medio); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .confirma { position: absolute; inset: 0; background: rgba(255,255,255,.92); display: none; align-items: center; justify-content: center; border-radius: 12px; }
+  .confirma.on { display: flex; }
+  .confirma .caja { border: 1px solid var(--borde-input); background: #fff; border-radius: 10px; padding: 16px 18px; max-width: 340px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 8px 20px rgba(0,0,0,.15); }
+
+  @media (max-width: 767px) {
+    header nav { display: none; }
+    .cab, .zona { padding-left: 14px; padding-right: 14px; }
+    .panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 62dvh; }
+    .panel .lista-p { max-height: calc(62dvh - 60px); }
+    .fila .cif { width: 58px; } .fila .pts { display: none; }
+    .reloj { width: 44px; height: 44px; }
+    .reloj-hueco { width: 44px; }
+    .velo { align-items: stretch; }
+    .dlg { width: 100%; max-height: none; height: 100dvh; border-radius: 0; padding: 16px; }
+    .campo > label, .campo > .et { width: 100%; }
+    .combo, .combo > button { width: 100%; }
+    .pills { width: 100%; } .pills button { flex: 1; }
+    .botones .btn { flex: 1; }
+    .proto .guia { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="proto">
+  <span class="t">PROTOTIPO · «Sale hoy a las…» (hoy es lunes 28/12/2026, 11:20)</span>
+  <span class="grupo-b" role="group" aria-label="Entrar como">
+    <button type="button" id="rRen" aria-pressed="true">Responsable (Rendimiento)</button>
+    <button type="button" id="rLog" aria-pressed="false">Logística</button>
+  </span>
+  <button type="button" class="guia" id="bGuia">Qué probar</button>
+</div>
+<div class="guia-panel" id="guia">
+  <h4>Qué probar</h4>
+  <ol>
+    <li><b>Técnico 2</b> (jornada reducida, 8:30-14:30, objetivo 18): está casi al 100 %. Pulsa su <b>reloj</b>, elige «Sale a las 18:00» y Guardar: su barra baja, sale «hasta 18:00» bajo el nombre y la burbuja dice la jornada nueva.</li>
+    <li>Pulsar el resto de la fila sigue siendo «ver sus asignaciones» (aquí, un aviso).</li>
+    <li><b>Técnico 3</b>: «Sale a las 18:00», «Hasta el…» viernes 08/01. El resumen dice qué días se marcan: se salta el festivo (01/01 y 06/01), el fin de semana y el jueves 31/12, que no viene.</li>
+    <li>Técnico 3, «Sale a las 13:00», hasta el 08/01: los miércoles entra a las 15:00, así que esos días no se marcan y el resumen lo avisa.</li>
+    <li>En la lista «Días marcados», la ✕ quita un día; «Quitar todos» pide confirmación.</li>
+    <li><b>Técnico 4</b> se va antes: «Sale a las 12:30», solo hoy. Su barra sube (tiene menos horas).</li>
+    <li>Elige la salida normal con «Solo hoy» en alguien sin nada marcado: el botón dice «Sin cambios».</li>
+    <li>Pasa el ratón por una fila: la <b>burbuja nueva</b> (la de «Trabajos» en IMEIs) dice lo <b>hecho hoy por pieza o tarea</b>, una línea cada una, y lo pendiente. Cambia «Pedidos | Total»: cambia lo que cuenta.</li>
+    <li>Cambia a <b>Logística</b>: no hay reloj ni puntos, pero sí la etiqueta «hasta 18:00» y las barras ya ajustadas.</li>
+    <li><b>Técnico 5</b> no viene hoy: sin reloj. <b>Técnico 6</b> no trabaja los lunes: sin reloj.</li>
+    <li>Estrecha la ventana (menos de 768 px): panel abajo, reloj de 44 px, ventana a pantalla completa.</li>
+    <li>Abajo, el «Registro» simula el Log de cada cambio.</li>
+  </ol>
+</div>
+
+<header><span>ERP Taller</span><nav><span>Pendientes</span><b>Asignaciones</b><span>Historial</span><span>Stock</span><span>Gestión</span></nav></header>
+<section class="cab"><h1>Asignaciones</h1><p>El panel «Carga de técnicos» flota a la derecha, como ahora</p></section>
+<div class="zona">
+  <div class="tabla-fake">(tabla de asignaciones)</div>
+  <div class="registro"><h3>Registro (simula el Log)</h3><ul id="log"><li>Sin cambios todavía.</li></ul></div>
+</div>
+
+<div class="panel" id="panel" role="region" aria-label="Carga de técnicos">
+  <div class="asa"><h2>Carga de técnicos</h2>
+    <span class="toggle" role="group" aria-label="Alcance"><button type="button" id="aPed" aria-pressed="false">Pedidos</button><button type="button" id="aTot" aria-pressed="true">Total</button></span>
+  </div>
+  <div class="lista-p"><ul id="filas" aria-label="Carga por técnico"></ul></div>
+</div>
+<div class="burbuja" id="burbuja"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<div class="velo" id="velo">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="tDlg">
+    <button type="button" class="x" id="xDlg" aria-label="Cerrar">✕</button>
+    <h3 id="tDlg"></h3>
+    <p class="sub" id="subDlg"></p>
+    <div class="campo">
+      <span class="et" id="etSale">Sale a las</span>
+      <div class="combo" id="cHora"></div>
+      <span class="gris" id="horasTxt"></span>
+    </div>
+    <div class="campo">
+      <span class="et">Para</span>
+      <span class="pills" role="group" aria-label="Para"><button type="button" id="pHoy" aria-pressed="true">Solo hoy</button><button type="button" id="pHasta" aria-pressed="false">Hasta el…</button></span>
+      <div class="combo" id="cHasta" style="display:none"></div>
+    </div>
+    <div class="resumen" id="resumen"></div>
+    <div class="error-l" id="errDlg"></div>
+    <div class="marcadas">
+      <h4>Días marcados</h4>
+      <div id="listaMarcadas"></div>
+    </div>
+    <div class="botones">
+      <button type="button" class="btn" id="bCancelar">Cancelar</button>
+      <button type="button" class="btn prim" id="bGuardar">Guardar</button>
+    </div>
+    <div class="confirma" id="confirma"><div class="caja">
+      <b style="color:var(--azul-medio)">¿Quitar todos los días marcados?</b>
+      <span id="confTxt" style="font-size:12.5px;color:var(--azul-gris)"></span>
+      <div class="botones"><button type="button" class="btn" id="cNo">Cancelar</button><button type="button" class="btn prim" id="cSi">Quitar todos</button></div>
+    </div></div>
+  </div>
+</div>
+
+<script>
+/* ── datos inventados ─────────────────────────────────────────────────────── */
+const HOY = '2026-12-28';                                  // lunes
+const FESTIVOS = new Set(['2027-01-01', '2027-01-06']);
+const QUIEN = 'Responsable';
+// horario: por día de la semana (1 = lunes … 7 = domingo) → [entrada, salida]
+const TALLER = { 1: ['08:30', '18:00'], 2: ['08:30', '18:00'], 3: ['08:30', '17:30'], 4: ['08:30', '17:30'], 5: ['08:30', '15:00'] };
+const REDUCIDA = { 1: ['08:30', '14:30'], 2: ['08:30', '14:30'], 3: ['08:30', '14:30'], 4: ['08:30', '14:30'], 5: ['08:30', '14:30'] };
+const TECS = [
+  { id: 1, nombre: 'Técnico 1', horario: TALLER, propio: false, cien: 20, hecho: 8.2, pend: 6.1, pedHecho: 6.0, pedPend: 4.4, origen: 'objetivo' },
+  { id: 2, nombre: 'Técnico 2', horario: REDUCIDA, propio: true, cien: 18, hecho: 7.4, pend: 5.8, pedHecho: 5.1, pedPend: 4.0, origen: 'objetivo' },
+  { id: 3, nombre: 'Técnico 3', horario: { ...REDUCIDA, 3: ['15:00', '21:00'] }, propio: true, cien: 17, hecho: 4.0, pend: 5.5, pedHecho: 3.0, pedPend: 4.2, origen: 'objetivo', ausencias: ['2026-12-31'] },
+  { id: 4, nombre: 'Técnico 4', horario: TALLER, propio: false, cien: 22, hecho: 9.0, pend: 6.5, pedHecho: 7.0, pedPend: 5.0, origen: 'objetivo' },
+  { id: 5, nombre: 'Técnico 5', horario: TALLER, propio: false, cien: 19, hecho: 0, pend: 0, pedHecho: 0, pedPend: 0, origen: 'objetivo', ausencias: ['2026-12-28'] },
+  { id: 6, nombre: 'Técnico 6', horario: { 2: ['08:30', '17:30'], 3: ['08:30', '17:30'], 4: ['08:30', '17:30'], 5: ['08:30', '15:00'] }, propio: true, cien: 12, hecho: 0, pend: 1.5, pedHecho: 0, pedPend: 1.0, origen: 'nivel' },
+];
+const salidas = {};   // idTec → { 'aaaa-mm-dd': { salida, por } }
+// Lo hecho hoy (filas guardadas, por pieza o tarea) y lo pendiente (asignaciones), inventado. «ped»: solo de pedidos de cliente.
+const HECHO = {
+  1: { total: [['Batería', 3], ['Chasis', 2], ['Pantalla', 1], ['Puerto de carga', 1]], ped: [['Batería', 2], ['Chasis', 2]] },
+  2: { total: [['Batería', 3], ['Chasis', 4], ['Pantalla', 2], ['Glass', 1], ['Láser', 1]], ped: [['Batería', 2], ['Chasis', 3], ['Pantalla', 1]] },
+  3: { total: [['Pantalla', 2], ['Cámara', 1], ['Otro', 1, 'altavoz']], ped: [['Pantalla', 1]] },
+  4: { total: [['Glass', 6], ['Marco', 2], ['Láser', 3], ['Abrir y cerrar', 4]], ped: [['Glass', 4], ['Láser', 2]] },
+  5: { total: [], ped: [] },
+  6: { total: [], ped: [] },
+};
+const PEND = {
+  1: { total: [['normales', 3], ['chasis', 1]], ped: [['normales', 2]] },
+  2: { total: [['normales', 2], ['chasis', 1], ['en espera de pieza', 1]], ped: [['normales', 2]] },
+  3: { total: [['normales', 3]], ped: [['normales', 2]] },
+  4: { total: [['glass', 5]], ped: [['glass', 3]] },
+  5: { total: [], ped: [] },
+  6: { total: [['normales', 1]], ped: [['normales', 1]] },
+};
+
+let rol = 'ren', alcance = 'total';
+
+/* ── utilidades de horas y fechas ─────────────────────────────────────────── */
+const aMin = (h) => { const [a, b] = h.split(':').map(Number); return a * 60 + b; };
+const aHora = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+const aHHMM = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+function horas(ent, sal) { let d = aMin(sal) - aMin(ent); if (d > 360) d -= 30; return d / 60; }
+const fmtH = (h) => Number.isInteger(h) ? `${h}` : h.toFixed(1).replace('.', ',');
+const fmtP = (n) => n.toFixed(1).replace('.', ',');
+const fecha = (iso) => new Date(iso + 'T12:00:00');
+const iso = (d) => d.toISOString().slice(0, 10);
+const masDias = (s, n) => { const d = fecha(s); d.setDate(d.getDate() + n); return iso(d); };
+const dow = (s) => { const g = fecha(s).getDay(); return g === 0 ? 7 : g; };
+const DN = ['', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
+const dm = (s) => `${s.slice(8, 10)}/${s.slice(5, 7)}`;
+const largo = (s) => `${DN[dow(s)]} ${dm(s)}`;
+const franja = (t, s) => t.horario[dow(s)] || null;
+const ausente = (t, s) => (t.ausencias || []).includes(s);
+const laborable = (t, s) => dow(s) <= 5 && !FESTIVOS.has(s) && !!franja(t, s) && !ausente(t, s);
+
+/** Lo que el servidor mandaría en la fila: horas de hoy con la salida marcada (si vale) */
+function fila(t) {
+  const f = franja(t, HOY);
+  if (ausente(t, HOY)) return { t, ausente: true };
+  if (!f) return { t, sinJornada: true };
+  const m = (salidas[t.id] || {})[HOY];
+  const vale = m && aMin(m.salida) > aMin(f[0]);
+  const h = vale ? horas(f[0], m.salida) : horas(f[0], f[1]);
+  const cien = t.cien * h / 8;
+  const [hecho, pend] = alcance === 'total' ? [t.hecho, t.pend] : [t.pedHecho, t.pedPend];
+  return { t, h, cien, hecho, pend, pctH: hecho / cien * 100, pctT: (hecho + pend) / cien * 100, salida: vale ? m : null, f };
+}
+const nivel = (p) => p >= 90 ? 'alta' : p >= 70 ? 'media' : 'baja';
+const COLOR = { alta: ['var(--alta)', 'var(--alta-t)'], media: ['var(--media)', 'var(--media-t)'], baja: ['var(--baja)', 'var(--baja-t)'] };
+
+/* ── panel ────────────────────────────────────────────────────────────────── */
+const RELOJ = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+function pintarPanel() {
+  const ul = document.getElementById('filas');
+  const filas = TECS.map(fila);
+  const presentes = filas.filter((x) => !x.ausente).sort((a, b) => (b.pctT ?? -1) - (a.pctT ?? -1) || a.t.nombre.localeCompare(b.t.nombre));
+  const aus = filas.filter((x) => x.ausente);
+  let html = '';
+  const ren = rol === 'ren';
+  for (const x of presentes) {
+    const t = x.t;
+    let dentro;
+    if (x.sinJornada) {
+      dentro = `<span class="nom"><span class="n">${t.nombre}</span></span><span class="barras"><span class="carril t"></span><span class="carril h"></span></span>
+        <span class="cif ${ren ? '' : 'estrecha'}"><span class="pct" style="color:var(--azul-medio)">—</span><span class="pts" style="display:block">${t.propio ? 'no trabaja hoy' : 'sin jornada hoy'}</span></span>`;
+    } else {
+      const nv = nivel(x.pctT);
+      dentro = `<span class="nom"><span class="n">${t.nombre}</span>${x.salida ? `<span class="hasta">hasta ${aHora(aMin(x.salida.salida))}</span>` : ''}</span>
+        <span class="barras"><span class="carril t"><span style="width:${Math.min(100, x.pctT)}%;background:${COLOR[nv][0]}"></span></span>
+          <span class="carril h"><span style="width:${Math.min(100, x.pctH)}%;background:var(--verde)"></span></span></span>
+        <span class="cif ${ren ? '' : 'estrecha'}"><span class="pct" style="color:${COLOR[nv][1]}"><span style="font-size:10px;color:${alcance === 'pedidos' ? 'var(--pedidos)' : 'var(--total)'}">●</span>${Math.round(x.pctT)}%</span>
+          <span class="hecho">✓ ${Math.round(x.pctH)}%</span>${ren ? `<span class="pts">${fmtP(x.hecho)} / ${fmtP(x.cien)}</span>` : ''}</span>`;
+    }
+    const puedeReloj = ren && !x.sinJornada;
+    html += `<li><button type="button" class="fila" data-tip="${t.id}" data-elegir="${t.id}">${dentro}</button>${
+      puedeReloj ? `<button type="button" class="reloj ${x.salida ? 'on' : ''}" data-reloj="${t.id}" aria-label="Salida de hoy de ${t.nombre}" title="Salida de hoy">${RELOJ}</button>`
+      : ren ? '<span class="reloj-hueco"></span>' : ''}</li>`;
+  }
+  if (aus.length) {
+    html += '<li class="separador">No vienen hoy</li>';
+    for (const x of aus) html += `<li><button type="button" class="fila ausente" data-tip="${x.t.id}" data-elegir="${x.t.id}"><span class="nom"><span class="n">${x.t.nombre}</span></span><span class="vacio">No viene hoy</span><span class="cif ${ren ? '' : 'estrecha'}"><span class="pill-aus">Ausente</span></span></button>${ren ? '<span class="reloj-hueco"></span>' : ''}</li>`;
+  }
+  ul.innerHTML = html;
+}
+function items(lista) {
+  return `<div class="b-items">${lista.map(([e, n, det]) => `<b>${n}</b><span>${e}${det ? ` <span class="det">· ${det}</span>` : ''}</span>`).join('')}</div>`;
+}
+function htmlBurbuja(id) {
+  const t = TECS.find((x) => x.id === id), x = fila(t);
+  const pista = rol === 'log' ? '<div class="b-pista">Click: ver sus asignaciones</div>' : '';
+  if (x.ausente) return `<div class="b-cab">${t.nombre}<span>no viene hoy</span></div><div class="b-lin"><div>El reparto automático de glass no le da nada hoy.</div><div>Se le puede asignar a mano.</div></div>${pista}`;
+  if (x.sinJornada) return `<div class="b-cab">${t.nombre}<span>hoy no trabaja</span></div>${pista}`;
+  const k = alcance === 'total' ? 'total' : 'ped';
+  const hecho = HECHO[id][k], pend = PEND[id][k];
+  let h = `<div class="b-cab">${t.nombre}<span>${alcance === 'total' ? 'Total' : 'Pedidos'} ${Math.round(x.pctT)} % · ${Math.round(x.pctH)} % hecho</span></div>`;
+  h += `<div class="b-sec">Hecho hoy</div>${hecho.length ? items(hecho) : '<div class="b-vacio">nada todavía</div>'}`;
+  h += `<div class="b-sec">Pendiente</div>${pend.length ? items(pend) : '<div class="b-vacio">nada asignado</div>'}`;
+  const l = [];
+  if (x.salida) l.push(`Jornada de hoy: ${fmtH(x.h)} h (sale a las ${aHora(aMin(x.salida.salida))}, marcado por ${x.salida.por})`);
+  else if (x.t.propio) l.push(`Jornada de hoy: ${fmtH(x.h)} h (horario propio)`);
+  if (rol === 'ren') {
+    l.push(`Puntos: ${fmtP(x.hecho)} hechos + ${fmtP(x.pend)} estimados`);
+    l.push(x.t.origen === 'objetivo' ? `100 % = su objetivo de hoy: ${fmtP(x.cien)} puntos` : `100 % = su nivel: ${fmtP(x.cien)} puntos`);
+  }
+  if (l.length) h += `<div class="b-lin">${l.map((s) => `<div>${s}</div>`).join('')}</div>`;
+  return h + pista;
+}
+
+/* ── ventana ──────────────────────────────────────────────────────────────── */
+let ed = null;   // { t, salida, modo, hasta }
+function diasLab(t) { const out = []; for (let i = 0; i <= 31; i++) { const s = masDias(HOY, i); if (laborable(t, s)) out.push(s); } return out; }
+function marcadasDe(t) { return Object.entries(salidas[t.id] || {}).filter(([d]) => d >= HOY).sort(([a], [b]) => a.localeCompare(b)); }
+function plan() {
+  const t = ed.t, out = { marcar: [], borrar: [], saltados: [] };
+  const dias = ed.modo === 'hoy' ? [HOY].filter((d) => laborable(t, d)) : diasLab(t).filter((d) => d <= ed.hasta);
+  for (const d of dias) {
+    const f = franja(t, d), ya = (salidas[t.id] || {})[d];
+    if (ed.salida === f[1]) { if (ya) out.borrar.push(d); continue; }
+    if (aMin(ed.salida) <= aMin(f[0])) { out.saltados.push([d, f[0]]); continue; }
+    if (ya && ya.salida === ed.salida) continue;
+    out.marcar.push(d);
+  }
+  return out;
+}
+function combo(id, opciones, valor, onElegir, etiqueta) {
+  const c = document.getElementById(id);
+  const sel = opciones.find((o) => o.v === valor);
+  c.innerHTML = `<button type="button" aria-haspopup="listbox" aria-label="${etiqueta}">${sel ? sel.e : '—'}</button><div class="menu" role="listbox">${
+    opciones.map((o) => `<button type="button" role="option" data-v="${o.v}" class="${o.v === valor ? 'elegida' : ''}">${o.e}${o.n ? `<span class="nota">${o.n}</span>` : ''}</button>`).join('')}</div>`;
+  const menu = c.querySelector('.menu');
+  c.querySelector(':scope > button').onclick = (e) => { e.stopPropagation(); cerrarMenus(); menu.classList.add('on'); const el = menu.querySelector('.elegida'); if (el) el.scrollIntoView({ block: 'nearest' }); };
+  menu.querySelectorAll('button').forEach((b) => b.onclick = (e) => { e.stopPropagation(); menu.classList.remove('on'); onElegir(b.dataset.v); });
+}
+function cerrarMenus() { document.querySelectorAll('.combo .menu.on').forEach((m) => m.classList.remove('on')); }
+document.addEventListener('click', cerrarMenus);
+
+function abrir(id) {
+  const t = TECS.find((x) => x.id === id), f = franja(t, HOY);
+  const marcadaHoy = (salidas[t.id] || {})[HOY];
+  const lab = diasLab(t).filter((d) => d > HOY);
+  const viernes = lab.filter((d) => d <= masDias(HOY, 6)).pop() || lab[lab.length - 1];
+  ed = { t, salida: marcadaHoy ? marcadaHoy.salida : f[1], modo: 'hoy', hasta: viernes };
+  document.getElementById('tDlg').textContent = `Salida de ${t.nombre}`;
+  document.getElementById('subDlg').textContent = `Hoy entra a las ${aHora(aMin(f[0]))} y sale a las ${aHora(aMin(f[1]))}. Solo cambia su carga del panel; no toca su rendimiento ni las estadísticas.`;
+  document.getElementById('errDlg').classList.remove('on');
+  document.getElementById('velo').classList.add('on');
+  pintarDlg();
+}
+function pintarDlg() {
+  const t = ed.t, f = franja(t, HOY);
+  const ops = [];
+  for (let m = aMin(f[0]) + 30; m <= 21 * 60; m += 30) {
+    const v = aHHMM(m);
+    ops.push({ v, e: aHora(m), n: v === f[1] ? 'su salida' : `${fmtH(horas(f[0], v))} h` });
+  }
+  combo('cHora', ops, ed.salida, (v) => { ed.salida = v; pintarDlg(); }, 'Sale a las');
+  document.getElementById('horasTxt').textContent = `= ${fmtH(horas(f[0], ed.salida))} h hoy (normal: ${fmtH(horas(f[0], f[1]))} h)`;
+  document.getElementById('pHoy').setAttribute('aria-pressed', ed.modo === 'hoy');
+  document.getElementById('pHasta').setAttribute('aria-pressed', ed.modo === 'hasta');
+  const cH = document.getElementById('cHasta');
+  cH.style.display = ed.modo === 'hasta' ? '' : 'none';
+  if (ed.modo === 'hasta') combo('cHasta', diasLab(t).filter((d) => d > HOY).map((d) => ({ v: d, e: largo(d) })), ed.hasta, (v) => { ed.hasta = v; pintarDlg(); }, 'Hasta el día');
+  const p = plan();
+  let r = '';
+  if (!p.marcar.length && !p.borrar.length) r = 'No cambia nada.';
+  else {
+    if (p.marcar.length) r += `Se marcará${p.marcar.length > 1 ? 'n' : ''} ${p.marcar.length} día${p.marcar.length > 1 ? 's' : ''} hasta las ${aHora(aMin(ed.salida))}: ${p.marcar.map(dm).join(', ')}.`;
+    if (p.borrar.length) r += `${r ? '<br>' : ''}Vuelve${p.borrar.length > 1 ? 'n' : ''} a su salida normal: ${p.borrar.map(dm).join(', ')}.`;
+  }
+  for (const [d, ent] of p.saltados) r += `<br><span class="salta">No se marca el ${dm(d)}: entra a las ${aHora(aMin(ent))}.</span>`;
+  if (ed.modo === 'hasta') {
+    const fuera = [];
+    for (let i = 1; masDias(HOY, i) <= ed.hasta; i++) { const s = masDias(HOY, i); if (dow(s) <= 5 && (FESTIVOS.has(s) || ausente(t, s))) fuera.push(`${dm(s)} (${FESTIVOS.has(s) ? 'festivo' : 'no viene'})`); }
+    if (fuera.length) r += `<br><span style="color:var(--azul-gris)">Se saltan: ${fuera.join(', ')} y los fines de semana.</span>`;
+  }
+  document.getElementById('resumen').innerHTML = r;
+  const g = document.getElementById('bGuardar');
+  const sin = !p.marcar.length && !p.borrar.length;
+  g.disabled = sin; g.textContent = sin ? 'Sin cambios' : 'Guardar';
+  const ms = marcadasDe(t);
+  document.getElementById('listaMarcadas').innerHTML = ms.length
+    ? `<div class="tramos">${ms.map(([d, m]) => `<div class="tramo"><b>${d === HOY ? 'hoy' : largo(d)}</b><span class="h">hasta ${aHora(aMin(m.salida))}</span><span class="por">${m.por}</span><button type="button" class="q" data-quitar="${d}" aria-label="Quitar el ${dm(d)}" title="Quitar el ${dm(d)}">✕</button></div>`).join('')}</div>
+       <button type="button" class="quitar-todos" id="bQuitarTodos">Quitar todos</button>`
+    : '<span class="vacio-m">No tiene días marcados.</span>';
+  document.querySelectorAll('[data-quitar]').forEach((b) => b.onclick = () => quitar([b.dataset.quitar]));
+  const qt = document.getElementById('bQuitarTodos');
+  if (qt) qt.onclick = () => { document.getElementById('confTxt').textContent = `${ms.length} día${ms.length > 1 ? 's' : ''}: ${ms.map(([d]) => dm(d)).join(', ')}. Su panel vuelve a su horario esos días.`; document.getElementById('confirma').classList.add('on'); };
+}
+function guardar() {
+  const t = ed.t, p = plan();
+  salidas[t.id] = salidas[t.id] || {};
+  for (const d of p.marcar) salidas[t.id][d] = { salida: ed.salida, por: QUIEN };
+  for (const d of p.borrar) delete salidas[t.id][d];
+  const partes = [];
+  if (p.marcar.length) partes.push(`${aHHMM(aMin(ed.salida))} el ${p.marcar.map(dm).join(', ')} (${p.marcar.length} día${p.marcar.length > 1 ? 's' : ''})`);
+  if (p.borrar.length) partes.push(`quitada el ${p.borrar.map(dm).join(', ')}`);
+  registrar(`Salida de ${t.nombre}: ${partes.join('; ')}`);
+  toast(p.marcar.length ? `Guardado: hasta las ${aHora(aMin(ed.salida))} el ${p.marcar.map(dm).join(', ')}` : 'Guardado: vuelve a su salida normal');
+  cerrar(); pintarPanel();
+}
+function quitar(dias) {
+  const t = ed.t;
+  for (const d of dias) delete (salidas[t.id] || {})[d];
+  registrar(`Salida de ${t.nombre}: quitada el ${dias.map(dm).join(', ')}`);
+  toast(`Quitado: ${dias.map(dm).join(', ')}`);
+  document.getElementById('confirma').classList.remove('on');
+  pintarDlg(); pintarPanel();
+}
+function cerrar() { document.getElementById('velo').classList.remove('on'); document.getElementById('confirma').classList.remove('on'); ed = null; }
+
+/* ── varios ───────────────────────────────────────────────────────────────── */
+function registrar(txt) {
+  const ul = document.getElementById('log');
+  if (ul.firstElementChild && ul.firstElementChild.textContent === 'Sin cambios todavía.') ul.innerHTML = '';
+  ul.insertAdjacentHTML('afterbegin', `<li>11:2${Math.min(9, ul.children.length)} · SALIDA_DIA · ${QUIEN} · ${txt}</li>`);
+}
+let tt; function toast(m) { const el = document.getElementById('toast'); el.textContent = m; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 3200); }
+
+document.getElementById('filas').addEventListener('click', (e) => {
+  const r = e.target.closest('[data-reloj]'); if (r) { e.stopPropagation(); abrir(Number(r.dataset.reloj)); return; }
+  const f = e.target.closest('[data-elegir]'); if (f) toast(`(Abriría las asignaciones de ${TECS.find((t) => t.id === Number(f.dataset.elegir)).nombre})`);
+});
+const bur = document.getElementById('burbuja');
+let tipActual = null;
+document.getElementById('filas').addEventListener('mouseover', (e) => {
+  const f = e.target.closest('[data-tip]');
+  if (!f || window.innerWidth < 768) { bur.style.display = 'none'; tipActual = null; return; }
+  if (tipActual === f) return;
+  tipActual = f;
+  bur.innerHTML = htmlBurbuja(Number(f.dataset.tip)); bur.style.display = 'block';
+  // anclada a la izquierda de la fila, con la flecha hacia ella (como el Tooltip del ERP con side="left")
+  const r = f.getBoundingClientRect(), w = bur.offsetWidth, hgt = bur.offsetHeight;
+  const top = Math.max(8, Math.min(r.top + r.height / 2 - 18, window.innerHeight - hgt - 8));
+  bur.style.left = `${Math.max(8, r.left - w - 12)}px`; bur.style.top = `${top}px`;
+  bur.style.setProperty('--flecha', `${Math.max(8, Math.min(hgt - 18, r.top + r.height / 2 - top - 5))}px`);
+});
+document.getElementById('filas').addEventListener('mouseleave', () => { bur.style.display = 'none'; tipActual = null; });
+document.getElementById('pHoy').onclick = () => { ed.modo = 'hoy'; pintarDlg(); };
+document.getElementById('pHasta').onclick = () => { ed.modo = 'hasta'; pintarDlg(); };
+document.getElementById('bGuardar').onclick = guardar;
+document.getElementById('bCancelar').onclick = cerrar;
+document.getElementById('xDlg').onclick = cerrar;
+document.getElementById('cNo').onclick = () => document.getElementById('confirma').classList.remove('on');
+document.getElementById('cSi').onclick = () => quitar(marcadasDe(ed.t).map(([d]) => d));
+document.getElementById('velo').addEventListener('click', (e) => { if (e.target.id === 'velo') cerrar(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ed) cerrar(); });
+function ponerRol(r) { rol = r; document.getElementById('rRen').setAttribute('aria-pressed', r === 'ren'); document.getElementById('rLog').setAttribute('aria-pressed', r === 'log'); pintarPanel(); }
+document.getElementById('rRen').onclick = () => ponerRol('ren');
+document.getElementById('rLog').onclick = () => ponerRol('log');
+function ponerAlcance(a) { alcance = a; document.getElementById('aPed').setAttribute('aria-pressed', a === 'pedidos'); document.getElementById('aTot').setAttribute('aria-pressed', a === 'total'); pintarPanel(); }
+document.getElementById('aPed').onclick = () => ponerAlcance('pedidos');
+document.getElementById('aTot').onclick = () => ponerAlcance('total');
+document.getElementById('bGuia').onclick = () => document.getElementById('guia').classList.toggle('on');
+pintarPanel();
+</script>
+</body>
+</html>
