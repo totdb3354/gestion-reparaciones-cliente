@@ -2,7 +2,7 @@
 
 Fecha: 21/12/2026 · Versión: **1.19.0** (decidida por Imad el 22/12: sale después de la carga por puntos, 1.18.0) ·
 Ramas: `dev_movil_asignaciones` en la web y `docs_movil_asignaciones` en la raíz, las dos desde `main` 1.17.1. Servidor sin
-cambios.
+cambios. **En producción desde el 28/12 a las 11:40** (tag `v1.19.0`, web `d303080`; solo se reinició nginx).
 
 Antes: [2026-12-14-movil-fase0-design.md](2026-12-14-movil-fase0-design.md) (1.6.0, base común),
 [2026-12-15-movil-pendientes-design.md](2026-12-15-movil-pendientes-design.md) (1.9.0, tarjetas y hoja «⋯»),

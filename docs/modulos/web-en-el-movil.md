@@ -51,7 +51,7 @@ flowchart TD
 | Pedidos de teléfonos: tarjetas, hoja «Filtros», detalle de la fila a pantalla completa con el IMEI (`?fila=`) | 1.17.0 |
 | Común: fechas «Desde» / «Hasta» (`RangoFechas`) a 16 px y 44 px en el detalle del IMEI, Historial, Pulidos, Compras y Logs; panel de carga minimizado de entrada | 1.17.1 |
 | Estadísticas › Carga por puntos (pestañas en desplegable, tablas con la columna del técnico fija), ventana del reloj ⏱ con el calendario de días que no viene, fila «Ausente» del panel (ver [rendimiento-y-carga.md](rendimiento-y-carga.md)) | 1.18.0 |
-| Asignaciones (taller): tarjetas con el técnico a la vista, hoja de técnicos con su % de carga, hoja «⋯», hoja «Filtros»; «Asignar trabajos» por pasos y «Técnicos de glass» a tamaño de dedo. Cierra la fase 1 | 1.19.0 |
+| Asignaciones (taller): tarjetas con el técnico a la vista, hoja de técnicos con su % de carga, hoja «⋯», hoja «Filtros»; «Asignar trabajos» por pasos y «Técnicos de glass» a tamaño de dedo. Cierra la fase 1 | 1.19.0 (en producción el 28/12) |
 
 ### «Asignar trabajos» por pasos (Asignaciones)
 
@@ -134,5 +134,7 @@ o el gesto de atrás vuelven a la lista.
   teclado abierto) y el gesto de atrás en un detalle de «Asignar trabajos» (las pruebas lo cubren, pero el navegador real es
   el que manda). **Límite conocido (aceptado 22/12):** si Asignaciones es la primera página de la pestaña (marcador o icono
   en la pantalla de inicio), atrás sale de la web y se pierden los IMEIs escaneados, como ya pasaba en el escritorio.
+- Asignaciones (1.19.0): la hoja de técnicos del móvil enseña el % de carga de cada uno, pero no separa abajo a los que no
+  vienen hoy, como sí hace el panel del escritorio desde la 1.18.0.
 - El buscador de cliente común (`CampoAutocompletar`) también cambia en el móvil en «Nuevo pedido» y en Logs (campo y filas
   a 44 px, letra a 16 px): echarles un vistazo a 390 px.
