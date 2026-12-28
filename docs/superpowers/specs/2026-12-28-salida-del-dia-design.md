@@ -2,13 +2,16 @@
 
 - **Fecha:** 28/12/2026. Diseño hablado y aprobado por partes con el responsable de IT.
 - **Versión:** **1.20.0** (reservada el 28/12; el número final lo fija el orden de salida).
-- **Estado:** diseño y prototipo aprobados (28/12); falta el plan.
+- **Estado:** diseño, prototipo y plan aprobados (28/12). Ampliado el mismo día con la **burbuja nueva de la fila del panel**
+  (§8.2, D9-D12: lo hecho hoy por pieza o tarea, con el Tooltip del ERP), con el prototipo al día en `eadf8ea7`
+  (`htmlBurbuja`) y las tareas 10 y 11 del plan.
 - **Parte de:** el panel «Carga de técnicos» de Asignaciones (spec
   [`2026-12-17-carga-por-puntos-design.md`](2026-12-17-carga-por-puntos-design.md) §11) y el horario por técnico (spec
   [`2026-12-15-horario-por-tecnico-design.md`](2026-12-15-horario-por-tecnico-design.md)). Es lo contrario de los días que no
   viene (§17 de la carga por puntos): en vez de quitar un día entero, cambia la hora de salida de un día.
 - **Prototipo:** [`assets/2026-12-28-salida-del-dia-prototipo.html`](assets/2026-12-28-salida-del-dia-prototipo.html)
-  (aprobado el 28/12; técnicos y valores inventados).
+  (aprobado el 28/12; técnicos y valores inventados). La burbuja nueva de la fila es su `htmlBurbuja`, con los datos de
+  `HECHO` y `PEND`.
 
 ## 1. Por qué
 
@@ -33,6 +36,10 @@ Lo que se quiere es **una ayuda visual para repartir a ojo**: que la barra de ho
 | D6 | **Solo hoy** o **hasta un día**: desde hoy hasta esa fecha, sus días laborables (máximo 31 días) |
 | D7 | Se guarda en una **tabla nueva** `Salida_dia`, una fila por técnico y día; migración solo aditiva |
 | D8 | Lo que se haga en horas extra **sigue contando** en sus estadísticas como hasta ahora (las reparaciones están hechas). Se acepta que, mientras haga horas extra, su nivel salga algo más alto, porque esas horas no cuentan como jornada. Si molesta, se mira con datos en otra versión |
+| D9 | **La burbuja de la fila cambia** (§8.2): deja de ser el `title` del navegador y pasa a ser el Tooltip del ERP, con el estilo de la de «Trabajos» del maestro de IMEIs. «Hecho hoy» pasa a ser **lo que el técnico ha guardado hoy, contado por pieza o tarea** («3 Batería», «4 Chasis»…), una línea cada una; «Pendiente» sigue por tipo de asignación, una línea cada uno. La ven todos los que ven el panel; los puntos, solo RENDIMIENTO, como ahora. En el móvil no hay burbuja, como ahora |
+| D10 | Los recuentos salen de los **mismos eventos que ya lee la carga en puntos de hoy**, en la misma pasada: ninguna consulta nueva. En «Pedidos» cuentan solo los IMEI con cliente, el mismo filtro que los puntos hechos de Pedidos |
+| D11 | Etiquetas, agrupación y orden **fijos** (tabla del §8.2): abrir, cerrar y abrir y cerrar van en «Abrir y cerrar»; pulido y «pulir», en «Pulido»; los tres «otro», en «Otro», con detrás los detalles conocidos («Otro · altavoz»), nunca el texto libre. Cada pieza o tarea guardada cuenta 1, dé los puntos que dé |
+| D12 | Si la carga en puntos falla (se usa la fórmula de antes), **no hay recuentos**: «Hecho hoy» dice «no se pudo contar ahora» y el panel sigue igual que hoy en ese caso. No se dice «nada todavía», que sería mentira |
 
 ## 3. La tabla
 
@@ -90,7 +97,8 @@ Ejemplo (técnico que entra a las 8:30, objetivo 18 puntos):
   la entrada).
 - `salidaHoyPor` (nombre de quien la marcó, o `null`).
 
-`horasHoy` ya viaja y pasa a ser las horas con la salida marcada.
+`horasHoy` ya viaja y pasa a ser las horas con la salida marcada. Detrás de estos dos va un tercero, `hechoPorTarea`, para la
+burbuja nueva de la fila (§8.2.3).
 
 ## 5. La API
 
@@ -150,7 +158,7 @@ la segunda vez no cambia nada ni escribe Log.
 - Con salida marcada hoy, bajo el nombre, en pequeño: **«hasta 18:00»** (o «hasta 12:30»), visible para todo el que ve el
   panel.
 - La burbuja de la fila cambia la línea de la jornada: «Jornada de hoy: 9 h (sale a las 18:00, marcado por {nombre})». Sin
-  salida marcada, como ahora.
+  salida marcada, como ahora. (La burbuja entera cambia en esta versión: §8.2.)
 
 ### 6.2 La ventana
 
@@ -200,9 +208,139 @@ Ningún ancho fijo nuevo sin su `max-md:`.
 
 ## 8. También en esta versión
 
+### 8.1 La vuelta atrás de la 1.18.4
+
 - `sql/vuelta-atras-objetivo-racha.sql`: la cabecera dice que se vuelve a «la 1.18.2»; pasa a «la 1.18.3 (o la versión
   anterior a la 1.18.4 que haya)». Y una línea: «Si `OBJ_PESO_MEJOR` ya no está en 25 (se cambió en Objetivos), el `UPDATE`
   no lo toca: se queda el valor que se eligió». Solo comentarios; no cambia el SQL.
+
+### 8.2 La burbuja nueva de la fila del panel (lo hecho hoy por pieza o tarea)
+
+Aprobada el 28/12 con el responsable de IT; prototipo al día en `eadf8ea7` (`htmlBurbuja`, datos `HECHO` y `PEND`).
+
+**Por qué.** Hoy la burbuja de la fila es el `title` del navegador: «Pendiente: 3 normales — Hecho hoy: 2 normales», la
+jornada, los puntos y «Click: ver sus asignaciones», en una sola caja de texto. «Hecho hoy» cuenta asignaciones cerradas
+hoy, y eso no le dice nada a quien reparte: para saber qué ha hecho cada uno se va al historial. Lo que sirve es lo que ha
+guardado hoy, por pieza o tarea.
+
+#### 8.2.1 Qué enseña
+
+De arriba abajo, como el prototipo:
+
+1. **Cabecera**: el nombre a la izquierda, en negrita; a la derecha, más suave, el alcance del panel con sus dos %
+   redondeados: «Total 65 % · 37 % hecho» o «Pedidos 50 % · 20 % hecho» (comprometido = hecho + pendiente, como la cifra de
+   la fila).
+2. **HECHO HOY**: una línea por pieza o tarea, con la cantidad en su propia columna, en negrita y alineada a la derecha, y la
+   etiqueta al lado: «3 Batería», «4 Chasis», «1 Otro · altavoz» (el detalle, más suave). Sin nada: «nada todavía». Sin
+   recuentos (D12): «no se pudo contar ahora».
+3. **PENDIENTE**: una línea por tipo de asignación abierta, con las etiquetas y el orden de siempre (`ETIQUETAS` de
+   `carga.ts`: normales, chasis, por cerrar, glass, en espera de pieza), sin ceros: «2 normales», «1 en espera de pieza».
+   Sin nada: «nada asignado».
+4. Una raya fina y, debajo, la **jornada de hoy** («Jornada de hoy: 9 h (sale a las 18:00, marcado por …)» o «… (horario
+   propio)», §6.1) y, **solo con RENDIMIENTO**, las dos líneas de puntos de siempre («Puntos: … hechos + … estimados» y
+   «100 % = …»). Si no hay ninguna de esas líneas, no hay raya.
+5. **«Click: ver sus asignaciones»**, en pequeño y más suave, solo si la fila se pulsa (LOGÍSTICA).
+
+Variantes:
+- **No viene hoy**: cabecera con «no viene hoy»; sin secciones; bajo la raya, «El reparto automático de glass no le da nada
+  hoy.» y «Se le puede asignar a mano.» (lo de siempre); la pista del clic si la fila se pulsa.
+- **Sin jornada hoy**: cabecera con el mismo texto pequeño de la fila, «no trabaja hoy» (horario propio) o «sin jornada hoy»
+  (el del taller); sin secciones ni raya; la pista del clic si la fila se pulsa. (El prototipo pone «hoy no trabaja» en los
+  dos casos; se usa el de la fila para que digan lo mismo.)
+
+El conmutador **«Pedidos | Total»** cambia lo que cuentan las dos secciones: cada alcance trae sus recuentos.
+
+#### 8.2.2 Cómo se ve
+
+- El **Tooltip del ERP** (`@/shared/ui/tooltip`, Radix) con el estilo de la burbuja de «Trabajos» del maestro de IMEIs
+  (`CeldaTrabajos`): fondo `foreground`, texto claro, 12 px, `max-w-[380px] text-left leading-snug`. Títulos de sección en
+  10,5 px, negrita, mayúsculas y más suaves; las líneas con una sangría pequeña.
+- **A la izquierda de la fila** (`side="left"`, a 8 px), con la flecha hacia ella; si no cabe, Radix la coloca donde quepa.
+- Sale a los **400 ms** (como «Trabajos») y no se queda abierta al pasar el ratón por encima (`disableHoverableContent`).
+  Solo se abre con el ratón o con el foco del teclado, no con el foco que devuelve una ventana al cerrarse (el mismo arreglo
+  que `CeldaTrabajos`).
+- Capa **`z-[56]`**: por encima del panel cuando sube a `z-[55]` con una ventana abierta, y por debajo de la ventana «Salida
+  de …» (`z-[60]`).
+- La fila **deja de llevar `title`**. El reloj sigue con su `title` «Salida de hoy».
+- El panel congela sus datos con el ratón encima (como ahora): la burbuja enseña los mismos datos que la fila.
+
+**En el móvil:** no hay burbuja, como ahora (el `title` del navegador no sale al tocar). Por debajo de 768 px
+(`useEsMovil`) la fila se pinta sin Tooltip; tocarla hace lo mismo que ahora (LOGÍSTICA: sus asignaciones). Nada cambia de
+ancho.
+
+#### 8.2.3 Los datos
+
+`CargaTecnicosRespuesta.FilaCarga` suma un campo al final, en los dos alcances:
+
+- `hechoPorTarea`: lista de `{ tarea, cantidad, detalle }` (`CargaTecnicosRespuesta.TareaHecha`; `detalle` puede ser `null`),
+  ya agrupada y en orden; `[]` si hoy no ha guardado nada (en ese alcance); `null` si no se pudo contar (D12).
+
+De dónde sale (D10):
+- De los **eventos que ya lee la carga en puntos de hoy** (`RendimientoService.cargaDeHoy` → `CargaPuntos.calcular`): las
+  filas de los trabajos R, G y P **cerrados hoy** por ese técnico, convertidas en piezas y tareas como en Rendimiento
+  (`Tareas.eventos`: sin duplicados, un P con varias filas es un pulido, «pulir» pasa a pulido). Se cuentan en la misma
+  pasada que suma los puntos de hoy (mismo día, mismos técnicos activos, mismo filtro de alcance). **Ninguna consulta
+  nueva**: la petición sigue lejos de los 15 s.
+- Cada evento cuenta **1**, dé los puntos que dé: abrir y cerrar, el láser o un «otro» de glass también cuentan aunque den
+  0 puntos (el trabajo está hecho). Lo que Rendimiento no convierte en evento tampoco sale aquí: un trabajo guardado sin
+  ninguna pieza, una fila que solo anota una pantalla rota o un IMEI no válido.
+- **Pedidos**: solo los eventos de IMEI con cliente, con el mismo filtro que los puntos hechos de Pedidos (IMEI con cliente
+  en las filas leídas o en una asignación abierta con cliente). Total: todos.
+- **Roles**: va a todos los que ven el panel (LOGÍSTICA también): son recuentos, no puntos. Los puntos siguen como ahora: el
+  servidor solo los manda con RENDIMIENTO (`puntosHecho` y compañía a `null` para los demás) y la web pinta sus líneas solo
+  si vienen.
+- **Si falla** la carga en puntos (hoy: `warn` «La carga en puntos falló; se usa la de antes» y los % con la fórmula de
+  antes), `hechoPorTarea` va a `null` en todas las filas (D12). «Pendiente» no depende de esto (sale de las asignaciones).
+- El ausente y el que no tiene jornada hoy llevan sus recuentos como cualquiera, pero su burbuja no los enseña (§8.2.1).
+- La pastilla (panel minimizado) no cambia.
+
+#### 8.2.4 Etiquetas, agrupación y orden (D11)
+
+Una línea por etiqueta, **en este orden fijo** (no por cantidad, para que las líneas no bailen entre refrescos):
+
+| # | Línea | Tareas de `estadisticas/Tarea` |
+|---|---|---|
+| 1 | Batería | `BATERIA` |
+| 2 | Chasis | `CHASIS` |
+| 3 | Pantalla | `PANTALLA` |
+| 4 | Puerto de carga | `PUERTO_CARGA` |
+| 5 | Cámara | `CAMARA` |
+| 6 | Face ID | `FACE_ID` |
+| 7 | Digitalizador | `DIGITALIZADOR` |
+| 8 | Tapa | `TAPA` |
+| 9 | Glass | `GLASS` |
+| 10 | Marco | `MARCO` |
+| 11 | Pulido | `PULIDO`, `PULIR` |
+| 12 | Láser | `LASER` |
+| 13 | Abrir y cerrar | `ABRIR`, `CERRAR`, `ABRIR_CERRAR` |
+| 14 | Otro | `OTRO`, `SIN_COMENTARIO`, `OTRO_REFURBISH` |
+
+- Las líneas a 0 no salen.
+- **«Otro»** lleva detrás, más suave, los **detalles distintos** de sus `OTRO` (los mismos que usan las estadísticas:
+  «altavoz», «lavado/limpieza», «botonera»…), por orden alfabético y separados por comas: «3 Otro · altavoz,
+  lavado/limpieza». Nunca el texto libre de un «otro» que no se reconoce (`otro: …`) ni «pieza desconocida». Sin ninguno,
+  «Otro» a secas.
+- Una tarea nueva que se añada a `Tarea` sin línea en la tabla haría fallar su prueba (todas tienen que tener línea).
+
+Ejemplo (alcance Total, prototipo «Técnico 2»):
+
+```
+Técnico 2                 Total 98 % · 55 % hecho
+HECHO HOY
+   3 Batería
+   4 Chasis
+   2 Pantalla
+   1 Glass
+   1 Láser
+PENDIENTE
+   2 normales
+   1 chasis
+   1 en espera de pieza
+─────────────────────────────
+Jornada de hoy: 6 h (horario propio)
+Puntos: 7,4 hechos + 5,8 estimados
+100 % = su objetivo de hoy: 13,5 puntos
+```
 
 ## 9. Pruebas
 
@@ -216,19 +354,31 @@ Ningún ancho fijo nuevo sin su `max-md:`.
 - `getCargaTecnicos`: `horasHoy`, `salidaHoy` y `salidaHoyPor` con salida; Glass y Rendimiento no cambian (su test de
   siempre sigue verde);
 - `OpenApiContractTest` con el controlador nuevo.
+- Burbuja (§8.2): las etiquetas, la agrupación, el orden y el detalle de «Otro» (pieza pura); que toda `Tarea` tiene línea;
+  los recuentos de hoy por técnico y alcance en `CargaPuntos` (ayer no, otro técnico no, Pedidos solo con cliente); de punta
+  a punta en `cargaDeHoy` con una fila real («bati13» → «1 Batería»); `getCargaTecnicos`: `hechoPorTarea` en cada alcance
+  también para LOGÍSTICA (sin puntos) y `null` si la carga en puntos falla.
 
 **Web (Vitest, `VITEST_MAX_WORKERS=3`):**
 - `FilaTecnico`: reloj solo con RENDIMIENTO/ADMIN, no en ausente ni sin jornada; etiqueta «hasta 18:00»; burbuja; pulsar la
   fila sigue eligiendo; el reloj no.
 - La ventana: opciones de hora, «Hasta el…» con los días de la API, resumen con saltados, guardar, quitar uno, quitar
   todos con confirmación, «Sin cambios», errores en línea.
+- Burbuja (§8.2): cabecera con el alcance y los dos %; «Hecho hoy» por pieza o tarea con su detalle; «Pendiente» por tipo;
+  «nada todavía», «nada asignado» y «no se pudo contar ahora»; ausente y sin jornada; puntos solo si vienen; la pista del
+  clic solo con la fila pulsable; la fila sin `title`; en el móvil no hay burbuja y tocar sigue eligiendo; en el panel,
+  cambiar «Pedidos | Total» cambia lo que cuenta.
 
 **Preprod:** E2E con un técnico de prueba creado por la API (horario propio de 6 h), marcar «hasta las 18:00» solo hoy y
 comprobar `horasHoy` 9 en `/api/reparaciones/carga-tecnicos`; marcar un rango y quitarlo; limpiar al acabar. Nunca en prod.
+Además, solo leyendo: cada fila de los dos alcances trae `hechoPorTarea` (no `null`), con etiquetas de la tabla del §8.2.4
+en su orden y cantidades mayores que 0, y en Pedidos ninguna línea pasa de la de Total.
 
-**Visual:** Playwright del panel con el reloj y la ventana, escritorio y móvil. La prueba de escritorio a 0 px
+**Visual:** Playwright del panel con el reloj y la ventana, escritorio y móvil. La burbuja a 1280 px en Pedidos y en Total,
+con RENDIMIENTO (con puntos) y con LOGÍSTICA (sin puntos, con la pista del clic), a la izquierda de la fila y sin taparse
+con el panel; a 390 px, tocar una fila no saca burbuja. La prueba de escritorio a 0 px
 (`tests/local/escritorio-intacto.spec.ts`) contra la 1.19.x: cualquier captura que enseñe el panel de carga con un usuario
-de RENDIMIENTO cambia a propósito (el reloj); el resto, 0 px.
+de RENDIMIENTO cambia a propósito (el reloj); el resto, 0 px. La burbuja nueva no cambia nada sin el ratón encima.
 
 ## 10. Documentación
 
@@ -236,9 +386,14 @@ de RENDIMIENTO cambia a propósito (el reloj); el resto, 0 px.
   en el panel (horario → salida marcada → ausente → horas de hoy → 100 %).
 - Registro de decisión `docs/decisiones/2026-12-28-salida-del-dia.md` (D1 y D8: solo el panel; lo de las horas extra en
   estadísticas se deja como está).
+- En el mismo apartado del módulo, «La burbuja de la fila» (§8.2): qué enseña, de dónde salen los recuentos (los eventos de
+  la carga en puntos, sin consultas nuevas), la tabla de etiquetas y orden, y qué pasa si la carga en puntos falla. En el
+  registro de decisión, una línea con D9-D12.
 
 ## 11. Fuera de esta versión
 
 - Marcar días sueltos en el futuro (por ejemplo, «solo el jueves que viene») o desde Gestión › Usuarios.
 - Cambiar la **entrada** del día (llegar más tarde o antes).
 - Contar las horas extra en las jornadas (D8).
+- En la burbuja: contar por teléfono en vez de por pieza o tarea, enseñar los puntos de cada línea o la lista de IMEI de lo
+  hecho hoy. Si hace falta, se mira en otra versión.

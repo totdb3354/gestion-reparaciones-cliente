@@ -11,13 +11,16 @@ técnico, y que el 100 % de su barra de hoy use esas horas, sin tocar rendimient
   - pieza pura `administracion/Salidas`: horas con la salida, qué días se marcan, texto del Log y lo que viaja por la API;
   - lectura y escritura en `AusenciaDAO`, que ya está simulado en 43 clases de prueba, así que ninguna espera a la base;
   - `CargaAsignacionesService.Estado` lleva las salidas de hoy y da `horasHoy`/`salidaHoy`, que usa solo la carga del panel;
-  - `SalidaDiaController` nuevo en `/api/tecnicos/{idTec}/salidas`.
+  - `SalidaDiaController` nuevo en `/api/tecnicos/{idTec}/salidas`;
+  - burbuja nueva (spec §8.2): pieza pura `rendimiento/HechoPorTarea` y `FilaCarga.hechoPorTarea`, contado en la misma pasada
+    de `CargaPuntos.calcular` que suma los puntos de hoy (sin consultas nuevas).
 - **Web:**
   - lógica pura `panel/salida.ts`;
   - consultas en `asignaciones/api.ts`;
   - ventana `panel/SalidaDiaDialog.tsx`;
   - reloj y etiqueta en `FilaTecnico`;
-  - el estado de la ventana en `PanelCarga`.
+  - el estado de la ventana en `PanelCarga`;
+  - burbuja nueva de la fila: `panel/BurbujaFila.tsx` dentro del Tooltip del ERP (adiós al `title`), con lo puro en `carga.ts`.
 
 **Tech Stack:**
 - Servidor: Java 17, Spring Boot 3.3, JdbcTemplate, MariaDB; JUnit 5, Mockito, MockMvc, springdoc.
@@ -33,7 +36,8 @@ si algo de aquí lo contradice, se para y se pregunta. Prototipo aprobado:
 - **D** = `C:/Users/dev/Documents/wt/docs-salida-dia`: repo raíz, rama `docs_salida_dia`.
 - Java: `S/src/main/java/com/reparaciones/servidor/…` (abreviado `…/servidor/`) y `S/src/test/java/com/reparaciones/servidor/…`.
 
-**Orden:** 0 → 1-4 (servidor) → 5-7 (web) → 8 (E2E y prueba visual) → 9 (docs). Cada tarea deja sus pruebas en verde.
+**Orden:** `0 → 1-4 → 10 (servidor) → 5-7 → 11 (web) → 8 → 9`. Cada tarea deja sus pruebas en verde. Las tareas 10 y 11
+(la burbuja nueva, spec §8.2) van escritas justo después de la 4 y de la 7, en el sitio en que se hacen.
 
 ## Global Constraints
 
@@ -57,6 +61,15 @@ si algo de aquí lo contradice, se para y se pregunta. Prototipo aprobado:
   salida no posterior a la entrada de ese día = no se marca (va a `saltados`); ausente gana; tipo de Log `SALIDA_DIA`;
   roles `ADMIN` y `RENDIMIENTO` (403 para el resto); 404 si el técnico no existe o no está activo; 422 con mensaje en
   castellano sin escribir nada.
+- Valores exactos de la burbuja (spec §8.2): líneas de «Hecho hoy» en este orden fijo y con estas etiquetas: Batería,
+  Chasis, Pantalla, Puerto de carga, Cámara, Face ID, Digitalizador, Tapa, Glass, Marco, Pulido (`PULIDO` y `PULIR`), Láser,
+  Abrir y cerrar (`ABRIR`, `CERRAR`, `ABRIR_CERRAR`), Otro (`OTRO`, `SIN_COMENTARIO`, `OTRO_REFURBISH`); cada evento cuenta 1;
+  detalle de «Otro» = los `detalle` distintos de sus `OTRO`, sin los que empiezan por `otro: ` ni `pieza desconocida`, en
+  orden alfabético y unidos con «, »; `hechoPorTarea` = `null` si la carga en puntos falla (nunca `[]` en ese caso); va a
+  todos los roles que ven el panel. Textos: «Hecho hoy», «Pendiente», «nada todavía», «nada asignado», «no se pudo contar
+  ahora», «Total 65 % · 37 % hecho» / «Pedidos …», «no viene hoy», «Click: ver sus asignaciones» (solo con `onElegir`).
+  Tooltip: `side="left"`, `sideOffset={8}`, `delayDuration={400}`, `disableHoverableContent`, `z-[56]`,
+  `max-w-[380px] text-left leading-snug`; sin burbuja en el móvil (`useEsMovil`); la fila sin `title`.
 
 ---
 
@@ -75,8 +88,8 @@ cd C:/Users/dev/Documents/wt/web-salida-dia && npm ci
 - [ ] **Step 2: Las pruebas que se van a tocar pasan antes de empezar**
 
 ```bash
-cd C:/Users/dev/Documents/wt/servidor-salida-dia && mvn -q test -Dtest='AusenciaControllerTest,AusenciaDAOTest,CargaTecnicosControllerTest,OpenApiContractTest'
-cd C:/Users/dev/Documents/wt/web-salida-dia && VITEST_MAX_WORKERS=3 npx vitest run src/modules/taller/asignaciones/panel
+cd C:/Users/dev/Documents/wt/servidor-salida-dia && mvn -q test -Dtest='AusenciaControllerTest,AusenciaDAOTest,CargaTecnicosControllerTest,CargaPuntosTest,RendimientoServiceTest,OpenApiContractTest'
+cd C:/Users/dev/Documents/wt/web-salida-dia && VITEST_MAX_WORKERS=3 npx vitest run src/modules/taller/asignaciones/panel src/modules/taller/asignaciones/carga.test.ts
 ```
 Expected: todo en verde. Si algo falla ya en `main`, se para y se avisa.
 
@@ -1141,6 +1154,431 @@ El `grep` no debe sacar nada nuevo de esta rama.
 
 ---
 
+### Task 10: Servidor — recuentos de hoy por pieza o tarea en `FilaCarga`
+
+Va justo después de la Task 4 (orden `1-4 → 10`) y **sobre los cambios de la Task 3** en `FilaCarga` y en `filas(…)`. Spec
+§8.2 y D9-D12: «Hecho hoy» de la burbuja = lo guardado hoy por pieza o tarea, contado con los mismos eventos y en la misma
+pasada que los puntos de hoy (`CargaPuntos.calcular`), sin consultas nuevas.
+
+**Files:**
+- Modify: `…/servidor/model/CargaTecnicosRespuesta.java` (record `TareaHecha` y campo `hechoPorTarea`)
+- Create: `…/servidor/rendimiento/HechoPorTarea.java`
+- Test: `S/src/test/java/com/reparaciones/servidor/rendimiento/HechoPorTareaTest.java`
+- Modify: `…/servidor/rendimiento/CargaPuntos.java` (entero: `Fila.tareas` y el recuento en la misma pasada)
+- Modify: `S/src/test/java/com/reparaciones/servidor/rendimiento/CargaPuntosTest.java`
+- Modify: `S/src/test/java/com/reparaciones/servidor/rendimiento/RendimientoServiceTest.java` (`cargaDeHoyConSuNivelYSusHoras`)
+- Modify: `…/servidor/controller/ReparacionController.java` (`filas`)
+- Modify: `S/src/test/java/com/reparaciones/servidor/controller/CargaTecnicosControllerTest.java`
+
+**Interfaces:**
+- Consumes:
+  - de la Task 3, `FilaCarga` con `salidaHoy` y `salidaHoyPor` al final, y `filas(…)` con `salida`;
+  - ya existentes: `estadisticas.Evento`, `estadisticas.Tarea`, `CargaPuntos.calcular(…)` (no cambia de firma) y
+    `RendimientoService.CargaHoy` (no cambia).
+- Produces:
+  - `public record CargaTecnicosRespuesta.TareaHecha(String tarea, int cantidad, @Schema(nullable = true) String detalle)`;
+  - `FilaCarga` con un campo más al final: `@Schema(nullable = true) List<TareaHecha> hechoPorTarea` (`null` si la carga en
+    puntos falló; `[]` si hoy no hay nada en ese alcance);
+  - `public static List<CargaTecnicosRespuesta.TareaHecha> HechoPorTarea.lineas(List<Evento> eventos)`, y de paquete
+    `Map<Tarea, String> HechoPorTarea.ETIQUETA` y `List<String> HechoPorTarea.ORDEN`;
+  - `CargaPuntos.Fila` con un 7.º componente, `List<CargaTecnicosRespuesta.TareaHecha> tareas`, y un constructor de 6
+    argumentos que lo deja en `List.of()` (las pruebas de antes compilan sin tocarlas);
+  - en el OpenAPI: `hechoPorTarea` en `CargaTecnicosRespuestaFilaCarga` y el esquema `CargaTecnicosRespuestaTareaHecha`.
+
+- [ ] **Step 1: Las pruebas de la pieza pura (fallan: la clase no existe)**
+
+`S/src/test/java/com/reparaciones/servidor/rendimiento/HechoPorTareaTest.java`:
+
+```java
+package com.reparaciones.servidor.rendimiento;
+
+import com.reparaciones.servidor.estadisticas.Evento;
+import com.reparaciones.servidor.estadisticas.Tarea;
+import com.reparaciones.servidor.model.CargaTecnicosRespuesta.TareaHecha;
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** «Hecho hoy» de la burbuja del panel (spec 2026-12-28-salida-del-dia §8.2.4): etiquetas, agrupación, orden y detalle. */
+class HechoPorTareaTest {
+
+    static final LocalDateTime HOY = LocalDateTime.of(2026, 12, 28, 10, 0);
+
+    static Evento ev(Tarea t, String detalle) {
+        return new Evento(1, "350000000000001", HOY, t, detalle, "x", 'R', null, null, null, false, 0);
+    }
+
+    @Test void unaLineaPorPiezaOTareaEnElOrdenFijoNoPorCantidad() {
+        var l = HechoPorTarea.lineas(List.of(ev(Tarea.LASER, null), ev(Tarea.CHASIS, null), ev(Tarea.BATERIA, null),
+                ev(Tarea.CHASIS, null), ev(Tarea.GLASS, null), ev(Tarea.BATERIA, null), ev(Tarea.BATERIA, null),
+                ev(Tarea.CHASIS, null), ev(Tarea.CHASIS, null)));
+        assertEquals(List.of(
+                new TareaHecha("Batería", 3, null),
+                new TareaHecha("Chasis", 4, null),
+                new TareaHecha("Glass", 1, null),
+                new TareaHecha("Láser", 1, null)), l);
+    }
+
+    @Test void abrirYCerrarPulidoYLosTresOtroVanJuntosYCuentanAunqueDenCeroPuntos() {
+        var l = HechoPorTarea.lineas(List.of(ev(Tarea.ABRIR, null), ev(Tarea.CERRAR, null), ev(Tarea.ABRIR_CERRAR, null),
+                ev(Tarea.PULIDO, null), ev(Tarea.PULIR, null),
+                ev(Tarea.OTRO, "altavoz"), ev(Tarea.SIN_COMENTARIO, null), ev(Tarea.OTRO_REFURBISH, null)));
+        assertEquals(List.of(
+                new TareaHecha("Pulido", 2, null),
+                new TareaHecha("Abrir y cerrar", 3, null),
+                new TareaHecha("Otro", 3, "altavoz")), l);
+    }
+
+    @Test void elDetalleDeOtroSinTextoLibreNiPiezaDesconocidaSinRepetirYEnOrden() {
+        var l = HechoPorTarea.lineas(List.of(ev(Tarea.OTRO, "lavado/limpieza"), ev(Tarea.OTRO, "altavoz"),
+                ev(Tarea.OTRO, "altavoz"), ev(Tarea.OTRO, "otro: cambio de tornillo"), ev(Tarea.OTRO, "pieza desconocida")));
+        assertEquals(List.of(new TareaHecha("Otro", 5, "altavoz, lavado/limpieza")), l);
+        assertEquals(List.of(new TareaHecha("Otro", 1, null)), HechoPorTarea.lineas(List.of(ev(Tarea.OTRO, "otro: algo"))));
+    }
+
+    @Test void sinEventosNoHayLineas() {
+        assertEquals(List.of(), HechoPorTarea.lineas(List.of()));
+    }
+
+    @Test void todaTareaTieneEtiquetaYSuEtiquetaEstaEnElOrden() {
+        for (Tarea t : Tarea.values()) {
+            assertNotNull(HechoPorTarea.ETIQUETA.get(t), t.name());
+            assertTrue(HechoPorTarea.ORDEN.contains(HechoPorTarea.ETIQUETA.get(t)), t.name());
+        }
+        assertEquals(14, HechoPorTarea.ORDEN.size());
+    }
+}
+```
+
+- [ ] **Step 2: Comprobar que falla**
+
+Run: `cd S && mvn -q test -Dtest=HechoPorTareaTest`
+Expected: FAIL de compilación (`HechoPorTarea` y `CargaTecnicosRespuesta.TareaHecha` no existen).
+
+- [ ] **Step 3: `TareaHecha` y `HechoPorTarea`**
+
+En `CargaTecnicosRespuesta.java`, después del record `DesgloseDto` (solo el record; el campo de `FilaCarga` va en el paso
+11, para que `ReparacionController` siga compilando hasta entonces):
+
+```java
+
+    /** Una línea de «Hecho hoy» de la burbuja del panel (spec 2026-12-28-salida-del-dia §8.2): la pieza o tarea («Batería»),
+     *  cuántas se guardaron hoy y, solo en «Otro», los detalles conocidos («altavoz, lavado/limpieza»; null si no hay). */
+    public record TareaHecha(String tarea, int cantidad, @Schema(nullable = true) String detalle) {}
+```
+
+`…/servidor/rendimiento/HechoPorTarea.java`:
+
+```java
+package com.reparaciones.servidor.rendimiento;
+
+import com.reparaciones.servidor.estadisticas.Evento;
+import com.reparaciones.servidor.estadisticas.Tarea;
+import com.reparaciones.servidor.model.CargaTecnicosRespuesta.TareaHecha;
+
+import java.util.*;
+
+/**
+ * «Hecho hoy» de la burbuja del panel de carga (spec 2026-12-28-salida-del-dia §8.2.4): lo que un técnico ha guardado hoy,
+ * contado por pieza o tarea. Cada evento (una pieza o tarea de un trabajo cerrado, ya sin duplicados, como en Rendimiento)
+ * cuenta 1, dé los puntos que dé. Una línea por etiqueta, en un orden fijo (no por cantidad: así no bailan entre refrescos).
+ * Puro.
+ */
+public final class HechoPorTarea {
+
+    private HechoPorTarea() {}
+
+    /** La línea de cada tarea. Abrir, cerrar y abrir y cerrar van juntas; pulido y «pulir» también; los tres «otro», en «Otro». */
+    static final Map<Tarea, String> ETIQUETA = new EnumMap<>(Map.ofEntries(
+            Map.entry(Tarea.BATERIA, "Batería"),
+            Map.entry(Tarea.CHASIS, "Chasis"),
+            Map.entry(Tarea.PANTALLA, "Pantalla"),
+            Map.entry(Tarea.PUERTO_CARGA, "Puerto de carga"),
+            Map.entry(Tarea.CAMARA, "Cámara"),
+            Map.entry(Tarea.FACE_ID, "Face ID"),
+            Map.entry(Tarea.DIGITALIZADOR, "Digitalizador"),
+            Map.entry(Tarea.TAPA, "Tapa"),
+            Map.entry(Tarea.GLASS, "Glass"),
+            Map.entry(Tarea.MARCO, "Marco"),
+            Map.entry(Tarea.PULIDO, "Pulido"),
+            Map.entry(Tarea.PULIR, "Pulido"),
+            Map.entry(Tarea.LASER, "Láser"),
+            Map.entry(Tarea.ABRIR, "Abrir y cerrar"),
+            Map.entry(Tarea.CERRAR, "Abrir y cerrar"),
+            Map.entry(Tarea.ABRIR_CERRAR, "Abrir y cerrar"),
+            Map.entry(Tarea.OTRO, "Otro"),
+            Map.entry(Tarea.SIN_COMENTARIO, "Otro"),
+            Map.entry(Tarea.OTRO_REFURBISH, "Otro")));
+
+    /** Orden fijo de las líneas: las piezas de una reparación, glass, pulido y las tareas. */
+    static final List<String> ORDEN = List.of("Batería", "Chasis", "Pantalla", "Puerto de carga", "Cámara", "Face ID",
+            "Digitalizador", "Tapa", "Glass", "Marco", "Pulido", "Láser", "Abrir y cerrar", "Otro");
+
+    private static final String OTRO = "Otro";
+
+    /** Un detalle de «otro» que se enseña: no el texto libre que no se reconoce («otro: …») ni «pieza desconocida». */
+    private static boolean seEnsena(String detalle) {
+        return detalle != null && !detalle.startsWith("otro: ") && !detalle.equals("pieza desconocida");
+    }
+
+    /** Las líneas de los eventos de un técnico, ya filtrados por día y alcance. Sin líneas a 0. */
+    public static List<TareaHecha> lineas(List<Evento> eventos) {
+        Map<String, Integer> cuantas = new HashMap<>();
+        SortedSet<String> detalles = new TreeSet<>();
+        for (Evento e : eventos) {
+            cuantas.merge(ETIQUETA.get(e.tarea()), 1, Integer::sum);
+            if (e.tarea() == Tarea.OTRO && seEnsena(e.detalle())) detalles.add(e.detalle());
+        }
+        List<TareaHecha> out = new ArrayList<>();
+        for (String etiqueta : ORDEN) {
+            Integer n = cuantas.get(etiqueta);
+            if (n == null) continue;
+            String detalle = etiqueta.equals(OTRO) && !detalles.isEmpty() ? String.join(", ", detalles) : null;
+            out.add(new TareaHecha(etiqueta, n, detalle));
+        }
+        return out;
+    }
+}
+```
+
+- [ ] **Step 4: Comprobar que pasa**
+
+Run: `cd S && mvn -q test -Dtest=HechoPorTareaTest`
+Expected: PASS (5 pruebas).
+
+- [ ] **Step 5: Las pruebas del recuento en la carga de hoy (fallan)**
+
+En `CargaPuntosTest.java`, import `com.reparaciones.servidor.model.CargaTecnicosRespuesta.TareaHecha` y, al final de la
+clase:
+
+```java
+    static Evento t(int tec, String imei, LocalDateTime cuando, Tarea tarea) {
+        return new Evento(tec, imei, cuando, tarea, null, "x", 'R', null, null, null, false, 0);
+    }
+
+    /** 1.20.0 (spec 2026-12-28-salida-del-dia §8.2.3): lo hecho hoy por pieza o tarea, en la misma pasada que los puntos. */
+    @Test void loHechoHoyPorPiezaOTareaPorTecnicoYAlcance() {
+        var ev = List.of(
+                t(1, A, HOY.atTime(9, 0), Tarea.BATERIA),
+                t(1, A, HOY.atTime(9, 5), Tarea.CHASIS),
+                t(1, B, HOY.atTime(10, 0), Tarea.BATERIA),
+                t(1, C, HOY.minusDays(1).atTime(10, 0), Tarea.PANTALLA),   // ayer: no cuenta
+                t(2, A, HOY.atTime(11, 0), Tarea.GLASS),                    // otro técnico
+                t(3, A, HOY.atTime(11, 0), Tarea.GLASS));                   // no está en el panel (inactivo)
+        var total = CargaPuntos.calcular(HOY, ev, List.of(), EST, Map.of(1, 18.0, 2, 18.0), null);
+        assertEquals(List.of(new TareaHecha("Batería", 2, null), new TareaHecha("Chasis", 1, null)), total.get(1).tareas());
+        assertEquals(List.of(new TareaHecha("Glass", 1, null)), total.get(2).tareas());
+        assertFalse(total.containsKey(3));
+        var pedidos = CargaPuntos.calcular(HOY, ev, List.of(), EST, Map.of(1, 18.0, 2, 18.0), Set.of(B)::contains);
+        assertEquals(List.of(new TareaHecha("Batería", 1, null)), pedidos.get(1).tareas());   // solo el IMEI con cliente
+        assertEquals(List.of(), pedidos.get(2).tareas());
+    }
+
+    @Test void laFilaDeSeisArgumentosVaSinRecuentos() {
+        assertEquals(List.of(), new CargaPuntos.Fila(1, 0, 0, 18.0, 0, 0).tareas());
+    }
+```
+
+En `RendimientoServiceTest.java`, import `com.reparaciones.servidor.model.CargaTecnicosRespuesta.TareaHecha` y, al final de
+`cargaDeHoyConSuNivelYSusHoras` (después de `assertFalse(c.objetivoDia().containsKey(2));`):
+
+```java
+        // 1.20.0: de punta a punta, la fila «bati13» de hoy es «1 Batería» en los dos alcances (su IMEI tiene cliente)
+        assertEquals(List.of(new TareaHecha("Batería", 1, null)), t1.tareas());
+        assertEquals(List.of(new TareaHecha("Batería", 1, null)), c.pedidos().get(1).tareas());
+        assertEquals(List.of(), c.total().get(2).tareas());
+```
+
+- [ ] **Step 6: Comprobar que falla**
+
+Run: `cd S && mvn -q test -Dtest='CargaPuntosTest,RendimientoServiceTest'`
+Expected: FAIL de compilación (`CargaPuntos.Fila` no tiene `tareas()`).
+
+- [ ] **Step 7: `CargaPuntos.java`**
+
+Sustituir el fichero entero por:
+
+```java
+package com.reparaciones.servidor.rendimiento;
+
+import com.reparaciones.servidor.estadisticas.Evento;
+import com.reparaciones.servidor.model.CargaTecnicosRespuesta.TareaHecha;
+
+import java.time.LocalDate;
+import java.util.*;
+import java.util.function.Predicate;
+
+/**
+ * La carga de hoy en puntos (spec 2026-12-17-carga-por-puntos §5.3 y §6). Verde = puntos de hoy; de arriba = verde + lo que
+ * queda de cada asignación abierta (estimación de su tipo menos lo ya hecho en ella, nunca negativo). En la misma pasada, lo
+ * hecho hoy por pieza o tarea para la burbuja del panel (spec 2026-12-28-salida-del-dia §8.2): mismos eventos, mismo día,
+ * mismos técnicos y mismo alcance que los puntos de hoy. Puro.
+ */
+public final class CargaPuntos {
+
+    private CargaPuntos() {}
+
+    /** tareas: lo hecho hoy por pieza o tarea en este alcance, agrupado y en orden ({@link HechoPorTarea}). */
+    public record Fila(int idTec, double hecho, double pendiente, double cien, double pctHecho, double pctPendiente,
+                       List<TareaHecha> tareas) {
+        /** Sin recuentos (las pruebas de antes de la 1.20.0). */
+        public Fila(int idTec, double hecho, double pendiente, double cien, double pctHecho, double pctPendiente) {
+            this(idTec, hecho, pendiente, cien, pctHecho, pctPendiente, List.of());
+        }
+    }
+
+    /** @param imeiConCliente null = alcance Total; si no, solo cuenta lo de los IMEI con cliente (alcance Pedidos). */
+    public static Map<Integer, Fila> calcular(LocalDate hoy, List<Evento> conPuntos, List<Asignacion> abiertas,
+                                              Map<TipoAsignacion, Double> estimacion, Map<Integer, Double> cienHoy,
+                                              Predicate<String> imeiConCliente) {
+        Map<Integer, double[]> acc = new HashMap<>();
+        for (Integer id : cienHoy.keySet()) acc.put(id, new double[2]);
+        Map<String, List<Evento>> porTecImei = new HashMap<>();
+        Map<Integer, List<Evento>> deHoy = new HashMap<>();
+        for (Evento e : conPuntos) {
+            porTecImei.computeIfAbsent(e.idTec() + "|" + e.imei(), k -> new ArrayList<>()).add(e);
+            if (!e.dia().equals(hoy) || !acc.containsKey(e.idTec())) continue;
+            if (imeiConCliente != null && !imeiConCliente.test(e.imei())) continue;
+            acc.get(e.idTec())[0] += e.puntos();
+            deHoy.computeIfAbsent(e.idTec(), k -> new ArrayList<>()).add(e);
+        }
+        for (Asignacion a : abiertas) {
+            if (!acc.containsKey(a.idTec()) || a.enEspera()) continue;
+            if (imeiConCliente != null && !a.conCliente()) continue;
+            double est = estimacion.getOrDefault(a.tipo(), 0.0);
+            double hecho = Estimaciones.hechoEn(a, porTecImei.getOrDefault(a.idTec() + "|" + a.imei(), List.of()));
+            acc.get(a.idTec())[1] += Math.max(est - hecho, 0);
+        }
+        Map<Integer, Fila> out = new LinkedHashMap<>();
+        acc.forEach((id, x) -> {
+            double cien = cienHoy.get(id);
+            double ph = cien > 0 ? x[0] / cien * 100 : 0;
+            double pp = cien > 0 ? x[1] / cien * 100 : 0;
+            out.put(id, new Fila(id, x[0], x[1], cien, ph, pp, HechoPorTarea.lineas(deHoy.getOrDefault(id, List.of()))));
+        });
+        return out;
+    }
+}
+```
+
+(Lo único nuevo: el import, el 7.º componente con su constructor de 6, `deHoy` y el último argumento de `new Fila`. Si al
+abrirlo el fichero no es el de `origin/main` que se copia aquí, se para y se avisa.)
+
+- [ ] **Step 8: Comprobar que pasa**
+
+Run: `cd S && mvn -q test -Dtest='HechoPorTareaTest,CargaPuntosTest,RendimientoServiceTest'`
+Expected: PASS.
+
+- [ ] **Step 9: Las pruebas de la fila del panel (fallan)**
+
+En `CargaTecnicosControllerTest.java`, al final de la clase (nombres completos, como `mockearPuntos`):
+
+```java
+    /** 1.20.0 (spec 2026-12-28-salida-del-dia §8.2): lo hecho hoy por pieza o tarea, en cada alcance lo suyo. */
+    private void mockearPuntosConTareas() {
+        var bat3 = new com.reparaciones.servidor.model.CargaTecnicosRespuesta.TareaHecha("Batería", 3, null);
+        var cha1 = new com.reparaciones.servidor.model.CargaTecnicosRespuesta.TareaHecha("Chasis", 1, null);
+        var bat2 = new com.reparaciones.servidor.model.CargaTecnicosRespuesta.TareaHecha("Batería", 2, null);
+        var total1 = new com.reparaciones.servidor.rendimiento.CargaPuntos.Fila(1, 9.0, 3.0, 18.0, 50.0, 16.6667, List.of(bat3, cha1));
+        var pedidos1 = new com.reparaciones.servidor.rendimiento.CargaPuntos.Fila(1, 5.0, 1.0, 18.0, 27.7778, 5.5556, List.of(bat2));
+        var fila2 = new com.reparaciones.servidor.rendimiento.CargaPuntos.Fila(2, 0, 0, 16.0, 0, 0, List.of());
+        when(rendimiento.cargaDeHoy(any(), any(), any())).thenReturn(new com.reparaciones.servidor.rendimiento.RendimientoService.CargaHoy(
+                java.util.Map.of(1, total1, 2, fila2), java.util.Map.of(1, pedidos1, 2, fila2),
+                java.util.Map.of(), java.util.Map.of()));
+    }
+
+    /** Son recuentos, no puntos: LOGÍSTICA (aquí, el supertécnico) los ve, sin puntos. */
+    @Test void logisticaVeLoHechoHoyPorPiezaOTareaDeCadaAlcanceSinPuntos() throws Exception {
+        mockearTecnicosActivos();
+        when(dao.getAsignaciones(any())).thenReturn(List.of());
+        mockearPuntosConTareas();
+        mvc.perform(get("/api/reparaciones/carga-tecnicos").header("Authorization", supertecnico()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total[0].idTec").value(1))
+                .andExpect(jsonPath("$.total[0].hechoPorTarea", org.hamcrest.Matchers.hasSize(2)))
+                .andExpect(jsonPath("$.total[0].hechoPorTarea[0].tarea").value("Batería"))
+                .andExpect(jsonPath("$.total[0].hechoPorTarea[0].cantidad").value(3))
+                .andExpect(jsonPath("$.total[0].hechoPorTarea[0].detalle", nullValue()))
+                .andExpect(jsonPath("$.total[0].hechoPorTarea[1].tarea").value("Chasis"))
+                .andExpect(jsonPath("$.pedidos[0].hechoPorTarea", org.hamcrest.Matchers.hasSize(1)))
+                .andExpect(jsonPath("$.pedidos[0].hechoPorTarea[0].cantidad").value(2))
+                .andExpect(jsonPath("$.total[1].hechoPorTarea", org.hamcrest.Matchers.hasSize(0)))
+                .andExpect(jsonPath("$.total[0].puntosHecho", nullValue()));
+    }
+
+    /** D12: si la carga en puntos falla, no hay recuentos (null, no []); lo pendiente sigue saliendo de las asignaciones. */
+    @Test void siLosPuntosFallanNoHayRecuentosDeHoy() throws Exception {
+        mockearTecnicosActivos();
+        when(dao.getAsignaciones(any())).thenReturn(List.of(asig("A1", 1, null)));
+        when(rendimiento.cargaDeHoy(any(), any(), any())).thenThrow(new RuntimeException("sin base"));
+        mvc.perform(get("/api/reparaciones/carga-tecnicos").header("Authorization", admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total[0].hechoPorTarea", nullValue()))
+                .andExpect(jsonPath("$.pedidos[0].hechoPorTarea", nullValue()))
+                .andExpect(jsonPath("$.total[0].pendiente.normales").value(1));
+    }
+```
+
+- [ ] **Step 10: Comprobar que falla**
+
+Run: `cd S && mvn -q test -Dtest=CargaTecnicosControllerTest`
+Expected: FAIL en las dos pruebas nuevas (`jsonPath`: no hay `hechoPorTarea`); las demás, en verde.
+
+- [ ] **Step 11: El campo en `FilaCarga` y `filas(…)`**
+
+En `CargaTecnicosRespuesta.java`, al final del Javadoc de `FilaCarga` añadir « hechoPorTarea: lo guardado hoy por pieza o
+tarea en este alcance, para la burbuja del panel (spec 2026-12-28-salida-del-dia §8.2); va con todos los roles (no son
+puntos); [] si hoy no hay nada; null si la carga en puntos falló.» y cerrar los componentes así (los dos de la Task 3 y el
+nuevo):
+
+```java
+                            boolean ausente,
+                            @Schema(nullable = true) String salidaHoy,
+                            @Schema(nullable = true) String salidaHoyPor,
+                            @Schema(nullable = true) List<TareaHecha> hechoPorTarea) {}
+```
+
+En `ReparacionController.java`, el Javadoc de `filas(…)` pasa a:
+
+```java
+    /** Una fila por técnico ACTIVO, con ceros para quien no aparezca en el mapa, cada una con sus horas de hoy (1.11.0). El
+     *  desglose por tipo de asignación (lo pendiente de la burbuja) sale siempre de las asignaciones; lo hecho hoy por pieza
+     *  o tarea, de la carga en puntos (null si falló, spec 2026-12-28-salida-del-dia §8.2); los % salen de los puntos si los
+     *  hay. */
+```
+
+y el `new CargaTecnicosRespuesta.FilaCarga(…)` termina en:
+
+```java
+                            conPuntos ? (nivel == null || nivel.usaMediana()) : null, ausente,
+                            salida == null ? null : salida.salida().format(Salidas.HM),
+                            salida == null ? null : salida.por(),
+                            // para todos los roles: son recuentos, no puntos (D9); null si la carga en puntos falló (D12)
+                            p == null ? null : p.tareas());
+```
+
+(`p` es la `CargaPuntos.Fila` del técnico en este alcance, la que ya se usa para los %: `null` cuando `enPuntos` es `null`.)
+
+- [ ] **Step 12: Comprobar que pasa y que el OpenAPI lo lleva**
+
+Run: `cd S && mvn -q test -Dtest='HechoPorTareaTest,CargaPuntosTest,RendimientoServiceTest,CargaTecnicosControllerTest,CargaTecnicosHorarioTest,CargaTecnicosTest,OpenApiContractTest'`
+Expected: PASS. `grep -c '"hechoPorTarea"' target/openapi.json` → 1 o más; `grep -c 'CargaTecnicosRespuestaTareaHecha' target/openapi.json` → 1 o más.
+
+- [ ] **Step 13: Datos privados y commit**
+
+```bash
+cd S && git add src/main/java/com/reparaciones/servidor/model/CargaTecnicosRespuesta.java src/main/java/com/reparaciones/servidor/rendimiento/HechoPorTarea.java src/main/java/com/reparaciones/servidor/rendimiento/CargaPuntos.java src/main/java/com/reparaciones/servidor/controller/ReparacionController.java src/test/java/com/reparaciones/servidor/rendimiento/HechoPorTareaTest.java src/test/java/com/reparaciones/servidor/rendimiento/CargaPuntosTest.java src/test/java/com/reparaciones/servidor/rendimiento/RendimientoServiceTest.java src/test/java/com/reparaciones/servidor/controller/CargaTecnicosControllerTest.java
+git commit -m "feat(carga): lo hecho hoy por pieza o tarea en la fila del panel (hechoPorTarea, en la misma pasada de la carga en puntos)"
+```
+
+Antes del `git add`, el mismo `git grep` de datos privados de la Task 4 (Step 5), con el mismo patrón: no debe sacar nada
+nuevo de esta rama.
+
+---
+
 ### Task 5: Web — tipos, lógica pura `salida.ts` y consultas
 
 **Files:**
@@ -1149,10 +1587,10 @@ El `grep` no debe sacar nada nuevo de esta rama.
 - Create: `W/src/modules/taller/asignaciones/panel/salida.ts`
 - Test: `W/src/modules/taller/asignaciones/panel/salida.test.ts`
 - Modify: `W/src/modules/taller/asignaciones/api.ts`
-- Modify: `W/src/modules/taller/test/fabrica.ts` (`filaCarga` con `salidaHoy: null, salidaHoyPor: null`)
+- Modify: `W/src/modules/taller/test/fabrica.ts` (`filaCarga` con `salidaHoy: null, salidaHoyPor: null, hechoPorTarea: []`)
 
 **Interfaces:**
-- Consumes: el OpenAPI del servidor (Tasks 3 y 4).
+- Consumes: el OpenAPI del servidor (Tasks 3, 4 y 10: la 10 va antes que esta, así que `hechoPorTarea` ya sale aquí).
 - Produces:
   - tipos en `client.ts`: `VistaSalidas`, `CambioSalidas`, `DiaSalida` y `MarcadaSalida`;
   - en `salida.ts`:
@@ -1172,6 +1610,8 @@ cd C:/Users/dev/Documents/wt/web-salida-dia && npm run api:types:offline && grep
 Expected: en el diff, solo `api/openapi.json` y `src/shared/api/schema.d.ts`; aparecen `salidaHoy` y los esquemas
 `SalidasVista`, `SalidasCambio`, `SalidasDia`, `SalidasMarcada`, `SalidasSaltado` (springdoc nombra los records anidados
 como `Externo` + `Interno`, igual que `AusenciasCalendario`). Si el nombre sale distinto, usar el que salga en el paso 2.
+Como la Task 10 va antes, salen también `hechoPorTarea` en `CargaTecnicosRespuestaFilaCarga` y el esquema
+`CargaTecnicosRespuestaTareaHecha`: es lo esperado (su tipo en `client.ts` lo pone la Task 11).
 
 - [ ] **Step 2: Los tipos en `client.ts`**
 
@@ -1184,8 +1624,9 @@ export type DiaSalida = components['schemas']['SalidasDia']
 export type MarcadaSalida = components['schemas']['SalidasMarcada']
 ```
 
-Y en `W/src/modules/taller/test/fabrica.ts`, en el objeto por defecto de `filaCarga`, añadir `salidaHoy: null, salidaHoyPor: null`
-(antes de `...parcial`).
+Y en `W/src/modules/taller/test/fabrica.ts`, en el objeto por defecto de `filaCarga`, añadir
+`salidaHoy: null, salidaHoyPor: null, hechoPorTarea: []` (antes de `...parcial`). `hechoPorTarea` hace falta ya aquí: el
+OpenAPI trae el campo de la Task 10 y, sin él, `tsc` falla en la fábrica.
 
 - [ ] **Step 3: Las pruebas de `salida.ts` (fallan)**
 
@@ -1917,15 +2358,563 @@ git commit -m "feat(carga): reloj «Salida de hoy» y etiqueta «hasta 18:00» e
 
 ---
 
+### Task 11: Web — burbuja nueva de la fila
+
+Va justo después de la Task 7 (orden `5-7 → 11`) y **sobre sus cambios en `FilaTecnico`** (prop `onSalida`, reloj, etiqueta
+«hasta 18:00») y en `lineaJornada`. Spec §8.2 y D9-D12: la burbuja deja de ser el `title` y pasa a ser el Tooltip del ERP,
+como la de «Trabajos» en IMEIs, con lo hecho hoy por pieza o tarea (del servidor, Task 10) y lo pendiente por tipo.
+
+**Files:**
+- Modify: `W/api/openapi.json`, `W/src/shared/api/schema.d.ts` (regenerados; sin cambios si la Task 5 ya trajo la Task 10)
+- Modify: `W/src/shared/api/client.ts` (tipo `TareaHecha`)
+- Modify: `W/src/modules/taller/asignaciones/carga.ts`
+- Modify: `W/src/modules/taller/asignaciones/carga.test.ts`
+- Create: `W/src/modules/taller/asignaciones/panel/BurbujaFila.tsx`
+- Modify: `W/src/modules/taller/asignaciones/panel/FilaTecnico.tsx` (entero)
+- Modify: `W/src/modules/taller/asignaciones/panel/FilaTecnico.test.tsx` (entero)
+- Modify: `W/src/modules/taller/asignaciones/panel/PanelCarga.test.tsx` (la prueba del `title`)
+
+**Interfaces:**
+- Consumes:
+  - de la Task 10, `FilaCarga.hechoPorTarea` (`TareaHecha[] | null`) y el esquema `CargaTecnicosRespuestaTareaHecha`;
+  - de la Task 5, `filaCarga` de la fábrica con `salidaHoy: null, salidaHoyPor: null, hechoPorTarea: []`;
+  - de la Task 7, la firma de `FilaTecnico` (`onSalida`), el reloj, «hasta 18:00» y `lineaJornada` con la salida;
+  - ya existentes: `Tooltip`, `TooltipContent`, `TooltipProvider`, `TooltipTrigger` de `@/shared/ui/tooltip`; `useEsMovil`
+    de `@/shared/lib/movil`; `simularMovil` de `@/test/movil`.
+- Produces:
+  - en `client.ts`: `export type TareaHecha = components['schemas']['CargaTecnicosRespuestaTareaHecha']`;
+  - en `carga.ts`:
+    - `lineasPendiente(d: DesgloseCarga): TareaHecha[]`;
+    - `cabeceraBurbuja(f: FilaCarga, alcance: Alcance): string`;
+    - `lineasPie(f: FilaCarga): string[]` y `LINEAS_AUSENTE: string[]`;
+    - fuera `textoTramo`, `textoDesglose` y `TOOLTIP_AUSENTE` (solo los usaba el `title`);
+  - `panel/BurbujaFila.tsx`: `PISTA_CLICK` y
+    `export function BurbujaFila({ fila, alcance, conPista }: { fila: FilaCarga; alcance: Alcance; conPista: boolean })`;
+  - `FilaTecnico` con la misma firma que tras la Task 7.
+
+- [ ] **Step 1: Regenerar los tipos (como en la Task 5)**
+
+```bash
+cd C:/Users/dev/Documents/wt/servidor-salida-dia && mvn -q test -Dtest=OpenApiContractTest
+cp C:/Users/dev/Documents/wt/servidor-salida-dia/target/openapi.json C:/Users/dev/Documents/wt/web-salida-dia/api/openapi.json
+cd C:/Users/dev/Documents/wt/web-salida-dia && npm run api:types:offline && grep -n "hechoPorTarea\|CargaTecnicosRespuestaTareaHecha" src/shared/api/schema.d.ts | head && git diff --stat
+```
+Expected: en `schema.d.ts`, `hechoPorTarea: components["schemas"]["CargaTecnicosRespuestaTareaHecha"][] | null` y el esquema
+con `tarea: string`, `cantidad: number` y `detalle: string | null`. Como la Task 10 iba antes que la 5, lo normal es que
+`git diff --stat` no enseñe nada de esos dos ficheros (ya los trajo la Task 5); si enseña algo, solo pueden ser
+`api/openapi.json` y `src/shared/api/schema.d.ts`.
+
+- [ ] **Step 2: El tipo en `client.ts`**
+
+Después de `export type DesgloseCarga = …`:
+
+```ts
+/** Una línea de «Hecho hoy» de la burbuja del panel (1.20.0, spec 2026-12-28-salida-del-dia §8.2). */
+export type TareaHecha = components['schemas']['CargaTecnicosRespuestaTareaHecha']
+```
+
+- [ ] **Step 3: Las pruebas de `carga.ts` (fallan)**
+
+En `carga.test.ts`, el import de `./carga` pasa a:
+
+```ts
+import { altoMiniBarra, anchoBarra, cabeceraBurbuja, cuantosAlta, formatearPct, formatearPuntos, LINEAS_AUSENTE, lineasPendiente, lineasPie, lineasPuntos, textoPuntos, lineaJornada, nivelCarga, ordenarPorCarga, pctTotal, separarAusentes, textoSinJornada } from './carga'
+```
+
+y el bloque `describe('textoTramo y textoDesglose', …)` entero (sus tres `it`) se sustituye por:
+
+```ts
+describe('burbuja de la fila (1.20.0)', () => {
+  it('pendiente: una línea por tipo, sin ceros, en el orden de siempre', () => {
+    expect(lineasPendiente(desglose({ normales: 3, chasis: 1, enEsperaPieza: 2 }))).toEqual([
+      { tarea: 'normales', cantidad: 3, detalle: null },
+      { tarea: 'chasis', cantidad: 1, detalle: null },
+      { tarea: 'en espera de pieza', cantidad: 2, detalle: null },
+    ])
+    expect(lineasPendiente(desglose({ porCerrar: 4, glass: 5 })).map((l) => l.tarea)).toEqual(['por cerrar', 'glass'])
+    expect(lineasPendiente(desglose())).toEqual([])
+  })
+
+  it('cabecera: el alcance con sus dos % redondeados, o por qué hoy no hay', () => {
+    expect(cabeceraBurbuja(filaCarga({ pctHecho: 37.4, pctPendiente: 27.8 }), 'total')).toBe('Total 65 % · 37 % hecho')
+    expect(cabeceraBurbuja(filaCarga({ pctHecho: 20, pctPendiente: 30 }), 'pedidos')).toBe('Pedidos 50 % · 20 % hecho')
+    expect(cabeceraBurbuja(filaCarga({ ausente: true }), 'total')).toBe('no viene hoy')
+    expect(cabeceraBurbuja(filaCarga({ sinJornada: true, horarioPropio: true, horasHoy: 0 }), 'total')).toBe('no trabaja hoy')
+    expect(cabeceraBurbuja(filaCarga({ sinJornada: true, horarioPropio: false, horasHoy: 0 }), 'pedidos')).toBe('sin jornada hoy')
+  })
+
+  it('bajo la raya: la jornada y los puntos si vienen; el ausente, lo del reparto de glass; sin jornada, nada', () => {
+    expect(lineasPie(filaCarga())).toEqual([])
+    expect(lineasPie(filaCarga({ horarioPropio: true, horasHoy: 6 }))).toEqual(['Jornada de hoy: 6 h (horario propio)'])
+    expect(lineasPie(filaCarga({ puntosHecho: 10.84, puntosPendiente: 3.1, puntosCien: 19.12, objetivoDia: 19.12, usaMediana: false })))
+      .toEqual(['Puntos: 10,8 hechos + 3,1 estimados', '100 % = su objetivo de hoy: 19,1 puntos'])
+    expect(lineasPie(filaCarga({ ausente: true }))).toEqual(LINEAS_AUSENTE)
+    expect(LINEAS_AUSENTE).toEqual(['El reparto automático de glass no le da nada hoy.', 'Se le puede asignar a mano.'])
+    expect(lineasPie(filaCarga({ sinJornada: true, horarioPropio: true, horasHoy: 0, puntosHecho: 0, puntosCien: 0 }))).toEqual([])
+  })
+})
+```
+
+- [ ] **Step 4: Las pruebas de la fila y del panel (fallan)**
+
+`W/src/modules/taller/asignaciones/panel/FilaTecnico.test.tsx`, entero (las tres pruebas de la Task 7 se quedan tal cual; las
+que miraban el `title` pasan a mirar la burbuja):
+
+```tsx
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { simularMovil } from '@/test/movil'
+import { desglose, filaCarga } from '../../test/fabrica'
+import { FilaTecnico } from './FilaTecnico'
+
+/** Pasa el ratón por la fila y devuelve la burbuja. Radix pinta, además de la visible, una copia con role="tooltip" para los
+ *  lectores de pantalla, con el mismo texto: se mira esa. */
+async function burbuja(nombre = 'Técnico A') {
+  await userEvent.hover(screen.getByText(nombre))
+  return screen.findByRole('tooltip')
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('FilaTecnico con horario propio (1.11.0)', () => {
+  it('la burbuja añade la jornada de hoy', async () => {
+    render(<FilaTecnico fila={filaCarga({ nombre: 'Técnico 3', horarioPropio: true, horasHoy: 6 })} alcance="total" onElegir={() => {}} />)
+    expect(await burbuja('Técnico 3')).toHaveTextContent('Jornada de hoy: 6 h (horario propio)')
+  })
+  it('el día que no trabaja dice «no trabaja hoy»', () => {
+    render(<FilaTecnico fila={filaCarga({ sinJornada: true, horarioPropio: true, horasHoy: 0 })} alcance="total" onElegir={() => {}} />)
+    expect(screen.getByText('no trabaja hoy')).toBeInTheDocument()
+  })
+  it('con puntos: «hechos / 100 %» en gris bajo el ✓, solo en escritorio, y sus líneas en la burbuja', async () => {
+    render(<FilaTecnico fila={filaCarga({ pctHecho: 50, puntosHecho: 9, puntosPendiente: 3, puntosCien: 18, usaMediana: false })} alcance="total" onElegir={() => {}} />)
+    const t = screen.getByText('9,0 / 18,0')
+    expect(t).toHaveClass('max-md:hidden')
+    expect(await burbuja()).toHaveTextContent('Puntos: 9,0 hechos + 3,0 estimados')
+  })
+  it('sin puntos no sale la cifra y la columna sigue en 58 px', () => {
+    const { container } = render(<FilaTecnico fila={filaCarga({ pctHecho: 50 })} alcance="total" onElegir={() => {}} />)
+    expect(screen.queryByText(/ \/ /)).toBeNull()
+    expect(container.querySelector('.w-\\[58px\\]')).not.toBeNull()
+  })
+  it('sin onElegir la fila no se pulsa (RENDIMIENTO sin LOGISTICA) y la burbuja no dice «Click»', async () => {
+    render(<FilaTecnico fila={filaCarga()} alcance="total" />)
+    expect(screen.queryByRole('button')).toBeNull()
+    const b = await burbuja()
+    expect(b).toHaveTextContent('Hecho hoy')
+    expect(b).not.toHaveTextContent('Click')
+  })
+})
+
+describe('salida del día (1.20.0)', () => {
+  it('con onSalida sale el reloj aparte; pulsar la fila sigue eligiendo y el reloj no', async () => {
+    const onElegir = vi.fn(), onSalida = vi.fn()
+    render(<FilaTecnico fila={filaCarga({ nombre: 'Técnico 2' })} alcance="total" onElegir={onElegir} onSalida={onSalida} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Salida de hoy de Técnico 2' }))
+    expect(onSalida).toHaveBeenCalledTimes(1)
+    expect(onElegir).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByText('Técnico 2'))
+    expect(onElegir).toHaveBeenCalledTimes(1)
+  })
+
+  it('sin reloj si no viene o no trabaja hoy, aunque haya onSalida', () => {
+    const { rerender } = render(<FilaTecnico fila={filaCarga({ ausente: true })} alcance="total" onSalida={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: /Salida de hoy/ })).toBeNull()
+    rerender(<FilaTecnico fila={filaCarga({ sinJornada: true, horasHoy: 0 })} alcance="total" onSalida={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: /Salida de hoy/ })).toBeNull()
+  })
+
+  it('con salida de hoy, «hasta 18:00» bajo el nombre (también sin onSalida)', () => {
+    render(<FilaTecnico fila={filaCarga({ nombre: 'Técnico 2', salidaHoy: '18:00', salidaHoyPor: 'Responsable' })} alcance="total" />)
+    expect(screen.getByText('hasta 18:00')).toBeInTheDocument()
+  })
+})
+
+describe('burbuja de la fila (1.20.0)', () => {
+  it('cabecera con el alcance, hecho hoy por pieza o tarea y pendiente por tipo; la fila ya no lleva title', async () => {
+    const fila = filaCarga({
+      pctHecho: 37, pctPendiente: 28, pendiente: desglose({ normales: 2, enEsperaPieza: 1 }),
+      hechoPorTarea: [
+        { tarea: 'Batería', cantidad: 3, detalle: null },
+        { tarea: 'Chasis', cantidad: 4, detalle: null },
+        { tarea: 'Otro', cantidad: 1, detalle: 'altavoz' },
+      ],
+    })
+    render(<FilaTecnico fila={fila} alcance="total" onElegir={() => {}} />)
+    expect(screen.getByRole('button')).not.toHaveAttribute('title')
+    const b = await burbuja()
+    expect(b).toHaveTextContent('Técnico A')
+    expect(b).toHaveTextContent('Total 65 % · 37 % hecho')
+    expect(b).toHaveTextContent(/Hecho hoy\s*3\s*Batería\s*4\s*Chasis\s*1\s*Otro · altavoz\s*Pendiente\s*2\s*normales\s*1\s*en espera de pieza/)
+    expect(b).toHaveTextContent('Click: ver sus asignaciones')
+  })
+
+  it('vacíos: «nada todavía» y «nada asignado»; sin recuentos del servidor, «no se pudo contar ahora»', async () => {
+    const { unmount } = render(<FilaTecnico fila={filaCarga()} alcance="pedidos" />)
+    const vacia = await burbuja()
+    expect(vacia).toHaveTextContent('Pedidos 0 % · 0 % hecho')
+    expect(vacia).toHaveTextContent('nada todavía')
+    expect(vacia).toHaveTextContent('nada asignado')
+    unmount()
+    render(<FilaTecnico fila={filaCarga({ hechoPorTarea: null })} alcance="total" />)
+    expect(await burbuja()).toHaveTextContent('no se pudo contar ahora')
+  })
+
+  it('ausente: «no viene hoy» y lo del reparto de glass, sin secciones', async () => {
+    render(<FilaTecnico fila={filaCarga({ ausente: true, hechoPorTarea: [{ tarea: 'Batería', cantidad: 1, detalle: null }] })} alcance="total" onElegir={() => {}} />)
+    const b = await burbuja()
+    expect(b).toHaveTextContent('no viene hoy')
+    expect(b).toHaveTextContent('El reparto automático de glass no le da nada hoy.')
+    expect(b).toHaveTextContent('Se le puede asignar a mano.')
+    expect(b).not.toHaveTextContent('Hecho hoy')
+    expect(b).toHaveTextContent('Click: ver sus asignaciones')
+  })
+
+  it('sin jornada: lo dice la cabecera, sin secciones', async () => {
+    render(<FilaTecnico fila={filaCarga({ sinJornada: true, horarioPropio: true, horasHoy: 0 })} alcance="total" />)
+    const b = await burbuja()
+    expect(b).toHaveTextContent('no trabaja hoy')
+    expect(b).not.toHaveTextContent('Pendiente')
+  })
+
+  it('en el móvil no hay burbuja (como antes) y tocar la fila sigue eligiendo', async () => {
+    simularMovil()
+    const onElegir = vi.fn()
+    render(<FilaTecnico fila={filaCarga()} alcance="total" onElegir={onElegir} />)
+    const fila = screen.getByRole('button')
+    expect(fila).not.toHaveAttribute('title')
+    expect(fila).not.toHaveAttribute('data-state')   // sin TooltipTrigger
+    await userEvent.click(screen.getByText('Técnico A'))
+    expect(onElegir).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+  })
+})
+```
+
+En `PanelCarga.test.tsx`, la prueba
+
+```tsx
+  it('el tooltip de la fila lleva el desglose y la pista del clic', async () => {
+    servirCarga()
+    montar()
+    await esperarLista()
+    expect(filaDe('Técnico A')).toHaveAttribute('title', 'Pendiente: 3 normales\nClick: ver sus asignaciones')
+  })
+```
+
+se sustituye por:
+
+```tsx
+  it('la burbuja de la fila: lo de su alcance, la pista del clic y sin title (1.20.0)', async () => {
+    servirCarga({
+      pedidos: [{ ...RESPUESTA.pedidos[0], hechoPorTarea: [{ tarea: 'Batería', cantidad: 2, detalle: null }] }, ...RESPUESTA.pedidos.slice(1)],
+      total: [{ ...RESPUESTA.total[0], hechoPorTarea: [{ tarea: 'Batería', cantidad: 3, detalle: null }, { tarea: 'Chasis', cantidad: 4, detalle: null }] }, ...RESPUESTA.total.slice(1)],
+    })
+    montar()
+    await esperarLista()
+    expect(filaDe('Técnico A')).not.toHaveAttribute('title')
+    await userEvent.hover(filaDe('Técnico A'))
+    const enPedidos = await screen.findByRole('tooltip')
+    expect(enPedidos).toHaveTextContent('Pedidos 50 % · 20 % hecho')
+    expect(enPedidos).toHaveTextContent(/Hecho hoy\s*2\s*Batería\s*Pendiente\s*3\s*normales/)
+    expect(enPedidos).toHaveTextContent('Click: ver sus asignaciones')
+    await userEvent.unhover(filaDe('Técnico A'))
+    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
+    // «Pedidos | Total» cambia lo que cuentan las dos secciones
+    await userEvent.click(within(panel()).getByRole('button', { name: 'Total' }))
+    await userEvent.hover(filaDe('Técnico A'))
+    const enTotal = await screen.findByRole('tooltip')
+    expect(enTotal).toHaveTextContent('Total 95 % · 50 % hecho')
+    expect(enTotal).toHaveTextContent(/Hecho hoy\s*3\s*Batería\s*4\s*Chasis\s*Pendiente\s*nada asignado/)
+  })
+```
+
+- [ ] **Step 5: Comprobar que falla**
+
+Run: `cd W && VITEST_MAX_WORKERS=3 npx vitest run src/modules/taller/asignaciones/carga.test.ts src/modules/taller/asignaciones/panel`
+Expected: FAIL (no existen `cabeceraBurbuja`, `lineasPendiente`, `lineasPie` ni `LINEAS_AUSENTE`; la fila sigue con `title`
+y sin `role="tooltip"`).
+
+- [ ] **Step 6: `carga.ts`**
+
+El import de tipos pasa a `import type { DesgloseCarga, FilaCarga, TareaHecha } from '@/shared/api/client'`.
+
+`textoTramo` y `textoDesglose` (con sus Javadoc) se sustituyen por:
+
+```ts
+/** «Pendiente» de la burbuja (1.20.0, spec 2026-12-28-salida-del-dia §8.2): una línea por tipo de asignación abierta, sin
+ *  ceros, en el orden de siempre. Con la forma de las de «Hecho hoy» que manda el servidor, para pintarlas igual. */
+export function lineasPendiente(d: DesgloseCarga): TareaHecha[] {
+  return ETIQUETAS.filter(([clave]) => d[clave] > 0).map(([clave, etiqueta]) => ({ tarea: etiqueta, cantidad: d[clave], detalle: null }))
+}
+```
+
+(`ETIQUETAS`, justo encima, no cambia.) Y la última línea del fichero,
+`export const TOOLTIP_AUSENTE = 'No viene hoy.\nEl reparto automático de glass no le da nada hoy.\nSe le puede asignar a mano.'`,
+se sustituye por:
+
+```ts
+/** Hoy no viene (spec §12.1 y §17): lo que su burbuja dice bajo la raya. */
+export const LINEAS_AUSENTE = ['El reparto automático de glass no le da nada hoy.', 'Se le puede asignar a mano.']
+
+/** Lo de la derecha de la cabecera de la burbuja (1.20.0): el alcance con sus dos % redondeados («Total 65 % · 37 % hecho»),
+ *  o por qué hoy no hay: «no viene hoy», o el texto pequeño de la fila sin jornada. */
+export function cabeceraBurbuja(f: FilaCarga, alcance: Alcance): string {
+  if (f.ausente) return 'no viene hoy'
+  if (f.sinJornada) return textoSinJornada(f)
+  return `${alcance === 'pedidos' ? 'Pedidos' : 'Total'} ${Math.round(pctTotal(f))} % · ${Math.round(f.pctHecho)} % hecho`
+}
+
+/** Bajo la raya de la burbuja (1.20.0): la jornada de hoy y, solo si el servidor mandó los puntos (RENDIMIENTO), sus dos
+ *  líneas. El ausente, lo del reparto de glass; sin jornada, nada. */
+export function lineasPie(f: FilaCarga): string[] {
+  if (f.ausente) return LINEAS_AUSENTE
+  if (f.sinJornada) return []
+  const jornada = lineaJornada(f)
+  return [...(jornada ? [jornada] : []), ...lineasPuntos(f)]
+}
+```
+
+- [ ] **Step 7: `BurbujaFila.tsx`**
+
+`W/src/modules/taller/asignaciones/panel/BurbujaFila.tsx`:
+
+```tsx
+import { Fragment } from 'react'
+import type { FilaCarga, TareaHecha } from '@/shared/api/client'
+import { cabeceraBurbuja, lineasPendiente, lineasPie, type Alcance } from '../carga'
+
+/** Pista de la fila pulsable (LOGÍSTICA): pulsarla lleva a sus asignaciones. */
+export const PISTA_CLICK = 'Click: ver sus asignaciones'
+
+/**
+ * Lo de dentro de la burbuja de una fila del panel de carga (1.20.0, spec 2026-12-28-salida-del-dia §8.2, prototipo
+ * `htmlBurbuja`): cabecera con el alcance y sus dos %, «Hecho hoy» por pieza o tarea (del servidor), «Pendiente» por tipo de
+ * asignación y, bajo una raya, la jornada y los puntos si vienen. El ausente y el que no trabaja hoy, sin secciones. Va
+ * dentro del TooltipContent de FilaTecnico, que pone el fondo, el ancho y la flecha.
+ */
+export function BurbujaFila({ fila, alcance, conPista }: { fila: FilaCarga; alcance: Alcance; conPista: boolean }) {
+  const pie = lineasPie(fila)
+  const conSecciones = !fila.ausente && !fila.sinJornada
+  return (
+    <>
+      <div className="flex justify-between gap-3.5 font-bold">
+        <span>{fila.nombre}</span>
+        <span className="font-normal opacity-80">{cabeceraBurbuja(fila, alcance)}</span>
+      </div>
+      {conSecciones && (
+        <>
+          <Seccion titulo="Hecho hoy" lineas={fila.hechoPorTarea} vacio="nada todavía" />
+          <Seccion titulo="Pendiente" lineas={lineasPendiente(fila.pendiente)} vacio="nada asignado" />
+        </>
+      )}
+      {pie.length > 0 && (
+        <div className="mt-1.5 border-t border-background/20 pt-1.5">
+          {pie.map((l) => (
+            <div key={l} className="opacity-90">{l}</div>
+          ))}
+        </div>
+      )}
+      {conPista && <div className="mt-1.5 text-[11px] opacity-60">{PISTA_CLICK}</div>}
+    </>
+  )
+}
+
+/** Un título de sección y sus líneas: la cantidad en su columna, en negrita y a la derecha; al lado, la etiqueta y su
+ *  detalle más suave. `lineas` null (o sin el campo, con un servidor de antes): no se pudo contar (D12). */
+function Seccion({ titulo, lineas, vacio }: { titulo: string; lineas: TareaHecha[] | null | undefined; vacio: string }) {
+  return (
+    <>
+      <div className="mt-[7px] text-[10.5px] font-bold tracking-[.05em] uppercase opacity-65">{titulo}</div>
+      {!lineas ? (
+        <div className="pl-1 italic opacity-70">no se pudo contar ahora</div>
+      ) : lineas.length === 0 ? (
+        <div className="pl-1 italic opacity-70">{vacio}</div>
+      ) : (
+        <div className="mt-0.5 grid grid-cols-[auto_1fr] gap-x-2 gap-y-px pl-1">
+          {lineas.map((l) => (
+            <Fragment key={l.tarea}>
+              <b className="text-right tabular-nums">{l.cantidad}</b>
+              <span>
+                {l.tarea}
+                {l.detalle && <span className="opacity-70"> · {l.detalle}</span>}
+              </span>
+            </Fragment>
+          ))}
+        </div>
+      )}
+    </>
+  )
+}
+```
+
+- [ ] **Step 8: `FilaTecnico.tsx`**
+
+Sustituir el fichero entero por (lo de la Task 7 se queda igual: el nombre con «hasta …», el reloj y el envoltorio; lo nuevo
+es la burbuja y que la fila ya no lleva `title`):
+
+```tsx
+import { Clock } from 'lucide-react'
+import type { FocusEvent } from 'react'
+import type { FilaCarga } from '@/shared/api/client'
+import { useEsMovil } from '@/shared/lib/movil'
+import { cn } from '@/shared/lib/utils'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shared/ui/tooltip'
+import { anchoBarra, CLASE_BARRA_NIVEL, CLASE_TEXTO_NIVEL, formatearPct, nivelCarga, pctTotal, textoPuntos, textoSinJornada, type Alcance } from '../carga'
+import { BurbujaFila } from './BurbujaFila'
+
+/** Radix abre la burbuja con cualquier foco que no venga de pulsar; el que devuelve una ventana al cerrarse no debe abrirla
+ *  (el mismo arreglo que CeldaTrabajos): solo el foco de teclado (:focus-visible). */
+function soloConTeclado(e: FocusEvent<HTMLElement>) {
+  let teclado: boolean
+  try {
+    teclado = e.currentTarget.matches(':focus-visible')
+  } catch {
+    teclado = false
+  }
+  if (!teclado) e.preventDefault()
+}
+
+/**
+ * Una fila del panel de carga (spec 3a §11, en el ancho del panel de la 0.9.20): nombre + las dos barras en la misma escala
+ * + las cifras, todo dentro de un botón (la fila entera es pulsable y enfocable; sin `onElegir`, un div que no se pulsa).
+ * Como la de la ventana de antes, con el nombre en 72 px (antes 110) y las cifras en 58 px (antes 140). El porcentaje va en
+ * su propio <span>: así se puede leer solo, sin el punto del alcance. Con RENDIMIENTO, «hechos / 100 %» en gris (spec
+ * 2026-12-17 §12.1); en el móvil no sale (§12.4).
+ * 1.20.0 (spec 2026-12-28-salida-del-dia): con salida marcada hoy, «hasta 18:00» bajo el nombre; con `onSalida` (RENDIMIENTO
+ * y ADMIN), el reloj aparte, fuera del botón. La burbuja es el Tooltip del ERP a la izquierda de la fila (§8.2), no el
+ * `title`; en el móvil no hay burbuja, como antes.
+ */
+export function FilaTecnico({ fila, alcance, onElegir, onSalida }: { fila: FilaCarga; alcance: Alcance; onElegir?: () => void; onSalida?: () => void }) {
+  const movil = useEsMovil()
+  const total = pctTotal(fila)
+  const nivel = nivelCarga(total)
+  const puntos = textoPuntos(fila)
+  const hasta = fila.salidaHoy && !fila.ausente
+    ? `hasta ${Number(fila.salidaHoy.slice(0, 2))}:${fila.salidaHoy.slice(3, 5)}` : null
+  const nombre = hasta ? (
+    <span className="flex w-[100px] shrink-0 flex-col">
+      <span className="truncate text-[13px] font-bold text-azul-medio">{fila.nombre}</span>
+      <span className="text-[10.5px] font-bold whitespace-nowrap text-azul-noche">{hasta}</span>
+    </span>
+  ) : <span className="w-[100px] shrink-0 truncate text-[13px] font-bold text-azul-medio">{fila.nombre}</span>
+  // Hoy no viene: sin barras ni cifras, solo la etiqueta, en la misma caja de ancho para que las columnas cuadren.
+  const contenidoAusente = (
+    <>
+      {nombre}
+      <span className="flex-1 text-[12px] text-azul-gris italic">No viene hoy</span>
+      <span className={cn('flex shrink-0 justify-end', puntos ? 'w-[96px] max-md:w-[58px]' : 'w-[58px]')}>
+        <span className="rounded-full bg-[#fde4d3] px-2 text-[10.5px] font-bold whitespace-nowrap text-[#9a3412]">Ausente</span>
+      </span>
+    </>
+  )
+  const contenido = fila.ausente ? contenidoAusente : (
+    <>
+      {nombre}
+      {/* Las dos barras comparten carril y escala: cuando la verde alcanza a la de arriba, el día está hecho. */}
+      <span className="flex flex-1 flex-col gap-[3px]">
+        <span className="block h-[10px] rounded bg-carga-pista">
+          <span className={cn('block h-full rounded', CLASE_BARRA_NIVEL[nivel])} style={{ width: `${anchoBarra(total, fila.sinJornada)}%` }} />
+        </span>
+        <span className="block h-[5px] rounded bg-carga-pista">
+          <span className="block h-full rounded bg-verde-ok" style={{ width: `${anchoBarra(fila.pctHecho, fila.sinJornada)}%` }} />
+        </span>
+      </span>
+      <span className={cn('flex shrink-0 flex-col items-end', puntos ? 'w-[96px] max-md:w-[58px]' : 'w-[58px]')}>
+        <span className={cn('flex items-center gap-1 text-[12px] font-bold', fila.sinJornada ? 'text-azul-medio' : CLASE_TEXTO_NIVEL[nivel])}>
+          <span aria-hidden className={cn('text-[10px]', alcance === 'pedidos' ? 'text-carga-pedidos' : 'text-carga-total')}>●</span>
+          {fila.sinJornada ? '—' : <span>{formatearPct(total)}</span>}
+        </span>
+        {fila.sinJornada ? (
+          <span className="text-[9px] text-texto-sub">{textoSinJornada(fila)}</span>
+        ) : (
+          <span className="text-[10px] font-bold text-recibido-text">✓ {formatearPct(fila.pctHecho)}</span>
+        )}
+        {!fila.sinJornada && puntos && <span className="text-[10px] text-texto-sub max-md:hidden">{puntos}</span>}
+      </span>
+    </>
+  )
+  const atenuada = fila.ausente ? 'opacity-55' : ''
+  const filaBase = onElegir ? (
+    <button
+      type="button"
+      onClick={onElegir}
+      onFocus={soloConTeclado}
+      className={cn('flex w-full cursor-pointer items-center gap-2 rounded px-1 py-1 text-left hover:bg-seleccion-suave', atenuada)}
+    >
+      {contenido}
+    </button>
+  ) : (
+    <div className={cn('flex w-full items-center gap-2 rounded px-1 py-1 text-left', atenuada)}>{contenido}</div>
+  )
+  // El provider va en la fila, como en CeldaTrabajos: así la fila vale sola (pruebas) y el panel no necesita uno.
+  const conBurbuja = movil ? filaBase : (
+    <TooltipProvider delayDuration={400} disableHoverableContent>
+      <Tooltip>
+        <TooltipTrigger asChild>{filaBase}</TooltipTrigger>
+        {/* z-[56]: por encima del panel, que sube a z-[55] con una ventana abierta; por debajo de «Salida de …» (z-[60]). */}
+        <TooltipContent side="left" sideOffset={8} collisionPadding={8} className="z-[56] max-w-[380px] py-2 text-left text-[12px] leading-snug">
+          <BurbujaFila fila={fila} alcance={alcance} conPista={onElegir !== undefined} />
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  )
+  const conReloj = onSalida && !fila.ausente && !fila.sinJornada
+  const reloj = conReloj ? (
+    <button
+      type="button"
+      onClick={onSalida}
+      aria-label={`Salida de hoy de ${fila.nombre}`}
+      title="Salida de hoy"
+      className={cn('inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded border border-transparent text-azul-gris hover:border-pill-borde hover:bg-seleccion-suave max-md:size-11',
+        fila.salidaHoy && 'bg-seleccion-suave text-azul-noche')}
+    >
+      <Clock aria-hidden className="size-[15px]" />
+    </button>
+  ) : onSalida ? <span aria-hidden className="w-6 shrink-0 max-md:w-11" /> : null
+  if (!onSalida) return conBurbuja
+  return (
+    <div className="flex w-full items-center gap-1">
+      <div className="min-w-0 flex-1">{conBurbuja}</div>
+      {reloj}
+    </div>
+  )
+}
+```
+
+**Antes de dar por buena esta parte:** comparar con el `FilaTecnico.tsx` que dejó la Task 7 (`git diff HEAD --
+src/modules/taller/asignaciones/panel/FilaTecnico.tsx`): el diff solo puede tocar los imports, `soloConTeclado`, el Javadoc,
+`useEsMovil`, la línea del `title` (fuera), `filaBase` y `conBurbuja`. Si la Task 7 dejó el nombre, el reloj o el envoltorio
+con otras clases, se quedan las de la Task 7.
+
+- [ ] **Step 9: Comprobar que pasa, compila y no queda `title` en la fila**
+
+Run: `cd W && VITEST_MAX_WORKERS=3 npx vitest run src/modules/taller/asignaciones/carga.test.ts src/modules/taller/asignaciones/panel && npx tsc -p tsconfig.app.json --noEmit && npx eslint src/modules/taller/asignaciones && grep -n "title=" src/modules/taller/asignaciones/panel/FilaTecnico.tsx && grep -rn "textoDesglose\|TOOLTIP_AUSENTE\|textoTramo" src/modules/taller/asignaciones`
+Expected: PASS, sin errores de tipos ni de lint; el primer `grep` saca solo el `title="Salida de hoy"` del reloj y el
+segundo no saca nada (el `textoDesglose` de `imeis/lib/grupoImei.ts` es otro y no se toca).
+
+- [ ] **Step 10: Commit**
+
+```bash
+cd W && git add api/openapi.json src/shared/api/schema.d.ts src/shared/api/client.ts src/modules/taller/asignaciones
+git commit -m "feat(carga): burbuja nueva de la fila del panel con el Tooltip del ERP (hecho hoy por pieza o tarea, pendiente por tipo)"
+```
+
+---
+
 ### Task 8: E2E de preprod y prueba visual
 
 **Files:**
 - Create: `W/tests/e2e/salida-dia.spec.ts`
+- Modify: `W/tests/local/carga-puntos-visual.spec.ts` (la burbuja nueva, spec §8.2)
 - Create (fuera del repo): las capturas en `C:/Users/dev/AppData/Local/Temp/claude/s/961353774802/scratchpad/salida-dia/`
 
 **Interfaces:**
-- Consumes: `GET` y `PUT /api/tecnicos/{idTec}/salidas`, `GET /api/reparaciones/carga-tecnicos`, y las variables de entorno
-  E2E de siempre: `ADMIN_USER`, `ADMIN_PASS` y `E2E_TEC_PRUEBA`, que es el `idTec` del técnico de prueba.
+- Consumes: `GET` y `PUT /api/tecnicos/{idTec}/salidas`, `GET /api/reparaciones/carga-tecnicos` (con `hechoPorTarea` de la
+  Task 10), la burbuja de la Task 11, y las variables de entorno E2E de siempre: `ADMIN_USER`, `ADMIN_PASS` y
+  `E2E_TEC_PRUEBA`, que es el `idTec` del técnico de prueba.
 
 - [ ] **Step 1: La E2E (solo se escribe aquí; se corre en preprod en el turno de la versión)**
 
@@ -1939,7 +2928,7 @@ import { entrar } from './entrar.ts'
  * «Sale hoy a las…» (1.20.0, spec 2026-12-28-salida-del-dia). Solo contra PREPRODUCCIÓN (letrero). ESCRIBE: con ADMIN_USER
  * marca una salida de hoy para E2E_TEC_PRUEBA y comprueba que horasHoy y salidaHoy de su fila de la carga cambian; luego un
  * rango y quitarlo. afterAll quita lo que haya marcado. Se salta si hoy no trabaja o si ya tenía algo marcado (no se toca
- * lo que no es suyo).
+ * lo que no es suyo). La última prueba solo lee: lo hecho hoy por pieza o tarea de la burbuja (spec §8.2).
  */
 test.describe.configure({ mode: 'serial' })
 test.use({ storageState: { cookies: [], origins: [] } })
@@ -2026,10 +3015,34 @@ test('un rango se marca en sus días y se quita entero', async () => {
   expect(((await q.json()) as Vista).marcadas).toEqual([])
   marcados.clear()
 })
+
+/** Orden fijo de «Hecho hoy» (spec §8.2.4). */
+const ORDEN_HECHO = ['Batería', 'Chasis', 'Pantalla', 'Puerto de carga', 'Cámara', 'Face ID', 'Digitalizador', 'Tapa', 'Glass',
+  'Marco', 'Pulido', 'Láser', 'Abrir y cerrar', 'Otro']
+type Linea = { tarea: string; cantidad: number; detalle: string | null }
+type FilaHecho = { idTec: number; hechoPorTarea: Linea[] | null }
+
+test('lo hecho hoy por pieza o tarea: en las dos listas, en orden, y Pedidos nunca pasa de Total (solo lee)', async () => {
+  const r = await adm!.ctx.get('/api/reparaciones/carga-tecnicos', { headers: adm!.headers })
+  expect(r.status()).toBe(200)
+  const c = (await r.json()) as { total: FilaHecho[]; pedidos: FilaHecho[] }
+  for (const f of [...c.total, ...c.pedidos]) {
+    expect(f.hechoPorTarea, `técnico ${f.idTec}: null solo si la carga en puntos falló (mirar el log del servidor)`).not.toBeNull()
+    const pos = f.hechoPorTarea!.map((l) => ORDEN_HECHO.indexOf(l.tarea))
+    expect(pos.every((p) => p >= 0), `técnico ${f.idTec}: etiquetas de la tabla`).toBe(true)
+    expect(pos, `técnico ${f.idTec}: en el orden fijo`).toEqual([...pos].sort((a, b) => a - b))
+    expect(f.hechoPorTarea!.every((l) => l.cantidad > 0)).toBe(true)
+  }
+  for (const p of c.pedidos) {
+    const t = c.total.find((x) => x.idTec === p.idTec)!
+    for (const l of p.hechoPorTarea!)
+      expect(l.cantidad).toBeLessThanOrEqual(t.hechoPorTarea!.find((x) => x.tarea === l.tarea)?.cantidad ?? 0)
+  }
+})
 ```
 
 Comprobar que compila: `cd W && npx tsc --noEmit -p tsconfig.node.json` o `npx playwright test --list tests/e2e/salida-dia.spec.ts`
-(sale la lista de 2 pruebas sin ejecutarlas).
+(sale la lista de 3 pruebas sin ejecutarlas).
 
 - [ ] **Step 2: Prueba visual con Playwright local (escritorio y móvil)**
 
@@ -2041,6 +3054,67 @@ Con la API falsa de `tests/local` (sesión admin, panel abierto), sacar capturas
 Si `tests/local/apiFalsa.ts` no sirve `/api/tecnicos/*/salidas`, añadir ahí una respuesta fija (técnico inventado,
 mismos datos que `SalidaDiaDialog.test.tsx`). Las capturas van al scratchpad, nunca al repo.
 
+**La burbuja nueva (spec §8.2).** En `tests/local/carga-puntos-visual.spec.ts`, la fábrica `filaCarga` lleva además
+`salidaHoy: null, salidaHoyPor: null` y lo hecho hoy (inventado; el ausente también lo lleva, pero su burbuja no lo enseña):
+
+```ts
+  hechoPorTarea: [
+    { tarea: 'Batería', cantidad: 3, detalle: null }, { tarea: 'Chasis', cantidad: 4, detalle: null },
+    { tarea: 'Glass', cantidad: 1, detalle: null }, { tarea: 'Otro', cantidad: 1, detalle: 'altavoz' },
+  ],
+```
+
+y, dentro del `for (const { ancho, alto, movil } of ANCHOS)`, después de «panel de carga sin RENDIMIENTO (logística)»:
+
+```ts
+    for (const quien of ['rendimiento', 'logistica'] as const) {
+      test(`burbuja de la fila como ${quien} (1.20.0)`, async ({ page }) => {
+        await preparar(page, quien, { panel: 'abierto' })
+        await page.goto('/stock')
+        await esperarCarga(page)
+        const panel = page.getByRole('region', { name: 'Carga de técnicos' })
+        const lista = panel.getByRole('list', { name: 'Carga por técnico' })
+        const nombre = lista.getByText('Técnico A', { exact: true })
+        // la fila ya no lleva el title del navegador (el reloj sí, «Salida de hoy»)
+        await expect(lista.locator('[title]:not([title="Salida de hoy"])')).toHaveCount(0)
+        const burbuja = page.locator('[data-slot="tooltip-content"]')
+        if (movil) {
+          // en el móvil no hay burbuja, como antes (logística: el toque lleva a Asignaciones)
+          await nombre.tap()
+          await expect(burbuja).toHaveCount(0)
+          return
+        }
+        await nombre.hover()
+        await expect(burbuja).toBeVisible()
+        await expect(burbuja).toContainText('Pedidos')
+        await expect(burbuja).toContainText('Hecho hoy')
+        await expect(burbuja).toContainText('Otro · altavoz')
+        if (quien === 'rendimiento') {
+          await expect(burbuja).toContainText('Puntos:')
+          await expect(burbuja).not.toContainText('Click: ver sus asignaciones')
+        } else {
+          await expect(burbuja).not.toContainText('Puntos:')
+          await expect(burbuja).toContainText('Click: ver sus asignaciones')
+        }
+        // a la izquierda de la fila, sin taparla
+        const caja = (await burbuja.boundingBox())!
+        const fila = (await nombre.boundingBox())!
+        expect(caja.x + caja.width).toBeLessThanOrEqual(fila.x)
+        await captura(page, `cp-burbuja-${quien}-pedidos-${ancho}.png`)
+        await page.mouse.move(0, 0)
+        await expect(burbuja).toHaveCount(0)
+        await panel.getByRole('button', { name: 'Total', exact: true }).click()
+        await nombre.hover()
+        await expect(burbuja).toContainText('Total')
+        await captura(page, `cp-burbuja-${quien}-total-${ancho}.png`)
+      })
+    }
+```
+
+Mirar las capturas de la burbuja contra el prototipo (`htmlBurbuja`): cabecera, las dos secciones con la cantidad en su
+columna, la raya, la flecha hacia la fila. Y a mano, una vez, a 1280 px con la ventana «Salida de …» abierta: al pasar el
+ratón por otra fila, la burbuja sale por encima del panel (`z-[56]` > `z-[55]`) y no tapa la ventana (`z-[60]`).
+
 - [ ] **Step 3: Prueba de escritorio a 0 px**
 
 ```bash
@@ -2051,13 +3125,14 @@ cd C:/Users/dev/Documents/wt/web-salida-dia && ESCRITORIO_REF=C:/Users/dev/Docum
 (Si `C:/Users/dev/Documents/capturas-escritorio/v1.19.0` ya existe, saltar los dos primeros comandos.)
 Expected: todo a 0 px **menos** `carga-abierta-1280/1366/1920`: son el panel con sesión ADMIN y cambian a propósito por
 el reloj. Abrir los tres diffs y comprobar que lo único distinto es la columna del reloj y el ancho de las barras.
-Apuntar el resultado en el informe de la tarea.
+La burbuja nueva (Task 11) no sale en ninguna captura (no hay ratón encima) y cambiar el `title` por el Tooltip no mueve
+nada: si otra captura con el panel cambia, es un fallo de la Task 11. Apuntar el resultado en el informe de la tarea.
 
 - [ ] **Step 4: Commit**
 
 ```bash
 cd W && git add tests/e2e/salida-dia.spec.ts tests/local
-git commit -m "test(carga): E2E de preprod de la salida del día y respuesta falsa para la prueba visual"
+git commit -m "test(carga): E2E de preprod de la salida del día y de lo hecho hoy por pieza o tarea; la burbuja nueva en la prueba visual"
 ```
 
 ---
@@ -2098,6 +3173,31 @@ flowchart LR
 
 Vuelta atrás: volver a la versión anterior del servidor y de la web; la tabla puede quedarse (nadie más la lee) o
 `DROP TABLE Salida_dia`.
+
+### La burbuja de la fila (1.20.0)
+
+Al pasar el ratón por una fila del panel sale la burbuja del ERP (el Tooltip, como la de «Trabajos» en IMEIs), a la
+izquierda de la fila; ya no es el `title` del navegador. En el móvil no hay burbuja. De arriba abajo:
+
+- el nombre y, a la derecha, el alcance del panel con sus dos %: «Total 65 % · 37 % hecho» o «Pedidos …»;
+- **Hecho hoy**: lo que ha guardado hoy, una línea por pieza o tarea («3 Batería», «4 Chasis», «1 Otro · altavoz»);
+- **Pendiente**: sus asignaciones abiertas por tipo («2 normales», «1 en espera de pieza»);
+- la jornada de hoy y, solo con RENDIMIENTO, los puntos; «Click: ver sus asignaciones» si la fila se pulsa (LOGÍSTICA).
+
+«Pedidos | Total» cambia lo que cuentan las dos secciones. Los recuentos de «Hecho hoy» salen de los mismos eventos que ya
+lee la carga en puntos de hoy (`CargaPuntos.calcular`, campo `hechoPorTarea` de la fila), sin consultas nuevas; en Pedidos,
+solo los IMEI con cliente. Cada pieza o tarea cuenta 1, dé los puntos que dé. Si la carga en puntos falla, «Hecho hoy» dice
+«no se pudo contar ahora» y el panel sigue con la fórmula de antes.
+
+| Línea (en este orden) | Tareas |
+|---|---|
+| Batería · Chasis · Pantalla · Puerto de carga · Cámara · Face ID · Digitalizador · Tapa · Glass · Marco | la suya |
+| Pulido | `PULIDO`, `PULIR` |
+| Láser | `LASER` |
+| Abrir y cerrar | `ABRIR`, `CERRAR`, `ABRIR_CERRAR` |
+| Otro (con los detalles conocidos detrás, nunca el texto libre) | `OTRO`, `SIN_COMENTARIO`, `OTRO_REFURBISH` |
+
+Spec `docs/superpowers/specs/2026-12-28-salida-del-dia-design.md` §8.2.
 ````
 
 - [ ] **Step 2: Registro de decisión**
@@ -2122,16 +3222,22 @@ estadísticas ni el reparto automático de glass.
 
 **Consecuencia aceptada.** Lo que se repara en horas extra sigue contando como puntos de su jornada normal; mientras haga
 horas extra, su nivel saldrá algo más alto. Si molesta, se mira con datos en otra versión.
+
+**También en la 1.20.0: la burbuja de la fila del panel.** «Hecho hoy» pasa de asignaciones cerradas a lo guardado hoy por
+pieza o tarea, con el Tooltip del ERP en vez del `title`; los recuentos salen de los eventos que ya lee la carga en puntos
+(sin consultas nuevas), con etiquetas y orden fijos; si la carga en puntos falla, no se cuentan y se dice. Descartado:
+contar asignaciones (no le sirve a quien reparte) y una consulta propia (más carga en cada refresco del panel).
 ```
 
 - [ ] **Step 3: Estado del spec y commit**
 
-En el spec, `- **Estado:** diseño y prototipo aprobados (28/12); falta el plan.` pasa a
-`- **Estado:** diseño, prototipo y plan aprobados (28/12); en código.`
+En el spec, el párrafo del estado (de `- **Estado:** diseño, prototipo y plan aprobados (28/12). Ampliado el mismo día…`
+a `…las tareas 10 y 11 del plan.`) pasa a una línea:
+`- **Estado:** diseño, prototipo y plan aprobados (28/12), con la burbuja nueva de la fila (§8.2); en código.`
 
 ```bash
 cd D && git add docs/modulos/rendimiento-y-carga.md docs/decisiones/2026-12-28-salida-del-dia.md docs/superpowers/specs/2026-12-28-salida-del-dia-design.md
-git commit -m "docs(carga): salida del día en el módulo de rendimiento y carga, con su decisión"
+git commit -m "docs(carga): salida del día y burbuja nueva de la fila en el módulo de rendimiento y carga, con su decisión"
 ```
 
 ---
