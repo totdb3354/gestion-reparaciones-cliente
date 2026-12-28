@@ -1846,6 +1846,11 @@ git commit -m "feat(carga): tipos de la salida del día, lógica pura de la vent
 
 ### Task 6: Web — la ventana `SalidaDiaDialog`
 
+**Cambios del 28/12 al programarla (mandan sobre el código de abajo):** la ventana va sin `z-[60]` (sus combos y su
+confirmación, en z-50, quedaban debajo); el panel no sube mientras está abierta (Task 7). Los errores, con una función propia
+en el fichero y no con `mensajeInline` de gestión (un módulo no importa de otro y su 404 habla de usuarios). El cuerpo del `PUT`
+lleva siempre los tres campos, con `null`. Al quitar la de hoy, la hora vuelve a su salida normal.
+
 **Files:**
 - Create: `W/src/modules/taller/asignaciones/panel/SalidaDiaDialog.tsx`
 - Test: `W/src/modules/taller/asignaciones/panel/SalidaDiaDialog.test.tsx`
@@ -2298,6 +2303,9 @@ export function lineaJornada(f: FilaCarga): string | null {
 }
 ```
 
+En `lineaJornada`, las horas salen con `formatearHoras` de `./panel/salida` (Task 5: exactas en cuartos de hora, «9,25»), no
+con la expresión repetida de arriba. Lo mismo con `horaCorta` para la hora de salida, aquí y en la etiqueta «hasta 18:00».
+
 - [ ] **Step 4: `FilaTecnico.tsx`**
 
 - Firma: `export function FilaTecnico({ fila, alcance, onElegir, onSalida }: { fila: FilaCarga; alcance: Alcance; onElegir?: () => void; onSalida?: () => void })`.
@@ -2349,6 +2357,13 @@ export function lineaJornada(f: FilaCarga): string | null {
 (Refactor mínimo: guardar el `div` o el `button` de antes en `filaBase` con el mismo `if (!onElegir)`.)
 
 - [ ] **Step 5: `PanelCarga.tsx` (`Ventana`)**
+
+**Capa y sitio de la ventana (mandan sobre el código de abajo).** `<SalidaDiaDialog>` va **fuera** de la `<section>`, como
+hermana suya en un fragmento (`<>…</>`): dentro, el `onMouseDown` de la `section` quitaría el foco a sus campos. Y mientras
+`salidaDe` no es null, la `section` lleva `z-30` en vez de `CAPA`: el panel no sube a z-[55] y no tapa la ventana. Prueba en
+`PanelCarga.test.tsx`: con la ventana abierta, la `section` no tiene la clase `[body:has([data-slot=dialog-overlay])_&]:z-[55]`;
+cerrada, sí. Y otra: la ventana no está dentro de la `section` en el árbol de React (un `mouseDown` en ella no queda con
+`defaultPrevented`).
 
 ```tsx
   // Salida del día (1.20.0): solo RENDIMIENTO (y ADMIN, que lo lleva) ve el reloj y abre la ventana.
@@ -2915,7 +2930,7 @@ export function FilaTecnico({ fila, alcance, onElegir, onSalida }: { fila: FilaC
     <TooltipProvider delayDuration={400} disableHoverableContent>
       <Tooltip>
         <TooltipTrigger asChild>{filaBase}</TooltipTrigger>
-        {/* z-[56]: por encima del panel, que sube a z-[55] con una ventana abierta; por debajo de «Salida de …» (z-[60]). */}
+        {/* z-[56]: por encima del panel, que sube a z-[55] con otra ventana abierta. */}
         <TooltipContent side="left" sideOffset={8} collisionPadding={8} className="z-[56] max-w-[380px] py-2 text-left text-[12px] leading-snug">
           <BurbujaFila fila={fila} alcance={alcance} conPista={onElegir !== undefined} />
         </TooltipContent>
@@ -2993,7 +3008,7 @@ git commit -m "feat(carga): burbuja nueva de la fila del panel con el Tooltip de
 **Interfaces:**
 - Consumes: `GET` y `PUT /api/tecnicos/{idTec}/salidas`, `GET /api/reparaciones/carga-tecnicos` (con `hechoPorTarea` de la
   Task 10), la burbuja de la Task 11, y las variables de entorno E2E de siempre: `ADMIN_USER`, `ADMIN_PASS` y
-  `E2E_TEC_PRUEBA`, que es el `idTec` del técnico de prueba.
+  `E2E_TEC_PRUEBA`, que es el **nombre** del técnico de prueba, como en el resto de E2E (su `idTec` se busca en la carga).
 
 - [ ] **Step 1: La E2E (solo se escribe aquí; se corre en preprod en el turno de la versión)**
 
@@ -3015,7 +3030,8 @@ test.use({ storageState: { cookies: [], origins: [] } })
 const LETRERO_PRE = 'PREPRODUCCIÓN · datos de prueba'
 type Vista = { hoy: string; entradaHoy: string | null; salidaNormalHoy: string | null; dias: { fecha: string }[]; marcadas: { fecha: string; salida: string }[] }
 let adm: { ctx: APIRequestContext; headers: Record<string, string> } | null = null
-const idTec = Number(process.env.E2E_TEC_PRUEBA)
+const TECNICO = process.env.E2E_TEC_PRUEBA
+let idTec = 0
 const marcados = new Set<string>()
 
 const aMin = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5))
@@ -3023,7 +3039,7 @@ const horas = (e: string, s: string) => { let d = aMin(s) - aMin(e); if (d > 360
 
 test.beforeAll(async ({ playwright, browser }, testInfo) => {
   const baseURL = testInfo.project.use.baseURL as string
-  test.skip(!process.env.ADMIN_USER || !process.env.ADMIN_PASS || !idTec, 'Faltan ADMIN_USER, ADMIN_PASS o E2E_TEC_PRUEBA')
+  test.skip(!process.env.ADMIN_USER || !process.env.ADMIN_PASS || !TECNICO, 'Faltan ADMIN_USER, ADMIN_PASS o E2E_TEC_PRUEBA')
   const nav = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } })
   try {
     const pag = await nav.newPage()
@@ -3036,6 +3052,12 @@ test.beforeAll(async ({ playwright, browser }, testInfo) => {
   const login = await ctx.post('/api/auth/login', { data: { usuario: process.env.ADMIN_USER, password: process.env.ADMIN_PASS } })
   expect(login.status()).toBe(200)
   adm = { ctx, headers: { Authorization: `Bearer ${((await login.json()) as { token: string }).token}` } }
+  const carga = await ctx.get('/api/reparaciones/carga-tecnicos', { headers: adm.headers })
+  expect(carga.status()).toBe(200)
+  // Si el nombre no está, falla: saltarse el fichero entero parecería que todo va bien.
+  const suya = ((await carga.json()) as { total: { idTec: number; nombre: string }[] }).total.find((f) => f.nombre === TECNICO)
+  expect(suya, 'E2E_TEC_PRUEBA tiene que ser el nombre de un técnico activo').toBeTruthy()
+  idTec = suya!.idTec
 })
 
 test.afterAll(async () => {
@@ -3191,8 +3213,11 @@ y, dentro del `for (const { ancho, alto, movil } of ANCHOS)`, después de «pane
 ```
 
 Mirar las capturas de la burbuja contra el prototipo (`htmlBurbuja`): cabecera, las dos secciones con la cantidad en su
-columna, la raya, la flecha hacia la fila. Y a mano, una vez, a 1280 px con la ventana «Salida de …» abierta: al pasar el
-ratón por otra fila, la burbuja sale por encima del panel (`z-[56]` > `z-[55]`) y no tapa la ventana (`z-[60]`).
+columna, la raya, la flecha hacia la fila. Y a mano, una vez, a 1280 px:
+- Con la ventana «Salida de …» abierta, el panel queda detrás del fondo oscuro y no tapa la ventana; las listas de los dos combos
+  y la confirmación de «Quitar todos» salen encima de ella y se pueden pulsar.
+- Con otra ventana abierta (Asignar), el panel sube, la burbuja de una fila sale por encima (`z-[56]` > `z-[55]`), el reloj abre
+  «Salida de …» encima de las dos, y al cerrarla la primera sigue abierta con lo que tenía escrito.
 - Con una ventana abierta y una burbuja a la vista, Escape no puede cerrar las dos a la vez ni perder lo elegido.
 - Con el panel arrastrado a la izquierda de la pantalla, la burbuja sale a la derecha y puede tapar el reloj mientras el ratón
   está en la fila: comprobar que al ir hacia el reloj se quita y se puede pulsar.

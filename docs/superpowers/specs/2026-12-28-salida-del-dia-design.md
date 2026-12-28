@@ -184,7 +184,9 @@ Diálogo del ERP (`Dialog`, como `HorarioDialog`), título «Salida de {nombre}�
   del servidor (422) o el aviso de red de siempre; no se cierra la ventana.
 
 - **Encima del panel:** con una ventana abierta, el panel de carga sube a `z-[55]` en el escritorio (se ve por encima de
-  las ventanas); esta ventana va a `z-[60]` (el contenido; el fondo oscuro se queda en z-50, por debajo del panel) para que el panel no tape su lado derecho a 1280 px.
+  las ventanas). Con **esta** ventana no sube: se queda en su capa normal, detrás del fondo oscuro, para no tapar su lado
+  derecho a 1280 px. La ventana va en la capa de todas (`z-50`), así que sus combos y su confirmación salen encima.
+- **Al quitar la de hoy** (✕ o «Quitar todos»), la hora vuelve a su salida normal y el botón dice «Sin cambios».
 - **Sin congelar:** el panel congela sus datos mientras el ratón está encima; al guardar o quitar, se descongela (como si
   el ratón saliera) para que la barra nueva se pinte en el momento.
 
@@ -261,8 +263,8 @@ El conmutador **«Pedidos | Total»** cambia lo que cuentan las dos secciones: c
 - Sale a los **400 ms** (como «Trabajos») y no se queda abierta al pasar el ratón por encima (`disableHoverableContent`).
   Solo se abre con el ratón o con el foco del teclado (el teclado, donde la fila es un botón: con LOGÍSTICA), no con el foco que devuelve una ventana al cerrarse (el mismo arreglo
   que `CeldaTrabajos`).
-- Capa **`z-[56]`**: por encima del panel cuando sube a `z-[55]` con una ventana abierta, y por debajo de la ventana «Salida
-  de …» (`z-[60]`).
+- Capa **`z-[56]`**: por encima del panel cuando sube a `z-[55]` con otra ventana abierta. Con «Salida de …» abierta el panel
+  queda detrás del fondo oscuro y no hay burbuja.
 - La fila **deja de llevar `title`**. El reloj sigue con su `title` «Salida de hoy».
 - El panel congela sus datos con el ratón encima (como ahora): la burbuja enseña los mismos datos que la fila.
 
