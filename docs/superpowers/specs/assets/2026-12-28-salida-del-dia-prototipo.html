@@ -78,8 +78,20 @@
   .reloj.on { color: var(--activo); background: var(--activo-bg); }
   .reloj-hueco { width: 24px; flex: none; }
   .separador { font-size: 10.5px; font-weight: 700; color: var(--texto-sub); text-transform: uppercase; letter-spacing: .04em; padding: 8px 4px 2px; border-top: 1px solid var(--pista); margin-top: 4px; }
-  .burbuja { position: fixed; z-index: 60; background: #001232; color: #fff; font-size: 11px; line-height: 1.55; padding: 8px 10px; border-radius: 8px;
-             max-width: 320px; pointer-events: none; display: none; white-space: pre-line; }
+  /* burbuja del ERP (la de «Trabajos» en IMEIs): bg-foreground #2c3b54, texto #f6f6f6, flecha hacia la fila */
+  .burbuja { position: fixed; z-index: 60; background: #2c3b54; color: #f6f6f6; font-size: 12px; line-height: 1.45; padding: 8px 12px; border-radius: 6px;
+             width: max-content; max-width: 330px; pointer-events: none; display: none; box-shadow: 0 6px 16px rgba(0,0,0,.18); }
+  .burbuja::after { content: ""; position: absolute; right: -5px; top: var(--flecha, 16px); width: 10px; height: 10px; background: #2c3b54; transform: rotate(45deg); border-radius: 2px; }
+  .burbuja .b-cab { font-weight: 700; display: flex; justify-content: space-between; gap: 14px; }
+  .burbuja .b-cab span { font-weight: 400; opacity: .8; }
+  .burbuja .b-sec { margin-top: 7px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; opacity: .65; }
+  .burbuja .b-items { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; row-gap: 1px; margin-top: 2px; padding-left: 4px; }
+  .burbuja .b-items b { text-align: right; font-variant-numeric: tabular-nums; }
+  .burbuja .b-items .det { opacity: .7; }
+  .burbuja .b-vacio { padding-left: 4px; opacity: .7; font-style: italic; }
+  .burbuja .b-lin { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(246,246,246,.18); }
+  .burbuja .b-lin div { opacity: .9; }
+  .burbuja .b-pista { margin-top: 6px; font-size: 11px; opacity: .6; }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #001232; color: #fff; padding: 9px 16px; border-radius: 10px; font-size: 12.5px;
            z-index: 80; display: none; max-width: calc(100vw - 32px); }
   .toast.on { display: block; }
@@ -171,6 +183,7 @@
     <li>En la lista «Días marcados», la ✕ quita un día; «Quitar todos» pide confirmación.</li>
     <li><b>Técnico 4</b> se va antes: «Sale a las 12:30», solo hoy. Su barra sube (tiene menos horas).</li>
     <li>Elige la salida normal con «Solo hoy» en alguien sin nada marcado: el botón dice «Sin cambios».</li>
+    <li>Pasa el ratón por una fila: la <b>burbuja nueva</b> (la de «Trabajos» en IMEIs) dice lo <b>hecho hoy por pieza o tarea</b>, una línea cada una, y lo pendiente. Cambia «Pedidos | Total»: cambia lo que cuenta.</li>
     <li>Cambia a <b>Logística</b>: no hay reloj ni puntos, pero sí la etiqueta «hasta 18:00» y las barras ya ajustadas.</li>
     <li><b>Técnico 5</b> no viene hoy: sin reloj. <b>Técnico 6</b> no trabaja los lunes: sin reloj.</li>
     <li>Estrecha la ventana (menos de 768 px): panel abajo, reloj de 44 px, ventana a pantalla completa.</li>
@@ -244,6 +257,23 @@ const TECS = [
   { id: 6, nombre: 'Técnico 6', horario: { 2: ['08:30', '17:30'], 3: ['08:30', '17:30'], 4: ['08:30', '17:30'], 5: ['08:30', '15:00'] }, propio: true, cien: 12, hecho: 0, pend: 1.5, pedHecho: 0, pedPend: 1.0, origen: 'nivel' },
 ];
 const salidas = {};   // idTec → { 'aaaa-mm-dd': { salida, por } }
+// Lo hecho hoy (filas guardadas, por pieza o tarea) y lo pendiente (asignaciones), inventado. «ped»: solo de pedidos de cliente.
+const HECHO = {
+  1: { total: [['Batería', 3], ['Chasis', 2], ['Pantalla', 1], ['Puerto de carga', 1]], ped: [['Batería', 2], ['Chasis', 2]] },
+  2: { total: [['Batería', 3], ['Chasis', 4], ['Pantalla', 2], ['Glass', 1], ['Láser', 1]], ped: [['Batería', 2], ['Chasis', 3], ['Pantalla', 1]] },
+  3: { total: [['Pantalla', 2], ['Cámara', 1], ['Otro', 1, 'altavoz']], ped: [['Pantalla', 1]] },
+  4: { total: [['Glass', 6], ['Marco', 2], ['Láser', 3], ['Abrir y cerrar', 4]], ped: [['Glass', 4], ['Láser', 2]] },
+  5: { total: [], ped: [] },
+  6: { total: [], ped: [] },
+};
+const PEND = {
+  1: { total: [['normales', 3], ['chasis', 1]], ped: [['normales', 2]] },
+  2: { total: [['normales', 2], ['chasis', 1], ['en espera de pieza', 1]], ped: [['normales', 2]] },
+  3: { total: [['normales', 3]], ped: [['normales', 2]] },
+  4: { total: [['glass', 5]], ped: [['glass', 3]] },
+  5: { total: [], ped: [] },
+  6: { total: [['normales', 1]], ped: [['normales', 1]] },
+};
 
 let rol = 'ren', alcance = 'total';
 
@@ -314,19 +344,28 @@ function pintarPanel() {
   }
   ul.innerHTML = html;
 }
-function textoBurbuja(id) {
-  const x = fila(TECS.find((t) => t.id === id));
-  if (x.ausente) return 'No viene hoy.\nEl reparto automático de glass no le da nada hoy.\nSe le puede asignar a mano.\nClick: ver sus asignaciones';
-  if (x.sinJornada) return 'Hoy no trabaja.\nClick: ver sus asignaciones';
-  const l = [`${alcance === 'total' ? 'Total' : 'Pedidos'}: ${Math.round(x.pctT)} % (${Math.round(x.pctH)} % hecho)`];
+function items(lista) {
+  return `<div class="b-items">${lista.map(([e, n, det]) => `<b>${n}</b><span>${e}${det ? ` <span class="det">· ${det}</span>` : ''}</span>`).join('')}</div>`;
+}
+function htmlBurbuja(id) {
+  const t = TECS.find((x) => x.id === id), x = fila(t);
+  const pista = rol === 'log' ? '<div class="b-pista">Click: ver sus asignaciones</div>' : '';
+  if (x.ausente) return `<div class="b-cab">${t.nombre}<span>no viene hoy</span></div><div class="b-lin"><div>El reparto automático de glass no le da nada hoy.</div><div>Se le puede asignar a mano.</div></div>${pista}`;
+  if (x.sinJornada) return `<div class="b-cab">${t.nombre}<span>hoy no trabaja</span></div>${pista}`;
+  const k = alcance === 'total' ? 'total' : 'ped';
+  const hecho = HECHO[id][k], pend = PEND[id][k];
+  let h = `<div class="b-cab">${t.nombre}<span>${alcance === 'total' ? 'Total' : 'Pedidos'} ${Math.round(x.pctT)} % · ${Math.round(x.pctH)} % hecho</span></div>`;
+  h += `<div class="b-sec">Hecho hoy</div>${hecho.length ? items(hecho) : '<div class="b-vacio">nada todavía</div>'}`;
+  h += `<div class="b-sec">Pendiente</div>${pend.length ? items(pend) : '<div class="b-vacio">nada asignado</div>'}`;
+  const l = [];
   if (x.salida) l.push(`Jornada de hoy: ${fmtH(x.h)} h (sale a las ${aHora(aMin(x.salida.salida))}, marcado por ${x.salida.por})`);
   else if (x.t.propio) l.push(`Jornada de hoy: ${fmtH(x.h)} h (horario propio)`);
   if (rol === 'ren') {
     l.push(`Puntos: ${fmtP(x.hecho)} hechos + ${fmtP(x.pend)} estimados`);
     l.push(x.t.origen === 'objetivo' ? `100 % = su objetivo de hoy: ${fmtP(x.cien)} puntos` : `100 % = su nivel: ${fmtP(x.cien)} puntos`);
   }
-  l.push('Click: ver sus asignaciones');
-  return l.join('\n');
+  if (l.length) h += `<div class="b-lin">${l.map((s) => `<div>${s}</div>`).join('')}</div>`;
+  return h + pista;
 }
 
 /* ── ventana ──────────────────────────────────────────────────────────────── */
@@ -444,13 +483,20 @@ document.getElementById('filas').addEventListener('click', (e) => {
   const f = e.target.closest('[data-elegir]'); if (f) toast(`(Abriría las asignaciones de ${TECS.find((t) => t.id === Number(f.dataset.elegir)).nombre})`);
 });
 const bur = document.getElementById('burbuja');
-document.getElementById('filas').addEventListener('mousemove', (e) => {
+let tipActual = null;
+document.getElementById('filas').addEventListener('mouseover', (e) => {
   const f = e.target.closest('[data-tip]');
-  if (!f) { bur.style.display = 'none'; return; }
-  bur.textContent = textoBurbuja(Number(f.dataset.tip)); bur.style.display = 'block';
-  const x = Math.max(8, Math.min(e.clientX - 330, window.innerWidth - 330)); bur.style.left = `${x}px`; bur.style.top = `${e.clientY + 14}px`;
+  if (!f || window.innerWidth < 768) { bur.style.display = 'none'; tipActual = null; return; }
+  if (tipActual === f) return;
+  tipActual = f;
+  bur.innerHTML = htmlBurbuja(Number(f.dataset.tip)); bur.style.display = 'block';
+  // anclada a la izquierda de la fila, con la flecha hacia ella (como el Tooltip del ERP con side="left")
+  const r = f.getBoundingClientRect(), w = bur.offsetWidth, hgt = bur.offsetHeight;
+  const top = Math.max(8, Math.min(r.top + r.height / 2 - 18, window.innerHeight - hgt - 8));
+  bur.style.left = `${Math.max(8, r.left - w - 12)}px`; bur.style.top = `${top}px`;
+  bur.style.setProperty('--flecha', `${Math.max(8, Math.min(hgt - 18, r.top + r.height / 2 - top - 5))}px`);
 });
-document.getElementById('filas').addEventListener('mouseleave', () => bur.style.display = 'none');
+document.getElementById('filas').addEventListener('mouseleave', () => { bur.style.display = 'none'; tipActual = null; });
 document.getElementById('pHoy').onclick = () => { ed.modo = 'hoy'; pintarDlg(); };
 document.getElementById('pHasta').onclick = () => { ed.modo = 'hasta'; pintarDlg(); };
 document.getElementById('bGuardar').onclick = guardar;
