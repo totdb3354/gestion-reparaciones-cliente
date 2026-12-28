@@ -56,7 +56,8 @@ son la burbuja nueva de la fila (spec §8.2).
 - E2E only in preprod, with data created through the API and cleaned up. Never in production.
 - **D1:** the marked hours change ONLY the load panel of today: not jornadas, nivel, racha, objetivo, Estadísticas,
   calibration, glass igualación, nor the automatic glass assignment. Saving never rebuilds a month.
-- Valores exactos del spec: salida en punto o y media, entre 06:00 y 21:00; «hasta» de hoy a hoy + 31 días; horas =
+- Valores exactos del spec: salida en cuartos de hora, entre 06:00 y 21:00 (el combo ofrece en punto y y media, más su salida
+  normal; las Tasks 1 y 5 se escribieron antes con «en punto o y media»); «hasta» de hoy a hoy + 31 días; horas =
   salida − entrada − 30 min si pasa de 6 h; día laborable = lunes a viernes, no festivo (`CalendarioLaboral`), con franja
   en su horario de esa fecha y sin ausencia; salida igual a su salida normal = no se guarda (borra la fila si la había);
   salida no posterior a la entrada de ese día = no se marca (va a `saltados`); ausente gana; tipo de Log `SALIDA_DIA`;
@@ -1668,9 +1669,9 @@ describe('salida del día', () => {
 
   it('opciones cada 30 min desde la entrada + 30 hasta las 21:00, con su salida marcada', () => {
     const o = opcionesHora('08:30', '14:30')
-    expect(o[0]).toMatchObject({ valor: '09:00', etiqueta: '9:00' })
-    expect(o.at(-1)).toMatchObject({ valor: '21:00', etiqueta: '21:00' })
-    expect(o).toHaveLength(24)
+    expect(o[0]).toMatchObject({ valor: '09:00', etiqueta: '9:00 · 0,5 h', etiquetaBoton: '9:00' })
+    expect(o.at(-1)).toMatchObject({ valor: '21:00', etiqueta: '21:00 · 12 h', etiquetaBoton: '21:00' })
+    expect(o).toHaveLength(25)
     expect(o.find((x) => x.valor === '14:30')?.etiqueta).toBe('14:30 · su salida')
     expect(o.find((x) => x.valor === '18:00')?.etiqueta).toBe('18:00 · 9 h')
   })
@@ -1951,13 +1952,13 @@ describe('SalidaDiaDialog', () => {
   it('un 422 sale en línea y la ventana no se cierra', async () => {
     servir()
     server.use(http.put('*/api/tecnicos/21/salidas', () =>
-      HttpResponse.json({ message: 'La salida va en punto o y media, de 6:00 a 21:00.' }, { status: 422 })))
+      HttpResponse.json({ message: 'La salida va en cuartos de hora, de 6:00 a 21:00.' }, { status: 422 })))
     const onCerrar = vi.fn()
     montar({ onCerrar })
     await userEvent.click(await screen.findByRole('button', { name: 'Sale a las' }))
     await userEvent.click(screen.getByRole('option', { name: /^18:00/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
-    expect(await screen.findByText('La salida va en punto o y media, de 6:00 a 21:00.')).toBeInTheDocument()
+    expect(await screen.findByText('La salida va en cuartos de hora, de 6:00 a 21:00.')).toBeInTheDocument()
     expect(onCerrar).not.toHaveBeenCalled()
   })
 })

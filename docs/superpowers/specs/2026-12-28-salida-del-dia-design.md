@@ -135,7 +135,8 @@ Al marcar, para cada día laborable de hoy a `hasta`:
 
 Validación (422 con mensaje en castellano, sin escribir nada):
 - `idTec` de un técnico activo (404 si no existe);
-- `salida` en punto o y media, entre 06:00 y 21:00;
+- `salida` en cuartos de hora (los mismos pasos que la ventana del horario), entre 06:00 y 21:00; el combo solo ofrece en
+  punto y y media, más su salida normal;
 - `hasta` entre hoy y hoy + 31 días; sin `hasta`, solo hoy;
 - `quitar`: fechas de hoy en adelante;
 - un cuerpo con `salida` y `quitar` a la vez, o sin ninguno, es 422.
@@ -165,7 +166,8 @@ la segunda vez no cambia nada ni escribe Log.
 Diálogo del ERP (`Dialog`, como `HorarioDialog`), título «Salida de {nombre}», subtítulo «Hoy entra a las 8:30 y sale a las
 14:30. Solo cambia su carga del panel; no toca su rendimiento ni las estadísticas.»
 
-- **Sale a las:** `ComboNavy` con horas cada 30 min, desde su entrada de hoy + 30 min hasta las 21:00. Viene puesta la salida
+- **Sale a las:** `ComboNavy` con las horas en punto y y media, desde la primera que llegue a su entrada de hoy + 30 min
+  hasta las 21:00, y su salida normal si no cae en ellas (entra a las 8:15 → 9:00, 9:30…, con 14:15 en su sitio). Viene puesta la salida
   marcada de hoy o, si no hay, su salida normal. Al lado, en gris, las horas que salen: «= 9 h (normal: 6 h)».
 - **Para:** dos opciones con el grupo de dos botones de `HorarioDialog` («Como el taller | Horario propio»): «Solo hoy» |
   «Hasta el…». (No el `TogglePill` de shared, que navega entre rutas.) Con «Hasta el…», un `ComboNavy` con sus días
