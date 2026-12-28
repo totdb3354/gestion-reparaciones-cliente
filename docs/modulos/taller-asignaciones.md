@@ -154,7 +154,7 @@ Los horarios de hoy se leen una vez por petición, junto con las asignaciones ab
 horario del taller: la carga no se cae por el horario.
 
 **Desde la carga por puntos** el % del panel ya no sale de esas fracciones sino de los **puntos** (lo hecho hoy y lo que se
-espera de lo asignado) sobre el **nivel de cada técnico**; las fracciones de 9 h quedan para la glass automática y para cuando
+espera de lo asignado) sobre el **objetivo del mes de cada técnico** (sin objetivo, su nivel o la mediana); las fracciones de 9 h quedan para la glass automática y para cuando
 el cálculo en puntos falla. Quien no viene hoy sale abajo como «Ausente» y la glass automática no le da nada. Todo en
 [rendimiento-y-carga.md](rendimiento-y-carga.md).
 

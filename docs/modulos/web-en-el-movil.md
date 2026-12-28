@@ -111,7 +111,7 @@ o el gesto de atrás vuelven a la lista.
   (`DetallePulido`) compartido con el escritorio. El buscador de cliente (`CampoAutocompletar`) tiene en el móvil filas de
   44 px. Pruebas `tests/local/movil-asignaciones.spec.ts` (datos inventados en `tests/local/asignacionesFalsas.ts`) y, en
   `escritorio-intacto.spec.ts`, la lista de Asignaciones con filas, «Asignar trabajos» (reparación y pulido) y «Técnicos de
-  glass»: 99 capturas, 33 por ancho, con las referencias en `capturas-escritorio/v1.18.3` (hechas desde `main` 1.18.3 con los
+  glass»: 99 capturas, 33 por ancho, con las referencias en `capturas-escritorio/v1.18.4` (hechas desde `main` 1.18.4 con los
   `tests/local` de la rama). La de «Asignar trabajos» deja la ventana arriba antes de capturar: el foco vuelve al campo de
   escaneo y, según cuándo llegue, la desplazaba 14 px.
 - API falsa: lo del armazón responde datos vacíos válidos y lo de cada pantalla 404; `esperarCarga` acepta los diálogos «Error».
