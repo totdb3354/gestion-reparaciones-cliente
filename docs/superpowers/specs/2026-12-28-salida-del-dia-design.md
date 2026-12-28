@@ -116,8 +116,9 @@ Un día es laborable para él si es de lunes a viernes, no festivo (`CalendarioL
 fecha y no está marcado como que no viene.
 
 **`PUT`** con `{ "salida": "18:00", "hasta": "2027-01-04" }` para marcar, o `{ "quitar": ["2026-12-29"] }` para quitar (un
-día, varios o todos los marcados). Devuelve lo mismo que el `GET` más `saltados`: los días del rango que no se marcaron y por
-qué (`"NO_LABORABLE"` no se lista; sí `"ANTES_DE_LA_ENTRADA"`).
+día, varios o todos los marcados). Devuelve lo mismo que el `GET` más `saltados`: los días laborables del rango que no se marcaron
+porque la salida no es posterior a su entrada (`{ "fecha": "2026-12-30", "entrada": "15:00" }`). Los no laborables no se
+listan: simplemente no entran.
 
 Al marcar, para cada día laborable de hoy a `hasta`:
 - si `salida` es su salida normal de ese día → se borra la fila si la había (no se guarda «lo normal»);
@@ -173,7 +174,7 @@ Diálogo del ERP (`Dialog`, como `HorarioDialog`), título «Salida de {nombre}�
   del servidor (422) o el aviso de red de siempre; no se cierra la ventana.
 
 - **Encima del panel:** con una ventana abierta, el panel de carga sube a `z-[55]` en el escritorio (se ve por encima de
-  las ventanas); esta ventana va a `z-[60]` (fondo y contenido) para que el panel no tape su lado derecho a 1280 px.
+  las ventanas); esta ventana va a `z-[60]` (el contenido; el fondo oscuro se queda en z-50, por debajo del panel) para que el panel no tape su lado derecho a 1280 px.
 - **Sin congelar:** el panel congela sus datos mientras el ratón está encima; al guardar o quitar, se descongela (como si
   el ratón saliera) para que la barra nueva se pinte en el momento.
 
