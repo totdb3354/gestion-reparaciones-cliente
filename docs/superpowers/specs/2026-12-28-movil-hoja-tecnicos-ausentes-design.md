@@ -84,7 +84,8 @@ salir a 0 píxeles contra referencias hechas desde `main` 1.19.0.
   - si el actual es ausente, va abajo con ✓ y tocarlo no llama a `onElegir`;
   - sin ausentes no hay separador;
   - sin carga todavía, todos juntos, sin separador y sin %.
-- **`carga.ts`**: las constantes nuevas. La prueba de `separarAusentes` que ya existe sigue igual.
+- **`carga.ts`**: sin pruebas nuevas para las constantes. Las de `PanelCarga` ya miran en pantalla «No vienen hoy» y
+  «Ausente», y la de `separarAusentes` sigue igual.
 - **Prueba local del móvil** (`tests/local/movil-asignaciones.spec.ts`): a 390 px, con un técnico ausente en la carga
   inventada, al tocar el técnico de una tarjeta el ausente sale abajo, tras «No vienen hoy». Para no cambiar las capturas del
   escritorio, el ausente se marca con una opción nueva de `prepararApiFalsa` que solo usa esta prueba. La carga inventada de
