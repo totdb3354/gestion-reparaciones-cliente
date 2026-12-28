@@ -2,8 +2,7 @@
 
 - **Fecha:** 28/12/2026. Diseño hablado y aprobado por partes con el responsable de IT.
 - **Versión:** **1.20.0** (reservada el 28/12; el número final lo fija el orden de salida).
-- **Estado:** programado en las ramas `dev_salida_dia` del servidor y de la web, pendiente de preprod (falta por subir la
-  parte web de la burbuja, §8.2). Diseño, prototipo y plan aprobados el 28/12, ampliados el mismo día con la **burbuja nueva
+- **Estado:** programado en las ramas `dev_salida_dia` del servidor y de la web, pendiente de preprod. Diseño, prototipo y plan aprobados el 28/12, ampliados el mismo día con la **burbuja nueva
   de la fila del panel** (§8.2, D9-D12: lo hecho hoy por pieza o tarea, con el Tooltip del ERP), con el prototipo al día en
   `a946bad5` (`htmlBurbuja`) y las tareas 10 y 11 del plan.
 - **Parte de:** el panel «Carga de técnicos» de Asignaciones (spec
@@ -115,7 +114,7 @@ Nueva `SalidaDiaController` en `/api/tecnicos/{idTec}/salidas`, `@PreAuthorize("
   "dias": [                        // sus días laborables de hoy a hoy + 31, para el «Hasta el…»
     { "fecha": "2026-12-28", "entrada": "08:30", "salidaNormal": "14:30" }
   ],
-  "marcadas": [                    // de hoy en adelante, por fecha
+  "marcadas": [                    // de hoy en adelante (hasta un año), por fecha
     { "fecha": "2026-12-28", "salida": "18:00", "por": "Nombre" }   // por: null si esa persona ya no existe
   ],
   "saltados": []                   // vacío salvo en la respuesta de un PUT que marca
@@ -139,6 +138,8 @@ Validación (sin escribir nada; todo es 422 menos lo primero):
 - `idTec` de un técnico activo; si no, **404** «No existe ese técnico o no está activo.» (también en el `GET`);
 - `salida` en cuartos de hora (los mismos pasos que la ventana del horario), de 06:00 a 21:00, las dos incluidas: «La salida va
   en cuartos de hora, de 6:00 a 21:00.»; el combo solo ofrece en punto y y media, más su salida normal y la ya marcada hoy;
+- **su salida normal de hoy vale siempre,** aunque no cumpla esa regla (el horario admite cualquier hora): es volver a lo normal.
+  Con `hasta`, si otro día laborable del rango sale a otra hora, ahí sería una salida marcada y es 422, con el mismo texto;
 - `hasta` entre hoy y hoy + 31 días: `«Hasta» tiene que ser de hoy a 31 días.`; sin `hasta`, solo hoy;
 - `quitar`: fechas de hoy en adelante («Solo se pueden quitar días de hoy en adelante.») y ninguna vacía («Falta una fecha.»).
   Un día sin marca se ignora;
@@ -146,13 +147,16 @@ Validación (sin escribir nada; todo es 422 menos lo primero):
   «Falta la salida o los días a quitar.».
 
 Todo el `PUT` va en una transacción, con su línea del Log, en READ COMMITTED: lee antes de escribir y, con el aislamiento por
-defecto, MariaDB daría el error 1020 si otra persona cambia la misma fila a la vez. Deja una línea en el Log,
-tipo `SALIDA_DIA`, con el texto de lo cambiado, por ejemplo
+defecto, MariaDB daría el error 1020 si otra persona cambia la misma fila a la vez. Las filas se escriben por fecha, mezclando las
+que se ponen y las que se borran, para que dos guardados a la vez no se bloqueen entre ellos. Deja una línea en el Log, tipo `SALIDA_DIA`, con el texto de lo cambiado, por ejemplo
 «Salida de Técnico 2: 18:00 el 28/12, 29/12, 30/12 (3 días)» o «Salida de Técnico 2: quitada el 29/12». Si no cambia nada, no
 escribe Log.
 
 Sin `Idempotency-Key`, como el `PUT` de los días que no viene: repetirlo deja lo mismo (marcar pone un valor, quitar borra) y
 la segunda vez no cambia nada ni escribe Log.
+
+Como toda escritura de `/api/tecnicos` que termina bien, avisa en directo (`AvisoEscriturasTallerFilter`): los paneles de las demás
+pantallas vuelven a pedir la carga en ese momento.
 
 ## 6. La ventana «Sale hoy a las…»
 
@@ -176,8 +180,9 @@ Diálogo del ERP (`Dialog`, como `HorarioDialog`), título «Salida de {nombre}�
 - **Sale a las:** `ComboNavy` con las horas en punto y y media, desde la primera que llegue a su entrada de hoy + 30 min
   hasta las 21:00, y su salida normal y la ya marcada hoy si no caen en ellas (entra a las 8:15 → 9:00, 9:30…, con 14:15 en su
   sitio). Cada opción lleva sus horas («18:00 · 9 h»; la normal, «14:30 · su salida») y la lista se abre en la elegida. Viene
-  puesta la salida marcada de hoy o, si no hay o ya no es posterior a su entrada, su salida normal. Al lado, en gris, las horas
-  que salen: «= 9 h hoy (normal: 6 h)».
+  puesta la salida marcada de hoy o, si no hay o ya no es posterior a su entrada, su salida normal. La hora elegida sigue en la
+  lista aunque los datos cambien. Al lado, en gris, las horas
+  que salen: «= 9 h hoy (normal: 6 h)». Volver a la hora que venía puesta es no elegir nada.
 - **Para:** dos opciones con el grupo de dos botones de `HorarioDialog` («Como el taller | Horario propio»): «Solo hoy» |
   «Hasta el…». (No el `TogglePill` de shared, que navega entre rutas.) Con «Hasta el…», un `ComboNavy` con sus días
   laborables de mañana en adelante (lista `dias` del `GET`, sin hoy), con texto «mar 29/12», «mié 30/12»…; viene puesto su
@@ -190,9 +195,19 @@ Diálogo del ERP (`Dialog`, como `HorarioDialog`), título «Salida de {nombre}�
   días: «No tiene días marcados.»
 - **Guardar** (primario) y **Cancelar**. Guardar con la salida normal y «Solo hoy» quita la de hoy si la había. Si no hay nada
   que guardar, el botón dice «Sin cambios» y está apagado.
-- **No propone nada que no se haya elegido:** en «Solo hoy», sin elegir una hora no hay cambios, tampoco para quitar una marca de
-  hoy que ya no vale (sale en la lista, con su ✕). Si los datos cambian con la ventana abierta, lo no elegido sale de los nuevos.
-- **Al guardar** se cierra la ventana; al quitar, sigue abierta. La carga se vuelve a pedir (la regla general tras cualquier
+- **«Guardar» solo manda lo que se ha elegido o se veía al elegir,** aunque los datos cambien con la ventana abierta (otra persona
+  marca o quita):
+  - en «Solo hoy», sin elegir una hora no hay cambios, tampoco para quitar una marca de hoy que ya no vale (sale en la lista, con
+    su ✕);
+  - «Hasta el…» se queda con la hora y el día que se veían al pulsarlo, o con los elegidos después. Si esa hora ya no es la que se
+    enseña, vuelve a «Solo hoy». Si el día sale de la lista, vale el último que quede antes, nunca uno posterior; si no queda
+    ninguno, «Solo hoy»;
+  - una hora elegida que deja de ser posterior a la entrada se olvida; pasada la medianoche, se empieza de cero.
+- **Si hoy no se puede marcar** (tiene franja, pero hoy no está en `dias`), lo dice en vez del resumen: «Hoy no se puede marcar: es
+  festivo, fin de semana o un día que no viene.» No sale «= … h hoy». Con «Hasta el…» se pueden marcar los días siguientes: el
+  resumen va debajo del aviso.
+- **Al guardar** se cierra la ventana; al quitar, sigue abierta. Mientras se guarda o se quita no se puede cerrar (ni con Escape, la
+  ✕ de la ventana, «Cancelar» o pulsando fuera). La carga se vuelve a pedir (la regla general tras cualquier
   escritura), así que la barra se recalcula en el momento, y la respuesta del `PUT` pasa a ser lo que enseña la ventana. Un
   `AvisoBreve` dice lo hecho: «Guardado: hasta las 18:00 el 28/12, 29/12, 30/12» (con «; vuelve a su salida normal el 04/01» si
   toca), «Guardado: vuelve a su salida normal», «Quitado: 29/12» o «Quitados todos los días marcados».
@@ -204,11 +219,13 @@ Diálogo del ERP (`Dialog`, como `HorarioDialog`), título «Salida de {nombre}�
 - **Encima del panel:** con una ventana abierta, el panel de carga sube a `z-[55]` en el escritorio (se ve por encima de
   las ventanas). Con **esta** ventana no sube: se queda en su capa normal, detrás del fondo oscuro, para no tapar su lado
   derecho a 1280 px. La ventana va en la capa de todas (`z-50`), así que sus combos y su confirmación salen encima.
-- **Al quitar la de hoy** (✕ o «Quitar todos»), la hora vuelve a su salida normal y la opción a «Solo hoy», y el botón dice «Sin
-  cambios»: así «Guardar» no ofrece volver a marcarla ni quitar los demás días. Quitar otro día no toca lo elegido.
-- **Al cerrar**, el foco vuelve al reloj.
-- **Sin congelar:** el panel congela sus datos mientras el ratón está encima; al guardar o quitar, se descongela (como si
-  el ratón saliera) para que la barra nueva se pinte en el momento.
+- **Al quitar cualquier día** (✕ o «Quitar todos») se vuelve a «Solo hoy»: así «Guardar» no ofrece volver a marcar lo quitado ni
+  quitar los demás días. Si se ha quitado el de hoy, la hora vuelve además a su salida normal y el botón dice «Sin cambios»; si
+  no, la hora elegida se queda.
+- **Al cerrar**, el foco vuelve al reloj; si ya no está (el técnico pasó a ausente, por ejemplo), va al botón de minimizar el panel.
+- **Sin congelar:** el panel congela sus datos mientras el ratón está encima. Tras guardar o quitar no se congela, esté donde esté
+  el ratón, hasta pintar la primera carga pedida después de ese guardado; si esa falla, hasta la siguiente que llegue. Una carga
+  pedida antes de guardar se descarta.
 
 **En el móvil:** el reloj va en la fila del panel igual, con zona de toque de 44 px (`max-md:`); la ventana se abre a
 pantalla completa como `HorarioDialog` (`max-md:h-dvh max-md:w-screen max-md:rounded-none`), con los combos a todo el ancho y de
@@ -222,8 +239,8 @@ Ningún ancho fijo nuevo sin su `max-md:`.
    se ignora (§4).
 3. **Se marca con trabajo ya hecho:** el % hecho se recalcula sobre las horas nuevas; si se va antes puede pasar del 100 %, y
    es correcto.
-4. **Dos personas a la vez:** gana el último guardado, día a día; las dos quedan en el Log. Las demás pantallas lo ven en su
-   siguiente refresco del panel.
+4. **Dos personas a la vez:** gana el último guardado, día a día; las dos quedan en el Log. Las demás pantallas vuelven a
+   pedir la carga con el aviso en directo (§5).
 5. **Falla la consulta de salidas:** el panel sale con el horario normal (§4) y un `warn` en el log del servidor; la ventana
    dice «No se pudieron cargar sus horas de hoy.».
 6. **Medianoche:** al día siguiente vale la salida de ese día, si la hay. No hay que borrar nada.
@@ -283,8 +300,8 @@ El conmutador **«Pedidos | Total»** cambia lo que cuentan las dos secciones: c
   10,5 px, negrita, mayúsculas y más suaves; las líneas con una sangría pequeña.
 - **A la izquierda de la fila** (`side="left"`, a 8 px), con la flecha hacia ella; si no cabe, Radix la coloca donde quepa.
 - Sale a los **400 ms** (como «Trabajos») y no se queda abierta al pasar el ratón por encima (`disableHoverableContent`).
-  Solo se abre con el ratón o con el foco del teclado (el teclado, donde la fila es un botón: con LOGÍSTICA), no con el foco que devuelve una ventana al cerrarse (el mismo arreglo
-  que `CeldaTrabajos`).
+  Solo se abre con el ratón o con el foco del teclado (el teclado, donde la fila es un botón: con LOGÍSTICA), no con el foco que
+  devuelve una ventana al cerrarse: `soloConTeclado`, en `shared/ui/tooltip`, que usa también `CeldaTrabajos`.
 - Capa **`z-[56]`**: por encima del panel cuando sube a `z-[55]` con otra ventana abierta. Con «Salida de …» abierta el panel
   queda detrás del fondo oscuro y no hay burbuja.
 - La fila **deja de llevar `title`**. El reloj sigue con su `title` «Salida de hoy».
@@ -316,6 +333,7 @@ De dónde sale (D10):
 - **Roles**: va a todos los que ven el panel (LOGÍSTICA también): son recuentos, no puntos. Los puntos siguen como ahora: el
   servidor solo los manda con RENDIMIENTO (`puntosHecho` y compañía a `null` para los demás) y la web pinta sus líneas solo
   si vienen.
+- Con un servidor anterior, que no manda el campo, la burbuja dice también «no se pudo contar ahora».
 - **Si falla** la carga en puntos (hoy: `warn` «La carga en puntos falló; se usa la de antes» y los % con la fórmula de
   antes), `hechoPorTarea` va a `null` en todas las filas (D12). «Pendiente» no depende de esto (sale de las asignaciones).
 - El ausente y el que no tiene jornada hoy llevan sus recuentos como cualquiera, pero su burbuja no los enseña (§8.2.1).
@@ -380,7 +398,9 @@ Las clases de prueba, por su nombre, en [rendimiento-y-carga.md](../../modulos/r
   salida normal (borra), sustituir, quitar uno y quitar todos, validaciones 422, 404;
 - permisos: LOGÍSTICA y TÉCNICO → 403 en `GET` y `PUT`; RENDIMIENTO y ADMIN → 200;
 - Log: texto y que sin cambios no escribe;
-- el `PUT` en una transacción: si falla el Log, no queda la salida;
+- el `PUT` en una transacción: si falla el Log, no queda la salida; las filas, escritas por fecha;
+- su salida normal fuera de los límites: vale para hoy y para los días que salen a esa hora; 422 si otro día del rango sale a otra;
+- el aviso en directo al guardar;
 - `getCargaTecnicos`: `horasHoy`, `salidaHoy` y `salidaHoyPor` con salida; la glass automática elige al mismo con y sin salida
   marcada; Rendimiento no cambia (sus pruebas de siempre siguen en verde);
 - `OpenApiContractTest` con el controlador nuevo.
@@ -393,21 +413,23 @@ Las clases de prueba, por su nombre, en [rendimiento-y-carga.md](../../modulos/r
 - `FilaTecnico`: reloj solo con RENDIMIENTO/ADMIN, no en ausente ni sin jornada; etiqueta «hasta 18:00»; burbuja; pulsar la
   fila sigue eligiendo; el reloj no.
 - La ventana: opciones de hora, «Hasta el…» con los días de la API, resumen con saltados, guardar, quitar uno, quitar
-  todos con confirmación, «Sin cambios», errores en línea; quitar la de hoy vuelve a su salida normal y a «Solo hoy»; una marca
-  que ya no vale no se propone; las ✕ apagadas mientras se quita.
-- El panel: su capa normal con esta ventana abierta, el foco de vuelta al reloj y la carga nueva pintada al guardar.
+  todos con confirmación, «Sin cambios», errores en línea; quitar un día vuelve a «Solo hoy», y si es el de hoy, a su salida normal;
+  nada que no se haya elegido, con los datos cambiando debajo; no se cierra mientras guarda; por qué hoy no se puede marcar.
+- El panel: su capa normal con esta ventana abierta, el foco de vuelta al reloj (o a minimizar) y, tras guardar, la carga nueva
+  pintada aunque el ratón esté encima.
 - Burbuja (§8.2): cabecera con el alcance y los dos %; «Hecho hoy» por pieza o tarea con su detalle; «Pendiente» por tipo;
   «nada todavía», «nada asignado» y «no se pudo contar ahora»; ausente y sin jornada; puntos solo si vienen; la pista del
-  clic solo con la fila pulsable; la fila sin `title`; en el móvil no hay burbuja y tocar sigue eligiendo; en el panel,
-  cambiar «Pedidos | Total» cambia lo que cuenta.
+  clic solo con la fila pulsable; la fila sin `title`; el foco de teclado la abre y el que devuelve una ventana, no; en el móvil
+  no hay burbuja y tocar sigue eligiendo; en el panel, cambiar «Pedidos | Total» cambia lo que cuenta.
 
-**Preprod:** E2E con un técnico de prueba creado por la API (horario propio de 6 h), marcar «hasta las 18:00» solo hoy y
-comprobar `horasHoy` 9 en `/api/reparaciones/carga-tecnicos`; marcar un rango y quitarlo; limpiar al acabar. Nunca en prod.
-Además, solo leyendo: cada fila de los dos alcances trae `hechoPorTarea` (no `null`), con etiquetas de la tabla del §8.2.4
+**Preprod:** `tests/e2e/salida-dia.spec.ts`, con el técnico de prueba (`E2E_TEC_PRUEBA`, por su nombre): marcar una salida solo hoy
+y comprobar `horasHoy` y `salidaHoy` en `/api/reparaciones/carga-tecnicos`, y que vuelven al quitarla; marcar un rango y quitarlo;
+los 422 de la hora; limpiar al acabar. Se salta lo que no se pueda probar (hoy no trabaja o ya tenía salidas marcadas). Nunca en
+prod. Además, solo leyendo: cada fila de los dos alcances trae `hechoPorTarea` (no `null`), con etiquetas de la tabla del §8.2.4
 en su orden y cantidades mayores que 0, y en Pedidos ninguna línea pasa de la de Total.
 
-**Visual:** Playwright del panel con el reloj y la ventana, escritorio y móvil. La burbuja a 1280 px en Pedidos y en Total,
-con RENDIMIENTO (con puntos) y con LOGÍSTICA (sin puntos, con la pista del clic), a la izquierda de la fila y sin taparse
+**Visual** (`tests/local/carga-puntos-visual.spec.ts`): Playwright del panel con el reloj y la ventana, escritorio y móvil.
+La burbuja a 1280 px en Pedidos y en Total, con RENDIMIENTO (con puntos) y con LOGÍSTICA (sin puntos, con la pista del clic), a la izquierda de la fila y sin taparse
 con el panel; a 390 px, tocar una fila no saca burbuja. La prueba de escritorio a 0 px
 (`tests/local/escritorio-intacto.spec.ts`) contra la 1.19.x: cualquier captura que enseñe el panel de carga con un usuario
 de RENDIMIENTO cambia a propósito (el reloj); el resto, 0 px. La burbuja nueva no cambia nada sin el ratón encima.

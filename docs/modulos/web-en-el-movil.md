@@ -53,6 +53,7 @@ flowchart TD
 | Estadísticas › Carga por puntos (pestañas en desplegable, tablas con la columna del técnico fija), ventana del reloj ⏱ con el calendario de días que no viene, fila «Ausente» del panel (ver [rendimiento-y-carga.md](rendimiento-y-carga.md)) | 1.18.0 |
 | Asignaciones (taller): tarjetas con el técnico a la vista, hoja de técnicos con su % de carga, hoja «⋯», hoja «Filtros»; «Asignar trabajos» por pasos y «Técnicos de glass» a tamaño de dedo. Cierra la fase 1 | 1.19.0 (en producción el 28/12) |
 | Asignaciones: la hoja de técnicos pone abajo, tras «No vienen hoy», a los que no vienen hoy (atenuados, «Ausente» en vez del %), como el panel de carga; tocarlos reasigna igual, con «Deshacer» | 1.19.1 |
+| Panel de carga: el reloj de cada fila («Salida de hoy», RENDIMIENTO y ADMIN) a 44 px, y su ventana «Salida de …» a pantalla completa, con los combos a 44 px. La burbuja de la fila es solo del escritorio (ver [rendimiento-y-carga.md](rendimiento-y-carga.md) §2.8 y §2.9) | 1.20.0 |
 
 ### «Asignar trabajos» por pasos (Asignaciones)
 
