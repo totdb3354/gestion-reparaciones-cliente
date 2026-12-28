@@ -1,6 +1,6 @@
 # La salida del día cambia solo el panel de carga
 
-Fecha: 28/12/2026 · Versión: 1.20.0 (número reservado; el final lo fija el orden de salida) · Módulo:
+Fecha: 28/12/2026 · Versión: 1.20.0 · Módulo:
 [rendimiento-y-carga.md](../modulos/rendimiento-y-carga.md) (§2.8 y §2.9) · Spec:
 [2026-12-28-salida-del-dia-design.md](../superpowers/specs/2026-12-28-salida-del-dia-design.md) · Decisión anterior:
 [2026-12-23-objetivo-por-racha-y-mejor-semana.md](2026-12-23-objetivo-por-racha-y-mejor-semana.md)
