@@ -2,13 +2,13 @@
 
 - **Fecha:** 28/12/2026. Diseño hablado y aprobado por partes con el responsable de IT.
 - **Versión:** **1.20.0** (reservada el 28/12; el número final lo fija el orden de salida).
-- **Estado:** diseño aprobado; spec y prototipo para revisar.
+- **Estado:** diseño y prototipo aprobados (28/12); falta el plan.
 - **Parte de:** el panel «Carga de técnicos» de Asignaciones (spec
   [`2026-12-17-carga-por-puntos-design.md`](2026-12-17-carga-por-puntos-design.md) §11) y el horario por técnico (spec
   [`2026-12-15-horario-por-tecnico-design.md`](2026-12-15-horario-por-tecnico-design.md)). Es lo contrario de los días que no
   viene (§17 de la carga por puntos): en vez de quitar un día entero, cambia la hora de salida de un día.
 - **Prototipo:** [`assets/2026-12-28-salida-del-dia-prototipo.html`](assets/2026-12-28-salida-del-dia-prototipo.html)
-  (técnicos y valores inventados).
+  (aprobado el 28/12; técnicos y valores inventados).
 
 ## 1. Por qué
 
