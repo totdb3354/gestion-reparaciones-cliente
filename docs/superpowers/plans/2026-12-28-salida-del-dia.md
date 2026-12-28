@@ -36,8 +36,9 @@ si algo de aquí lo contradice, se para y se pregunta. Prototipo aprobado:
 - **D** = `C:/Users/dev/Documents/wt/docs-salida-dia`: repo raíz, rama `docs_salida_dia`.
 - Java: `S/src/main/java/com/reparaciones/servidor/…` (abreviado `…/servidor/`) y `S/src/test/java/com/reparaciones/servidor/…`.
 
-**Orden:** `0 → 1-4 → 10 (servidor) → 5-7 → 11 (web) → 8 → 9`. Cada tarea deja sus pruebas en verde. Las tareas 10 y 11
-(la burbuja nueva, spec §8.2) van escritas justo después de la 4 y de la 7, en el sitio en que se hacen.
+**Orden:** servidor `0 → 1-4 → 10` y web `5-7 → 11`, a la vez desde que está la Task 4 (la web 5-7 usa el OpenAPI de la
+Task 4; la 11 regenera los tipos con el de la 10). Después, `8 → 9`. Cada tarea deja sus pruebas en verde. Las tareas 10 y 11
+son la burbuja nueva de la fila (spec §8.2).
 
 ## Global Constraints
 
@@ -1177,7 +1178,7 @@ pasada que los puntos de hoy (`CargaPuntos.calcular`), sin consultas nuevas.
     `RendimientoService.CargaHoy` (no cambia).
 - Produces:
   - `public record CargaTecnicosRespuesta.TareaHecha(String tarea, int cantidad, @Schema(nullable = true) String detalle)`;
-  - `FilaCarga` con un campo más al final: `@Schema(nullable = true) List<TareaHecha> hechoPorTarea` (`null` si la carga en
+  - `FilaCarga` con un campo más al final: `@ArraySchema(arraySchema = @Schema(nullable = true)) List<TareaHecha> hechoPorTarea` (`null` si la carga en
     puntos falló; `[]` si hoy no hay nada en ese alcance);
   - `public static List<CargaTecnicosRespuesta.TareaHecha> HechoPorTarea.lineas(List<Evento> eventos)`, y de paquete
     `Map<Tarea, String> HechoPorTarea.ETIQUETA` y `List<String> HechoPorTarea.ORDEN`;
@@ -1538,8 +1539,11 @@ nuevo):
                             boolean ausente,
                             @Schema(nullable = true) String salidaHoy,
                             @Schema(nullable = true) String salidaHoyPor,
-                            @Schema(nullable = true) List<TareaHecha> hechoPorTarea) {}
+                            @ArraySchema(arraySchema = @Schema(nullable = true)) List<TareaHecha> hechoPorTarea) {}
 ```
+
+Import `io.swagger.v3.oas.annotations.media.ArraySchema`. **No vale `@Schema(nullable = true)` en una lista de records:**
+swagger pasa el `nullable` al esquema `TareaHecha`, su tipo en la web sale `{…} | null` y `tsc` falla en la Task 11.
 
 En `ReparacionController.java`, el Javadoc de `filas(…)` pasa a:
 
@@ -1566,6 +1570,8 @@ y el `new CargaTecnicosRespuesta.FilaCarga(…)` termina en:
 
 Run: `cd S && mvn -q test -Dtest='HechoPorTareaTest,CargaPuntosTest,RendimientoServiceTest,CargaTecnicosControllerTest,CargaTecnicosHorarioTest,CargaTecnicosTest,OpenApiContractTest'`
 Expected: PASS. `grep -c '"hechoPorTarea"' target/openapi.json` → 1 o más; `grep -c 'CargaTecnicosRespuestaTareaHecha' target/openapi.json` → 1 o más.
+En `target/openapi.json`, el esquema `CargaTecnicosRespuestaTareaHecha` no lleva `nullable` propio (solo su `detalle`) y la
+propiedad `hechoPorTarea` sí. Dejarlo fijado en `OpenApiContractTest`, con el mismo estilo que sus otras comprobaciones.
 
 - [ ] **Step 13: Datos privados y commit**
 
@@ -1587,10 +1593,10 @@ nuevo de esta rama.
 - Create: `W/src/modules/taller/asignaciones/panel/salida.ts`
 - Test: `W/src/modules/taller/asignaciones/panel/salida.test.ts`
 - Modify: `W/src/modules/taller/asignaciones/api.ts`
-- Modify: `W/src/modules/taller/test/fabrica.ts` (`filaCarga` con `salidaHoy: null, salidaHoyPor: null, hechoPorTarea: []`)
+- Modify: `W/src/modules/taller/test/fabrica.ts` (`filaCarga` con `salidaHoy: null, salidaHoyPor: null`)
 
 **Interfaces:**
-- Consumes: el OpenAPI del servidor (Tasks 3, 4 y 10: la 10 va antes que esta, así que `hechoPorTarea` ya sale aquí).
+- Consumes: el OpenAPI del servidor con las Tasks 3 y 4 (`hechoPorTarea`, de la Task 10, llega en la Task 11).
 - Produces:
   - tipos en `client.ts`: `VistaSalidas`, `CambioSalidas`, `DiaSalida` y `MarcadaSalida`;
   - en `salida.ts`:
@@ -1610,8 +1616,7 @@ cd C:/Users/dev/Documents/wt/web-salida-dia && npm run api:types:offline && grep
 Expected: en el diff, solo `api/openapi.json` y `src/shared/api/schema.d.ts`; aparecen `salidaHoy` y los esquemas
 `SalidasVista`, `SalidasCambio`, `SalidasDia`, `SalidasMarcada`, `SalidasSaltado` (springdoc nombra los records anidados
 como `Externo` + `Interno`, igual que `AusenciasCalendario`). Si el nombre sale distinto, usar el que salga en el paso 2.
-Como la Task 10 va antes, salen también `hechoPorTarea` en `CargaTecnicosRespuestaFilaCarga` y el esquema
-`CargaTecnicosRespuestaTareaHecha`: es lo esperado (su tipo en `client.ts` lo pone la Task 11).
+`hechoPorTarea` no sale todavía: lo trae la Task 11.
 
 - [ ] **Step 2: Los tipos en `client.ts`**
 
@@ -1625,8 +1630,7 @@ export type MarcadaSalida = components['schemas']['SalidasMarcada']
 ```
 
 Y en `W/src/modules/taller/test/fabrica.ts`, en el objeto por defecto de `filaCarga`, añadir
-`salidaHoy: null, salidaHoyPor: null, hechoPorTarea: []` (antes de `...parcial`). `hechoPorTarea` hace falta ya aquí: el
-OpenAPI trae el campo de la Task 10 y, sin él, `tsc` falla en la fábrica.
+`salidaHoy: null, salidaHoyPor: null` (antes de `...parcial`).
 
 - [ ] **Step 3: Las pruebas de `salida.ts` (fallan)**
 
@@ -2238,6 +2242,39 @@ describe('salida del día', () => {
 (Si `abrirPanelCarga()` y el `afterEach` del fichero ya dejan el panel abierto o cerrado de otra forma, seguir el patrón de
 las pruebas de arriba del mismo fichero para abrirlo.)
 
+En el mismo `describe`, cerrar la ventana sin guardar no deja el panel congelado (la ventana es un portal hijo del panel y
+React la cuenta como «dentro»; ver Step 5):
+
+```tsx
+  it('pasar por la ventana y cerrarla no deja el panel congelado', async () => {
+    servirCarga()
+    server.use(http.get('*/api/tecnicos/1/salidas', () => HttpResponse.json({
+      hoy: '2026-12-28', entradaHoy: '08:30', salidaNormalHoy: '14:30',
+      dias: [{ fecha: '2026-12-28', entrada: '08:30', salidaNormal: '14:30' }], marcadas: [], saltados: [],
+    })))
+    abrirPanelCarga()
+    const { queryClient } = montar(SESION_RENDIMIENTO)
+    await userEvent.click(await screen.findByRole('button', { name: 'Salida de hoy de Técnico A' }))
+    const ventana = await screen.findByRole('dialog', { name: 'Salida de Técnico A' })
+    fireEvent.pointerLeave(panel())
+    fireEvent.pointerEnter(ventana)
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    servirCarga(SIGUIENTE)
+    await act(() => queryClient.invalidateQueries({ queryKey: CLAVE_CARGA_TECNICOS }))
+    await waitFor(() => expect(nombres()).toEqual(['Técnico C', 'Técnico A', 'Técnico B']))
+  })
+```
+
+(`panel`, `nombres`, `SIGUIENTE` y `CLAVE_CARGA_TECNICOS` ya existen en el fichero.)
+
+Y una prueba que ya existe cambia: «RENDIMIENTO sin LOGISTICA: ve la lista y la fila no es un botón» espera 0 botones en la
+lista, y ahora están los relojes. Su comprobación pasa a:
+
+```tsx
+expect(within(lista).queryAllByRole('button').filter((b) => !b.getAttribute('aria-label')?.startsWith('Salida de hoy'))).toHaveLength(0)
+```
+
 - [ ] **Step 2: Comprobar que falla**
 
 Run: `cd W && VITEST_MAX_WORKERS=3 npx vitest run src/modules/taller/asignaciones/carga.test.ts src/modules/taller/asignaciones/panel`
@@ -2334,6 +2371,27 @@ En `fila`, a `FilaTecnico` se le pasa además
       )}
 ```
 
+**El ratón «encima», según el DOM.** La ventana (y la burbuja de la Task 11) son portales hijos de la `section`: con
+`onPointerEnter`/`onPointerLeave` de React, pasar por ellos cuenta como entrar en el panel y, al cerrarse debajo del ratón, no
+llega la salida: el panel se queda congelado y deja de refrescarse. Quitar `onPointerEnter` y `onPointerLeave` del JSX de la
+`<section>` de `Ventana` y del `div` de `Pastilla`; en los dos, después de su `useColocarAnclado(…)`, poner
+`useRatonEncima(cajaRef, onPointerEnter, onPointerLeave)` (imports `useEffect` y `type RefObject` de `react`):
+
+```tsx
+/** Ratón encima según el DOM, no según React: la burbuja y la ventana son portales hijos del panel y React las cuenta como «dentro». */
+function useRatonEncima(ref: RefObject<HTMLElement | null>, entrar: () => void, salir: () => void) {
+  useEffect(() => {
+    const caja = ref.current
+    if (!caja) return
+    caja.addEventListener('pointerenter', entrar)
+    caja.addEventListener('pointerleave', salir)
+    return () => { caja.removeEventListener('pointerenter', entrar); caja.removeEventListener('pointerleave', salir) }
+  }, [ref, entrar, salir])
+}
+```
+
+`onGuardado={() => onPointerLeave()}` se queda.
+
 Importar `SalidaDiaDialog`. Si al ejecutar se ve que la ventana dentro de la `section` hereda el `onMouseDown` que evita el
 foco (no se puede escribir ni elegir en los combos), no se arregla tocando la `section`: se mueve el
 `{salidaDe && …}` fuera de ella, con un fragmento en el `return` de `Ventana`.
@@ -2365,19 +2423,20 @@ Va justo después de la Task 7 (orden `5-7 → 11`) y **sobre sus cambios en `Fi
 como la de «Trabajos» en IMEIs, con lo hecho hoy por pieza o tarea (del servidor, Task 10) y lo pendiente por tipo.
 
 **Files:**
-- Modify: `W/api/openapi.json`, `W/src/shared/api/schema.d.ts` (regenerados; sin cambios si la Task 5 ya trajo la Task 10)
+- Modify: `W/api/openapi.json`, `W/src/shared/api/schema.d.ts` (regenerados: traen `hechoPorTarea`)
+- Modify: `W/src/modules/taller/test/fabrica.ts` (`filaCarga` con `hechoPorTarea: []`)
 - Modify: `W/src/shared/api/client.ts` (tipo `TareaHecha`)
 - Modify: `W/src/modules/taller/asignaciones/carga.ts`
 - Modify: `W/src/modules/taller/asignaciones/carga.test.ts`
 - Create: `W/src/modules/taller/asignaciones/panel/BurbujaFila.tsx`
 - Modify: `W/src/modules/taller/asignaciones/panel/FilaTecnico.tsx` (entero)
 - Modify: `W/src/modules/taller/asignaciones/panel/FilaTecnico.test.tsx` (entero)
-- Modify: `W/src/modules/taller/asignaciones/panel/PanelCarga.test.tsx` (la prueba del `title`)
+- Modify: `W/src/modules/taller/asignaciones/panel/PanelCarga.test.tsx` (la prueba del `title` y la de salir por la burbuja)
 
 **Interfaces:**
 - Consumes:
   - de la Task 10, `FilaCarga.hechoPorTarea` (`TareaHecha[] | null`) y el esquema `CargaTecnicosRespuestaTareaHecha`;
-  - de la Task 5, `filaCarga` de la fábrica con `salidaHoy: null, salidaHoyPor: null, hechoPorTarea: []`;
+  - de la Task 5, `filaCarga` de la fábrica con `salidaHoy: null, salidaHoyPor: null`;
   - de la Task 7, la firma de `FilaTecnico` (`onSalida`), el reloj, «hasta 18:00» y `lineaJornada` con la salida;
   - ya existentes: `Tooltip`, `TooltipContent`, `TooltipProvider`, `TooltipTrigger` de `@/shared/ui/tooltip`; `useEsMovil`
     de `@/shared/lib/movil`; `simularMovil` de `@/test/movil`.
@@ -2388,7 +2447,7 @@ como la de «Trabajos» en IMEIs, con lo hecho hoy por pieza o tarea (del servid
     - `cabeceraBurbuja(f: FilaCarga, alcance: Alcance): string`;
     - `lineasPie(f: FilaCarga): string[]` y `LINEAS_AUSENTE: string[]`;
     - fuera `textoTramo`, `textoDesglose` y `TOOLTIP_AUSENTE` (solo los usaba el `title`);
-  - `panel/BurbujaFila.tsx`: `PISTA_CLICK` y
+  - `panel/BurbujaFila.tsx`:
     `export function BurbujaFila({ fila, alcance, conPista }: { fila: FilaCarga; alcance: Alcance; conPista: boolean })`;
   - `FilaTecnico` con la misma firma que tras la Task 7.
 
@@ -2400,9 +2459,10 @@ cp C:/Users/dev/Documents/wt/servidor-salida-dia/target/openapi.json C:/Users/de
 cd C:/Users/dev/Documents/wt/web-salida-dia && npm run api:types:offline && grep -n "hechoPorTarea\|CargaTecnicosRespuestaTareaHecha" src/shared/api/schema.d.ts | head && git diff --stat
 ```
 Expected: en `schema.d.ts`, `hechoPorTarea: components["schemas"]["CargaTecnicosRespuestaTareaHecha"][] | null` y el esquema
-con `tarea: string`, `cantidad: number` y `detalle: string | null`. Como la Task 10 iba antes que la 5, lo normal es que
-`git diff --stat` no enseñe nada de esos dos ficheros (ya los trajo la Task 5); si enseña algo, solo pueden ser
-`api/openapi.json` y `src/shared/api/schema.d.ts`.
+con `tarea: string`, `cantidad: number` y `detalle: string | null`, **sin `| null` propio** (si lo lleva, falta el
+`@ArraySchema` de la Task 10: se para y se avisa). `git diff --stat` enseña solo `api/openapi.json` y
+`src/shared/api/schema.d.ts`. En `W/src/modules/taller/test/fabrica.ts`, `filaCarga` lleva además `hechoPorTarea: []` (antes
+de `...parcial`): sin él, `tsc` falla.
 
 - [ ] **Step 2: El tipo en `client.ts`**
 
@@ -2687,7 +2747,7 @@ import type { FilaCarga, TareaHecha } from '@/shared/api/client'
 import { cabeceraBurbuja, lineasPendiente, lineasPie, type Alcance } from '../carga'
 
 /** Pista de la fila pulsable (LOGÍSTICA): pulsarla lleva a sus asignaciones. */
-export const PISTA_CLICK = 'Click: ver sus asignaciones'
+const PISTA_CLICK = 'Click: ver sus asignaciones'
 
 /**
  * Lo de dentro de la burbuja de una fila del panel de carga (1.20.0, spec 2026-12-28-salida-del-dia §8.2, prototipo
@@ -2889,11 +2949,29 @@ src/modules/taller/asignaciones/panel/FilaTecnico.tsx`): el diff solo puede toca
 `useEsMovil`, la línea del `title` (fuera), `filaBase` y `conBurbuja`. Si la Task 7 dejó el nombre, el reloj o el envoltorio
 con otras clases, se quedan las de la Task 7.
 
+**Salir del panel por encima de la burbuja no lo congela.** Lo resuelve `useRatonEncima` (Task 7); aquí va la prueba que lo
+protege, en `PanelCarga.test.tsx`:
+
+```tsx
+  it('pasar por la burbuja al salir no deja el panel congelado', async () => {
+    servirCarga()
+    const { queryClient } = montar()
+    await esperarLista()
+    await userEvent.hover(filaDe('Técnico A'))
+    await screen.findByRole('tooltip')
+    fireEvent.pointerLeave(panel())
+    fireEvent.pointerEnter(document.querySelector('[data-slot="tooltip-content"]')!)
+    servirCarga(SIGUIENTE)
+    await act(() => queryClient.invalidateQueries({ queryKey: CLAVE_CARGA_TECNICOS }))
+    await waitFor(() => expect(nombres()).toEqual(['Técnico C', 'Técnico A', 'Técnico B']))
+  })
+```
+
 - [ ] **Step 9: Comprobar que pasa, compila y no queda `title` en la fila**
 
 Run: `cd W && VITEST_MAX_WORKERS=3 npx vitest run src/modules/taller/asignaciones/carga.test.ts src/modules/taller/asignaciones/panel && npx tsc -p tsconfig.app.json --noEmit && npx eslint src/modules/taller/asignaciones && grep -n "title=" src/modules/taller/asignaciones/panel/FilaTecnico.tsx && grep -rn "textoDesglose\|TOOLTIP_AUSENTE\|textoTramo" src/modules/taller/asignaciones`
 Expected: PASS, sin errores de tipos ni de lint; el primer `grep` saca solo el `title="Salida de hoy"` del reloj y el
-segundo no saca nada (el `textoDesglose` de `imeis/lib/grupoImei.ts` es otro y no se toca).
+segundo no saca nada (el `textoDesglose` de `src/modules/taller/lib/grupoImei.ts` es otro y no se toca).
 
 - [ ] **Step 10: Commit**
 
@@ -3114,6 +3192,10 @@ y, dentro del `for (const { ancho, alto, movil } of ANCHOS)`, después de «pane
 Mirar las capturas de la burbuja contra el prototipo (`htmlBurbuja`): cabecera, las dos secciones con la cantidad en su
 columna, la raya, la flecha hacia la fila. Y a mano, una vez, a 1280 px con la ventana «Salida de …» abierta: al pasar el
 ratón por otra fila, la burbuja sale por encima del panel (`z-[56]` > `z-[55]`) y no tapa la ventana (`z-[60]`).
+- Con una ventana abierta y una burbuja a la vista, Escape no puede cerrar las dos a la vez ni perder lo elegido.
+- Con el panel arrastrado a la izquierda de la pantalla, la burbuja sale a la derecha y puede tapar el reloj mientras el ratón
+  está en la fila: comprobar que al ir hacia el reloj se quita y se puede pulsar.
+- Salir del panel despacio hacia la izquierda, por encima de la burbuja, y esperar al refresco de 30 s: el panel cambia.
 
 - [ ] **Step 3: Prueba de escritorio a 0 px**
 
@@ -3186,7 +3268,9 @@ izquierda de la fila; ya no es el `title` del navegador. En el móvil no hay bur
 
 «Pedidos | Total» cambia lo que cuentan las dos secciones. Los recuentos de «Hecho hoy» salen de los mismos eventos que ya
 lee la carga en puntos de hoy (`CargaPuntos.calcular`, campo `hechoPorTarea` de la fila), sin consultas nuevas; en Pedidos,
-solo los IMEI con cliente. Cada pieza o tarea cuenta 1, dé los puntos que dé. Si la carga en puntos falla, «Hecho hoy» dice
+solo los IMEI con cliente. Cada pieza o tarea cuenta 1, dé los puntos que dé: abrir y cerrar guardados en dos filas son «2
+Abrir y cerrar», y en una sola, 1; una fila con cantidad 2 cuenta 1, como en los puntos; una tapa escrita a mano en un «otro»
+sale en «Otro». Si la carga en puntos falla, «Hecho hoy» dice
 «no se pudo contar ahora» y el panel sigue con la fórmula de antes.
 
 | Línea (en este orden) | Tareas |

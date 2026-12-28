@@ -3,7 +3,7 @@
 - **Fecha:** 28/12/2026. Diseño hablado y aprobado por partes con el responsable de IT.
 - **Versión:** **1.20.0** (reservada el 28/12; el número final lo fija el orden de salida).
 - **Estado:** diseño, prototipo y plan aprobados (28/12). Ampliado el mismo día con la **burbuja nueva de la fila del panel**
-  (§8.2, D9-D12: lo hecho hoy por pieza o tarea, con el Tooltip del ERP), con el prototipo al día en `eadf8ea7`
+  (§8.2, D9-D12: lo hecho hoy por pieza o tarea, con el Tooltip del ERP), con el prototipo al día en `a946bad5`
   (`htmlBurbuja`) y las tareas 10 y 11 del plan.
 - **Parte de:** el panel «Carga de técnicos» de Asignaciones (spec
   [`2026-12-17-carga-por-puntos-design.md`](2026-12-17-carga-por-puntos-design.md) §11) y el horario por técnico (spec
@@ -216,7 +216,7 @@ Ningún ancho fijo nuevo sin su `max-md:`.
 
 ### 8.2 La burbuja nueva de la fila del panel (lo hecho hoy por pieza o tarea)
 
-Aprobada el 28/12 con el responsable de IT; prototipo al día en `eadf8ea7` (`htmlBurbuja`, datos `HECHO` y `PEND`).
+Aprobada el 28/12 con el responsable de IT; prototipo al día en `a946bad5` (`htmlBurbuja`, datos `HECHO` y `PEND`).
 
 **Por qué.** Hoy la burbuja de la fila es el `title` del navegador: «Pendiente: 3 normales — Hecho hoy: 2 normales», la
 jornada, los puntos y «Click: ver sus asignaciones», en una sola caja de texto. «Hecho hoy» cuenta asignaciones cerradas
@@ -257,7 +257,7 @@ El conmutador **«Pedidos | Total»** cambia lo que cuentan las dos secciones: c
   10,5 px, negrita, mayúsculas y más suaves; las líneas con una sangría pequeña.
 - **A la izquierda de la fila** (`side="left"`, a 8 px), con la flecha hacia ella; si no cabe, Radix la coloca donde quepa.
 - Sale a los **400 ms** (como «Trabajos») y no se queda abierta al pasar el ratón por encima (`disableHoverableContent`).
-  Solo se abre con el ratón o con el foco del teclado, no con el foco que devuelve una ventana al cerrarse (el mismo arreglo
+  Solo se abre con el ratón o con el foco del teclado (el teclado, donde la fila es un botón: con LOGÍSTICA), no con el foco que devuelve una ventana al cerrarse (el mismo arreglo
   que `CeldaTrabajos`).
 - Capa **`z-[56]`**: por encima del panel cuando sube a `z-[55]` con una ventana abierta, y por debajo de la ventana «Salida
   de …» (`z-[60]`).
