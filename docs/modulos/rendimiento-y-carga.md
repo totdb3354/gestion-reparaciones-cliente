@@ -160,6 +160,7 @@ una pantalla → verde 2 y arriba 2; cierra → las dos en 2.
   sigue siendo la base del objetivo y el rojo de Estadísticas. Quien no tiene objetivo (apoyo, menos jornadas que la racha *N*) conserva su
   nivel o la mediana. Con la misma carga el porcentaje sale algo más bajo que con el nivel, y se asigna un poco más. La burbuja lo dice.
 - **Inactivos:** salen de todo desde el siguiente cálculo; lo que hicieron sigue en la línea «Taller».
+- **Las horas de hoy** son las de su horario o, si tiene una salida marcada para hoy, las que salen de ella (§2.8).
 - Sin jornada hoy: «—». Las barras saturan al 100 %; la cifra sigue.
 
 ### 2.6 El objetivo del mes
@@ -238,12 +239,107 @@ Un objetivo solo de puntos premia la rapidez: no debe usarse solo, sin mirar la 
 `CargaTecnicos`) y sin puntos. Pasa si falla una consulta o si aún no hay niveles del mes ni mediana (el primer arranque,
 hasta la primera vuelta de la tarea de cada hora). Se apunta un aviso en el log del servidor.
 
+### 2.8 Salida del día («Sale hoy a las…», 1.20.0)
+
+RENDIMIENTO y ADMIN pueden decir, desde el reloj de la fila del panel, que un técnico sale hoy (o cada día hasta una fecha) a
+otra hora: se queda más o se va antes. Spec:
+[2026-12-28-salida-del-dia-design.md](../superpowers/specs/2026-12-28-salida-del-dia-design.md); el porqué, en la
+[decisión del 28/12](../decisiones/2026-12-28-salida-del-dia.md).
+
+> horas de hoy = salida marcada − entrada de su horario, menos 30 min de comida si pasa de 6 h
+
+```mermaid
+flowchart LR
+  H["Horario del técnico:<br/>entrada y salida de hoy"] --> V{"¿Salida marcada hoy?"}
+  S[("Salida_dia")] --> V
+  V -->|no| HN["Horas de su horario"]
+  V -->|sí| A{"¿Hoy no viene?"}
+  A -->|sí| HN
+  A -->|no| E{"¿Es posterior<br/>a su entrada de hoy?"}
+  E -->|no| HN
+  E -->|sí| HS["Horas = salida − entrada<br/>(− 30 min si pasa de 6 h)"]
+  HN --> C["100 % de hoy = objetivo × horas ÷ 8"]
+  HS --> C
+  C --> P["Barras y % del panel de carga"]
+```
+
+Ejemplo: entra a las 8:30, su salida normal es a las 14:30 y su objetivo son 18 puntos. Con su horario son 6 h y su 100 % de hoy
+son 13,5 puntos; con «sale a las 18:00», 9 h y 20,25 puntos.
+
+**Solo cambia el panel de hoy.** Es una ayuda para repartir a ojo, no otra medida: las jornadas, el nivel, la racha, el objetivo
+del mes, las Estadísticas, la calibración, la igualación y el reparto automático de glass siguen leyendo el horario. Guardar no
+rehace ningún mes. Por eso:
+
+- lo que cierre más de 15 min después de su salida **normal** sigue siendo hora extra (§2.5), aunque tenga la salida marcada:
+  cuenta en la verde y en lo que genera el taller, no en su nivel;
+- si se va antes, ese día sigue valiendo en su nivel las horas de su horario. Un día entero que no viene se marca en §4.
+
+**Reglas al marcar** (`Salidas`, lógica pura; la ventana las repite solo para el resumen de antes de guardar):
+
+- **Hora:** en cuartos de hora, de 6:00 a 21:00. El desplegable ofrece solo en punto y y media, desde la primera que deja al menos
+  30 min tras la entrada, más su salida normal si no cae en ellas (entra a las 8:15 → 9:00, 9:30…, con 14:15 en su sitio).
+- **Días:** solo hoy, o desde hoy hasta una fecha (como mucho, hoy + 31 días). Entran sus días laborables: de lunes a viernes, sin
+  festivos, con franja en su horario de esa fecha y sin la marca de que no viene.
+- **Su salida normal no se guarda:** marcarla borra la fila de ese día, si la había.
+- **Una salida que no es posterior a la entrada** de un día no se marca. Ese día vuelve en `saltados` y, si ya tenía otra salida
+  marcada, la conserva.
+- **Todo el `PUT` es una transacción:** las salidas y su línea del Log se guardan juntas o no se guarda nada. Si no cambia nada, no
+  hay Log.
+
+**Al leerla:** si hoy está marcado como que no viene, gana «Ausente»; si le cambiaron el horario y la salida ya no es posterior a su
+entrada, se ignora. En los dos casos la fila sigue guardada y vuelve a valer si se deshace el cambio. Si falla la consulta, el
+panel sale con el horario de cada uno y queda un aviso en el log del servidor.
+
+### 2.9 La burbuja de la fila (1.20.0)
+
+Al pasar el ratón por una fila del panel sale, a su izquierda, el Tooltip del ERP (como el de «Trabajos» en IMEIs) en lugar del
+`title` del navegador. De arriba abajo:
+
+- **Cabecera:** el nombre y el alcance del panel con sus dos %: «Total 65 % · 37 % hecho» o «Pedidos …».
+- **Hecho hoy:** lo que ha guardado hoy, una línea por pieza o tarea: «3 Batería», «4 Chasis», «1 Otro · altavoz». Sin nada, «nada
+  todavía».
+- **Pendiente:** sus asignaciones abiertas por tipo: «2 normales», «1 en espera de pieza». Sin nada, «nada asignado».
+- **La jornada de hoy**, si tiene horario propio o salida marcada («9 h (sale a las 18:00, marcado por …)»), y los puntos, solo con
+  RENDIMIENTO.
+- **«Click: ver sus asignaciones»**, si la fila se pulsa (LOGÍSTICA).
+
+Quien hoy no viene o no trabaja lleva la burbuja sin las dos secciones. «Pedidos | Total» cambia lo que cuentan las dos.
+
+**De dónde sale «Hecho hoy».** De los mismos eventos que los puntos de hoy (`CargaPuntos.calcular`, campo `hechoPorTarea` de la
+fila), en la misma pasada y sin consultas nuevas. En «Pedidos», solo los IMEI con cliente. Antes contaba asignaciones cerradas,
+que a quien reparte no le dicen qué se ha hecho.
+
+**Cada evento cuenta 1**, dé los puntos que dé:
+
+- abrir y cerrar guardados en dos filas son «2 Abrir y cerrar»; en una sola fila, 1;
+- una fila con cantidad 2 cuenta 1, como en los puntos;
+- lo que da 0 puntos (abrir y cerrar junto a otro trabajo, la tapa con un chasis) también cuenta: el trabajo está hecho;
+- lo que no es un evento no sale ni aquí ni en los puntos: un trabajo sin piezas, una fila que solo anota una pantalla rota, un
+  IMEI no válido o la misma batería, chasis, pantalla, glass o marco repetida en el mismo teléfono y día.
+
+| Línea (siempre en este orden) | Tareas de `estadisticas/Tarea` |
+|---|---|
+| Batería · Chasis · Pantalla · Puerto de carga · Cámara · Face ID · Digitalizador · Tapa · Glass · Marco | la suya |
+| Pulido | `PULIDO`, `PULIR` |
+| Láser | `LASER` |
+| Abrir y cerrar | `ABRIR`, `CERRAR`, `ABRIR_CERRAR` |
+| Otro | `OTRO`, `SIN_COMENTARIO`, `OTRO_REFURBISH` |
+
+El orden es fijo para que las líneas no bailen entre refrescos. «Otro» lleva detrás los detalles que el ERP reconoce, por orden
+alfabético («3 Otro · altavoz, lavado/limpieza»), nunca el texto libre. Una tapa escrita a mano en un «otro» sale en «Otro», no en
+«Tapa».
+
+**Si la carga en puntos falla** (§2.7), `hechoPorTarea` va a `null` y «Hecho hoy» dice «no se pudo contar ahora»; «Pendiente» sale
+igual, porque viene de las asignaciones.
+
 ## 3. Quién ve qué
 
 | | TECNICO | LOGISTICA | RENDIMIENTO / ADMIN |
 |---|:-:|:-:|:-:|
 | Panel de carga (porcentajes) | | ✓ | ✓ (aunque no tenga LOGISTICA) |
 | Puntos en el panel (hecho / 100 %, objetivo del día) | | | ✓ |
+| La etiqueta «hasta 18:00» y la burbuja de la fila, sin los puntos (§2.8 y §2.9) | | ✓ | ✓ |
+| El reloj de la fila: marcar y quitar la salida del día (§2.8) | | | ✓ |
 | Estadísticas › Carga por puntos (y editar tablas y pesos) | | | ✓ |
 | Gestión › Usuarios: la lista y el reloj ⏱ (horario y días que no viene) | | | ✓ |
 | Gestión › Usuarios: roles, grupo, altas, activar, borrar, contraseñas | | | solo ADMIN |
@@ -513,6 +609,7 @@ flowchart TD
 | `Objetivo_mes` | Por mes y técnico: grupo, puntos y jornadas **del año**, nivel, si usa la mediana, `MEDIA_GRUPO` (media de rachas), `MEJOR_GRUPO` (racha del mejor), objetivo y, desde la 1.18.4, las columnas nuevas (anulables, migración aditiva): `RACHA`, `RACHA_DESDE`, `RACHA_HASTA`, `RACHA_DIAS`, `SEMANA`, `SEMANA_DESDE` (lunes), `SEMANA_DIAS`, `REFERENCIA`, `ID_TEC_MEJOR`, `REGLA` (`'RACHA'` en lo calculado con la regla nueva) y los valores con que se calculó el mes (`P_PESO_MEDIA`, `P_PESO_REF`, `P_RACHA`, `P_MIN_EQUIPO`): catorce columnas nuevas en total. Los meses ya guardados no se tocan |
 | `Igualacion_glass` | Por mes: R, G, días de cada tipo y factor (nulo con pocos días) |
 | `Ausencia` | Técnico y fecha (clave), quién la marcó y cuándo; índice por fecha |
+| `Salida_dia` (1.20.0) | Técnico y fecha (clave), `SALIDA`, quién la marcó y cuándo; índice por fecha. Volver a marcar un día sustituye su fila. Las de días pasados se quedan como historial: nadie las lee |
 | `Parametro` | Las cuatro `OBJ_*` |
 | `Tecnico_papel_antes`, `Dificultad_puntos_antes` | Las copias de la vuelta atrás (se renombran a `*_devuelto` al volver) |
 
@@ -535,11 +632,18 @@ en producción tardó menos de un segundo y el corte fue de unos 20 s. Vuelta at
 el servidor nuevo parado: borra las filas del mes en curso (la versión anterior las rehace con su regla) y devuelve
 `OBJ_PESO_MEJOR` a 20; las columnas se quedan (la versión anterior no las lee). Ensayada en preprod.
 
+**Salida del día** (1.20.0; `sql/migracion-salida-dia.sql`, aditiva y repetible): crea `Salida_dia`, vacía. Va **antes** del
+servidor nuevo; sin la tabla, el panel sale con el horario de cada uno y un aviso en el log, y la ventana del reloj da error.
+Vuelta atrás: la versión anterior del servidor y de la web. La tabla puede quedarse (la versión anterior no la lee) o borrarse
+después con `DROP TABLE Salida_dia`; al borrarla se pierden las salidas marcadas.
+
 ## 8. La API
 
 | Método y ruta | Quién | Qué |
 |---|---|---|
-| `GET /api/reparaciones/carga-tecnicos` | LOGISTICA, RENDIMIENTO | Los % (ya en puntos) y el desglose de siempre. Con RENDIMIENTO, además `puntosHecho`, `puntosPendiente`, `puntosCien`, `objetivoDia` y `usaMediana` (nulos para los demás y para el ausente). `ausente` para todos |
+| `GET /api/reparaciones/carga-tecnicos` | LOGISTICA, RENDIMIENTO | Los % (ya en puntos) y el desglose de siempre. Con RENDIMIENTO, además `puntosHecho`, `puntosPendiente`, `puntosCien`, `objetivoDia` y `usaMediana` (nulos para los demás y para el ausente). Para todos: `ausente` y, desde la 1.20.0, `salidaHoy` y `salidaHoyPor` (la salida marcada que vale hoy y quién la marcó, o nulos; `horasHoy` ya va con ella) y `hechoPorTarea` (lista de `{tarea, cantidad, detalle}`; vacía si hoy no ha guardado nada, nula si no se pudo contar) |
+| `GET /api/tecnicos/{idTec}/salidas` | ADMIN, RENDIMIENTO | Lo que pinta la ventana del reloj: `hoy`, `entradaHoy` y `salidaNormalHoy` (nulas si hoy no tiene franja), `dias` (sus días laborables hasta hoy + 31) y `marcadas` (de hoy en adelante). 404 si el técnico no existe o no está activo |
+| `PUT /api/tecnicos/{idTec}/salidas` | ADMIN, RENDIMIENTO | `{salida, hasta}` para marcar (sin `hasta`, solo hoy) o `{quitar: [fechas]}`; las dos cosas a la vez o ninguna, 422. Responde lo mismo que el GET, con `saltados`. 404 o 422 sin escribir nada. Log `SALIDA_DIA`. Sin `Idempotency-Key`: repetirlo deja lo mismo |
 | `GET /api/rendimiento/tecnicos` | RENDIMIENTO | Pestaña Técnicos: línea «Taller», lo que genera el taller, la tabla del equipo (con racha y mejor semana) con su fila «Media del equipo», la cabecera del equipo (media de rachas, el mejor, referencia), el apoyo y `parametros` (los valores del mes, o nulo) |
 | `GET` / `PUT /api/rendimiento/puntos-fila` | RENDIMIENTO | Tabla, reglas y registro de cambios (el registro trae también `EDITAR_PUNTOS`, los cambios hechos desde «Datos y método» de la 1.15.0). El PUT lleva `[{clave, puntos}]`; `puntos: null` quita lo puesto a mano. 204 o 422 |
 | `GET` / `PUT /api/rendimiento/estimacion` | RENDIMIENTO | Lo mismo con la estimación (`clave` = el tipo) |
@@ -562,8 +666,12 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
 
 - **Panel de carga** (`src/modules/taller/asignaciones/panel/`): sin RENDIMIENTO, igual que antes. Con RENDIMIENTO, bajo el
   «✓ %» verde, en gris pequeño, «10,8 / 17,5» (hecho / su 100 % de hoy), y la columna de cifras pasa de 58 a 96 px. La burbuja
-  añade lo hecho y lo pendiente en puntos, su 100 % y de dónde sale (su objetivo del mes, su media del año o la mediana del taller) y el objetivo del día.
+  de la fila (§2.9) añade lo hecho y lo pendiente en puntos y su 100 %, con de dónde sale (su objetivo de hoy, su nivel o la mediana del taller).
   Quien no viene hoy va abajo, bajo «No vienen hoy», atenuado, con «Ausente».
+- **Salida del día** (§2.8): con RENDIMIENTO o ADMIN, un reloj a la derecha de cada fila (azul si hoy hay salida marcada; no sale
+  en quien hoy no viene o no trabaja) abre la ventana «Salida de …»: la hora, «Solo hoy» o «Hasta el…», el resumen de lo que se
+  marcará y la lista de días marcados, para quitarlos uno a uno o todos. Al guardar, la barra se recalcula en el momento, aunque el
+  ratón siga encima del panel. Bajo el nombre sale «hasta 18:00», para todos los que ven el panel.
 - **Estadísticas › Carga por puntos** (`src/modules/estadisticas/rendimiento/`, ruta `/estadisticas/rendimiento`, solo
   RENDIMIENTO; la de la 1.15.0 es «Rendimiento», solo ADMIN, en `/estadisticas`). La página se titula «Carga por puntos» como
   el menú. Tres pestañas:
@@ -587,7 +695,8 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
   semana frente a las 40 h del taller) y «No viene hoy» o «No viene 22/12 – 05/01». La ventana del reloj tiene dos hojas:
   «⏱ Horario» y «📅 Días que no viene» (calendario mensual con los días marcados, los bloqueados rayados, la hora de la primera
   línea en los días con trabajo y la lista de días marcados).
-- **En el móvil:** el panel va abajo a todo el ancho y sin la cifra en puntos; en Rendimiento las pestañas son un desplegable,
+- **En el móvil:** el panel va abajo a todo el ancho y sin la cifra en puntos ni la burbuja de la fila; el reloj de la fila se toca
+  en 44 px y su ventana ocupa toda la pantalla; en Rendimiento las pestañas son un desplegable,
   las tablas se desplazan dentro de su marco con la columna del técnico fija y la calculadora va debajo de las reglas; la
   ventana del reloj ocupa toda la pantalla y el calendario se adapta al ancho; el tooltip del horario se abre al tocar.
 
@@ -596,6 +705,9 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
 | Síntoma | Qué mirar |
 |---|---|
 | El panel no enseña puntos a quien debería | Que tenga RENDIMIENTO (y haya vuelto a entrar tras el cambio de roles). Si nadie los ve: el log del servidor («La carga en puntos falló; se usa la de antes») y si `Objetivo_mes` tiene filas del mes |
+| Una salida marcada no cambia la barra | Que hoy no esté como «Ausente» y que la salida sea posterior a la entrada de su horario de hoy. Si no se nota en nadie: el log del servidor («AusenciaDAO.salidasEl() falló…») y que exista `Salida_dia` |
+| El 100 % de alguien es otro solo hoy | La etiqueta «hasta …» bajo su nombre; quién la marcó, en la burbuja y en el Log `SALIDA_DIA` |
+| «Hecho hoy» dice «no se pudo contar ahora» | Falló la carga en puntos (§2.7): el log del servidor, «La carga en puntos falló; se usa la de antes» |
 | Al principio de mes no hay niveles nuevos | El Log: `IGUALACION_GLASS` y la fecha de `Objetivo_mes`. La tarea lo reintenta cada hora |
 | El 100 % de un técnico parece alto o bajo | Sus jornadas en la vista (pocas jornadas dan un nivel extremo que se ajusta solo), su horario, sus días que no viene y si usa la mediana |
 | Glass, marco o láser cambiaron de valor | El `IGUALACION_GLASS` del mes en el Log: R, G, el factor y los días |
@@ -617,6 +729,8 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
   `administracion/{AusenciaControllerTest,AusenciasTest,PapelEstadisticaTest,UsuariosRendimientoTest,HorarioControllerTest}`,
   `dao/AusenciaDAOTest` y el contrato (`OpenApiContractTest`). Toda `@SpringBootTest` lleva `@MockBean AusenciaDAO`: sin él se
   queda 30 s buscando la base.
+- **Servidor, salida del día (1.20.0):** `administracion/{SalidasTest,SalidaDiaControllerTest}` y `dao/SalidasDAOTest`; las horas de
+  hoy y los campos nuevos de la fila, en `CargaTecnicosControllerTest`.
 - **Web:** `modules/estadisticas/rendimiento/*.test.tsx`, `modules/gestion/usuarios/{DiasNoViene,HorarioDialog,UsuariosPage,
   columnas,ausencias}.test.*`, `modules/taller/asignaciones/{carga.test.ts,panel/*.test.tsx}`, `shared/session/roles.test.ts`
   y el menú (`app/shell/*.test.ts*`).
@@ -643,7 +757,9 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
   datos reales.
 - Solo se quita sola la marca del día de hoy; la de un día pasado se quita a mano.
 - Un ausente sigue pudiendo recibir asignaciones a mano.
-- Medios días que no viene y el motivo: fuera de alcance.
+- Medios días que no viene y el motivo: fuera de alcance. Irse antes se puede marcar con la salida del día (§2.8),
+  pero solo cambia el panel de hoy: en su nivel el día sigue contando entero.
+- La salida del día no cambia la **entrada** ni marca días sueltos del futuro: siempre va desde hoy.
 - Las revisiones de NSYS (0,2) y la pantalla rota por el propio técnico no puntúan todavía.
 - La calibración mide proporciones con la batería, no personas: la velocidad de cada técnico se calcula, pero no se enseña.
 - «Otro» tiene un solo valor: con los datos de hoy no se distinguen altavoz, botonera, vibrador…

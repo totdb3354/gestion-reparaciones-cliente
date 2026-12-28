@@ -159,7 +159,8 @@ primero, usa el horario del taller.
   con la misma franja; si no, «Horario propio · N h».
 - **Para qué sirve:** el % del panel de carga de Asignaciones va sobre las horas de hoy de cada técnico, y el reparto
   automático de glass sobre sus horas semanales (ver [taller-asignaciones.md](taller-asignaciones.md)). Las estadísticas
-  (1.15.0) sacan de aquí las jornadas y las horas extra de cada uno ([estadisticas.md](estadisticas.md)).
+  (1.15.0) sacan de aquí las jornadas y las horas extra de cada uno ([estadisticas.md](estadisticas.md)). Para cambiar solo la
+  salida de hoy en el panel, sin tocar el horario: la salida del día, 1.20.0 ([rendimiento-y-carga.md](rendimiento-y-carga.md) §2.8).
 
 ```mermaid
 flowchart LR

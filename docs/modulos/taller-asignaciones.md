@@ -145,7 +145,9 @@ El panel de carga mide el trabajo abierto de cada técnico como fracción de una
 
 Las horas salen de su horario (Gestión › Usuarios, ver [usuarios-y-roles.md](usuarios-y-roles.md)); sin horario propio, del
 taller, y entonces el % es el de siempre. Quien hoy no tiene franja sale como **«no trabaja hoy»**; quien tiene horario
-propio lleva en el tooltip la línea de su jornada de hoy.
+propio lleva en la burbuja de la fila la línea de su jornada de hoy. Desde la 1.20.0, RENDIMIENTO y ADMIN pueden marcar otra salida
+para hoy («Sale hoy a las…») y el panel usa esas horas; la glass automática, no
+([rendimiento-y-carga.md](rendimiento-y-carga.md) §2.8 y §2.9).
 
 La **glass automática** elige al técnico con menos `carga de 9 h × 40 / sus horas semanales`. Con el horario del taller (40 h)
 elige igual que antes; uno con 0 h a la semana no entra.
