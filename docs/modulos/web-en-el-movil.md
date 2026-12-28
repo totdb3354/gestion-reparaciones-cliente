@@ -78,7 +78,8 @@ o el gesto de atrás vuelven a la lista.
 
 - Menú: `src/app/shell/MenuMovil.tsx` (y `GrupoLateral` en `SubNav.tsx`).
 - Ventanas: `src/shared/ui/dialog.tsx` (la ✕ fija arriba a la derecha: `max-md:fixed`, de 44 px desde la
-  1.20.1; sin animación de zoom en el móvil). El título de una ventana nueva deja hueco a la derecha para ella (`max-md:pr-12`).
+  1.20.1; al abrir queda un zoom de 200 ms, que
+  `max-md:zoom-in-100` no llega a anular). El título de una ventana nueva deja hueco a la derecha para ella (`max-md:pr-12`).
   Tres ventanas llevan la suya: `FormularioReparacion`, `DialogoDescripcionSolicitud` y `CambiarPasswordDialog`. `DialogContent`
   es una rejilla y ahí un `sticky` solo se pega dentro de su fila: para fijar una cabecera, `max-md:flex max-md:flex-col`.
 - Frontera en JavaScript: `src/shared/lib/movil.ts` (`esMovil()` y, desde la 1.9.0, el hook `useEsMovil()`, que vuelve a
@@ -135,6 +136,9 @@ o el gesto de atrás vuelven a la lista.
 - El móvil girado (844×390) pasa de los 768 px y ve el escritorio: «Cambiar contraseña» sale cortada y la ✕ del formulario se
   va de la pantalla.
 - Quedan tres `<select>` nativos en hojas del móvil: «Periodo» y «Ordenar el SKU» en Pedidos y «Ordenar por» en Stock. Miden 44 px.
+- Tres ventanas se salen de lado a 390 px desde antes de la 1.20.1: «Nuevo pedido» y «Editar pedido» (componentes) y «Piezas que vende».
+- Los campos de la entrada y del cambio obligatorio de contraseña siguen a 13 px: el iPhone hace zoom al enfocarlos.
+- A 320 px de ancho, la ✕ roza 2 px en tres ventanas; a 360 px, en ninguna.
 - Panel de notificaciones con pestañas de alto fijo: mirarlo apaisado.
 - Con un móvil en preproducción: ventana con el panel de carga abierto y minimizado; notificaciones apaisado; rastro del IMEI y
   aviso breve; `FormularioReparacion` desplazado; barra superior con «NSYS sin datos».
