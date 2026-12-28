@@ -688,8 +688,8 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
   veía al elegir, aunque otra persona cambie algo con la ventana abierta: en «Solo hoy», sin elegir una hora no hay nada que guardar
   («Sin cambios», apagado), y al quitar cualquier día vuelve a «Solo hoy», también si falla. «Quitar todos» quita los días que
   enseñaba la confirmación. Al guardar sale el aviso de siempre; lo quitado se dice dentro de la ventana, junto a «Días marcados»,
-  porque con ella abierta un clic en el aviso pasaría a lo que hay debajo. Desde 8 fechas, los textos las resumen («23 días, del
-  28/12 al 28/01»). Mientras guarda no se cierra. Si hoy no se puede marcar, lo dice. Mientras está abierta, el panel
+  porque con ella abierta un clic en el aviso pasaría a lo que hay debajo. Desde 8 fechas, los textos las resumen («23 días
+  laborables, del 28/12 al 28/01»). Mientras guarda no se cierra. Si hoy no se puede marcar, lo dice. Mientras está abierta, el panel
   se queda en su capa normal, detrás del fondo oscuro (con otras ventanas sube por encima); al abrirla, el foco va a la ventana; al cerrarla, vuelve al reloj pulsado (al campo de la otra ventana, si había una abierta), o al
   botón de minimizar si ya no está. Tras guardar o quitar, el panel no se congela
   con el ratón encima hasta pintar la primera carga pedida después: la barra nueva sale en el momento. Bajo el nombre
@@ -731,7 +731,7 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
 | El 100 % de alguien es otro solo hoy | La etiqueta «hasta …» bajo su nombre; quién la marcó, en la burbuja y en el Log `SALIDA_DIA` |
 | La ventana dice «Hoy no se puede marcar: …» | Tiene franja hoy, pero es festivo, sábado o domingo, o está marcado como que no viene (§4). «Hasta el…» sirve para los días siguientes |
 | La ventana dice «Ese técnico ya no está activo.» | Es un 404: lo han dado de baja o borrado con el panel abierto. Sale al abrirla, al guardar o al quitar |
-| Al guardar «Solo hoy» sale «Hasta» tiene que ser de hoy a 31 días | La ventana estaba abierta desde antes de medianoche: empieza de cero con el día nuevo; volver a elegir |
+| Al guardar «Solo hoy» sale «Ya es otro día: vuelve a elegir la hora.» | La ventana estaba abierta desde antes de medianoche: empieza de cero con el día nuevo; volver a elegir |
 | «Hecho hoy» dice «no se pudo contar ahora» | Falló la carga en puntos (§2.7): el log del servidor, «La carga en puntos falló; se usa la de antes». Si les pasa a todos y no hay aviso en el log, el servidor es anterior a la 1.20.0 y no manda el campo |
 | Al principio de mes no hay niveles nuevos | El Log: `IGUALACION_GLASS` y la fecha de `Objetivo_mes`. La tarea lo reintenta cada hora |
 | El 100 % de un técnico parece alto o bajo | Sus jornadas en la vista (pocas jornadas dan un nivel extremo que se ajusta solo), su horario, sus días que no viene y si usa la mediana |

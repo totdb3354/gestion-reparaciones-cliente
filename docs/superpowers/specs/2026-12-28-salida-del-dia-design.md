@@ -189,14 +189,16 @@ Diálogo del ERP (`Dialog`, como `HorarioDialog`), título «Salida de {nombre}�
   próximo que tenga. Sin ningún día después de hoy, «Hasta el…» está apagado.
 - **Resumen** bajo los controles, antes de guardar: «Se marcarán 3 días hasta las 13:00: 28/12, 29/12, 31/12.» y, si hay,
   «Vuelve a su salida normal: 04/01.» y «No se marca el 30/12: entra a las 15:00.». Si no hay nada que hacer, «No cambia nada.»
-  Desde 8 fechas no se nombran una a una, ni aquí ni en el aviso, la confirmación o lo quitado: «Se marcarán 23 días, del 28/12
-  al 28/01, hasta las 18:00.»
+  Desde 8 fechas no se nombran una a una, ni aquí ni en el aviso, la confirmación o lo quitado: «Se marcarán 23 días
+  laborables, del 28/12 al 28/01, hasta las 18:00.» («laborables» solo en lo que se marca o se salta; lo ya marcado puede
+  haber pasado a festivo).
 - **Días marcados** (de hoy en adelante): lista con «mar 29/12 · hasta 18:00 · {quién}» (el de hoy dice «hoy») y una ✕ («Quitar
   el 29/12») en cada uno; debajo, **Quitar todos** con confirmación (`ConfirmDialog`, «¿Quitar todos los días marcados?»):
   se quitan los días que enseñaba al abrirse, aunque mientras cambie la lista. Sin días: «No tiene días marcados.»
 - **Guardar** (primario) y **Cancelar**. Guardar con la salida normal y «Solo hoy» quita la de hoy si la había. Si no hay nada
   que guardar, el botón dice «Sin cambios» y está apagado. Se manda siempre con fecha: con «Solo hoy», `hasta` es el `hoy` del
-  `GET`. Así, si en el servidor ya es otro día, responde 422 en vez de marcar un día que no se ha visto.
+  `GET`. Así, si en el servidor ya es otro día, responde 422 en vez de marcar un día que no se ha visto,
+  y la ventana dice «Ya es otro día: vuelve a elegir la hora.» (si el día nuevo no tiene horario, «No se pudo guardar la salida.»).
 - **«Guardar» solo manda lo que se ha elegido o se veía al elegir,** aunque los datos cambien con la ventana abierta (otra persona
   marca o quita):
   - en «Solo hoy», sin elegir una hora no hay cambios, tampoco para quitar una marca de hoy que ya no vale (sale en la lista, con
