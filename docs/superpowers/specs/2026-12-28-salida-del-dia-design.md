@@ -2,9 +2,10 @@
 
 - **Fecha:** 28/12/2026. Diseño hablado y aprobado por partes con el responsable de IT.
 - **Versión:** **1.20.0** (reservada el 28/12; el número final lo fija el orden de salida).
-- **Estado:** diseño, prototipo y plan aprobados (28/12). Ampliado el mismo día con la **burbuja nueva de la fila del panel**
-  (§8.2, D9-D12: lo hecho hoy por pieza o tarea, con el Tooltip del ERP), con el prototipo al día en `a946bad5`
-  (`htmlBurbuja`) y las tareas 10 y 11 del plan.
+- **Estado:** programado en las ramas `dev_salida_dia` del servidor y de la web, pendiente de preprod (falta por subir la
+  parte web de la burbuja, §8.2). Diseño, prototipo y plan aprobados el 28/12, ampliados el mismo día con la **burbuja nueva
+  de la fila del panel** (§8.2, D9-D12: lo hecho hoy por pieza o tarea, con el Tooltip del ERP), con el prototipo al día en
+  `a946bad5` (`htmlBurbuja`) y las tareas 10 y 11 del plan.
 - **Parte de:** el panel «Carga de técnicos» de Asignaciones (spec
   [`2026-12-17-carga-por-puntos-design.md`](2026-12-17-carga-por-puntos-design.md) §11) y el horario por técnico (spec
   [`2026-12-15-horario-por-tecnico-design.md`](2026-12-15-horario-por-tecnico-design.md)). Es lo contrario de los días que no
@@ -64,10 +65,10 @@ CREATE TABLE IF NOT EXISTS Salida_dia (
 
 ## 4. Las horas de hoy en el panel
 
-- `CargaAsignacionesService.Estado` lleva también las salidas de hoy (`Map<Integer, LocalTime>`), leídas en `cargar()` como
-  los ausentes. Si la consulta falla, se sigue **sin salidas** (todos con su horario) y queda un `warn` en el log, como con
-  los días que no viene.
-- En `ReparacionController.getCargaTecnicos`, las horas de hoy de un técnico son:
+- `CargaAsignacionesService.Estado` lleva también las salidas de hoy (`Map<Integer, Salidas.Marca>`: la hora y quién la
+  marcó), leídas en `cargar()` con `AusenciaDAO.salidasEl`, como los ausentes. Si la consulta falla, se sigue **sin
+  salidas** (todos con su horario) y queda un `warn` en el log, como con los días que no viene.
+- En `ReparacionController.getCargaTecnicos`, las horas de hoy de un técnico (`Estado.horasHoy`) son:
   - con salida marcada hoy y franja en su horario de hoy: `Horario.horas(new Franja(entrada de hoy, salida marcada))`;
   - si no: `horario.horasDe(dia)`, como ahora.
 - Esas horas entran en todo lo que el panel calcula con las horas de hoy: los % de «Pedidos» y «Total»
@@ -95,7 +96,7 @@ Ejemplo (técnico que entra a las 8:30, objetivo 18 puntos):
 
 - `salidaHoy` (`"18:00"` o `null`): la salida marcada que vale hoy (no se manda si se ignora por ausente o por no cuadrar con
   la entrada).
-- `salidaHoyPor` (nombre de quien la marcó, o `null`).
+- `salidaHoyPor` (nombre de quien la marcó; `null` sin salida o si esa persona ya no existe).
 
 `horasHoy` ya viaja y pasa a ser las horas con la salida marcada. Detrás de estos dos va un tercero, `hechoPorTarea`, para la
 burbuja nueva de la fila (§8.2.3).
@@ -115,8 +116,9 @@ Nueva `SalidaDiaController` en `/api/tecnicos/{idTec}/salidas`, `@PreAuthorize("
     { "fecha": "2026-12-28", "entrada": "08:30", "salidaNormal": "14:30" }
   ],
   "marcadas": [                    // de hoy en adelante, por fecha
-    { "fecha": "2026-12-28", "salida": "18:00", "por": "Nombre" }
-  ]
+    { "fecha": "2026-12-28", "salida": "18:00", "por": "Nombre" }   // por: null si esa persona ya no existe
+  ],
+  "saltados": []                   // vacío salvo en la respuesta de un PUT que marca
 }
 ```
 
@@ -124,24 +126,28 @@ Un día es laborable para él si es de lunes a viernes, no festivo (`CalendarioL
 fecha y no está marcado como que no viene.
 
 **`PUT`** con `{ "salida": "18:00", "hasta": "2027-01-04" }` para marcar, o `{ "quitar": ["2026-12-29"] }` para quitar (un
-día, varios o todos los marcados). Devuelve lo mismo que el `GET` más `saltados`: los días laborables del rango que no se marcaron
-porque la salida no es posterior a su entrada (`{ "fecha": "2026-12-30", "entrada": "15:00" }`). Los no laborables no se
-listan: simplemente no entran.
+día, varios o todos los marcados). Responde lo mismo que el `GET`; al marcar, `saltados` trae los días laborables del rango
+que no se marcaron porque la salida no es posterior a su entrada (`{ "fecha": "2026-12-30", "entrada": "15:00" }`). Los no
+laborables no se listan: simplemente no entran.
 
 Al marcar, para cada día laborable de hoy a `hasta`:
 - si `salida` es su salida normal de ese día → se borra la fila si la había (no se guarda «lo normal»);
 - si `salida` no es posterior a la entrada de ese día → no se marca, va a `saltados`;
 - si no → se inserta o se sustituye.
 
-Validación (422 con mensaje en castellano, sin escribir nada):
-- `idTec` de un técnico activo (404 si no existe);
-- `salida` en cuartos de hora (los mismos pasos que la ventana del horario), entre 06:00 y 21:00; el combo solo ofrece en
-  punto y y media, más su salida normal;
-- `hasta` entre hoy y hoy + 31 días; sin `hasta`, solo hoy;
-- `quitar`: fechas de hoy en adelante;
-- un cuerpo con `salida` y `quitar` a la vez, o sin ninguno, es 422.
+Validación (sin escribir nada; todo es 422 menos lo primero):
+- `idTec` de un técnico activo; si no, **404** «No existe ese técnico o no está activo.» (también en el `GET`);
+- `salida` en cuartos de hora (los mismos pasos que la ventana del horario), de 06:00 a 21:00, las dos incluidas: «La salida va
+  en cuartos de hora, de 6:00 a 21:00.»; el combo solo ofrece en punto y y media, más su salida normal y la ya marcada hoy;
+- `hasta` entre hoy y hoy + 31 días: `«Hasta» tiene que ser de hoy a 31 días.`; sin `hasta`, solo hoy;
+- `quitar`: fechas de hoy en adelante («Solo se pueden quitar días de hoy en adelante.») y ninguna vacía («Falta una fecha.»).
+  Un día sin marca se ignora;
+- `salida` y `quitar` a la vez: «O una salida o días a quitar, no las dos cosas.»; ninguno de los dos, o `quitar` sin días:
+  «Falta la salida o los días a quitar.».
 
-Todo el `PUT` va en una transacción. Deja una línea en el Log, tipo `SALIDA_DIA`, con el texto de lo cambiado, por ejemplo
+Todo el `PUT` va en una transacción, con su línea del Log, en READ COMMITTED: lee antes de escribir y, con el aislamiento por
+defecto, MariaDB daría el error 1020 si otra persona cambia la misma fila a la vez. Deja una línea en el Log,
+tipo `SALIDA_DIA`, con el texto de lo cambiado, por ejemplo
 «Salida de Técnico 2: 18:00 el 28/12, 29/12, 30/12 (3 días)» o «Salida de Técnico 2: quitada el 29/12». Si no cambia nada, no
 escribe Log.
 
@@ -155,7 +161,8 @@ la segunda vez no cambia nada ni escribe Log.
 - Con **RENDIMIENTO o ADMIN**: un botón de reloj (icono `Clock` de lucide, 24 × 24, `aria-label="Salida de hoy de {nombre}"`) a
   la derecha de la fila, **fuera** del botón de la fila (no se anidan botones): pulsar la fila sigue abriendo sus
   asignaciones; el reloj abre la ventana. Si tiene salida marcada hoy, el reloj va en el azul de los botones activos.
-- No sale el reloj si hoy no viene (fila «Ausente») ni si hoy no tiene horario (`sinJornada`).
+- No sale el reloj si hoy no viene (fila «Ausente») ni si hoy no tiene horario (`sinJornada`): queda su hueco vacío, para que
+  las columnas cuadren.
 - Con salida marcada hoy, bajo el nombre, en pequeño: **«hasta 18:00»** (o «hasta 12:30»), visible para todo el que ve el
   panel.
 - La burbuja de la fila cambia la línea de la jornada: «Jornada de hoy: 9 h (sale a las 18:00, marcado por {nombre})». Sin
@@ -167,31 +174,45 @@ Diálogo del ERP (`Dialog`, como `HorarioDialog`), título «Salida de {nombre}�
 14:30. Solo cambia su carga del panel; no toca su rendimiento ni las estadísticas.»
 
 - **Sale a las:** `ComboNavy` con las horas en punto y y media, desde la primera que llegue a su entrada de hoy + 30 min
-  hasta las 21:00, y su salida normal si no cae en ellas (entra a las 8:15 → 9:00, 9:30…, con 14:15 en su sitio). Viene puesta la salida
-  marcada de hoy o, si no hay, su salida normal. Al lado, en gris, las horas que salen: «= 9 h (normal: 6 h)».
+  hasta las 21:00, y su salida normal y la ya marcada hoy si no caen en ellas (entra a las 8:15 → 9:00, 9:30…, con 14:15 en su
+  sitio). Cada opción lleva sus horas («18:00 · 9 h»; la normal, «14:30 · su salida») y la lista se abre en la elegida. Viene
+  puesta la salida marcada de hoy o, si no hay o ya no es posterior a su entrada, su salida normal. Al lado, en gris, las horas
+  que salen: «= 9 h hoy (normal: 6 h)».
 - **Para:** dos opciones con el grupo de dos botones de `HorarioDialog` («Como el taller | Horario propio»): «Solo hoy» |
   «Hasta el…». (No el `TogglePill` de shared, que navega entre rutas.) Con «Hasta el…», un `ComboNavy` con sus días
   laborables de mañana en adelante (lista `dias` del `GET`, sin hoy), con texto «mar 29/12», «mié 30/12»…; viene puesto su
-  último día laborable de esta semana; si ya no le queda ninguno (los viernes), el último de la semana siguiente.
-- **Resumen** bajo los controles, antes de guardar: «Se marcarán 4 días: 28/12, 29/12, 30/12, 31/12» y, si hay, «No se marca
-  el 02/01: entra a las 15:00».
-- **Días marcados** (de hoy en adelante): lista con «lun 28/12 · hasta 18:00 · {quién}» y una ✕ («Quitar el 28/12») en cada
-  uno; debajo, **Quitar todos** con confirmación (`ConfirmDialog`). Sin días: «No tiene días marcados.»
-- **Guardar** (primario) y **Cancelar**. Guardar con la salida normal y «Solo hoy» quita la de hoy si la había; si no había
-  nada, el botón dice «Sin cambios» y está apagado.
-- Al guardar o quitar: se invalida la consulta de la carga (la barra se recalcula en el momento) y la de la ventana; un
-  `AvisoBreve` «Guardado: hasta las 18:00 el 28/12, 29/12 y 30/12». Los errores, en línea en la ventana, con los textos
-  del servidor (422) o el aviso de red de siempre; no se cierra la ventana.
+  último día laborable de esta semana; si ya no le queda ninguno (los viernes), el último de la semana siguiente; si tampoco, el
+  próximo que tenga. Sin ningún día después de hoy, «Hasta el…» está apagado.
+- **Resumen** bajo los controles, antes de guardar: «Se marcarán 3 días hasta las 13:00: 28/12, 29/12, 31/12.» y, si hay,
+  «Vuelve a su salida normal: 04/01.» y «No se marca el 30/12: entra a las 15:00.». Si no hay nada que hacer, «No cambia nada.»
+- **Días marcados** (de hoy en adelante): lista con «mar 29/12 · hasta 18:00 · {quién}» (el de hoy dice «hoy») y una ✕ («Quitar
+  el 29/12») en cada uno; debajo, **Quitar todos** con confirmación (`ConfirmDialog`, «¿Quitar todos los días marcados?»). Sin
+  días: «No tiene días marcados.»
+- **Guardar** (primario) y **Cancelar**. Guardar con la salida normal y «Solo hoy» quita la de hoy si la había. Si no hay nada
+  que guardar, el botón dice «Sin cambios» y está apagado.
+- **No propone nada que no se haya elegido:** en «Solo hoy», sin elegir una hora no hay cambios, tampoco para quitar una marca de
+  hoy que ya no vale (sale en la lista, con su ✕). Si los datos cambian con la ventana abierta, lo no elegido sale de los nuevos.
+- **Al guardar** se cierra la ventana; al quitar, sigue abierta. La carga se vuelve a pedir (la regla general tras cualquier
+  escritura), así que la barra se recalcula en el momento, y la respuesta del `PUT` pasa a ser lo que enseña la ventana. Un
+  `AvisoBreve` dice lo hecho: «Guardado: hasta las 18:00 el 28/12, 29/12, 30/12» (con «; vuelve a su salida normal el 04/01» si
+  toca), «Guardado: vuelve a su salida normal», «Quitado: 29/12» o «Quitados todos los días marcados».
+- **Errores**, en línea y sin cerrar la ventana: el texto del servidor (422), «Ese técnico ya no está activo.» (404) o «No se pudo
+  guardar la salida.» (el resto; sin red sale además el aviso de siempre). El mensaje se va al cambiar la hora, la opción o el
+  día. Mientras se guarda o se quita, «Guardar», las ✕ y «Quitar todos» están apagados. Si no se pueden leer sus datos, «No se
+  pudieron cargar sus horas de hoy.»; si hoy no tiene franja, «Hoy no tiene horario.» y «Cerrar».
 
 - **Encima del panel:** con una ventana abierta, el panel de carga sube a `z-[55]` en el escritorio (se ve por encima de
   las ventanas). Con **esta** ventana no sube: se queda en su capa normal, detrás del fondo oscuro, para no tapar su lado
   derecho a 1280 px. La ventana va en la capa de todas (`z-50`), así que sus combos y su confirmación salen encima.
-- **Al quitar la de hoy** (✕ o «Quitar todos»), la hora vuelve a su salida normal y el botón dice «Sin cambios».
+- **Al quitar la de hoy** (✕ o «Quitar todos»), la hora vuelve a su salida normal y la opción a «Solo hoy», y el botón dice «Sin
+  cambios»: así «Guardar» no ofrece volver a marcarla ni quitar los demás días. Quitar otro día no toca lo elegido.
+- **Al cerrar**, el foco vuelve al reloj.
 - **Sin congelar:** el panel congela sus datos mientras el ratón está encima; al guardar o quitar, se descongela (como si
   el ratón saliera) para que la barra nueva se pinte en el momento.
 
 **En el móvil:** el reloj va en la fila del panel igual, con zona de toque de 44 px (`max-md:`); la ventana se abre a
-pantalla completa como `HorarioDialog` (`max-md:h-dvh max-md:w-screen max-md:rounded-none`), con los combos a todo el ancho.
+pantalla completa como `HorarioDialog` (`max-md:h-dvh max-md:w-screen max-md:rounded-none`), con los combos a todo el ancho y de
+44 px de alto.
 Ningún ancho fijo nuevo sin su `max-md:`.
 
 ## 7. Casos raros
@@ -204,11 +225,12 @@ Ningún ancho fijo nuevo sin su `max-md:`.
 4. **Dos personas a la vez:** gana el último guardado, día a día; las dos quedan en el Log. Las demás pantallas lo ven en su
    siguiente refresco del panel.
 5. **Falla la consulta de salidas:** el panel sale con el horario normal (§4) y un `warn` en el log del servidor; la ventana
-   enseña el error de siempre.
+   dice «No se pudieron cargar sus horas de hoy.».
 6. **Medianoche:** al día siguiente vale la salida de ese día, si la hay. No hay que borrar nada.
 7. **Técnico borrado:** sus salidas se van con él (`ON DELETE CASCADE`). Un técnico dado de baja (inactivo) no sale en el
    panel; sus salidas futuras se quedan sin usarse.
-8. **Sin red al guardar:** el aviso de siempre del ERP; con la transacción, no queda nada a medias.
+8. **Sin red al guardar:** el aviso de siempre del ERP y, en la ventana, «No se pudo guardar la salida.»;
+   con la transacción, no queda nada a medias.
 
 ## 8. También en esta versión
 
@@ -285,8 +307,9 @@ De dónde sale (D10):
   (`Tareas.eventos`: sin duplicados, un P con varias filas es un pulido, «pulir» pasa a pulido). Se cuentan en la misma
   pasada que suma los puntos de hoy (mismo día, mismos técnicos activos, mismo filtro de alcance). **Ninguna consulta
   nueva**: la petición sigue lejos de los 15 s.
-- Cada evento cuenta **1**, dé los puntos que dé: abrir y cerrar, el láser o un «otro» de glass también cuentan aunque den
-  0 puntos (el trabajo está hecho). Lo que Rendimiento no convierte en evento tampoco sale aquí: un trabajo guardado sin
+- Cada evento cuenta **1**, dé los puntos que dé: abrir y cerrar junto a otro trabajo, la tapa con un chasis o un «otro» de
+  glass también cuentan aunque den 0 puntos (el trabajo está hecho). Lo que Rendimiento no convierte en
+  evento tampoco sale aquí: un trabajo guardado sin
   ninguna pieza, una fila que solo anota una pantalla rota o un IMEI no válido.
 - **Pedidos**: solo los eventos de IMEI con cliente, con el mismo filtro que los puntos hechos de Pedidos (IMEI con cliente
   en las filas leídas o en una asignación abierta con cliente). Total: todos.
@@ -348,6 +371,8 @@ Puntos: 7,4 hechos + 5,8 estimados
 
 ## 9. Pruebas
 
+Las clases de prueba, por su nombre, en [rendimiento-y-carga.md](../../modulos/rendimiento-y-carga.md) §11.
+
 **Servidor (en el PC solo lo tocado; la suite entera en CI):**
 - horas de hoy con y sin salida, con comida (más de 6 h) y sin ella, salida no posterior a la entrada (ignorada), ausente
   gana;
@@ -355,8 +380,9 @@ Puntos: 7,4 hechos + 5,8 estimados
   salida normal (borra), sustituir, quitar uno y quitar todos, validaciones 422, 404;
 - permisos: LOGÍSTICA y TÉCNICO → 403 en `GET` y `PUT`; RENDIMIENTO y ADMIN → 200;
 - Log: texto y que sin cambios no escribe;
-- `getCargaTecnicos`: `horasHoy`, `salidaHoy` y `salidaHoyPor` con salida; Glass y Rendimiento no cambian (su test de
-  siempre sigue verde);
+- el `PUT` en una transacción: si falla el Log, no queda la salida;
+- `getCargaTecnicos`: `horasHoy`, `salidaHoy` y `salidaHoyPor` con salida; la glass automática elige al mismo con y sin salida
+  marcada; Rendimiento no cambia (sus pruebas de siempre siguen en verde);
 - `OpenApiContractTest` con el controlador nuevo.
 - Burbuja (§8.2): las etiquetas, la agrupación, el orden y el detalle de «Otro» (pieza pura); que toda `Tarea` tiene línea;
   los recuentos de hoy por técnico y alcance en `CargaPuntos` (ayer no, otro técnico no, Pedidos solo con cliente); de punta
@@ -367,7 +393,9 @@ Puntos: 7,4 hechos + 5,8 estimados
 - `FilaTecnico`: reloj solo con RENDIMIENTO/ADMIN, no en ausente ni sin jornada; etiqueta «hasta 18:00»; burbuja; pulsar la
   fila sigue eligiendo; el reloj no.
 - La ventana: opciones de hora, «Hasta el…» con los días de la API, resumen con saltados, guardar, quitar uno, quitar
-  todos con confirmación, «Sin cambios», errores en línea.
+  todos con confirmación, «Sin cambios», errores en línea; quitar la de hoy vuelve a su salida normal y a «Solo hoy»; una marca
+  que ya no vale no se propone; las ✕ apagadas mientras se quita.
+- El panel: su capa normal con esta ventana abierta, el foco de vuelta al reloj y la carga nueva pintada al guardar.
 - Burbuja (§8.2): cabecera con el alcance y los dos %; «Hecho hoy» por pieza o tarea con su detalle; «Pendiente» por tipo;
   «nada todavía», «nada asignado» y «no se pudo contar ahora»; ausente y sin jornada; puntos solo si vienen; la pista del
   clic solo con la fila pulsable; la fila sin `title`; en el móvil no hay burbuja y tocar sigue eligiendo; en el panel,
@@ -390,7 +418,7 @@ de RENDIMIENTO cambia a propósito (el reloj); el resto, 0 px. La burbuja nueva 
   en el panel (horario → salida marcada → ausente → horas de hoy → 100 %).
 - Registro de decisión `docs/decisiones/2026-12-28-salida-del-dia.md` (D1 y D8: solo el panel; lo de las horas extra en
   estadísticas se deja como está).
-- En el mismo apartado del módulo, «La burbuja de la fila» (§8.2): qué enseña, de dónde salen los recuentos (los eventos de
+- En el apartado siguiente del módulo, «La burbuja de la fila» (§8.2): qué enseña, de dónde salen los recuentos (los eventos de
   la carga en puntos, sin consultas nuevas), la tabla de etiquetas y orden, y qué pasa si la carga en puntos falla. En el
   registro de decisión, una línea con D9-D12.
 
