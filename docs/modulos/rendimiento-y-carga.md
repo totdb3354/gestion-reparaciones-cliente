@@ -282,8 +282,9 @@ rehace ningún mes. Por eso:
   que deja al menos 30 min tras la entrada, más su salida normal y la ya marcada hoy si no caen en ellas (entra a las 8:15 → 9:00,
   9:30…, con 14:15 en su sitio). Su salida normal de hoy vale siempre, aunque no cumpla la regla de la API (el horario admite
   cualquier hora); con «Hasta el…», solo si todos los días del rango salen a esa hora: si no, 422.
-- **Días:** solo hoy, o desde hoy hasta una fecha (como mucho, hoy + 31 días). Entran sus días laborables: de lunes a viernes, sin
-  festivos, con franja en su horario de esa fecha y sin la marca de que no viene. «Hasta el…» viene en su último día laborable de
+- **Días:** solo hoy, o desde hoy hasta una fecha (como mucho, hoy + 31 días). La API da por hoy un `hasta` vacío, pero la ventana
+  manda siempre la fecha, también con «Solo hoy»: si en el servidor ya es otro día, 422 en vez de marcar uno que no se ha visto.
+  Entran sus días laborables: de lunes a viernes, sin festivos, con franja en su horario de esa fecha y sin la marca de que no viene. «Hasta el…» viene en su último día laborable de
   esta semana; si no le queda ninguno (los viernes), en el último de la siguiente; si tampoco, en el próximo que tenga.
 - **Su salida normal no se guarda:** marcarla borra la fila de ese día, si la había.
 - **Una salida que no es posterior a la entrada** de un día no se marca. Ese día vuelve en `saltados` y, si ya tenía otra salida
@@ -303,7 +304,8 @@ panel sale con el horario de cada uno y queda un aviso en el log del servidor.
 
 Al pasar el ratón por una fila del panel sale, a su izquierda (o donde quepa), el Tooltip del ERP (como el de «Trabajos» en IMEIs)
 en lugar del `title` del navegador. También sale al llegar a la fila con el teclado, pero no con el foco que devuelve una ventana al
-cerrarse (`soloConTeclado`, en `shared/ui/tooltip`). La pinta `panel/BurbujaFila.tsx`. De arriba abajo:
+cerrarse (`soloConTeclado`, en `shared/ui/tooltip`). No coge el puntero: con el panel a la izquierda sale encima del reloj y se
+llevaría su clic. La pinta `panel/BurbujaFila.tsx`. De arriba abajo:
 
 - **Cabecera:** el nombre y el alcance del panel con sus dos %: «Total 65 % · 37 % hecho» o «Pedidos …».
 - **Hecho hoy:** lo que ha guardado hoy, una línea por pieza o tarea: «3 Batería», «4 Chasis», «1 Otro · altavoz». Sin nada, «nada
@@ -684,9 +686,12 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
   en quien hoy no viene o no trabaja) abre la ventana «Salida de …»: la hora, «Solo hoy» o «Hasta el…», el resumen de lo que se
   marcará y la lista de días marcados, para quitarlos uno a uno o todos. «Guardar» solo manda lo que se ha elegido o se
   veía al elegir, aunque otra persona cambie algo con la ventana abierta: en «Solo hoy», sin elegir una hora no hay nada que guardar
-  («Sin cambios», apagado), y al quitar cualquier día vuelve a «Solo hoy». Mientras guarda no se cierra. Si hoy no se puede marcar,
-  lo dice. Mientras está abierta, el panel se queda en su capa normal, detrás del fondo oscuro (con otras ventanas sube por encima);
-  al cerrarla, el foco vuelve al reloj, o al botón de minimizar si el reloj ya no está. Tras guardar o quitar, el panel no se congela
+  («Sin cambios», apagado), y al quitar cualquier día vuelve a «Solo hoy», también si falla. «Quitar todos» quita los días que
+  enseñaba la confirmación. Al guardar sale el aviso de siempre; lo quitado se dice dentro de la ventana, junto a «Días marcados»,
+  porque con ella abierta un clic en el aviso pasaría a lo que hay debajo. Desde 8 fechas, los textos las resumen («23 días, del
+  28/12 al 28/01»). Mientras guarda no se cierra. Si hoy no se puede marcar, lo dice. Mientras está abierta, el panel
+  se queda en su capa normal, detrás del fondo oscuro (con otras ventanas sube por encima); al abrirla, el foco va a la ventana; al cerrarla, vuelve al reloj pulsado (al campo de la otra ventana, si había una abierta), o al
+  botón de minimizar si ya no está. Tras guardar o quitar, el panel no se congela
   con el ratón encima hasta pintar la primera carga pedida después: la barra nueva sale en el momento. Bajo el nombre
   sale «hasta 18:00», para todos los que ven el panel.
 - **Estadísticas › Carga por puntos** (`src/modules/estadisticas/rendimiento/`, ruta `/estadisticas/rendimiento`, solo
@@ -725,6 +730,8 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
 | Una salida marcada no cambia la barra | Que hoy no esté como «Ausente» y que la salida sea posterior a la entrada de su horario de hoy. Si no se nota en nadie: el log del servidor («AusenciaDAO.salidasEl() falló…») y que exista `Salida_dia` |
 | El 100 % de alguien es otro solo hoy | La etiqueta «hasta …» bajo su nombre; quién la marcó, en la burbuja y en el Log `SALIDA_DIA` |
 | La ventana dice «Hoy no se puede marcar: …» | Tiene franja hoy, pero es festivo, sábado o domingo, o está marcado como que no viene (§4). «Hasta el…» sirve para los días siguientes |
+| La ventana dice «Ese técnico ya no está activo.» | Es un 404: lo han dado de baja o borrado con el panel abierto. Sale al abrirla, al guardar o al quitar |
+| Al guardar «Solo hoy» sale «Hasta» tiene que ser de hoy a 31 días | La ventana estaba abierta desde antes de medianoche: empieza de cero con el día nuevo; volver a elegir |
 | «Hecho hoy» dice «no se pudo contar ahora» | Falló la carga en puntos (§2.7): el log del servidor, «La carga en puntos falló; se usa la de antes». Si les pasa a todos y no hay aviso en el log, el servidor es anterior a la 1.20.0 y no manda el campo |
 | Al principio de mes no hay niveles nuevos | El Log: `IGUALACION_GLASS` y la fecha de `Objetivo_mes`. La tarea lo reintenta cada hora |
 | El 100 % de un técnico parece alto o bajo | Sus jornadas en la vista (pocas jornadas dan un nivel extremo que se ajusta solo), su horario, sus días que no viene y si usa la mediana |
@@ -757,10 +764,10 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
 - **Web, salida del día y burbuja (1.20.0):** en `modules/taller/asignaciones/`, `panel/salida.test.ts` (opciones, días y resumen),
   `panel/SalidaDiaDialog.test.tsx` (la ventana), `panel/{FilaTecnico,PanelCarga}.test.tsx` (reloj, etiqueta, burbuja, capa,
   foco y la carga nueva tras guardar), `carga.test.ts` (los textos de la burbuja) y `api.test.tsx` (la caché al guardar); y
-  `shared/ui/ComboNavy.test.tsx` (la lista se abre en la opción elegida).
+  `shared/ui/ComboNavy.test.tsx` (la lista se abre en la opción elegida, con el foco en ella).
 - **Visual (local, API falsa):** `tests/local/escritorio-intacto.spec.ts` (0 px en el escritorio salvo lo que cambia a
   propósito) y `tests/local/carga-puntos-visual.spec.ts` (panel con y sin RENDIMIENTO y con un ausente, Usuarios como ADMIN y
-  como RENDIMIENTO, «Cambiar roles» sin selector de grupo, el tooltip, las dos hojas del reloj y las tres pestañas de Rendimiento, a 1280 y a 390 px; desde la 1.20.0, también la burbuja de la fila, el reloj y la ventana «Salida de …») más `tests/local/estadisticas.spec.ts` (las cuatro pestañas de la 1.15.0 con un solo grupo «Taller», sin desborde a 390 px). La referencia de 0 px es la web de la 1.15.0; las diferencias a propósito son el menú de Estadísticas (dos enlaces, uno activo), «Carga por puntos» como título de nuestra página, la casilla «Rendimiento» y la columna «Grupo» de Usuarios.
+  como RENDIMIENTO, «Cambiar roles» sin selector de grupo, el tooltip, las dos hojas del reloj y las tres pestañas de Rendimiento, a 1280 y a 390 px; desde la 1.20.0, también la burbuja de la fila, el reloj —que recibe el clic aunque la burbuja le salga encima— y la ventana «Salida de …») más `tests/local/estadisticas.spec.ts` (las cuatro pestañas de la 1.15.0 con un solo grupo «Taller», sin desborde a 390 px). La referencia de 0 px es la web de la 1.15.0; las diferencias a propósito son el menú de Estadísticas (dos enlaces, uno activo), «Carga por puntos» como título de nuestra página, la casilla «Rendimiento» y la columna «Grupo» de Usuarios.
 - **Preproducción:** `tests/e2e/carga-puntos.spec.ts` (datos creados por la API y borrados al acabar; nunca contra
   producción): un día que no viene sale «Ausente» y se quita al registrar; roles; la verde sube al guardar una fila y lo
   pendiente vuelve al cerrar; fijar a mano glass y chasis (tienen valor del ERP) y quitarlo; la pestaña Puntos (Tarea y Puntos, estimación al lado, «↺ ERP»); las tres pestañas y el menú con
@@ -787,6 +794,8 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
 - Medios días que no viene y el motivo: fuera de alcance. Irse antes se puede marcar con la salida del día (§2.8),
   pero solo cambia el panel de hoy: en su nivel el día sigue contando entero.
 - La salida del día no cambia la **entrada** ni marca días sueltos del futuro: siempre va desde hoy.
+- Quien hoy no viene o no tiene jornada no lleva reloj: sus salidas marcadas para otros días no se ven ni se quitan hasta que
+  vuelva a tenerlo.
 - Las revisiones de NSYS (0,2) y la pantalla rota por el propio técnico no puntúan todavía.
 - La calibración mide proporciones con la batería, no personas: la velocidad de cada técnico se calcula, pero no se enseña.
 - «Otro» tiene un solo valor: con los datos de hoy no se distinguen altavoz, botonera, vibrador…

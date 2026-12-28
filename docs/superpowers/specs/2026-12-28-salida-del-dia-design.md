@@ -180,9 +180,8 @@ Diálogo del ERP (`Dialog`, como `HorarioDialog`), título «Salida de {nombre}�
 - **Sale a las:** `ComboNavy` con las horas en punto y y media, desde la primera que llegue a su entrada de hoy + 30 min
   hasta las 21:00, y su salida normal y la ya marcada hoy si no caen en ellas (entra a las 8:15 → 9:00, 9:30…, con 14:15 en su
   sitio). Cada opción lleva sus horas («18:00 · 9 h»; la normal, «14:30 · su salida») y la lista se abre en la elegida. Viene
-  puesta la salida marcada de hoy o, si no hay o ya no es posterior a su entrada, su salida normal. La hora elegida sigue en la
-  lista aunque los datos cambien. Al lado, en gris, las horas
-  que salen: «= 9 h hoy (normal: 6 h)». Volver a la hora que venía puesta es no elegir nada.
+  puesta la salida marcada de hoy o, si no hay o ya no es posterior a su entrada, su salida normal. El foco de la lista empieza
+  también en la elegida, y esta sigue en la lista aunque los datos cambien. Al lado, en gris, las horas que salen: «= 9 h hoy (normal: 6 h)». Volver a la hora que venía puesta es no elegir nada.
 - **Para:** dos opciones con el grupo de dos botones de `HorarioDialog` («Como el taller | Horario propio»): «Solo hoy» |
   «Hasta el…». (No el `TogglePill` de shared, que navega entre rutas.) Con «Hasta el…», un `ComboNavy` con sus días
   laborables de mañana en adelante (lista `dias` del `GET`, sin hoy), con texto «mar 29/12», «mié 30/12»…; viene puesto su
@@ -190,11 +189,14 @@ Diálogo del ERP (`Dialog`, como `HorarioDialog`), título «Salida de {nombre}�
   próximo que tenga. Sin ningún día después de hoy, «Hasta el…» está apagado.
 - **Resumen** bajo los controles, antes de guardar: «Se marcarán 3 días hasta las 13:00: 28/12, 29/12, 31/12.» y, si hay,
   «Vuelve a su salida normal: 04/01.» y «No se marca el 30/12: entra a las 15:00.». Si no hay nada que hacer, «No cambia nada.»
+  Desde 8 fechas no se nombran una a una, ni aquí ni en el aviso, la confirmación o lo quitado: «Se marcarán 23 días, del 28/12
+  al 28/01, hasta las 18:00.»
 - **Días marcados** (de hoy en adelante): lista con «mar 29/12 · hasta 18:00 · {quién}» (el de hoy dice «hoy») y una ✕ («Quitar
-  el 29/12») en cada uno; debajo, **Quitar todos** con confirmación (`ConfirmDialog`, «¿Quitar todos los días marcados?»). Sin
-  días: «No tiene días marcados.»
+  el 29/12») en cada uno; debajo, **Quitar todos** con confirmación (`ConfirmDialog`, «¿Quitar todos los días marcados?»):
+  se quitan los días que enseñaba al abrirse, aunque mientras cambie la lista. Sin días: «No tiene días marcados.»
 - **Guardar** (primario) y **Cancelar**. Guardar con la salida normal y «Solo hoy» quita la de hoy si la había. Si no hay nada
-  que guardar, el botón dice «Sin cambios» y está apagado.
+  que guardar, el botón dice «Sin cambios» y está apagado. Se manda siempre con fecha: con «Solo hoy», `hasta` es el `hoy` del
+  `GET`. Así, si en el servidor ya es otro día, responde 422 en vez de marcar un día que no se ha visto.
 - **«Guardar» solo manda lo que se ha elegido o se veía al elegir,** aunque los datos cambien con la ventana abierta (otra persona
   marca o quita):
   - en «Solo hoy», sin elegir una hora no hay cambios, tampoco para quitar una marca de hoy que ya no vale (sale en la lista, con
@@ -208,28 +210,33 @@ Diálogo del ERP (`Dialog`, como `HorarioDialog`), título «Salida de {nombre}�
   resumen va debajo del aviso.
 - **Al guardar** se cierra la ventana; al quitar, sigue abierta. Mientras se guarda o se quita no se puede cerrar (ni con Escape, la
   ✕ de la ventana, «Cancelar» o pulsando fuera). La carga se vuelve a pedir (la regla general tras cualquier
-  escritura), así que la barra se recalcula en el momento, y la respuesta del `PUT` pasa a ser lo que enseña la ventana. Un
-  `AvisoBreve` dice lo hecho: «Guardado: hasta las 18:00 el 28/12, 29/12, 30/12» (con «; vuelve a su salida normal el 04/01» si
-  toca), «Guardado: vuelve a su salida normal», «Quitado: 29/12» o «Quitados todos los días marcados».
+  escritura), así que la barra se recalcula en el momento, y la respuesta del `PUT` pasa a ser lo que enseña la ventana.
+- **Lo hecho:** al guardar, un `AvisoBreve`: «Guardado: hasta las 18:00 el 28/12, 29/12, 30/12» (con «; vuelve a su salida normal
+  el 04/01» si toca) o «Guardado: vuelve a su salida normal». Al quitar se dice dentro de la ventana, junto a «Días marcados»:
+  «Quitado: 29/12», «Quitados: 28/12, 29/12», y si está el de hoy, «. Hoy vuelve a su salida normal.»; se va al cambiar algo. No
+  es un `AvisoBreve` porque, con la ventana abierta, un clic en el aviso pasa a lo que hay debajo.
 - **Errores**, en línea y sin cerrar la ventana: el texto del servidor (422), «Ese técnico ya no está activo.» (404) o «No se pudo
   guardar la salida.» (el resto; sin red sale además el aviso de siempre). El mensaje se va al cambiar la hora, la opción o el
   día. Mientras se guarda o se quita, «Guardar», las ✕ y «Quitar todos» están apagados. Si no se pueden leer sus datos, «No se
-  pudieron cargar sus horas de hoy.»; si hoy no tiene franja, «Hoy no tiene horario.» y «Cerrar».
+  pudieron cargar sus horas de hoy.» (o «Ese técnico ya no está activo.» si es un 404); si hoy no tiene franja, «Hoy no tiene
+  horario.». En los dos casos, y mientras carga, hay un botón «Cerrar».
+- **Al abrir**, el foco va a la ventana, no a su ✕: un Intro despistado no la cierra. Tab va a lo primero de dentro.
 
 - **Encima del panel:** con una ventana abierta, el panel de carga sube a `z-[55]` en el escritorio (se ve por encima de
   las ventanas). Con **esta** ventana no sube: se queda en su capa normal, detrás del fondo oscuro, para no tapar su lado
   derecho a 1280 px. La ventana va en la capa de todas (`z-50`), así que sus combos y su confirmación salen encima.
 - **Al quitar cualquier día** (✕ o «Quitar todos») se vuelve a «Solo hoy»: así «Guardar» no ofrece volver a marcar lo quitado ni
   quitar los demás días. Si se ha quitado el de hoy, la hora vuelve además a su salida normal y el botón dice «Sin cambios»; si
-  no, la hora elegida se queda.
-- **Al cerrar**, el foco vuelve al reloj; si ya no está (el técnico pasó a ausente, por ejemplo), va al botón de minimizar el panel.
+  no, la hora elegida se queda. Igual si el quitado falla: puede haberse quitado y perderse la respuesta.
+- **Al cerrar**, el foco vuelve al reloj pulsado o, si se abrió con otra ventana abierta, al campo que lo tenía en ella; si ya
+  no está (el técnico pasó a ausente, por ejemplo), va al botón de minimizar el panel.
 - **Sin congelar:** el panel congela sus datos mientras el ratón está encima. Tras guardar o quitar no se congela, esté donde esté
   el ratón, hasta pintar la primera carga pedida después de ese guardado; si esa falla, hasta la siguiente que llegue. Una carga
   pedida antes de guardar se descarta.
 
 **En el móvil:** el reloj va en la fila del panel igual, con zona de toque de 44 px (`max-md:`); la ventana se abre a
-pantalla completa como `HorarioDialog` (`max-md:h-dvh max-md:w-screen max-md:rounded-none`), con los combos a todo el ancho y de
-44 px de alto.
+pantalla completa como `HorarioDialog` (`max-md:h-dvh max-md:w-screen max-md:rounded-none`), con los combos a todo el ancho y,
+como «Solo hoy» y «Hasta el…», de 44 px de alto.
 Ningún ancho fijo nuevo sin su `max-md:`.
 
 ## 7. Casos raros
@@ -243,7 +250,8 @@ Ningún ancho fijo nuevo sin su `max-md:`.
    pedir la carga con el aviso en directo (§5).
 5. **Falla la consulta de salidas:** el panel sale con el horario normal (§4) y un `warn` en el log del servidor; la ventana
    dice «No se pudieron cargar sus horas de hoy.».
-6. **Medianoche:** al día siguiente vale la salida de ese día, si la hay. No hay que borrar nada.
+6. **Medianoche:** al día siguiente vale la salida de ese día, si la hay. No hay que borrar nada. Con la ventana abierta desde
+   antes, guardar «Solo hoy» da 422 («Hasta» ya es ayer); la ventana lo dice y empieza de cero con el día nuevo.
 7. **Técnico borrado:** sus salidas se van con él (`ON DELETE CASCADE`). Un técnico dado de baja (inactivo) no sale en el
    panel; sus salidas futuras se quedan sin usarse.
 8. **Sin red al guardar:** el aviso de siempre del ERP y, en la ventana, «No se pudo guardar la salida.»;
@@ -300,6 +308,7 @@ El conmutador **«Pedidos | Total»** cambia lo que cuentan las dos secciones: c
   10,5 px, negrita, mayúsculas y más suaves; las líneas con una sangría pequeña.
 - **A la izquierda de la fila** (`side="left"`, a 8 px), con la flecha hacia ella; si no cabe, Radix la coloca donde quepa.
 - Sale a los **400 ms** (como «Trabajos») y no se queda abierta al pasar el ratón por encima (`disableHoverableContent`).
+  Tampoco coge el puntero: con el panel a la izquierda sale encima del reloj y se llevaría su clic.
   Solo se abre con el ratón o con el foco del teclado (el teclado, donde la fila es un botón: con LOGÍSTICA), no con el foco que
   devuelve una ventana al cerrarse: `soloConTeclado`, en `shared/ui/tooltip`, que usa también `CeldaTrabajos`.
 - Capa **`z-[56]`**: por encima del panel cuando sube a `z-[55]` con otra ventana abierta. Con «Salida de …» abierta el panel
@@ -414,13 +423,15 @@ Las clases de prueba, por su nombre, en [rendimiento-y-carga.md](../../modulos/r
   fila sigue eligiendo; el reloj no.
 - La ventana: opciones de hora, «Hasta el…» con los días de la API, resumen con saltados, guardar, quitar uno, quitar
   todos con confirmación, «Sin cambios», errores en línea; quitar un día vuelve a «Solo hoy», y si es el de hoy, a su salida normal;
-  nada que no se haya elegido, con los datos cambiando debajo; no se cierra mientras guarda; por qué hoy no se puede marcar.
-- El panel: su capa normal con esta ventana abierta, el foco de vuelta al reloj (o a minimizar) y, tras guardar, la carga nueva
-  pintada aunque el ratón esté encima.
+  nada que no se haya elegido, con los datos cambiando debajo; no se cierra mientras guarda; por qué hoy no se puede marcar; lo
+  quitado, dicho dentro; un quitado que falla; «Solo hoy» con su fecha y el 422 pasada la medianoche; «Quitar todos» con los días
+  que enseñó; el resumen desde 8 fechas; «Cerrar» al cargar y al fallar; el foco al abrir y en la lista de horas.
+- El panel: su capa normal con esta ventana abierta, el foco de vuelta al reloj (a la otra ventana, o a minimizar) y, tras
+  guardar, la carga nueva pintada aunque el ratón esté encima.
 - Burbuja (§8.2): cabecera con el alcance y los dos %; «Hecho hoy» por pieza o tarea con su detalle; «Pendiente» por tipo;
   «nada todavía», «nada asignado» y «no se pudo contar ahora»; ausente y sin jornada; puntos solo si vienen; la pista del
-  clic solo con la fila pulsable; la fila sin `title`; el foco de teclado la abre y el que devuelve una ventana, no; en el móvil
-  no hay burbuja y tocar sigue eligiendo; en el panel, cambiar «Pedidos | Total» cambia lo que cuenta.
+  clic solo con la fila pulsable; la fila sin `title`; el foco de teclado la abre y el que devuelve una ventana, no; no coge el
+  puntero; en el móvil no hay burbuja y tocar sigue eligiendo; en el panel, cambiar «Pedidos | Total» cambia lo que cuenta.
 
 **Preprod:** `tests/e2e/salida-dia.spec.ts`, con el técnico de prueba (`E2E_TEC_PRUEBA`, por su nombre): marcar una salida solo hoy
 y comprobar `horasHoy` y `salidaHoy` en `/api/reparaciones/carga-tecnicos`, y que vuelven al quitarla; marcar un rango y quitarlo;
