@@ -47,8 +47,7 @@ contar por teléfono o enseñar los puntos de cada línea.
 ## Consecuencias
 
 - **Las horas extra se siguen midiendo como hasta ahora.** Lo que se cierra más de 15 min después de la salida normal es hora extra:
-  cuenta en la barra verde y en lo que genera el taller, no en el nivel, la racha ni el objetivo. El spec (D8) aceptaba que el nivel
-  saliera algo más alto esos días; con las reglas de `Jornadas` y `Niveles` no sube.
+  cuenta en la barra verde y en lo que genera el taller, no en el nivel, la racha ni el objetivo (D8).
 - **Irse antes sí pesa en el nivel:** ese día vale las horas de su horario, aunque la salida marcada sea anterior.
 - **Dos personas a la vez:** gana el último guardado, día a día, y los dos quedan en el Log (`SALIDA_DIA`).
 - La migración solo añade una tabla y va antes del servidor nuevo.

@@ -35,7 +35,7 @@ Lo que se quiere es **una ayuda visual para repartir a ojo**: que la barra de ho
 | D5 | Solo lo marcan **RENDIMIENTO y ADMIN**. La etiqueta «hasta 18:00» de la fila la ve todo el que ve el panel (también LOGÍSTICA) |
 | D6 | **Solo hoy** o **hasta un día**: desde hoy hasta esa fecha, sus días laborables (máximo 31 días) |
 | D7 | Se guarda en una **tabla nueva** `Salida_dia`, una fila por técnico y día; migración solo aditiva |
-| D8 | Lo que se haga en horas extra **sigue contando** en sus estadísticas como hasta ahora (las reparaciones están hechas). Se acepta que, mientras haga horas extra, su nivel salga algo más alto, porque esas horas no cuentan como jornada. Si molesta, se mira con datos en otra versión |
+| D8 | Lo que se haga en horas extra **sigue contando** como hasta ahora: suma en lo que genera el taller y en la barra verde de hoy, pero no en el nivel, la racha ni el objetivo (lo guardado pasados 15 min de su salida normal ya va aparte, `Jornadas.esExtra`). Si sale antes, su día sigue valiendo las horas de su horario, así que ese día su ritmo baja. Corregido el 28/12: el texto de antes decía que el nivel subiría, y no es así |
 | D9 | **La burbuja de la fila cambia** (§8.2): deja de ser el `title` del navegador y pasa a ser el Tooltip del ERP, con el estilo de la de «Trabajos» del maestro de IMEIs. «Hecho hoy» pasa a ser **lo que el técnico ha guardado hoy, contado por pieza o tarea** («3 Batería», «4 Chasis»…), una línea cada una; «Pendiente» sigue por tipo de asignación, una línea cada uno. La ven todos los que ven el panel; los puntos, solo RENDIMIENTO, como ahora. En el móvil no hay burbuja, como ahora |
 | D10 | Los recuentos salen de los **mismos eventos que ya lee la carga en puntos de hoy**, en la misma pasada: ninguna consulta nueva. En «Pedidos» cuentan solo los IMEI con cliente, el mismo filtro que los puntos hechos de Pedidos |
 | D11 | Etiquetas, agrupación y orden **fijos** (tabla del §8.2): abrir, cerrar y abrir y cerrar van en «Abrir y cerrar»; pulido y «pulir», en «Pulido»; los tres «otro», en «Otro», con detrás los detalles conocidos («Otro · altavoz»), nunca el texto libre. Cada pieza o tarea guardada cuenta 1, dé los puntos que dé |
@@ -171,8 +171,8 @@ Diálogo del ERP (`Dialog`, como `HorarioDialog`), título «Salida de {nombre}�
   marcada de hoy o, si no hay, su salida normal. Al lado, en gris, las horas que salen: «= 9 h (normal: 6 h)».
 - **Para:** dos opciones con el grupo de dos botones de `HorarioDialog` («Como el taller | Horario propio»): «Solo hoy» |
   «Hasta el…». (No el `TogglePill` de shared, que navega entre rutas.) Con «Hasta el…», un `ComboNavy` con sus días
-  laborables de mañana en adelante (lista `dias` del `GET`, sin hoy), con texto «mar 29/12», «mié 30/12»…; viene puesto el
-  viernes de esta semana (o el último día laborable de la lista si el viernes no está).
+  laborables de mañana en adelante (lista `dias` del `GET`, sin hoy), con texto «mar 29/12», «mié 30/12»…; viene puesto su
+  último día laborable de esta semana; si ya no le queda ninguno (los viernes), el último de la semana siguiente.
 - **Resumen** bajo los controles, antes de guardar: «Se marcarán 4 días: 28/12, 29/12, 30/12, 31/12» y, si hay, «No se marca
   el 02/01: entra a las 15:00».
 - **Días marcados** (de hoy en adelante): lista con «lun 28/12 · hasta 18:00 · {quién}» y una ✕ («Quitar el 28/12») en cada
