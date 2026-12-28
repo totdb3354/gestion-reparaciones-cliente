@@ -158,7 +158,8 @@ Diálogo del ERP (`Dialog`, como `HorarioDialog`), título «Salida de {nombre}�
 
 - **Sale a las:** `ComboNavy` con horas cada 30 min, desde su entrada de hoy + 30 min hasta las 21:00. Viene puesta la salida
   marcada de hoy o, si no hay, su salida normal. Al lado, en gris, las horas que salen: «= 9 h (normal: 6 h)».
-- **Para:** dos opciones con el `TogglePill` del ERP: «Solo hoy» | «Hasta el…». Con «Hasta el…», un `ComboNavy` con sus días
+- **Para:** dos opciones con el grupo de dos botones de `HorarioDialog` («Como el taller | Horario propio»): «Solo hoy» |
+  «Hasta el…». (No el `TogglePill` de shared, que navega entre rutas.) Con «Hasta el…», un `ComboNavy` con sus días
   laborables de mañana en adelante (lista `dias` del `GET`, sin hoy), con texto «mar 29/12», «mié 30/12»…; viene puesto el
   viernes de esta semana (o el último día laborable de la lista si el viernes no está).
 - **Resumen** bajo los controles, antes de guardar: «Se marcarán 4 días: 28/12, 29/12, 30/12, 31/12» y, si hay, «No se marca
@@ -170,6 +171,11 @@ Diálogo del ERP (`Dialog`, como `HorarioDialog`), título «Salida de {nombre}�
 - Al guardar o quitar: se invalida la consulta de la carga (la barra se recalcula en el momento) y la de la ventana; un
   `AvisoBreve` «Guardado: hasta las 18:00 el 28/12, 29/12 y 30/12». Los errores, en línea en la ventana, con los textos
   del servidor (422) o el aviso de red de siempre; no se cierra la ventana.
+
+- **Encima del panel:** con una ventana abierta, el panel de carga sube a `z-[55]` en el escritorio (se ve por encima de
+  las ventanas); esta ventana va a `z-[60]` (fondo y contenido) para que el panel no tape su lado derecho a 1280 px.
+- **Sin congelar:** el panel congela sus datos mientras el ratón está encima; al guardar o quitar, se descongela (como si
+  el ratón saliera) para que la barra nueva se pinte en el momento.
 
 **En el móvil:** el reloj va en la fila del panel igual, con zona de toque de 44 px (`max-md:`); la ventana se abre a
 pantalla completa como `HorarioDialog` (`max-md:h-dvh max-md:w-screen max-md:rounded-none`), con los combos a todo el ancho.
