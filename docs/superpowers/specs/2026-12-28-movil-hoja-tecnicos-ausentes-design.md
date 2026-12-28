@@ -1,7 +1,8 @@
 # Móvil: la hoja de técnicos de Asignaciones separa a los que no vienen hoy
 
 Fecha: 28/12/2026 · Versión: **1.19.1** · Ramas: `dev_movil_hoja_ausentes` en la web y `docs_movil_hoja_ausentes` en la raíz,
-las dos desde `main` 1.19.0. Servidor sin cambios.
+las dos desde `main` 1.19.0. Servidor sin cambios. **En producción desde el 28/12 a las 16:52** (tag `v1.19.1`, web `68d6148`; solo
+se reinició nginx).
 
 Antes: [2026-12-21-movil-asignaciones-design.md](2026-12-21-movil-asignaciones-design.md) (1.19.0, la hoja de técnicos) y
 la carga por puntos de la 1.18.0 (el panel de carga separa a los ausentes: [rendimiento-y-carga.md](../../modulos/rendimiento-y-carga.md)).
