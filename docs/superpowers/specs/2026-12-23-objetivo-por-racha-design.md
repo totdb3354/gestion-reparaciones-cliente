@@ -2,7 +2,9 @@
 
 - **Fecha:** 23/12/2026. Diseño hablado y aprobado por partes con el responsable de IT, a partir de dos observaciones de
   dirección sobre la 1.18.2 en producción.
-- **Versión:** sin número todavía (se decide al terminar, con `Apuntes/versiones.md`). Sale después de la 1.18.2.
+- **Versión:** **1.18.4** (después de la 1.18.2 y la 1.18.3).
+- **Estado:** **en producción desde el 28/12/2026** (preprod el 24/12, con el ensayo de la vuelta atrás el 28/12). La
+  referencia viva es [`docs/modulos/rendimiento-y-carga.md`](../../modulos/rendimiento-y-carga.md).
 - **Parte de:** la carga por puntos (spec [`2026-12-17-carga-por-puntos-design.md`](2026-12-17-carga-por-puntos-design.md)
   §7 y §8). Cambia cómo se calcula el **objetivo del mes** y la ventana del **nivel**; la tabla de puntos, su calibración, la
   igualación de glass y la estimación por asignación no cambian.

@@ -528,6 +528,13 @@ con el servidor nuevo parado. Devuelve todas las filas desde la copia, borra `CA
 renombra la copia a `Dificultad_puntos_cal_devuelta`. En preprod, la primera calibración se fuerza borrando
 `CALIBRACION_MES`.
 
+**Objetivo por racha** (1.18.4, en producción desde el 28/12/2026; `sql/migracion-objetivo-racha.sql`, aditiva y
+repetible, con el servidor parado): las catorce columnas anulables de `Objetivo_mes` y `OBJ_PESO_MEJOR` de 20 a 25 (solo si
+valía 20). El servidor nuevo rehace el mes en curso en la primera vuelta de su tarea de cada hora (~3 min después de arrancar);
+en producción tardó menos de un segundo y el corte fue de unos 20 s. Vuelta atrás: `sql/vuelta-atras-objetivo-racha.sql`, con
+el servidor nuevo parado: borra las filas del mes en curso (la versión anterior las rehace con su regla) y devuelve
+`OBJ_PESO_MEJOR` a 20; las columnas se quedan (la versión anterior no las lee). Ensayada en preprod.
+
 ## 8. La API
 
 | Método y ruta | Quién | Qué |
