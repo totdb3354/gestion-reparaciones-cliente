@@ -53,7 +53,7 @@ dentro de su marco y nada desplaza la página de lado (comprobado a 390 px).
 
 ```mermaid
 flowchart LR
-  subgraph BD[(MariaDB)]
+  subgraph BD["MariaDB"]
     R[Reparacion + Reparacion_componente + Componente<br/>cerradas desde el 11/06/2026]
     T[Tecnico.PAPEL_ESTADISTICA]
     H[Horario_Periodo / Horario_Dia]

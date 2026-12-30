@@ -501,7 +501,7 @@ sequenceDiagram
     X->>D: por cada día sin cerrar hasta ayer (7 como mucho): fotos y PROGRESO_CERRADO_HASTA, en una transacción
     T->>S: tareaHoraria()
     alt sin calibración este mes (despliegue o día 1)
-        S->>D: días mezclados (6 meses) → MEDIDO, MARGEN, MINUTOS, CASOS; PUNTOS y PUNTOS_ERP de las que pasan → CALIBRACION_MES
+        S->>D: días mezclados (6 meses) → MEDIDO, MARGEN, MINUTOS, CASOS y, además, PUNTOS y PUNTOS_ERP de las que pasan → CALIBRACION_MES
     end
     alt mes calibrado y sin igualación
         S->>D: R y G (6 meses) → glass, marco y láser = v7 × R/G (sin tocar lo puesto a mano) → Igualacion_glass

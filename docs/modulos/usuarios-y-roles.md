@@ -111,7 +111,7 @@ sequenceDiagram
     alt desactivado o borrado
         F-->>W: 401
     else la versión no es la del token
-        F-->>W: 401 «Tus permisos han cambiado; vuelve a entrar.»
+        F-->>W: 401 «Tus permisos han cambiado, vuelve a entrar.»
     else todo bien
         F->>C: autoridades ROLE_<rol> de los roles efectivos
         C-->>W: 200, o 403 si su rol no está
