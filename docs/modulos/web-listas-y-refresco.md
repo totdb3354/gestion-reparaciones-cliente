@@ -44,7 +44,9 @@ plano, la capa «Cargando…» desaparece (`useIsFetching` no cuenta las consult
 diálogo, hasta volver a la pestaña.
 
 **El progreso del técnico es la excepción** (1.21.0; clave `['carga-tecnicos', 'mia']`). Se vuelve a pedir como el panel de carga: tras
-cualquier escritura propia y con los avisos en directo; de respaldo, cada 5 min con el canal de avisos conectado y cada 30 s sin él. Pero no es una lista que alguien haya abierto, así que **si falla no
+cualquier escritura propia y con los avisos en directo; de respaldo, cada 5 min con el canal de avisos conectado y cada 30 s sin él. Lo de las
+escrituras propias es la regla general de `queryClient.ts`, así que al guardar en el formulario de reparación se pide al momento, haya o no
+canal. Pero no es una lista que alguien haya abierto, así que **si falla no
 abre ningún diálogo**: con datos, se queda lo último que tenía; sin ellos (404 de un servidor anterior, 503 si fallan los puntos), la cabecera
 no enseña nada.
 

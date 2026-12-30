@@ -20,6 +20,8 @@ Fecha: 29/12/2026 · Versión: 1.21.0 · Módulo: [rendimiento-y-carga.md](../mo
   corta se decide al leer.
 - **Racha:** días laborables seguidos al 100 %. Un día con todo terminado, o que no se trabaja, ni suma ni corta.
 - **Va en la cabecera de la web**, en todas las pantallas, y el detalle se abre al pulsarla.
+- **También en la cabecera del formulario de reparación** (30/12), una sola a la vista cada vez.
+- **Lo que se repite en el fuego va con `element.animate`**, no con animaciones CSS (30/12).
 - **Historial e IMEIs, solo con LOGISTICA**, en la web y en el servidor.
 - **«Racha» es solo la de días.** La mejor media de 20 jornadas se llama «Mejor tramo» en pantalla.
 
@@ -41,6 +43,9 @@ flowchart LR
 - **Decidir al leer arregla el pasado solo:** si mañana se marca que ayer no vino, su racha se corrige sin rehacer nada.
 - **Un día terminado sin llegar al 100 % no corta** porque el técnico no decide cuánto se le asigna.
 - **En la cabecera** se ve desde cualquier pantalla y Mis pendientes no pierde sitio.
+- **El formulario tapa la cabecera de la web**, y es donde está el técnico cuando la barra sube.
+- **React escucha `animationiteration` en la raíz:** cada vuelta de una animación CSS sin fin despertaba el hilo principal, también con la
+  pantalla en reposo. Las lanzadas con la API no emiten ese evento. El movimiento se sigue escribiendo en `fuego.css`.
 
 ## Alternativas descartadas
 
@@ -51,6 +56,9 @@ flowchart LR
 | Guardar en la fila si suma o corta | Marcar después una ausencia obligaría a rehacer filas |
 | Usar la fórmula antigua si fallan los puntos | La barra saltaría sin motivo. Se responde 503 y la web deja lo que tenía |
 | Una franja en Mis pendientes | Quita sitio a la lista y solo se ve allí |
+| Dejar la barra solo en la cabecera de la web | No se vería subir hasta cerrar el formulario |
+| Una recarga propia del progreso en el formulario | La regla general de la web ya lo pide tras cada escritura: se pediría dos veces |
+| Dejar las animaciones sin fin en CSS | Gastan hilo principal en los PC del taller aunque no pase nada |
 | Decir al guardar cuánto suma cada trabajo | Enseñaría los puntos por la puerta de atrás |
 | Rellenar rachas de antes de la instalación | No hay datos fiables |
 

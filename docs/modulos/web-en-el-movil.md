@@ -55,6 +55,7 @@ flowchart TD
 | Asignaciones: la hoja de técnicos pone abajo, tras «No vienen hoy», a los que no vienen hoy (atenuados, «Ausente» en vez del %), como el panel de carga; tocarlos reasigna igual, con «Deshacer» | 1.19.1 (en producción el 28/12) |
 | Panel de carga: el reloj de cada fila («Salida de hoy», RENDIMIENTO y ADMIN) a 44 px, y su ventana «Salida de …» a pantalla completa, con los combos y «Solo hoy» / «Hasta el…» a 44 px. La burbuja de la fila es solo del escritorio (ver [rendimiento-y-carga.md](rendimiento-y-carga.md) §2.8 y §2.9) | 1.20.0 (en producción el 28/12) |
 | Progreso del técnico en la cabecera (botón de 44 px entre el logotipo y el usuario, detalle en una hoja desde abajo) y Carga por puntos › «Días al 100 %» (tarjeta por técnico, calendario con su propio desplazamiento) (ver [rendimiento-y-carga.md](rendimiento-y-carga.md) §2.10 y §9) | 1.21.0 |
+| Formulario de reparación: la barra del técnico en la línea del IMEI, antes de la ✕, sin la racha; el IMEI va entero y la barra cede, hasta dejar solo el porcentaje. El aviso de la celebración sale por encima de «Terminar asignación» | 1.21.0 |
 
 ### «Asignar trabajos» por pasos (Asignaciones)
 
@@ -119,7 +120,8 @@ o el gesto de atrás vuelven a la lista.
   escaneo y, según cuándo llegue, la desplazaba 14 px.
 - Progreso del técnico (1.21.0): `ProgresoCabecera` y `DetalleProgreso` en `src/modules/taller/progreso/`; «Días al 100 %», en
   `src/modules/estadisticas/rendimiento/dias100/`. Prueba `tests/local/progreso-visual.spec.ts`: la cabecera sigue midiendo 64 px y nada se
-  monta encima de nada a 390 px.
+  monta encima de nada a 390 px. En el formulario es `ProgresoFormulario`, dentro de `CabeceraFormulario`; el aviso, `shared/ui/AvisoBreve`,
+  cuelga de `body`.
 - API falsa: lo del armazón responde datos vacíos válidos y lo de cada pantalla 404; `esperarCarga` acepta los diálogos «Error».
 - Specs: `docs/superpowers/specs/2026-12-14-movil-fase0-design.md` (1.6.0),
   `docs/superpowers/specs/2026-12-15-movil-pendientes-design.md` (1.9.0),
@@ -148,4 +150,5 @@ o el gesto de atrás vuelven a la lista.
 - El buscador de cliente común (`CampoAutocompletar`) también cambia en el móvil en «Nuevo pedido» y en Logs (campo y filas
   a 44 px, letra a 16 px): echarles un vistazo a 390 px.
 - Progreso del técnico: a 390 px, quien es técnico y de logística lleva además la campana y puede tener «NSYS sin datos» (que se queda en su
-  punto). Con muy poco sitio se oculta la barra y queda el porcentaje. Mirarlo con un móvil real.
+  punto). Con muy poco sitio se oculta la barra y queda el porcentaje. Mirarlo con un móvil real, también dentro del
+  formulario de reparación y con un IMEI largo en la línea.

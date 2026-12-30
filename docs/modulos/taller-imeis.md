@@ -11,6 +11,9 @@ La web junta los tres historiales (las mismas consultas que la pantalla Historia
 El formulario guarda una reparación (un ID `R…`) por cada pieza: una visita en la que se cambian pantalla y batería son dos
 reparaciones, cada una con su pieza. El recuento cuenta IDs distintos por si alguna llegara con varias filas (hoy no pasa).
 
+Desde la 1.21.0, la cabecera del formulario lleva la barra del técnico: cada fila guardada se ve subir sin cerrar
+([rendimiento-y-carga.md](rendimiento-y-carga.md) §9). Al editar una reparación hecha no sale.
+
 ```mermaid
 flowchart LR
   R["GET /api/reparaciones/historial<br/>(una reparación por pieza)"] --> U[useTrabajos]

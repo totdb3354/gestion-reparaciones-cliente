@@ -351,7 +351,7 @@ igual, porque viene de las asignaciones.
 
 ### 2.10 El progreso del técnico: la foto de cada día y la racha (1.21.0)
 
-Cada técnico del grupo Taller ve en la cabecera de la web su **«% hecho»** del panel (alcance Total) y su **racha**: los días laborables
+Cada técnico del grupo Taller ve en la cabecera de la web (y en la del formulario de reparación, §9) su **«% hecho»** del panel (alcance Total) y su **racha**: los días laborables
 seguidos al 100 % de su objetivo. El responsable ve los días de todos en la pestaña «Días al 100 %» (§9). Spec:
 [2026-12-29-progreso-tecnicos-design.md](../superpowers/specs/2026-12-29-progreso-tecnicos-design.md); el porqué, en la
 [decisión del 29/12](../decisiones/2026-12-29-progreso-tecnicos.md).
@@ -368,7 +368,7 @@ flowchart LR
   H --> R[RachaDias]
   R --> M
   R --> D[Dias100Service]
-  M --> B[Cabecera del técnico]
+  M --> B[Barra del técnico<br/>cabecera de la web o del formulario]
   D --> T[Pestaña «Días al 100 %»]
 ```
 
@@ -779,6 +779,49 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
   no se apunta como celebrado: el aviso sale al volver, si otra pestaña no lo ha dado ya. Con la pestaña oculta o con «reducir movimiento»
   en el sistema, todo quieto. Con un servidor anterior (404) o si falla la primera carga, la cabecera se queda como antes. Con poco sitio
   (menos de 1 100 px), «NSYS sin datos» se queda en su punto.
+- **La barra en el formulario de reparación** (reparación y glass; 1.21.0). El formulario se abre casi a pantalla completa y tapa la cabecera
+  de la web, y es donde está el técnico cuando la barra sube: el mismo botón, con el mismo detalle, sale en la cabecera del formulario.
+  - **Dónde:** en el escritorio, a la izquierda de «Filtrar por modelo», sobre azul noche; crece hacia el hueco libre, sin mover el
+    desplegable ni la ✕, y la llama es algo menor. En el móvil, en la línea del IMEI, antes de la ✕: porcentaje, barra y llama, sin la racha
+    (está en el detalle). El foco inicial de la ventana sigue yendo al mismo control que antes.
+  - **Qué sube:** cada fila o acción guardada cuenta al momento, y «Terminar asignación» guarda las que faltan. Suma lo que vale cada trabajo
+    (§2.2), sin decir cuánto.
+  - **Una sola a la vista:** con el formulario abierto, la de la cabecera de la web no se ve (guarda su sitio) ni celebra; hay una barra y un
+    solo aviso. Al pasar de un sitio a otro aparece en su cifra, sin contar desde cero.
+  - **Al terminar:** mientras se guarda, lo que llegue espera a que se cierre el formulario, para verlo subir y celebrarse en la cabecera de
+    la web. Si terminar falla, se ve en el formulario.
+  - **Cuándo no sale:** al editar una reparación hecha (es una corrección, no trabajo del día) ni sin progreso que enseñar; el formulario queda
+    como antes.
+  - **Recarga:** no tiene código propio. La da la regla general de `queryClient.ts`, que tras cada escritura vuelve a pedir `carga-tecnicos`, de
+    la que cuelga el progreso. También pide si el guardado falla: la cifra no cambia.
+
+```mermaid
+sequenceDiagram
+    participant F as Formulario
+    participant Q as queryClient
+    participant S as Servidor
+    participant C as Cabecera de la web
+    F->>S: guardar fila o acción
+    S->>S: olvida la carga compartida y avisa
+    Q->>S: onSettled: GET /api/mi-progreso
+    S-->>F: la barra del formulario sube y, si toca, celebra
+    F->>S: «Terminar asignación» (filas que faltan)
+    Q->>S: onSettled: GET /api/mi-progreso
+    alt terminar va bien
+        F->>C: se cierra el formulario
+        S-->>C: la barra sube y, si toca, celebra
+    else falla
+        S-->>F: lo que llegue se ve en el formulario
+    end
+```
+
+- **El aviso breve** (`shared/ui/AvisoBreve`, el de toda la web) cuelga de `body`, así que una ventana abierta ya no lo oculta al lector de
+  pantalla, que además lo anuncia. Con la barra en el formulario se puede cerrar tocándolo sin cerrar la ventana ni el detalle y, en el móvil,
+  sale por encima de «Terminar asignación».
+- **Las animaciones sin fin del fuego** se escriben en `fuego.css`, pero las mueve `relanzar()` (`fuego/movimiento.ts`) con
+  `element.animate`, y apaga las de CSS. Motivo: React escucha `animationiteration` en la raíz, y cada vuelta de una animación CSS despertaba
+  el hilo principal aunque no pasara nada. **Al tocar `fuego/`:** no mezclar en un mismo elemento una animación finita y una sin fin, porque se
+  apagan las dos.
 - **Panel de carga** (`src/modules/taller/asignaciones/panel/`): sin RENDIMIENTO, igual que antes. Con RENDIMIENTO, bajo el
   «✓ %» verde, en gris pequeño, «10,8 / 17,5» (hecho / su 100 % de hoy), y la columna de cifras pasa de 58 a 96 px. La burbuja
   de la fila (§2.9) añade lo hecho y lo pendiente en puntos y su 100 %, con de dónde sale (su objetivo de hoy, su nivel o la mediana del taller).
@@ -855,6 +898,7 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
 | La barra y el panel no coinciden | El panel tiene que estar en «Total», no en «Pedidos». Si aun así no cuadran, volver a la pestaña para que la barra se pida de nuevo: recibir piezas y cambiar stock no avisan y solo cambian lo pendiente y «terminado»; el cálculo compartido dura 10 s como mucho |
 | A alguien se le ha cortado la racha y no debería | Ese día en el calendario de «Días al 100 %»: su porcentaje y si le quedaba trabajo. Si no vino, marcarlo en §4: se arregla solo |
 | Un día sale sin foto | El log del servidor de esa noche (el cierre se reintenta cada hora) y `PROGRESO_CERRADO_HASTA`; si falta el parámetro (sin la migración), no se cierra ninguno. Tras más de 7 días parado, los más antiguos no se recuperan |
+| La barra no sale en el formulario de reparación | Se está editando una reparación hecha, o esa persona no tiene progreso que enseñar (fila de la cabecera, arriba) |
 | «Días al 100 %» no enseña hoy | Es lo esperado: sale al cerrar el día, en la primera hora del siguiente |
 
 ## 11. Pruebas
@@ -881,9 +925,10 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
 - **Progreso de los técnicos (1.21.0):** en el servidor, `rendimiento/{ResultadoDia,RachaDias,HistoricoProgreso,CierreDias,MiProgreso*,
   Dias100*,FotoDia,MigracionProgresoDia,TareaRendimiento,MismaCifra,CierreConPiezasReales}Test`, `service/CargaPanelServiceTest`,
   `dao/ReparacionDAOAbiertasAlTest`, `controller/RolesRutasDeUnRolTest` (permisos) y `avisos/AvisoEscriturasTallerFilterTest` (qué avisa). `MismaCifraTest` comprueba que el panel, la barra y el
-  cierre dan lo mismo. En la web, `modules/taller/progreso/` y
-  `modules/estadisticas/rendimiento/dias100/`. Visual (local): `tests/local/progreso-visual.spec.ts`, las dos vistas a 1600, 1440, 1100, 800 y
-  390 px, todos los tramos, que la llama no se corta, sin movimiento y la fluidez con la CPU 4 veces más lenta. Preproducción:
+  cierre dan lo mismo. En la web, `modules/taller/progreso/`,
+  `modules/estadisticas/rendimiento/dias100/`, `modules/taller/formulario/FormularioReparacion.progreso.test.tsx` y
+  `shared/ui/AvisoBreve.test.tsx`. Visual (local): `tests/local/progreso-visual.spec.ts`, las dos vistas a 1600, 1440, 1100, 800 y
+  390 px (la barra del formulario, también), todos los tramos, que la llama no se corta, sin movimiento y la fluidez con la CPU 4 veces más lenta. Preproducción:
   `tests/e2e/progreso.spec.ts`, junto con los que tocan los mismos permisos y el mismo panel
   (`npx playwright test progreso.spec taller.spec carga-puntos.spec roles.spec salida-dia.spec`); que la foto de ayer cuadra con el panel
   se mira a mano al día siguiente.
