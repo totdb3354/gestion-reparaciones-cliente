@@ -2,6 +2,9 @@
 
 Vista por móvil de todo lo que ha pasado por el taller: un **maestro** con una fila por IMEI y un **detalle** con sus trabajos.
 
+Solo con **LOGÍSTICA** (el ADMIN la incluye) desde la 1.21.0, igual que Historial: sin el rol no está en el menú y el servidor responde 403
+([usuarios-y-roles.md](usuarios-y-roles.md) §1).
+
 ## De dónde salen los datos
 
 La web junta los tres historiales (las mismas consultas que la pantalla Historial, compartidas en caché) y los agrupa por IMEI.
@@ -41,3 +44,4 @@ flowchart LR
 
 - Un recuento raro: mirar en el detalle del IMEI cuántos IDs distintos hay (el detalle enseña una fila por reparación, cada una con su pieza).
 - Una pieza que no sale: la fila del historial no trae `tipoComponente` (reparación cerrada sin piezas).
+- «No tienes permisos para realizar esta acción.» al abrirla: a esa persona le falta LOGÍSTICA.

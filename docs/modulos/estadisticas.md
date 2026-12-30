@@ -148,9 +148,9 @@ un día completo vale lo mismo en la línea de glass y en la de reparación, y q
 taller.
 
 - **Objetivo** de puntos por jornada: desde la 1.18.4 es **el mismo que el de la
-  carga por puntos**. Estadísticas no lo calcula: lee el del mes en curso de `Objetivo_mes`, con su nivel (racha, mejor semana,
-  media de rachas y referencia del mejor: [rendimiento-y-carga.md](rendimiento-y-carga.md) §2.6). Los colores: «bueno» si
-  llega al objetivo; «malo» si queda en el 85 % de su nivel o menos. Sin objetivo guardado (apoyo, o quien no tiene racha: con
+  carga por puntos**. Estadísticas no lo calcula: lee el del mes en curso de `Objetivo_mes`, con su nivel (mejor tramo, mejor semana,
+  media de los mejores tramos y referencia del mejor: [rendimiento-y-carga.md](rendimiento-y-carga.md) §2.6). Los colores: «bueno» si
+  llega al objetivo; «malo» si queda en el 85 % de su nivel o menos. Sin objetivo guardado (apoyo, o quien no tiene mejor tramo: con
   menos de *N* jornadas en el año, 20 de partida y se cambia en Objetivos), sin objetivo ni color. Desaparece «mantener». Antes de esa versión (1.15.0 a 1.18.2) era «la mitad del
   camino hasta la media del resto»; queda en el historial de reglas
   ([reglas-de-medicion.md](../reglas-de-medicion.md) §11).
@@ -354,7 +354,7 @@ conservar un valor lo fija a mano nada más desplegar.
 | Una cifra no cambia tras cambiar un papel o un valor | La hora «calculado a las…» de la cabecera. Si no se ha movido, el controlador que escribió no llamó a `invalidar()`. Como mucho, 5 minutos |
 | Un festivo nuevo no se nota | Los festivos no invalidan la foto: esperar 5 minutos |
 | Sale un guion en vez de una cifra | Menos del mínimo de volumen en ese periodo (§1) |
-| Un técnico sale «sin objetivo» | Es del apoyo o no tiene racha (menos de 20 jornadas en el último año): no hay fila de objetivo guardada |
+| Un técnico sale «sin objetivo» | Es del apoyo o no tiene mejor tramo (menos de 20 jornadas en el último año): no hay fila de objetivo guardada |
 | Un técnico no sale en el taller | Es del apoyo, o no tiene el rol Técnico |
 | Una cifra de glass, marco o láser cambió el día 1 | Es la igualación del mes (Log `IGUALACION_GLASS`; R, G y el factor en «Puntos por fila» de Carga por puntos) |
 | Cambiaron todas las cifras la primera hora tras el despliegue | Es la igualación de glass, marco y láser y el equipo único (Log `IGUALACION_GLASS`); §8 |
