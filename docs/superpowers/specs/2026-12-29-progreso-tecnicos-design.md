@@ -220,7 +220,7 @@ no salen los mensajes que hablan de «tu objetivo».
 ### 6.5 Los datos
 
 - Consulta con la clave `['carga-tecnicos', 'mia']`, para que se vuelva a pedir con la misma regla que el panel: tras cualquier
-  escritura y con los avisos en directo. De respaldo, `useIntervaloRefrescoTaller` con el ritmo del panel (30 s).
+  escritura y con los avisos en directo. De respaldo, `useIntervaloRefrescoTaller` como el panel (5 min con el canal de avisos conectado; 30 s sin él).
 - La fecha viene en la respuesta. Al cambiar el día se empieza de cero, sin animar la bajada.
 - Si el servidor responde 404 (versión anterior) o falla la primera carga, no se pinta nada y la cabecera se queda como antes.
 

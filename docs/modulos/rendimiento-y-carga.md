@@ -376,9 +376,10 @@ flowchart LR
 99,5 se ve 100 % y cuenta; 99,49 se ve 99 % y no. Si en el panel baja (sale más tarde, se borra un trabajo), en la barra también.
 
 - **Compartida:** el cálculo es para todos los técnicos a la vez y dura hasta 10 s; el panel, en cambio, calcula en cada petición. La olvida
-  cada escritura que avisa al taller (reparaciones, glass, pulidos, asignaciones, solicitudes, teléfonos, técnicos y la tarea del urgente),
-  **antes** de avisar en directo, para que la petición que provoca el aviso no lea lo viejo. Recibir piezas o cambiar stock no la olvida
-  (solo afecta a «terminado»).
+  cada cambio que avisa en directo, **antes** de avisar, para que la petición que provoca el aviso no lea lo viejo: las escrituras del taller
+  (reparaciones, glass, pulidos, asignaciones, solicitudes, teléfonos, técnicos), la tarea del urgente y, además, las del horario, los días
+  que no viene, el grupo, los puntos por fila, la estimación y los valores de dificultad. Recibir piezas y cambiar stock no avisan: solo
+  afectan a lo pendiente y a «terminado».
 - **Si la carga en puntos falla**, `GET /api/mi-progreso` responde 503. Aquí no se usa la fórmula de respaldo del §2.7.
 - **Nunca salen puntos ni la cifra del objetivo** hacia el técnico, tampoco en la respuesta del servidor.
 
@@ -851,7 +852,7 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
 | Una fila calibrable no se aplica nunca | El `CALIBRACION_PUNTOS` del mes: pocos casos (menos de 40) o poco preciso (margen de más de ±20 %). Es lo esperado: se queda la de antes |
 | El día 1 no se igualó glass | La calibración falló (log del servidor): la igualación espera a que se calibre; se reintenta cada hora |
 | Un técnico no ve su progreso en la cabecera | Que tenga el rol TECNICO, esté activo y sea del grupo Taller (el apoyo no lo ve). Sin objetivo, un día que no viene o no trabaja tampoco sale nada. Si no le sale a nadie: la carga en puntos falla (503, §2.7) o el servidor es anterior a la 1.21.0 (404) |
-| La barra y el panel no coinciden | El panel tiene que estar en «Total», no en «Pedidos». Si aun así no cuadran, volver a la pestaña para que la barra se pida de nuevo: tras un cambio que no avisa (piezas, stock, horario, días que no viene) puede tardar hasta el refresco de respaldo (5 min); el cálculo compartido dura 10 s como mucho |
+| La barra y el panel no coinciden | El panel tiene que estar en «Total», no en «Pedidos». Si aun así no cuadran, volver a la pestaña para que la barra se pida de nuevo: recibir piezas y cambiar stock no avisan y solo cambian lo pendiente y «terminado»; el cálculo compartido dura 10 s como mucho |
 | A alguien se le ha cortado la racha y no debería | Ese día en el calendario de «Días al 100 %»: su porcentaje y si le quedaba trabajo. Si no vino, marcarlo en §4: se arregla solo |
 | Un día sale sin foto | El log del servidor de esa noche (el cierre se reintenta cada hora) y `PROGRESO_CERRADO_HASTA`; si falta el parámetro (sin la migración), no se cierra ninguno. Tras más de 7 días parado, los más antiguos no se recuperan |
 | «Días al 100 %» no enseña hoy | Es lo esperado: sale al cerrar el día, en la primera hora del siguiente |
@@ -878,12 +879,14 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
   foco y la carga nueva tras guardar), `carga.test.ts` (los textos de la burbuja) y `api.test.tsx` (la caché al guardar); y
   `shared/ui/ComboNavy.test.tsx` (la lista se abre en la opción elegida, con el foco en ella).
 - **Progreso de los técnicos (1.21.0):** en el servidor, `rendimiento/{ResultadoDia,RachaDias,HistoricoProgreso,CierreDias,MiProgreso*,
-  Dias100*,FotoDia,MigracionProgresoDia,MismaCifra,CierreConPiezasReales}Test`, `service/CargaPanelServiceTest`,
-  `dao/ReparacionDAOAbiertasAlTest` y `controller/RolesRutasDeUnRolTest` (permisos). `MismaCifraTest` comprueba que el panel, la barra y el
+  Dias100*,FotoDia,MigracionProgresoDia,TareaRendimiento,MismaCifra,CierreConPiezasReales}Test`, `service/CargaPanelServiceTest`,
+  `dao/ReparacionDAOAbiertasAlTest`, `controller/RolesRutasDeUnRolTest` (permisos) y `avisos/AvisoEscriturasTallerFilterTest` (qué avisa). `MismaCifraTest` comprueba que el panel, la barra y el
   cierre dan lo mismo. En la web, `modules/taller/progreso/` y
   `modules/estadisticas/rendimiento/dias100/`. Visual (local): `tests/local/progreso-visual.spec.ts`, las dos vistas a 1600, 1440, 1100, 800 y
   390 px, todos los tramos, que la llama no se corta, sin movimiento y la fluidez con la CPU 4 veces más lenta. Preproducción:
-  `tests/e2e/progreso.spec.ts`; que la foto de ayer cuadra con el panel se mira a mano al día siguiente.
+  `tests/e2e/progreso.spec.ts`, junto con los que tocan los mismos permisos y el mismo panel
+  (`npx playwright test progreso.spec taller.spec carga-puntos.spec roles.spec salida-dia.spec`); que la foto de ayer cuadra con el panel
+  se mira a mano al día siguiente.
 - **Visual (local, API falsa):** `tests/local/escritorio-intacto.spec.ts` (0 px en el escritorio salvo lo que cambia a
   propósito) y `tests/local/carga-puntos-visual.spec.ts` (panel con y sin RENDIMIENTO y con un ausente, Usuarios como ADMIN y
   como RENDIMIENTO, «Cambiar roles» sin selector de grupo, el tooltip, las dos hojas del reloj y las tres pestañas de Rendimiento, a 1280 y a 390 px; desde la 1.20.0, también la burbuja de la fila, el reloj —que recibe el clic aunque la burbuja le salga encima— y la ventana «Salida de …») más `tests/local/estadisticas.spec.ts` (las cuatro pestañas de la 1.15.0 con un solo grupo «Taller», sin desborde a 390 px). La referencia de 0 px es la web de la 1.15.0; las diferencias a propósito son el menú de Estadísticas (dos enlaces, uno activo), «Carga por puntos» como título de nuestra página, la casilla «Rendimiento» y la columna «Grupo» de Usuarios.

@@ -1,5 +1,8 @@
 # Progreso de los técnicos (1.21.0) — plan de implementación
 
+> **El código manda.** Este plan es anterior a él y las tareas no se han reescrito: `cargaDeHoy`, la `Llama` suelta y
+> `ResultadoDia.neutro()` ya no existen. Cómo funciona, en [rendimiento-y-carga.md](../../modulos/rendimiento-y-carga.md) §2.10.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** que cada técnico vea en la cabecera de la web su «% hecho» del panel de carga como una barra de juego, con racha y mejor marca, y que
