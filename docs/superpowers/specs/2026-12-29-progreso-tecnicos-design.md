@@ -33,11 +33,12 @@ Para el responsable, lo útil es saber cuántas veces llega cada uno al 100 % y 
 | D9 | **Pulso suave y constante** en la barra, siempre hacia la derecha y en función de la chispa o la llama (§6.3) |
 | D10 | Mensaje positivo y **mejor racha** personal. Cada técnico ve solo lo suyo |
 | D11 | **Historial e IMEIs, solo con LOGISTICA** (el ADMIN la incluye), en la web y en el servidor. Mis pendientes se queda como está |
-| D12 | El responsable lo ve en una pestaña nueva, **«Días al 100 %»**, en Estadísticas › Carga por puntos (RENDIMIENTO y ADMIN) |
+| D12 | El responsable lo ve en una pestaña nueva, **«Días al 100 %»**, en Estadísticas › Carga por puntos (RENDIMIENTO y ADMIN). Va en la segunda entrega (D17) |
 | D13 | **«Racha» es solo la del fuego.** La de las mejores 20 jornadas pasa a llamarse **«Mejor tramo»** en toda la web. Solo cambia el texto |
 | D14 | La pantalla no se explica a sí misma: sin frases que definan términos ni cuenten reglas |
 | D15 | El resultado de cada día se guarda en una **foto diaria** (§3). El histórico empieza de cero el día que se instala |
 | D16 | La barra va **también en la cabecera del formulario de reparación** (30/12): tapa la de la web, y es donde está el técnico cuando sube |
+| D17 | **Dos entregas** (30/12). La **1.21.0** lleva la vista del técnico, Historial e IMEIs solo con LOGISTICA, «Mejor tramo» y el servidor entero (foto diaria, cierre y `GET /api/rendimiento/dias-100`, aún sin pantalla). La **segunda**, todavía sin número, lleva la pestaña «Días al 100 %» (§7) |
 
 ## 3. La foto de cada día
 
@@ -240,6 +241,8 @@ no salen los mensajes que hablan de «tu objetivo».
 - Si el servidor responde 404 (versión anterior) o falla la primera carga, no se pinta nada y la cabecera se queda como antes.
 
 ## 7. La pestaña «Días al 100 %»
+
+**Segunda entrega** (D17): no va en la 1.21.0.
 
 En Estadísticas › Carga por puntos, entre «Técnicos» y «Puntos», como en su prototipo:
 

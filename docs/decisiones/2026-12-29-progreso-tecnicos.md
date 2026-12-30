@@ -24,6 +24,8 @@ Fecha: 29/12/2026 · Versión: 1.21.0 · Módulo: [rendimiento-y-carga.md](../mo
 - **Lo que se repite en el fuego va con `element.animate`**, no con animaciones CSS (30/12).
 - **Historial e IMEIs, solo con LOGISTICA**, en la web y en el servidor.
 - **«Racha» es solo la de días.** La mejor media de 20 jornadas se llama «Mejor tramo» en pantalla.
+- **En dos entregas** (30/12). La 1.21.0 lleva la vista del técnico y el servidor entero, con la foto diaria: la racha la necesita y la
+  pestaña del responsable, «Días al 100 %», nacerá con histórico. La pestaña va en la segunda, aún sin número.
 
 ```mermaid
 flowchart LR
@@ -33,7 +35,7 @@ flowchart LR
   F --> R[Racha y mejor racha]
   A[(Ausencias, festivos<br/>y horarios de ahora)] --> R
   R --> B
-  R --> D[Días al 100 %]
+  R --> D[GET dias-100<br/>sin pantalla todavía]
 ```
 
 ## Por qué

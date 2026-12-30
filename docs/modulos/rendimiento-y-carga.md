@@ -352,7 +352,7 @@ igual, porque viene de las asignaciones.
 ### 2.10 El progreso del técnico: la foto de cada día y la racha (1.21.0)
 
 Cada técnico del grupo Taller ve en la cabecera de la web (y en la del formulario de reparación, §9) su **«% hecho»** del panel (alcance Total) y su **racha**: los días laborables
-seguidos al 100 % de su objetivo. El responsable ve los días de todos en la pestaña «Días al 100 %» (§9). Spec:
+seguidos al 100 % de su objetivo. Los días de todos los sirve `GET /api/rendimiento/dias-100`, que por ahora no usa ninguna pantalla. Spec:
 [2026-12-29-progreso-tecnicos-design.md](../superpowers/specs/2026-12-29-progreso-tecnicos-design.md); el porqué, en la
 [decisión del 29/12](../decisiones/2026-12-29-progreso-tecnicos.md).
 
@@ -369,7 +369,7 @@ flowchart LR
   R --> M
   R --> D[Dias100Service]
   M --> B[Barra del técnico<br/>cabecera de la web o del formulario]
-  D --> T[Pestaña «Días al 100 %»]
+  D --> T[GET /api/rendimiento/dias-100<br/>sin pantalla todavía]
 ```
 
 **La misma cifra que el panel.** El panel, la barra y el cierre calculan la carga en `CargaPanelService` y redondean igual (`Math.round`):
@@ -430,7 +430,6 @@ flowchart TD
 | La etiqueta «hasta 18:00» y la burbuja de la fila, sin los puntos (§2.8 y §2.9) | | ✓ | ✓ |
 | El reloj de la fila: marcar y quitar la salida del día (§2.8) | | | ✓ |
 | Estadísticas › Carga por puntos (y editar tablas y pesos) | | | ✓ |
-| La pestaña «Días al 100 %», con los días de todos (§9) | | | ✓ |
 | Gestión › Usuarios: la lista y el reloj ⏱ (horario y días que no viene) | | | ✓ |
 | Gestión › Usuarios: roles, grupo, altas, activar, borrar, contraseñas | | | solo ADMIN |
 
@@ -750,7 +749,7 @@ tabla se pierden las rachas.
 | `PUT /api/tecnicos/{idTec}/salidas` | ADMIN, RENDIMIENTO | `{salida, hasta}` para marcar (sin `hasta`, solo hoy) o `{quitar: [fechas]}`; las dos cosas a la vez o ninguna, 422. Responde lo mismo que el GET, con los `saltados` al marcar. 404 (como el GET) o 422 con el motivo, sin escribir nada. Log `SALIDA_DIA`. Sin `Idempotency-Key`: repetirlo deja lo mismo |
 | `GET /api/mi-progreso` (1.21.0) | TECNICO con ficha | Lo suyo, sin parámetros: `fecha`, `visible` (falso para el apoyo), `mide` (falso si hoy no viene o no tiene horas), `pct`, `terminado`, `conObjetivo`, `racha`, `mejor`, `esRecord` y `dias` (los 9 anteriores a hoy: `SUMA`, `CORTA` o `NEUTRO`). Sin puntos ni objetivo. 503 si la carga en puntos falla |
 | `GET /api/rendimiento/tecnicos` | RENDIMIENTO | Pestaña Técnicos: línea «Taller», lo que genera el taller, la tabla del equipo (con mejor tramo y mejor semana) con su fila «Media del equipo», la cabecera del equipo (media de mejores tramos, el mejor, referencia), el apoyo y `parametros` (los valores del mes, o nulo) |
-| `GET /api/rendimiento/dias-100?mes=2026-12` (1.21.0) | RENDIMIENTO | Pestaña «Días al 100 %»: por técnico activo de Taller, racha actual, mejor racha, días al 100 % y medidos de este mes y del anterior, media de este mes, mejor día, sus rachas con lo que cortó cada una, su mejor tramo y objetivo por mes, y los días del mes pedido (lo único que cambia con `mes`). Sin `mes`, el actual. 422 si es futuro o anterior al primer día guardado |
+| `GET /api/rendimiento/dias-100?mes=2026-12` (1.21.0) | RENDIMIENTO | **Por ahora no la usa ninguna pantalla.** Por técnico activo de Taller, racha actual, mejor racha, días al 100 % y medidos de este mes y del anterior, media de este mes, mejor día, sus rachas con lo que cortó cada una, su mejor tramo y objetivo por mes, y los días del mes pedido con su resultado (lo único que cambia con `mes`). Sin `mes`, el actual. 422 si es futuro o anterior al primer día guardado |
 | `GET` / `PUT /api/rendimiento/puntos-fila` | RENDIMIENTO | Tabla, reglas y registro de cambios (el registro trae también `EDITAR_PUNTOS`, los cambios hechos desde «Datos y método» de la 1.15.0). El PUT lleva `[{clave, puntos}]`; `puntos: null` quita lo puesto a mano. 204 o 422 |
 | `GET` / `PUT /api/rendimiento/estimacion` | RENDIMIENTO | Lo mismo con la estimación (`clave` = el tipo) |
 | `GET` / `PUT /api/rendimiento/objetivos` | RENDIMIENTO | Pesos, jornadas del mejor tramo y mínimo del equipo (el PUT rechaza pesos que sumen 100 o más) |
@@ -840,7 +839,7 @@ sequenceDiagram
   sale «hasta 18:00», para todos los que ven el panel.
 - **Estadísticas › Carga por puntos** (`src/modules/estadisticas/rendimiento/`, ruta `/estadisticas/rendimiento`, solo
   RENDIMIENTO; la de la 1.15.0 es «Rendimiento», solo ADMIN, en `/estadisticas`). La página se titula «Carga por puntos» como
-  el menú. Cuatro pestañas:
+  el menú. Tres pestañas:
   1. **Técnicos:** la línea «Taller» (puntos del equipo por día laborable, sin horas extra ni apoyo, este mes frente al anterior
      y esta semana frente a la anterior), lo que genera el taller («… puntos · + … de horas extra · + … de apoyo»), la tabla
      «Equipo» (nivel, **mejor tramo** con sus fechas, **mejor semana** con su lunes, objetivo, este mes, mes anterior, esta semana,
@@ -850,16 +849,11 @@ sequenceDiagram
      (para el mejor, primero la referencia), de dónde salen mejor tramo, mejor semana y nivel, y los puntos del mes por tipo con sus
      unidades («Chasis 159,5 (50 u.) · Batería 96,0 (101 u.) · …»; las unidades son las tareas de ese tipo que dieron puntos en el mes, en su horario y sin los días que no viene: una tarea que vale 0, como la tapa con un chasis, ni suma ni cuenta). Datos hasta ayer, con caché
      hasta medianoche o hasta que cambie algo que mueve los niveles o los objetivos.
-  2. **Días al 100 %** (1.21.0, `dias100/`): el **resumen por técnico** (racha actual y récord; días al 100 % de este mes y del anterior,
-     «7 de 18»; media del mes y mejor día), que se ordena por cada columna; al desplegar una fila salen sus rachas, con el día y el
-     porcentaje que cortó cada una, y su mejor tramo y su objetivo mes a mes. Debajo, el **calendario** del mes, con los meses anteriores: un
-     cuadro por técnico y día con su porcentaje. Hoy no entra hasta que se cierra. El primer día, el resumen dice «Se llenará a partir de
-     mañana». Los días medidos son los laborables con foto, con objetivo y sin ausencia.
-  3. **Puntos** (desde la 1.18.2 junta las que eran «Puntos por fila» y «Estimación por asignación»; `?pestana=estimacion`
+  2. **Puntos** (desde la 1.18.2 junta las que eran «Puntos por fila» y «Estimación por asignación»; `?pestana=estimacion`
      abre esta): a la izquierda «Puntos por fila» solo con **Tarea y Puntos** (§6.1) y a la derecha «Estimación por asignación»
      con cuántas asignaciones hay detrás de cada media (§6.3); en el móvil, una debajo de otra. Debajo, las reglas, la
      calculadora y el registro de cambios.
-  4. **Objetivos:** cuatro campos (peso de la media de los mejores tramos, peso de la referencia del mejor, jornadas seguidas del mejor tramo y jornadas mínimas para contar en el equipo), con «Descartar» y «Guardar», el texto que explica nivel, mejor tramo, mejor semana, referencia y la fórmula con los pesos vigentes, y la vista previa. Se aplica el día 1 del mes que viene.
+  3. **Objetivos:** cuatro campos (peso de la media de los mejores tramos, peso de la referencia del mejor, jornadas seguidas del mejor tramo y jornadas mínimas para contar en el equipo), con «Descartar» y «Guardar», el texto que explica nivel, mejor tramo, mejor semana, referencia y la fórmula con los pesos vigentes, y la vista previa. Se aplica el día 1 del mes que viene.
 - **Gestión › Usuarios:** casilla **Rendimiento** (compatible con Técnico desde el 22/12) y la columna **Grupo** (Taller o Apoyo), con el
   desplegable solo para el ADMIN; «Cambiar roles» ya no lleva el grupo. Quien tiene RENDIMIENTO sin ser ADMIN ve la misma tabla, pero en Acciones solo el reloj ⏱, y el menú le enseña
   Usuarios (no Logs). Bajo el nombre del técnico, la etiqueta del horario propio (con un tooltip con cada día y el total de la
@@ -870,8 +864,7 @@ sequenceDiagram
   en 44 px y su ventana ocupa toda la pantalla; en Rendimiento las pestañas son un desplegable,
   las tablas se desplazan dentro de su marco con la columna del técnico fija y la calculadora va debajo de las reglas; la
   ventana del reloj ocupa toda la pantalla y el calendario se adapta al ancho; el tooltip del horario se abre al tocar.
-  El botón del progreso mide 44 px, con la barra más corta, y su detalle es una hoja desde abajo. En «Días al 100 %», una tarjeta por técnico y
-  el calendario con su propio desplazamiento y el nombre fijo.
+  El botón del progreso mide 44 px, con la barra más corta, y su detalle es una hoja desde abajo.
 
 ## 10. Qué mirar cuando algo falla
 
@@ -896,10 +889,9 @@ sequenceDiagram
 | El día 1 no se igualó glass | La calibración falló (log del servidor): la igualación espera a que se calibre; se reintenta cada hora |
 | Un técnico no ve su progreso en la cabecera | Que tenga el rol TECNICO, esté activo y sea del grupo Taller (el apoyo no lo ve). Sin objetivo, un día que no viene o no trabaja tampoco sale nada. Si no le sale a nadie: la carga en puntos falla (503, §2.7) o el servidor es anterior a la 1.21.0 (404) |
 | La barra y el panel no coinciden | El panel tiene que estar en «Total», no en «Pedidos». Si aun así no cuadran, volver a la pestaña para que la barra se pida de nuevo: recibir piezas y cambiar stock no avisan y solo cambian lo pendiente y «terminado»; el cálculo compartido dura 10 s como mucho |
-| A alguien se le ha cortado la racha y no debería | Ese día en el calendario de «Días al 100 %»: su porcentaje y si le quedaba trabajo. Si no vino, marcarlo en §4: se arregla solo |
+| A alguien se le ha cortado la racha y no debería | Su detalle de la cabecera (solo lo ve esa persona) marca los nueve días anteriores: al 100 %, sin llegar o no cuenta. Para ver cifras o ir más atrás: `GET /api/rendimiento/dias-100?mes=…` (RENDIMIENTO), que da el resultado de cada día (`CORTA`, `TERMINADO`, `NO_VINO`…), o la tabla `Progreso_dia` (`PCT`, `PCT_PENDIENTE`, `CON_OBJETIVO` por `ID_TEC` y `FECHA`): corta el día con objetivo, `PCT` por debajo de 100 y `PCT_PENDIENTE` distinto de 0. Ausencias y festivos no están en la tabla: se leen aparte. Si no vino, marcarlo en §4: se arregla solo |
 | Un día sale sin foto | El log del servidor de esa noche (el cierre se reintenta cada hora) y `PROGRESO_CERRADO_HASTA`; si falta el parámetro (sin la migración), no se cierra ninguno. Tras más de 7 días parado, los más antiguos no se recuperan |
 | La barra no sale en el formulario de reparación | Se está editando una reparación hecha, o esa persona no tiene progreso que enseñar (fila de la cabecera, arriba) |
-| «Días al 100 %» no enseña hoy | Es lo esperado: sale al cerrar el día, en la primera hora del siguiente |
 
 ## 11. Pruebas
 
@@ -926,8 +918,8 @@ sequenceDiagram
   Dias100*,FotoDia,MigracionProgresoDia,TareaRendimiento,MismaCifra,CierreConPiezasReales}Test`, `service/CargaPanelServiceTest`,
   `dao/ReparacionDAOAbiertasAlTest`, `controller/RolesRutasDeUnRolTest` (permisos) y `avisos/AvisoEscriturasTallerFilterTest` (qué avisa). `MismaCifraTest` comprueba que el panel, la barra y el
   cierre dan lo mismo. En la web, `modules/taller/progreso/`,
-  `modules/estadisticas/rendimiento/dias100/`, `modules/taller/formulario/FormularioReparacion.progreso.test.tsx` y
-  `shared/ui/AvisoBreve.test.tsx`. Visual (local): `tests/local/progreso-visual.spec.ts`, las dos vistas a 1600, 1440, 1100, 800 y
+  `modules/taller/formulario/FormularioReparacion.progreso.test.tsx` y
+  `shared/ui/AvisoBreve.test.tsx`. Visual (local): `tests/local/progreso-visual.spec.ts`, la vista del técnico a 1600, 1440, 1100, 800 y
   390 px (la barra del formulario, también), todos los tramos, que la llama no se corta, sin movimiento y la fluidez con la CPU 4 veces más lenta. Preproducción:
   `tests/e2e/progreso.spec.ts`, junto con los que tocan los mismos permisos y el mismo panel
   (`npx playwright test progreso.spec taller.spec carga-puntos.spec roles.spec salida-dia.spec`); que la foto de ayer cuadra con el panel
@@ -937,7 +929,7 @@ sequenceDiagram
   como RENDIMIENTO, «Cambiar roles» sin selector de grupo, el tooltip, las dos hojas del reloj y las tres pestañas de Rendimiento, a 1280 y a 390 px; desde la 1.20.0, también la burbuja de la fila, el reloj —que recibe el clic aunque la burbuja le salga encima— y la ventana «Salida de …») más `tests/local/estadisticas.spec.ts` (las cuatro pestañas de la 1.15.0 con un solo grupo «Taller», sin desborde a 390 px). La referencia de 0 px es la web de la 1.15.0; las diferencias a propósito son el menú de Estadísticas (dos enlaces, uno activo), «Carga por puntos» como título de nuestra página, la casilla «Rendimiento» y la columna «Grupo» de Usuarios.
 - **Preproducción:** `tests/e2e/carga-puntos.spec.ts` (datos creados por la API y borrados al acabar; nunca contra
   producción): un día que no viene sale «Ausente» y se quita al registrar; roles; la verde sube al guardar una fila y lo
-  pendiente vuelve al cerrar; fijar a mano glass y chasis (tienen valor del ERP) y quitarlo; la pestaña Puntos (Tarea y Puntos, estimación al lado, «↺ ERP»); las cuatro pestañas y el menú
+  pendiente vuelve al cerrar; fijar a mano glass y chasis (tienen valor del ERP) y quitarlo; la pestaña Puntos (Tarea y Puntos, estimación al lado, «↺ ERP»); las tres pestañas y el menú
   con un solo enlace activo. `tests/e2e/estadisticas.spec.ts` comprueba además (solo lee) que la 1.15.0 tiene un solo equipo,
   «Taller», sin «Línea de cristal», y que subir el pulido recalcula al momento (le devuelve su valor exacto al acabar).
   `tests/e2e/salida-dia.spec.ts` (1.20.0) marca y quita una salida de hoy y un rango al técnico de `E2E_TEC_PRUEBA` (su nombre),
