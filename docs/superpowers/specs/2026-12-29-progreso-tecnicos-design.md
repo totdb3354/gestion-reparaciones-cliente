@@ -214,8 +214,8 @@ delante:
 No hay mensaje al cambiar la salida, al romperse la racha (se ve en la llamita apagada) ni sin objetivo. Sin objetivo no se enseña la racha, y
 no salen los mensajes que hablan de «tu objetivo».
 
-**Celebración:** al llegar al 100 %, al cambiar de color, al hacer récord o al terminar todo, fogonazo de la llama y el mensaje en un aviso breve
-del ERP, que nunca dice cuánto sumó el trabajo. Una vez por nivel y día; se guarda en el navegador, por usuario.
+**Celebración:** al llegar al 100 %, al cambiar de color, al hacer récord o al terminar todo, el mensaje en un aviso breve del ERP
+(y el fogonazo, si hay llama), que nunca dice cuánto sumó el trabajo. Una vez por nivel y día; se guarda en el navegador, por usuario.
 
 ### 6.5 Los datos
 
