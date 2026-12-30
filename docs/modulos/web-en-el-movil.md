@@ -54,7 +54,7 @@ flowchart TD
 | Asignaciones (taller): tarjetas con el técnico a la vista, hoja de técnicos con su % de carga, hoja «⋯», hoja «Filtros»; «Asignar trabajos» por pasos y «Técnicos de glass» a tamaño de dedo. Cierra la fase 1 | 1.19.0 (en producción el 28/12) |
 | Asignaciones: la hoja de técnicos pone abajo, tras «No vienen hoy», a los que no vienen hoy (atenuados, «Ausente» en vez del %), como el panel de carga; tocarlos reasigna igual, con «Deshacer» | 1.19.1 (en producción el 28/12) |
 | Panel de carga: el reloj de cada fila («Salida de hoy», RENDIMIENTO y ADMIN) a 44 px, y su ventana «Salida de …» a pantalla completa, con los combos y «Solo hoy» / «Hasta el…» a 44 px. La burbuja de la fila es solo del escritorio (ver [rendimiento-y-carga.md](rendimiento-y-carga.md) §2.8 y §2.9) | 1.20.0 (en producción el 28/12) |
-| Controles a tamaño de dedo: el desplegable de casillas (`MultiSelect`) y los filtros de Pendientes y Pulidos, y la ✕ de todas las ventanas a 44 px; «Editar descripción de solicitud» y «Cambiar contraseña», con cabecera fija y su propia ✕; la contraseña, a 16 px | 1.20.2 |
+| Controles a tamaño de dedo: el desplegable de casillas (`MultiSelect`) y los filtros de Pendientes y Pulidos, y la ✕ de todas las ventanas a 44 px; «Editar descripción de solicitud» y «Cambiar contraseña», con cabecera fija y su propia ✕; la contraseña, a 16 px | 1.20.2 (en producción el 30/12) |
 
 ### «Asignar trabajos» por pasos (Asignaciones)
 
