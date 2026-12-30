@@ -280,6 +280,48 @@
   .niveles { display:grid; grid-template-columns:repeat(5,1fr); align-items:end; text-align:center; font-size:11px; font-weight:700; color:var(--azul-gris); margin-top:4px; }
   .niveles svg { display:block; margin:0 auto 3px; } .niveles .ya { color:var(--azul-noche); }
 
+  /* ═════════ Formulario de reparación (calco de src/modules/taller/formulario): la ventana que tapa la cabecera ═════════ */
+  .capaF { position:absolute; inset:0; z-index:15; background:rgba(0,0,0,.5); }
+  .form { position:absolute; inset:24px; z-index:16; background:var(--fondo-vista); overflow:auto hidden; display:flex; flex-direction:column; outline:none; box-shadow:0 10px 15px -3px rgba(0,0,0,.2); animation:abreF .2s ease-out; }
+  @keyframes abreF { from { opacity:0; transform:scale(.97); } }
+  .f-marco { flex:1; min-height:0; min-width:1030px; display:flex; flex-direction:column; }
+  .f-cab { flex:none; display:flex; align-items:center; gap:16px; background:#C8CDD6; padding:10px 16px; }
+  .f-imei { font-size:13px; font-weight:700; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .f-fil { font-size:12px; color:var(--azul-gris); }
+  .f-x { border:0; background:none; padding:0 4px; font-size:16px; line-height:1; font-weight:700; color:var(--azul-gris); }
+  .navy { display:flex; align-items:center; justify-content:space-between; gap:4px; height:27px; border:0; border-radius:24px; background:var(--azul-noche); color:#FAFAFA; padding:0 12px; font-size:12px; font-weight:700; } .navy:hover { background:var(--azul-noche-hover); }
+  .navy span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .navy svg { width:14px; height:14px; flex:none; } .navy:disabled { opacity:.6; cursor:default; background:var(--azul-noche); }
+  .f-cab .navy { width:180px; }
+  /* la misma pieza que en la cabecera, sobre azul noche porque esta barra es clara. Va en el hueco libre: al crecer (llama, tres cifras) no mueve nada. */
+  .f-cab .indic { flex:none; height:36px; margin:-5px 0; background:var(--azul-noche); border-color:transparent; } .f-cab .indic:hover,.f-cab .indic[aria-expanded="true"] { background:var(--azul-noche-hover); }
+  .f-cab .indic .hl { height:36px; } .f-cab .indic .hl .llama { --w:28px; bottom:3px; } .app.lit .f-cab .indic .hl { width:29px; }
+  .f-cols { flex:none; display:flex; background:#BCC2CB; border-bottom:1px solid #A8AEB7; font-size:12px; color:var(--azul-gris); } .f-cols span { padding:6px 10px; flex:none; white-space:nowrap; }
+  /* con la barra en el formulario, la de la cabecera (que asoma 14 px por encima de la ventana) se apaga: una sola a la vez */
+  .app.conForm:not(.sinBF) .topbar .indic { visibility:hidden; }
+  .w1{width:70px}.w2{width:100px}.w3{width:240px}.w4{width:70px;text-align:center}.w5{width:140px}.w6{width:250px}
+  .f-cuerpo { flex:1; min-height:0; overflow:hidden auto; }
+  .fila { display:flex; align-items:center; min-height:38px; background:#F3F3F3; border-bottom:1px solid #E0E0E0; font-size:12px; } .fila > * { flex:none; }
+  .fila.ya,.lin.ya { background:#F1F8F1; border-color:#C5E1C5; }
+  .fila .w1 { display:flex; align-items:center; } .fila .w2,.fila .w4,.fila .w5,.fila .w6 { padding:0 10px; } .fila .w3 { display:flex; gap:6px; } .fila .w3 .navy { width:240px; font-size:11px; }
+  .cnt { width:34px; text-align:center; font-size:20px; color:#A9A9A9; } .cnt.si { color:#000; }
+  .mm { display:flex; flex-direction:column; } .mm button { width:35px; height:18px; border:0; background:#A9A9A9; color:#E7E7E7; font-size:14px; line-height:1; font-weight:700; padding:0; } .mm button:disabled { opacity:.4; cursor:default; }
+  .eleg { flex:1; height:27px; border:1px solid var(--azul-noche); border-radius:3px; background:#fff; color:var(--azul-noche); font-size:11.5px; font-weight:600; padding:0; white-space:nowrap; } .eleg.re { border-color:var(--verde-txt); color:var(--verde-txt); }
+  .baja { font-weight:700; color:#C94040; }
+  .marca { display:inline-flex; align-items:center; gap:2px; height:24px; border-radius:12px; padding:0 10px; font-size:11px; font-weight:700; white-space:nowrap; background:#E3F2FD; color:#1565C0; } .marca.re { background:var(--verde-bg); color:var(--verde-txt); } .marca.q { padding-right:4px; }
+  .marca button { width:18px; height:18px; border:0; border-radius:50%; background:none; padding:0; font-size:13px; line-height:1; } .marca button:hover { background:rgba(0,0,0,.1); }
+  .obs { display:flex; align-items:center; gap:6px; height:27px; border:0; background:#888; color:#E7E7E7; padding:4px 10px; font-size:11px; } .obs:disabled { opacity:.4; cursor:default; } .obs svg { width:14px; height:14px; color:var(--azul-noche); }
+  .fila .fin { margin-left:auto; padding-right:10px; }
+  .gf { height:27px; border:0; border-radius:4px; background:var(--azul-noche); color:#fff; padding:4px 10px; font-size:11px; font-weight:700; white-space:nowrap; } .gf:disabled { opacity:.5; cursor:default; }
+  .hecha { display:inline-block; height:27px; line-height:19px; padding:4px 10px; background:var(--verde-bg); color:var(--verde-txt); font-size:11px; white-space:nowrap; }
+  .lin { display:none; border-bottom:1px solid #E0E0E0; background:#F3F3F3; }
+  .otras { border-left:4px solid var(--azul-medio); background:#F6F7F9; padding:8px 14px 12px; }
+  .o-tit { display:flex; align-items:center; gap:8px; font-size:11.5px; font-weight:700; margin-bottom:4px; } .o-tit span { border-radius:10px; background:var(--azul-medio); color:#fff; padding:1px 8px; font-size:10px; }
+  .o-caja { min-height:36px; border:1px solid var(--fila-sep); border-radius:6px; background:#fff; padding:5px; display:flex; flex-direction:column; gap:5px; margin-bottom:8px; } .o-lin { display:flex; align-items:center; gap:5px; }
+  .o-lin input { flex:1; min-width:0; border:1px solid var(--fila-sep); border-radius:4px; background:#fff; padding:4px 8px; font-size:12px; } .o-lin input:disabled { opacity:.6; } .o-ok { color:var(--verde-txt); font-size:11px; font-weight:700; padding:0 4px; white-space:nowrap; }
+  .pape { border:0; background:none; padding:2px 4px; color:#A3262E; display:flex; align-items:center; justify-content:center; } .pape svg { width:18px; height:18px; }
+  .o-mas { border:0; border-radius:6px; background:var(--azul-medio); color:#fff; padding:6px 12px; font-size:11.5px; font-weight:700; } .o-mas:disabled { opacity:.5; cursor:default; }
+  .f-zona { flex:none; display:flex; justify-content:flex-end; border-top:1px solid #CFD3DA; background:#ECEEF1; padding:12px 16px; } .f-zona .prim { padding:8px 16px; }
+
   /* ═════════ Aviso breve (calco de AvisoBreve.tsx) ═════════ */
   .aviso { position:absolute; left:50%; bottom:26px; transform:translateX(-50%); z-index:30; min-width:320px; max-width:min(560px,92%); background:var(--azul-noche); color:var(--crema); border-radius:10px; padding:12px 18px 15px 14px; display:flex; align-items:center; gap:10px; font-size:13px; font-weight:600; overflow:hidden; box-shadow:0 10px 15px -3px rgba(0,0,0,.2); }
   .aviso .ic { width:22px; height:22px; border-radius:50%; background:var(--verde-ok); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; flex:none; } .aviso .ic.info { background:#8FA3C2; color:var(--azul-noche); }
@@ -341,6 +383,22 @@
     .detalle .asa { display:block; width:40px; height:6px; border-radius:3px; background:var(--pill-borde); margin:0 auto 6px; }
     .cerrar { width:44px; height:44px; }
     .aviso { min-width:0; width:calc(100% - 16px); max-width:none; bottom:12px; }
+
+    /* formulario: a toda la pantalla, cabecera en dos líneas y una línea por componente que se abre al tocarla */
+    .form { inset:0; box-shadow:none; overflow:hidden; } .f-marco { min-width:0; }
+    .f-cab { display:grid; grid-template-columns:auto minmax(0,1fr) 44px; gap:6px 8px; padding:8px 12px 10px; } .f-cab .hueco,.f-fil,.f-cols,.fila { display:none; }
+    .f-imei { font-size:14px; } .f-x { grid-area:1/3; width:44px; height:44px; font-size:20px; padding:0; } .f-cab .navy { grid-area:2/1/3/4; width:100%; height:44px; font-size:14px; }
+    /* sin la racha: con el IMEI entero no queda sitio. La barra cede lo que haga falta. */
+    .f-cab .indic { grid-area:1/2; justify-self:end; max-width:100%; min-width:0; margin:0; padding:0 9px; gap:7px; } .f-cab .indic::after { content:""; position:absolute; inset:-4px 0; }
+    .f-cab .indic .rr { display:none; } .f-cab .indic .num { font-size:14px; } .f-cab .indic .barra { flex:0 1 46px; width:46px; min-width:0; } .f-cab .indic .hl { flex:none; margin-left:-7px; } .app.lit .f-cab .indic .hl { width:24px; margin-left:-5px; } .f-cab .indic .hl .llama { --w:26px; }
+    .lin { display:block; } .lin.ab { background:#fff; box-shadow:inset 4px 0 0 var(--azul-medio); }
+    .l-cab { display:flex; align-items:center; gap:8px; width:100%; min-height:52px; border:0; background:none; padding:0 12px; text-align:left; font-size:14.5px; font-weight:600; color:#000; } .l-cab > span:first-child { flex:1; min-width:0; }
+    .l-cab .cnt { width:28px; font-weight:400; } .l-cab .marca { height:auto; padding:2px 10px; } .l-cab .o-ok { font-size:11.5px; padding:0; } .l-cab .fle { width:14px; text-align:center; font-size:18px; font-weight:400; color:#A9A9A9; } .lin.ab .fle { transform:rotate(90deg); }
+    .l-det { display:flex; flex-direction:column; gap:10px; padding:4px 12px 14px; } .l-eleg { display:flex; gap:8px; } .l-det .eleg { height:44px; border-width:1.5px; border-radius:6px; font-size:14px; font-weight:700; } .l-det .navy { height:44px; font-size:14px; }
+    .l-st { display:flex; align-items:center; gap:10px; font-size:13px; color:var(--azul-gris); } .l-st > span:first-child { flex:1; } .l-st b { min-width:28px; text-align:center; font-size:22px; font-weight:400; color:#000; } .l-st button { width:44px; height:44px; border:0; border-radius:6px; background:#E7E7E7; font-size:20px; font-weight:700; }
+    .l-vol { align-self:flex-start; min-height:44px; border:0; background:none; padding:0; font-size:13px; color:var(--azul-gris); text-decoration:underline; } .l-det .obs { align-self:flex-start; height:44px; border-radius:6px; padding:0 12px; font-size:13px; } .l-det .gf { width:100%; height:44px; border-radius:6px; font-size:14px; }
+    .o-lin { flex-wrap:wrap; } .o-lin input { flex-basis:100%; height:44px; font-size:16px; } .o-lin .gf { flex:1; height:44px; font-size:13.5px; } .pape { width:44px; height:44px; } .o-mas { height:44px; font-size:13.5px; }
+    .f-zona { padding:12px 12px 16px; } .f-zona .prim { width:100%; height:48px; font-size:15px; } .conForm .aviso { bottom:88px; }
   }
   .indicB .explica-c { display:none !important; }
 
@@ -368,6 +426,7 @@
       <span class="gr" id="saltos"></span></div>
     <div class="gr" id="gRacha"><span>Racha</span><button data-racha="0">0</button><button data-racha="3">3</button><button data-racha="12">12</button></div>
     <div class="gr" id="gEsc"><span>Escenario</span><button data-esc="normal">Día normal</button><button data-esc="poca">Poca carga, todo terminado</button><button data-esc="rota">Se rompió ayer</button><button data-esc="sin">Sin objetivo todavía</button><button data-esc="tarde">Sale más tarde y baja</button></div>
+    <div class="gr" id="gBf"><span>Barra en el formulario</span><button data-bf="si" title="El indicador va también en la cabecera del formulario">Sí</button><button data-bf="no" title="Como hoy: el formulario tapa la barra y se ve ya subida al cerrarlo">No</button></div>
     <div class="gr vista" id="gVis"><span>Vista</span><button data-vis="esc">Escritorio</button><button data-vis="mov">Móvil 390</button></div>
     <div class="gr"><button id="bQuieto" aria-pressed="false">Sin movimiento</button><button id="bEntrar">Volver a entrar</button><button id="bReset">Reiniciar</button><button id="bGuia" aria-expanded="false">Qué probar</button></div>
   </div>
@@ -375,7 +434,10 @@
     <b>Qué probar</b>
     <ol>
       <li>Recarga o pulsa <b>Volver a entrar</b>: la barra se llena desde cero y el número cuenta con ella. Compara cómo tira la barra al 20, al 60 y al 90 %.</li>
-      <li>Guarda reparaciones con los botones blancos o con <b>Añadir reparación</b> en la lista: la barra sube y, si toca, el fuego crece. Sin avisos.</li>
+      <li>Pulsa <b>Añadir reparación</b> en la lista: se abre el formulario. Elige <b>+ Nueva</b> o <b>↺ Reutilizada</b> en una fila y <b>✓ Guardar fila</b>: la barra sube en ese momento, poco con la batería, más con la pantalla y mucho con el chasis.</li>
+      <li>Marca varias filas sin guardarlas y pulsa <b>Terminar asignación</b>: suman de una vez, se cierra y la asignación sale de la lista.</li>
+      <li>Pon <b>Barra en el formulario</b> en <b>No</b> y repite: es como está hoy, la barra se ve ya subida al cerrar con la ✕.</li>
+      <li>Los botones blancos guardan una reparación sin abrir nada: la barra sube y, si toca, el fuego crece.</li>
       <li>Ponlo en <b>92</b> y guarda una grande: la llama prende y sube varios escalones seguidos, como con un chasis.</li>
       <li>Salta por <b>100, 105, 110, 120, 130 y 150</b>: crece cada 5 % y cambia de color en 100, 110, 120, 130 y 150. La azul es la última.</li>
       <li><b>99,5</b> se ve 100 %, prende la llama y cuenta para la racha: manda el número redondeado, el mismo del panel de carga.</li>
@@ -412,6 +474,13 @@
     </main>
   </div>
   </div>
+  <div class="capaF" id="capaF" hidden></div>
+  <div class="form" id="form" role="dialog" aria-modal="true" tabindex="-1" hidden><div class="f-marco">
+    <div class="f-cab"><span class="f-imei" id="fEtq"></span><div class="hueco"></div><button class="indic" id="indicF" aria-expanded="false" aria-haspopup="dialog"></button><span class="f-fil">Filtrar por modelo:</span><button class="navy" id="fModelo" aria-label="Filtrar por modelo" data-fuera="cambiar de modelo"></button><button class="f-x" id="fX" aria-label="Cerrar formulario">✕</button></div>
+    <div class="f-cols" aria-hidden="true"><span class="w1">Unit (+/-)</span><span class="w2">Componente</span><span class="w3">SKU</span><span class="w4">Stock</span><span class="w5">Pieza</span><span class="w6">Observación</span></div>
+    <div class="f-cuerpo"><div id="fFilas"></div><section class="otras" id="fOtras"></section></div>
+    <div class="f-zona" id="fZona" hidden><button class="prim" id="fTerminar">Terminar asignación</button></div>
+  </div></div>
   <div class="velo" id="velo"></div>
   <div class="cajon" id="cajon" role="dialog" aria-label="Menú" hidden><div class="cc">Menú<button id="cajonX" aria-label="Cerrar el menú">×</button></div><nav id="cajonNav"></nav></div>
   <div class="detalle" id="detalle" role="dialog" aria-label="Tu progreso" hidden></div>
@@ -509,7 +578,7 @@ const MENSAJES = [
 const SALIDA = { antes: 84, ahora: 62 }
 
 /* ───────── estado ───────── */
-const S = { pct: 64, base: 3, mejor: 12, esc: 'normal', col: 'B', filas: [...FILAS], vuelta: 0, nota: false, guardadas: 0, visto: -2, quieto: false, abierto: null, filtro: '' }
+const S = { pct: 64, base: 3, mejor: 12, esc: 'normal', col: 'B', filas: [...FILAS], vuelta: 0, nota: false, guardadas: 0, visto: -2, quieto: false, abierto: null, filtro: '', bf: 'si', form: null, forms: {} }
 /** Escalón: -2 sin nada, -1 chispa y, desde el 100 %, uno cada 5 % (0 a 10). El tamaño sube en cada escalón; el color, en los de CORTES. */
 const escalonDe = (p) => p < 90 ? -2 : p < 100 ? -1 : Math.min(10, Math.floor((p - 100) / 5))
 const CORTES = [0, 2, 4, 6, 10], NOMBRES = ['naranja', 'roja', 'magenta', 'violeta', 'azul']
@@ -535,7 +604,7 @@ const msgHtml = (v) => `${v.ok ? '<span class="ok" aria-hidden="true">✓</span>
 /* ───────── pintar ───────── */
 function esqueletos() {
   $('#franja').innerHTML = `<div class="pct" data-pct></div><div class="medio"><p class="msg" data-msg></p><div class="linea">${barra(true)}</div></div><button class="racha" id="bRacha" aria-haspopup="dialog" aria-expanded="false">${llamita()}<span><b data-rb></b><i data-ri></i></span><span class="fl">${FLECHA}</span></button>`
-  $('#indic').innerHTML = `<span class="num" data-pct></span>${barra(false)}<span class="hl">${llama()}</span><span class="ok" data-ok hidden aria-hidden="true">✓</span><span class="rr" data-rr>${llamita()}<span data-rn></span></span><span class="punto" data-punto hidden></span>`
+  $$('.indic').forEach((e) => { e.innerHTML = `<span class="num" data-pct></span>${barra(false)}<span class="hl">${llama()}</span><span class="ok" data-ok hidden aria-hidden="true">✓</span><span class="rr" data-rr>${llamita()}<span data-rn></span></span><span class="punto" data-punto hidden></span>` })
   $('#detalle').innerHTML = `<div class="asa"></div><div class="d-cab"><h2>Tu progreso de hoy</h2><button class="cerrar" id="dX" aria-label="Cerrar">×</button></div>
     <div data-conobj><div class="d-hoy"><div class="pct" data-pct></div><div class="d-ll">${llama()}</div></div></div>${barra(false)}<p class="msg" data-msg></p>
     <div class="d-sec" id="dNiv"></div><div class="d-sec" id="dRacha"></div>`
@@ -603,16 +672,18 @@ function pintar(grande = false, modo = 'normal') {
   const texto = v.sin ? `${hoy()} %.` : `${hoy()} % de tu objetivo de hoy. ${nivelTxt} Racha de ${dias(v.racha)}.`
   $$('.barra').forEach((e) => { e.setAttribute('aria-valuenow', Math.min(100, hoy())); e.setAttribute('aria-valuetext', texto) })
 
-  $('#franja').hidden = B; $('#indic').hidden = !B
+  $('#franja').hidden = B; $('#indic').hidden = !B; $('#indicF').hidden = S.bf === 'no'; app.classList.toggle('sinBF', S.bf === 'no')
   $('#franja .pct').hidden = false
   $('#franja .medio').style.gridColumn = ''
   $('#bRacha').classList.toggle('apag', v.racha === 0)
   $('[data-rb]').innerHTML = v.sin ? '<span class="nomov">Racha</span>' : `<span class="largo">Racha: </span>${v.racha}<span class="nomov">${NB}${v.racha === 1 ? 'día' : 'días'}</span>`
   $('[data-ri]').innerHTML = v.sin ? 'Racha' : v.record ? '<span class="largo">Es tu mejor racha</span><span class="corto">Tu récord</span>' : `<span class="largo">Tu mejor racha: </span><span class="corto">Mejor: </span>${v.mejor}`
   $('#bRacha').setAttribute('aria-label', v.sin ? 'Racha' : `Racha: ${dias(v.racha)}. Tu mejor racha: ${dias(v.mejor)}. Ver los últimos días`)
-  $('#indic').setAttribute('aria-label', `Tu progreso de hoy. ${texto}`)
-  $('#indic .barra').hidden = false; $('[data-ok]').hidden = !v.todo; $('[data-punto]').hidden = !S.nota
-  $('[data-rr]').hidden = v.sin; $('[data-rr]').classList.toggle('apag', v.racha === 0); $('[data-rn]').textContent = v.racha
+  $$('.indic').forEach((e) => {
+    e.setAttribute('aria-label', `Tu progreso de hoy. ${texto}`)
+    $('[data-ok]', e).hidden = !v.todo; $('[data-punto]', e).hidden = !S.nota
+    const rr = $('[data-rr]', e); rr.hidden = v.sin; rr.classList.toggle('apag', v.racha === 0); $('[data-rn]', e).textContent = v.racha
+  })
 
   $('[data-conobj]').hidden = false
   $('#dNiv').hidden = !v.lit; $('#dRacha').hidden = v.sin
@@ -627,7 +698,7 @@ function pintar(grande = false, modo = 'normal') {
   $('#desl').value = S.pct; $('#deslTxt').textContent = `${S.pct.toLocaleString('es', { maximumFractionDigits: 1 })}${NB}%`
   const marca = (sel, f) => $$(sel).forEach((b) => b.setAttribute('aria-pressed', f(b.dataset)))
   marca('[data-racha]', (d) => +d.racha === S.base && S.esc !== 'sin'); marca('[data-esc]', (d) => d.esc === S.esc); marca('[data-col]', (d) => d.col === S.col); marca('[data-salto]', (d) => +d.salto === S.pct && S.esc !== 'sin')
-  marca('[data-vis]', (d) => (d.vis === 'mov') === $('#escena').classList.contains('movil')); $('#bQuieto').setAttribute('aria-pressed', S.quieto)
+  marca('[data-bf]', (d) => d.bf === S.bf); marca('[data-vis]', (d) => (d.vis === 'mov') === $('#escena').classList.contains('movil')); $('#bQuieto').setAttribute('aria-pressed', S.quieto)
   app.classList.toggle('conDetalle', S.abierto !== null); if (S.abierto) colocarDetalle()
   return { v, texto }
 }
@@ -693,13 +764,17 @@ function mover(pct, modo = 'normal') {
   if (antes !== ahora) S.vuelta++
   return { ...pintar(antes < 0, modo), subio: nivelDe(ahora) > nivelDe(antes) && ahora >= 0 }
 }
-function guardar(tam, id) {
-  const i = id ? S.filas.findIndex((r) => r.id === id) : S.filas.findIndex((r) => r.tam === tam)
+function guardar(tam) {
+  const i = S.filas.findIndex((r) => r.tam === tam && r !== S.form)
   if (i >= 0) S.filas.splice(i, 1)
   pintarLista()
+  sumar([tam])
+}
+/** Suma de una vez uno o varios trabajos: un solo movimiento de la barra. Sin ninguno (terminar con todo ya guardado) solo repinta. */
+function sumar(tams) {
   S.vuelta++
-  const n = TAM[tam][S.guardadas++ % TAM[tam].length], { v, texto, subio } = mover(S.pct + n, 'guardar')
-  golpe()
+  const n = tams.reduce((s, tam) => s + TAM[tam][S.guardadas++ % TAM[tam].length], 0), { v, texto, subio } = mover(S.pct + n, n ? 'guardar' : 'normal')
+  if (n) golpe()
   // El mensaje va en la franja. Donde no cabe (móvil y B), sale solo al llegar al 100 %, al cambiar de color la llama o al terminar todo.
   const aLaVista = S.abierto !== null || $$('[data-msg]').some((e) => e.offsetParent)
   if (!aLaVista && (subio || v.todo)) avisar(v.msg, v.fino)
@@ -711,6 +786,7 @@ function entrar() {
   return pintar(true, 'entrar')
 }
 function escenario(e) {
+  cerrarForm(false); S.forms = {}
   S.esc = e; S.nota = false; S.guardadas = 0; S.filas = [...FILAS]; S.filtro = $('#fImei').value = ''; S.mejor = 12
   if (e === 'normal') { S.pct = 64; S.base = 3 }
   if (e === 'poca') { S.pct = 82; S.base = 3; S.filas = [] }
@@ -719,6 +795,78 @@ function escenario(e) {
   if (e === 'tarde') { S.pct = SALIDA.antes; S.base = 3; pintar(); S.pct = SALIDA.ahora; void app.offsetWidth }
   pintarLista(); const r = e === 'tarde' ? pintar() : entrar(); $('#vivo').textContent = `${r.v.msg} ${r.v.fino}`
   $('#avisos').innerHTML = ''
+}
+
+/* ───────── formulario de reparación ───────── */
+/** [prefijo, nombre, tamaño, stock]. El tamaño dice cuánto sube la barra: la batería poco, la pantalla más y el chasis lo que más; una acción de «Otras acciones», como una batería. */
+const PIEZAS = [['bat', 'Batería', 'p', 14], ['lcd', 'Pantalla', 'm', 6], ['cha', 'Chasis', 'g', 3]]
+const LAPIZ = ico('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'), PAPELERA = ico('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/>')
+const ahora = () => `29/12 ${new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })}`
+/** El formulario de cada asignación se recuerda mientras no se termine: al volver a abrirlo sigue lo guardado y lo marcado (el borrador). */
+function datosForm(r) {
+  const [, modelo, color] = r.mod.match(/^iPhone (.+?) \d+GB (.+)$/), cod = `i${modelo.toLowerCase().replace(/ /g, '')}`, fin = { bat: '', lcd: 'negra', cha: color.toLowerCase() }
+  return S.forms[r.id] ??= { modelo: `iPhone ${modelo}`, otros: [], filas: PIEZAS.map(([pre, nombre, tam, stock]) => ({ nombre, tam, stock, sku: pre + cod + fin[pre], elec: null, hora: '', abierta: false })) }
+}
+const datos = () => S.forms[S.form.id]
+const pendientes = () => [...datos().filas.filter((f) => f.elec && !f.hora), ...datos().otros.filter((o) => o.texto.trim() && !o.hora)]
+
+function filaHtml(f, i) {
+  const n = f.nombre, ya = !!f.hora, nueva = f.elec === 'nueva', cuenta = f.elec === 'reut' ? '—' : nueva ? 1 : 0, si = f.elec ? 'si' : '', B = (a) => `data-f="${a}" data-i="${i}"`
+  const eleg = `<button class="eleg" ${B('nueva')} aria-label="Nueva ${n}">+ Nueva</button><button class="eleg re" ${B('reut')} aria-label="Reutilizada ${n}">↺ Reutilizada</button>`
+  const sku = `<button class="navy" aria-label="SKU de ${n}: ${f.sku}" data-fuera="cambiar el SKU" ${ya ? 'disabled' : ''}><span>${f.sku}</span>${FLECHA}</button>`
+  const marca = (quitar) => f.elec ? `<span class="marca ${nueva ? '' : 're'} ${quitar ? 'q' : ''}">${nueva ? '+ Nueva' : '↺ Reutilizada'}${quitar ? `<button ${B('volver')} aria-label="Volver atrás ${n}" title="Volver atrás: la fila queda como al principio">×</button>` : ''}</span>` : ''
+  const previsto = nueva && !ya, stock = `<span class="${previsto ? 'baja' : ''}">${previsto ? `${f.stock} → ${f.stock - 1}` : f.stock}</span>`
+  const obs = `<button class="obs" data-fuera="la observación" ${ya ? 'disabled' : ''}>${LAPIZ}Añadir observación</button>`, gf = f.elec && !ya ? `<button class="gf" ${B('guardar')}>✓ Guardar fila</button>` : ''
+  const mm = (t, s) => `<button aria-label="${t} ${n}" data-fuera="cambiar la cantidad" ${nueva && !ya ? '' : 'disabled'}>${s}</button>`
+  return `<div class="fila ${ya ? 'ya' : ''}"><div class="w1"><span class="cnt ${si}">${cuenta}</span><div class="mm">${mm('Sumar', '+')}${mm('Restar', '-')}</div></div><span class="w2">${n}</span><div class="w3">${f.elec ? sku : eleg}</div><span class="w4">${stock}</span><div class="w5">${marca(!ya)}</div><div class="w6">${obs}</div><div class="fin">${ya ? `<span class="hecha">✓ Guardada ${f.hora}</span>` : gf}</div></div>
+  <div class="lin ${ya ? 'ya' : ''} ${f.abierta ? 'ab' : ''}"><button class="l-cab" ${B('abre')} aria-expanded="${f.abierta}"><span>${n}</span>${marca(false)}<span class="cnt ${si}">${cuenta}</span>${ya ? `<span class="o-ok">✓ Guardada ${f.hora}</span>` : ''}<span class="fle" aria-hidden="true">›</span></button>
+    ${f.abierta ? `<div class="l-det">${f.elec ? sku : `<div class="l-eleg">${eleg}</div>`}<div class="l-st"><span>Stock ${stock}</span>${nueva && !ya ? `${mm('Restar', '−')}<b>1</b>${mm('Sumar', '+')}` : ''}</div>${f.elec && !ya ? `<button class="l-vol" ${B('volver')}>× Volver atrás (la fila queda como al principio)</button>` : ''}${obs}${gf}</div>` : ''}</div>`
+}
+function pintarForm() {
+  const d = datos()
+  $('#fFilas').innerHTML = d.filas.map(filaHtml).join('')
+  $('#fOtras').innerHTML = `<div class="o-tit">OTRAS ACCIONES<span id="oNum"></span></div><div class="o-caja">${d.otros.map((o, i) => `<div class="o-lin"><input aria-label="Descripción de la acción ${i + 1}" placeholder="Describe la acción" data-otro="${i}" value="${o.texto.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" ${o.hora ? 'disabled' : ''}>${o.hora ? `<span class="o-ok">✓ Guardada ${o.hora}</span>` : `<button class="gf" data-f="otroGuardar" data-i="${i}">✓ Guardar</button><button class="pape" data-f="otroQuitar" data-i="${i}" aria-label="Quitar acción">${PAPELERA}</button>`}</div>`).join('')}</div><button class="o-mas" data-f="otroMas" data-i="${d.otros.length}">+ Añadir acción</button>`
+  alEscribir()
+}
+/** Lo que depende del texto de las acciones, sin rehacer la lista: así no se pierde el cursor al escribir. */
+function alEscribir() {
+  const d = datos()
+  $('#oNum').textContent = d.otros.filter((o) => o.texto.trim()).length
+  $$('[data-f="otroGuardar"]').forEach((b) => { b.disabled = !d.otros[b.dataset.i].texto.trim() }); $('.o-mas').disabled = d.otros.some((o) => !o.texto.trim())
+  $('#fZona').hidden = !pendientes().length && ![...d.filas, ...d.otros].some((x) => x.hora)
+}
+function tocarForm(que, i) {
+  const d = datos(), f = d.filas[i]; let tam = ''
+  if (que === 'nueva' || que === 'reut') f.elec = que
+  else if (que === 'volver') f.elec = null
+  else if (que === 'abre') f.abierta = !f.abierta
+  else if (que === 'guardar') { f.hora = ahora(); if (f.elec === 'nueva') f.stock--; tam = f.tam }
+  else if (que === 'otroMas') d.otros.push({ texto: '', hora: '' })
+  else if (que === 'otroQuitar') d.otros.splice(i, 1)
+  else if (que === 'otroGuardar') { d.otros[i].hora = ahora(); tam = 'p' }
+  pintarForm()
+  const sel = { nueva: 'guardar', reut: 'guardar', volver: 'nueva', abre: 'abre' }[que], foco = que === 'otroMas' ? `[data-otro="${i}"]` : que.startsWith('otro') ? '.o-mas' : sel && `[data-f="${sel}"][data-i="${i}"]`
+  const destino = foco && $$(foco, $('#form')).find((x) => x.offsetParent && !x.disabled); (destino ?? $('#form')).focus({ preventScroll: true })
+  if (tam) sumar([tam])
+}
+function abrirForm(id) {
+  $('#avisos').innerHTML = ''; S.form = S.filas.find((r) => r.id === id); const d = datosForm(S.form)
+  $('#fEtq').textContent = `IMEI: ${S.form.imei}`; $('#fModelo').innerHTML = `<span>${d.modelo}</span>${FLECHA}`; $('#form').setAttribute('aria-label', `Nueva reparación — IMEI ${S.form.imei}`)
+  pintarForm(); $('#capaF').hidden = $('#form').hidden = false; app.classList.add('conForm'); $('.rueda').inert = true; $('.f-cuerpo').scrollTop = 0
+  $('#form').focus({ preventScroll: true }); acompasar()
+}
+function cerrarForm(foco = true) {
+  if (!S.form) return
+  if (S.abierto) cerrar(false)
+  const id = S.form.id; S.form = null
+  $('#capaF').hidden = $('#form').hidden = true; app.classList.remove('conForm'); $('.rueda').inert = false
+  if (foco) $$(`[data-rep="${id}"]`).find((b) => b.offsetParent)?.focus({ preventScroll: true })
+}
+/** Lo marcado sin guardar suma de una vez; lo que ya se guardó fila a fila contó en su momento. */
+function terminar() {
+  const tams = pendientes().map((x) => x.tam ?? 'p'), { id } = S.form
+  cerrarForm(false); delete S.forms[id]; S.filas = S.filas.filter((r) => r.id !== id)
+  pintarLista(); sumar(tams)
 }
 
 /* ───────── detalle ───────── */
@@ -739,7 +887,11 @@ document.addEventListener('click', (e) => {
   if (e.target.id === 'velo') return cerrar()
   if (!b) return
   if (d.guardar) guardar(d.guardar)
-  else if (d.rep) guardar(S.filas.find((r) => r.id === d.rep).tam, d.rep)
+  else if (d.rep) abrirForm(d.rep)
+  else if (d.f) tocarForm(d.f, +d.i)
+  else if (d.bf) { if (S.abierto?.id === 'indicF') cerrar(false); S.bf = d.bf; pintar(); acompasar() }
+  else if (b.id === 'fX') cerrarForm()
+  else if (b.id === 'fTerminar') terminar()
   else if (d.salto || b.id === 'desl') saltar(+d.salto)
   else if (d.racha) { if (S.esc !== 'normal') escenario('normal'); S.base = +d.racha; pintar() }
   else if (d.esc) escenario(d.esc)
@@ -748,7 +900,7 @@ document.addEventListener('click', (e) => {
   else if ('entendido' in d) { S.nota = false; pintar() }
   else if (d.fuera) avisar(`Fuera de esta maqueta: ${d.fuera}`, '', 'info')
   else if (b.classList.contains('cx')) $('#avisos').innerHTML = ''
-  else if (b.id === 'bRacha' || b.id === 'indic') S.abierto ? cerrar() : abrir(b)
+  else if (b.id === 'bRacha' || b.classList.contains('indic')) S.abierto ? cerrar() : abrir(b)
   else if (b.id === 'dX' || b.id === 'cajonX') cerrar()
   else if (b.id === 'hamb') { $('#cajon').hidden = false; $('#velo').classList.add('on'); $('#cajonX').focus() }
   else if (b.id === 'limpiar') { S.filtro = $('#fImei').value = ''; pintarLista() }
@@ -760,8 +912,9 @@ document.addEventListener('click', (e) => {
 })
 function saltar(n, modo) { if (S.esc === 'poca') { const b = S.base || 3; escenario('normal'); S.base = b } S.nota = false; mover(n, modo) }
 $('#desl').addEventListener('input', (e) => saltar(+e.target.value, 'suave'))
+$('#form').addEventListener('input', (e) => { const i = e.target.dataset.otro; if (i) { datos().otros[i].texto = e.target.value; alEscribir() } })
 $('#fImei').addEventListener('input', (e) => { S.filtro = e.target.value.replace(/\D/g, ''); pintarLista() })
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { cerrar(); $('#guia').hidden = true } })
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const encima = S.abierto || !$('#cajon').hidden || !$('#guia').hidden; cerrar(); $('#guia').hidden = true; if (!encima) cerrarForm() } })
 /** En móvil la franja sale del contenido y se queda entre la barra superior y la lista: así no se pierde al bajar ni tapa nada. */
 function colocarFranja() { const f = $('#franja'), destino = esMovil() ? $('.rueda') : $('.cabecera'); if (f.parentElement !== destino) { if (esMovil()) $('.topbar').after(f); else destino.append(f) } if (S.abierto) colocarDetalle() }
 new ResizeObserver(colocarFranja).observe(app)

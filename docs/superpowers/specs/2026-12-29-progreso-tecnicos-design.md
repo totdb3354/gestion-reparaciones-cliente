@@ -37,6 +37,7 @@ Para el responsable, lo útil es saber cuántas veces llega cada uno al 100 % y 
 | D13 | **«Racha» es solo la del fuego.** La de las mejores 20 jornadas pasa a llamarse **«Mejor tramo»** en toda la web. Solo cambia el texto |
 | D14 | La pantalla no se explica a sí misma: sin frases que definan términos ni cuenten reglas |
 | D15 | El resultado de cada día se guarda en una **foto diaria** (§3). El histórico empieza de cero el día que se instala |
+| D16 | La barra va **también en la cabecera del formulario de reparación** (30/12): tapa la de la web, y es donde está el técnico cuando sube |
 
 ## 3. La foto de cada día
 
@@ -173,6 +174,20 @@ pantallas no cambian nada; Mis pendientes tampoco.
 
 **En el móvil:** el mismo botón, de 44 px de alto y con la barra más corta, entre el logotipo y el usuario. El detalle se abre como hoja desde
 abajo. Sin desplazamiento lateral a 390 px.
+
+#### En el formulario de reparación
+
+El formulario (reparación y glass) se abre casi a pantalla completa y tapa la cabecera. Cada fila guardada cuenta en ese momento, y «Terminar
+asignación» guarda las que faltan; sin esto, el técnico no lo vería hasta cerrar.
+
+- **Escritorio:** el mismo indicador, a la izquierda de «Filtrar por modelo», sobre azul noche. Crece hacia la izquierda: ni el desplegable ni la ✕
+  se mueven. Al pulsarlo abre el mismo detalle.
+- **En el móvil:** en la línea del IMEI, antes de la ✕, con porcentaje, barra y llama; sin la racha, que se ve en el detalle.
+- Con el formulario abierto, el indicador de la cabecera de la web no se ve ni celebra: hay uno solo a la vista y un solo aviso. Al cerrar, sigue
+  donde estaba, sin volver a contar desde cero.
+- Al guardar una fila o una acción y al terminar, se vuelve a pedir `mi-progreso` en el momento, también sin el canal de avisos.
+- El aviso de la celebración sale con el formulario abierto y no tapa «Terminar asignación».
+- En «editar» no sale: es una corrección de LOGISTICA, no trabajo del día. Sin progreso que enseñar, el formulario queda igual que antes.
 
 ### 6.2 El detalle
 
