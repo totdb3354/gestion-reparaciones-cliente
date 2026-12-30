@@ -273,7 +273,7 @@ trabajo del taller asignado después del descuento del bot, la regla de devoluci
 recoloca una persona; y un reservado de un pedido de ID que pasa a MsID se mantiene (sigue siendo ID; el reparto nunca elige un Ms, y
 quien mire la fila decide).
 
-**Grado Ms: a un pedido de Ms, solo un Ms (desde la 1.20.2).** La web vende el Ms (el móvil que enseña un mensaje) aparte, con su
+**Grado Ms: a un pedido de Ms, solo un Ms (desde la 1.20.1).** La web vende el Ms (el móvil que enseña un mensaje) aparte, con su
 propio SKU, que acaba en `Ms` (`MsP` en Particulares). Un pedido con ese SKU solo reserva un Ms del mismo modelo, capacidad, color y
 formato, en el puesto 1. Vale cualquiera (MsA, MsB, MsC…: comparten SKU), también en «Funcionalidad pendiente» o sin caja, porque la
 web publica esas cajas. Si no hay, la fila queda «sin stock»: nunca un n/a ni otro grado. A un pedido que no es de Ms no se le reserva
@@ -288,7 +288,7 @@ flowchart TD
     D -- No --> F[Sin stock]
 ```
 
-- **Por qué.** Hasta la 1.20.1 el Ms no se reservaba nunca y a un pedido web de Ms se le apartaba un n/a. El bot descontaba el n/a, el Ms
+- **Por qué.** Hasta la 1.20.0 el Ms no se reservaba nunca y a un pedido web de Ms se le apartaba un n/a. El bot descontaba el n/a, el Ms
   seguía publicado y se podía vender dos veces.
 - **Qué manda:** el SKU que compró el cliente, no el grado de las filas del maestro (hay SKU de A cuyas filas son todas Ms).
 - **En la celda:** un Ms en un pedido de Ms cuadra sin aviso, también un MsC. Lo que no es Ms sale como `GRADO` («grado: n/a»), se puede
