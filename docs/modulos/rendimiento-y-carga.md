@@ -148,7 +148,7 @@ una pantalla → verde 2 y arriba 2; cierra → las dos en 2.
 
 - **Ventana (desde la 1.18.4):** los 12 meses anteriores al día 1 (**un año**),
   **nunca antes del 06/07/2026** (`Niveles.SUELO`: antes el ERP no tenía todas las reparaciones). Hasta julio de 2027 la
-  ventana es «desde julio». **Dos ventanas:** el nivel, la racha y la mejor semana usan el año; la calibración (§6.1), la
+  ventana es «desde julio». **Dos ventanas:** el nivel, el mejor tramo y la mejor semana usan el año; la calibración (§6.1), la
   igualación de glass (§6.2) y la estimación por asignación (§6.3) **siguen en 6 meses** (constantes separadas).
 - **Jornada:** un día con trabajo en horario laboral, ponderado por sus horas (un lunes de 9 h son 1,125 jornadas). Los días
   sin trabajo no cuentan. **Horario laboral:** el de cada técnico (Gestión › Usuarios) con 15 min de margen después de la
@@ -160,7 +160,7 @@ una pantalla → verde 2 y arriba 2; cierra → las dos en 2.
   equipo con nivel propio. El apoyo no entra.
 - **Apoyo:** no tiene nivel ni objetivo; su 100 % es la mediana del taller.
 - **Desde la 1.18.4 el 100 % es el objetivo:** quien asigna llena a cada uno hasta lo que se espera de él (un solo objetivo en el ERP). El nivel
-  sigue siendo la base del objetivo y el rojo de Estadísticas. Quien no tiene objetivo (apoyo, menos jornadas que la racha *N*) conserva su
+  sigue siendo la base del objetivo y el rojo de Estadísticas. Quien no tiene objetivo (apoyo, menos jornadas que las *N* del mejor tramo) conserva su
   nivel o la mediana. Con la misma carga el porcentaje sale algo más bajo que con el nivel, y se asigna un poco más. La burbuja lo dice.
 - **Inactivos:** salen de todo desde el siguiente cálculo; lo que hicieron sigue en la línea «Taller».
 - **Las horas de hoy** son las de su horario o, si tiene una salida marcada para hoy, las que salen de ella (§2.8).
@@ -173,34 +173,33 @@ Desde la 1.18.4. Se calcula el día 1 (y al rehacer el mes), con las medidas del
 [reglas-de-medicion.md](../reglas-de-medicion.md) §8; el porqué, en la decisión
 [2026-12-23](../decisiones/2026-12-23-objetivo-por-racha-y-mejor-semana.md).
 
-**Dos palabras distintas.** La «racha» de este apartado es la mejor media de *N* jornadas seguidas. En pantalla se llama **«Mejor tramo»**;
-el código, la base y la API siguen con `racha` (`RACHA`, `P_RACHA`). En pantalla, «racha» es solo la de días seguidos al 100 % (§2.10).
+En el código, la base y la API el mejor tramo sigue llamándose `racha` (`Rachas`, `RACHA`, `P_RACHA`); en la pantalla es **«Mejor tramo»**.
 
 | Medida | Qué es |
 |---|---|
 | **Nivel** | puntos ÷ jornadas del año: base del objetivo, los colores, la mediana del taller y el 100 % del panel de quien no tiene objetivo |
-| **Racha** | la mejor media de *N* jornadas seguidas del año (`OBJ_MIN_OBJETIVO`, 20 de partida). Los días sin jornada no cortan la racha. Empate: la más reciente. Con menos de *N* jornadas, no hay racha ni objetivo |
+| **Mejor tramo** | la mejor media de *N* jornadas seguidas del año (`OBJ_MIN_OBJETIVO`, 20 de partida). Los días sin jornada no cortan el tramo. Empate: el más reciente. Con menos de *N* jornadas, no hay mejor tramo ni objetivo |
 | **Mejor semana** | su semana de lunes a domingo con más puntos por jornada, con 4 días con jornada o más (`MIN_DIAS_SEMANA`). Empate: la más reciente |
 
 > objetivo = R + p_media × (M − R) + p_ref × (referencia − R), cada paréntesis solo si es positivo
 >
 > objetivo del día = objetivo × horas laborales de hoy / 8
 
-- **R** = su racha. **M** = media de las rachas de los que cuentan en el equipo (él incluido). **El mejor** = la racha más
-  alta de los que cuentan (empate: más jornadas; luego, el de menor id). **Referencia** = (mejor semana del mejor + racha del
-  mejor) ÷ 2, y nunca menos que la racha del mejor.
-- **Cuentan en el equipo:** grupo Taller, activos, con racha y `OBJ_MIN_EQUIPO` jornadas o más (60). Quien no llega tiene su
-  objetivo pero no mueve el de los demás. Si nadie cuenta, no hay media ni referencia y el objetivo es la racha.
+- **R** = su mejor tramo. **M** = media de los mejores tramos de los que cuentan en el equipo (él incluido). **El mejor** = el del
+  tramo más alto de los que cuentan (empate: más jornadas; luego, el de menor id). **Referencia** = (mejor semana del mejor +
+  mejor tramo del mejor) ÷ 2, y nunca menos que el mejor tramo del mejor.
+- **Cuentan en el equipo:** grupo Taller, activos, con mejor tramo y `OBJ_MIN_EQUIPO` jornadas o más (60). Quien no llega tiene su
+  objetivo pero no mueve el de los demás. Si nadie cuenta, no hay media ni referencia y el objetivo es el mejor tramo.
 - **Pesos:** `OBJ_PESO_MEDIA` 10 % y `OBJ_PESO_MEJOR` 25 % (cada uno de 0 a 100, y juntos menos de 100: el servidor no deja
-  guardar otra cosa). Así el objetivo **siempre crece con la racha**: se pide más a quien más hace y más subida a quien menos
-  hace. El mejor también sube (su parte de la referencia es (mejor semana − racha) ÷ 2 ≥ 0). Una racha por encima de la
-  referencia (solo con menos de 60 jornadas) se queda en su racha: no baja.
-- **Sin objetivo:** el apoyo y quien no tiene racha. Su nivel propio sigue saliendo con cualquier jornada con puntos; sin
+  guardar otra cosa). Así el objetivo **siempre crece con el mejor tramo**: se pide más a quien más hace y más subida a quien menos
+  hace. El mejor también sube (su parte de la referencia es (mejor semana − mejor tramo) ÷ 2 ≥ 0). Un tramo por encima de la
+  referencia (solo con menos de 60 jornadas) se queda en su mejor tramo: no baja.
+- **Sin objetivo:** el apoyo y quien no tiene mejor tramo. Su nivel propio sigue saliendo con cualquier jornada con puntos; sin
   ninguna, el panel usa la mediana del taller.
 
-Ejemplo (valores inventados; media de rachas 17,7; el mejor tiene racha 21,0 y mejor semana 24,0 → referencia 22,5):
+Ejemplo (valores inventados; media de mejores tramos 17,7; el mejor tiene mejor tramo 21,0 y mejor semana 24,0 → referencia 22,5):
 
-| Técnico | Racha | Hacia la media | Hacia la referencia | Objetivo |
+| Técnico | Mejor tramo | Hacia la media | Hacia la referencia | Objetivo |
 |---|---|---|---|---|
 | A (el mejor) | 21,0 | 0 | 0,25 × 1,5 = 0,38 | 21,38 |
 | B | 18,0 | 0 | 0,25 × 4,5 = 1,13 | 19,13 |
@@ -210,12 +209,12 @@ Ejemplo (valores inventados; media de rachas 17,7; el mejor tiene racha 21,0 y m
 ```mermaid
 flowchart TD
   D[Días con jornada de cada técnico<br/>en el último año] --> N[Nivel = puntos ÷ jornadas]
-  D --> R[Racha = mejor media de N jornadas seguidas]
+  D --> R[Mejor tramo = mejor media de N jornadas seguidas]
   D --> S[Mejor semana = semana con más puntos por jornada<br/>4 días con jornada o más]
   R --> EQ{Taller, activo y<br/>60 jornadas o más}
-  EQ -->|sí| M[Media de rachas]
-  EQ -->|sí| B[El mejor: racha más alta]
-  B --> REF[Referencia = max de mejor semana + racha entre 2, y racha del mejor]
+  EQ -->|sí| M[Media de mejores tramos]
+  EQ -->|sí| B[El mejor: tramo más alto]
+  B --> REF[Referencia = max de mejor semana + mejor tramo entre 2, y mejor tramo del mejor]
   S --> REF
   R --> O[Objetivo = R + p_media × M − R + p_ref × Referencia − R<br/>cada parte solo si es positiva]
   M --> O
@@ -231,7 +230,7 @@ flowchart TD
   media del resto» o «mantener»): lee el del mes en curso de `Objetivo_mes` (ver [estadisticas.md](estadisticas.md)).
 - **Al desplegar se rehace el mes en curso** con la regla nueva: la tarea de cada hora rehace el mes si sus filas no tienen
   `REGLA = 'RACHA'`. Los meses ya guardados no se tocan.
-- **Vista previa de Objetivos:** cambiar *N* obliga a recalcular las rachas. El servidor guarda en memoria la serie de días de
+- **Vista previa de Objetivos:** cambiar *N* obliga a recalcular los mejores tramos. El servidor guarda en memoria la serie de días de
   cada técnico del último rehacer; la vista previa la usa y, si no está (servidor reiniciado), la rehace leyendo el año.
 - **Tiempo:** el rehacer lee el doble de eventos que con 6 meses. Se mide en preprod con la copia de producción; si pasa de
   unos segundos, las peticiones que lo lanzan (guardar la tabla de puntos, un día que no viene, el grupo) lo dejan apuntado
@@ -272,12 +271,12 @@ flowchart LR
 Ejemplo: entra a las 8:30, su salida normal es a las 14:30 y su objetivo son 18 puntos. Con su horario son 6 h y su 100 % de hoy
 son 13,5 puntos; con «sale a las 18:00», 9 h y 20,25 puntos.
 
-**Solo cambia el panel de hoy.** Es una ayuda para repartir a ojo, no otra medida: las jornadas, el nivel, la racha, el objetivo
+**Solo cambia el panel de hoy.** Es una ayuda para repartir a ojo, no otra medida: las jornadas, el nivel, el mejor tramo, el objetivo
 del mes, las Estadísticas, la calibración, la igualación y el reparto automático de glass siguen leyendo el horario. Guardar no
 rehace ningún mes. Por eso:
 
 - lo que cierre más de 15 min después de su salida **normal** sigue siendo hora extra (§2.5), aunque tenga la salida marcada:
-  cuenta en la verde y en lo que genera el taller, no en su nivel, su racha ni su objetivo;
+  cuenta en la verde y en lo que genera el taller, no en su nivel, su mejor tramo ni su objetivo;
 - si se va antes, ese día sigue valiendo en su nivel las horas de su horario. Un día entero que no viene se marca en §4.
 
 **Reglas al marcar** (`Salidas`, lógica pura; la ventana las repite solo para el resumen de antes de guardar):
@@ -503,7 +502,7 @@ sequenceDiagram
         S->>D: R y G (6 meses) → glass, marco y láser = v7 × R/G (sin tocar lo puesto a mano) → Igualacion_glass
     end
     alt sin niveles del mes, la tabla acaba de cambiar o el mes quedó pendiente
-        S->>D: nivel, racha, mejor semana y objetivo de cada técnico, en el último año (sin los días que no viene) → Objetivo_mes
+        S->>D: nivel, mejor tramo, mejor semana y objetivo de cada técnico, en el último año (sin los días que no viene) → Objetivo_mes
     end
     S->>D: ¿estimación calculada hoy?
     alt no
@@ -536,7 +535,7 @@ sequenceDiagram
 - El `PUT /api/valores-dificultad` antiguo (ADMIN, la web ya no lo usa) guarda en su propia transacción READ COMMITTED
   (`ValoresDificultadService.guardar`) y rehace el mes **después del commit, fuera de toda transacción**: dentro bloqueaba las
   filas mientras leía 6 meses, podía dar el error 1020 de MariaDB y la vista podía guardar datos sin confirmar.
-- El día 1 la tarea lee 6 meses dos veces (calibración e igualación), el año del nivel y la racha, y otros 6 meses la estimación. La calibración se
+- El día 1 la tarea lee 6 meses dos veces (calibración e igualación), el año del nivel y del mejor tramo, y otros 6 meses la estimación. La calibración se
   midió con la copia de producción (objetivo: menos de 30 s); el total, medirlo en preprod.
 
 ## 6. Las tablas: valor del ERP o puesto a mano
@@ -649,13 +648,13 @@ Desde la 1.18.4:
 
 | Clave | De partida | Límites | Qué es |
 |---|---|---|---|
-| `OBJ_PESO_MEDIA` | 10 | 0-100 | Peso de la media de rachas |
+| `OBJ_PESO_MEDIA` | 10 | 0-100 | Peso de la media de los mejores tramos |
 | `OBJ_PESO_MEJOR` | 25 (pasa de 20 en la migración) | 0-100; con el anterior, menos de 100 | Peso de la referencia del mejor |
-| `OBJ_MIN_OBJETIVO` | 20 | 5-120 | Jornadas seguidas de la racha; también el mínimo para tener objetivo |
+| `OBJ_MIN_OBJETIVO` | 20 | 5-120 | Jornadas seguidas del mejor tramo; también el mínimo para tener objetivo |
 | `OBJ_MIN_EQUIPO` | 60 | 1-250 | Jornadas mínimas para contar en el equipo |
 
 La pestaña enseña la vista previa de los objetivos que saldrían (`POST /objetivos/previa`, no guarda): por técnico, grupo,
-nivel, racha, mejor semana, «objetivo de este mes» y «objetivo con estos valores». Log: `OBJETIVOS_RENDIMIENTO`.
+nivel, mejor tramo, mejor semana, «objetivo de este mes» y «objetivo con estos valores». Log: `OBJETIVOS_RENDIMIENTO`.
 
 ## 7. Base de datos
 
@@ -698,7 +697,7 @@ flowchart TD
 | `Dificultad_puntos` | Columnas nuevas `PUNTOS_ERP`, `A_MANO`, `MINUTOS`, `CASOS`, `CALCULADO_AT`. El tipo `DECIMAL(5,3)` y las 21 claves ya los trae la 1.15.0: la migración solo añade (`INSERT IGNORE`) las que falten con su v7 y **nunca pisa `PUNTOS`**; lo que el admin cambió desde la 1.15.0 en las claves que calcula el ERP queda `A_MANO` |
 | `Tecnico.PAPEL_ESTADISTICA` | `ENUM('TALLER','APOYO') NOT NULL DEFAULT 'TALLER'` |
 | `Carga_estimacion` | Una fila por tipo (`NORMAL`, `CHASIS`, `GLASS`, `PULIDO`) con vigente, ERP, a mano, casos y fecha |
-| `Objetivo_mes` | Por mes y técnico: grupo, puntos y jornadas **del año**, nivel, si usa la mediana, `MEDIA_GRUPO` (media de rachas), `MEJOR_GRUPO` (racha del mejor), objetivo y, desde la 1.18.4, las columnas nuevas (anulables, migración aditiva): `RACHA`, `RACHA_DESDE`, `RACHA_HASTA`, `RACHA_DIAS`, `SEMANA`, `SEMANA_DESDE` (lunes), `SEMANA_DIAS`, `REFERENCIA`, `ID_TEC_MEJOR`, `REGLA` (`'RACHA'` en lo calculado con la regla nueva) y los valores con que se calculó el mes (`P_PESO_MEDIA`, `P_PESO_REF`, `P_RACHA`, `P_MIN_EQUIPO`): catorce columnas nuevas en total. Los meses ya guardados no se tocan |
+| `Objetivo_mes` | Por mes y técnico: grupo, puntos y jornadas **del año**, nivel, si usa la mediana, `MEDIA_GRUPO` (media de mejores tramos), `MEJOR_GRUPO` (mejor tramo del mejor), objetivo y, desde la 1.18.4, las columnas nuevas (anulables, migración aditiva): `RACHA`, `RACHA_DESDE`, `RACHA_HASTA`, `RACHA_DIAS`, `SEMANA`, `SEMANA_DESDE` (lunes), `SEMANA_DIAS`, `REFERENCIA`, `ID_TEC_MEJOR`, `REGLA` (`'RACHA'` en lo calculado con la regla nueva) y los valores con que se calculó el mes (`P_PESO_MEDIA`, `P_PESO_REF`, `P_RACHA`, `P_MIN_EQUIPO`): catorce columnas nuevas en total. Los meses ya guardados no se tocan |
 | `Igualacion_glass` | Por mes: R, G, días de cada tipo y factor (nulo con pocos días) |
 | `Ausencia` | Técnico y fecha (clave), quién la marcó y cuándo; índice por fecha |
 | `Salida_dia` (1.20.0) | Técnico y fecha (clave), `SALIDA`, quién la marcó y cuándo; índice por fecha. Volver a marcar un día sustituye su fila. Las de días pasados se quedan como historial: nadie las lee |
@@ -719,7 +718,7 @@ con el servidor nuevo parado. Devuelve todas las filas desde la copia, borra `CA
 renombra la copia a `Dificultad_puntos_cal_devuelta`. En preprod, la primera calibración se fuerza borrando
 `CALIBRACION_MES`.
 
-**Objetivo por racha** (1.18.4, en producción desde el 28/12/2026; `sql/migracion-objetivo-racha.sql`, aditiva y
+**Objetivo por mejor tramo** (1.18.4, en producción desde el 28/12/2026; `sql/migracion-objetivo-racha.sql`, aditiva y
 repetible, con el servidor parado): las catorce columnas anulables de `Objetivo_mes` y `OBJ_PESO_MEJOR` de 20 a 25 (solo si
 valía 20). El servidor nuevo rehace el mes en curso en la primera vuelta de su tarea de cada hora (~3 min después de arrancar);
 en producción tardó menos de un segundo y el corte fue de unos 20 s. Vuelta atrás: `sql/vuelta-atras-objetivo-racha.sql`, con
@@ -743,12 +742,12 @@ servidor y de la web, que no leen ni la tabla ni el parámetro. Pueden quedarse 
 | `GET /api/tecnicos/{idTec}/salidas` | ADMIN, RENDIMIENTO | Lo que pinta la ventana del reloj: `hoy`, `entradaHoy` y `salidaNormalHoy` (nulas si hoy no tiene franja), `dias` (sus días laborables hasta hoy + 31), `marcadas` (de hoy en adelante) y `saltados` (aquí, siempre vacío). 404 si el técnico no existe o no está activo |
 | `PUT /api/tecnicos/{idTec}/salidas` | ADMIN, RENDIMIENTO | `{salida, hasta}` para marcar (sin `hasta`, solo hoy) o `{quitar: [fechas]}`; las dos cosas a la vez o ninguna, 422. Responde lo mismo que el GET, con los `saltados` al marcar. 404 (como el GET) o 422 con el motivo, sin escribir nada. Log `SALIDA_DIA`. Sin `Idempotency-Key`: repetirlo deja lo mismo |
 | `GET /api/mi-progreso` (1.21.0) | TECNICO con ficha | Lo suyo, sin parámetros: `fecha`, `visible` (falso para el apoyo), `mide` (falso si hoy no viene o no tiene horas), `pct`, `terminado`, `conObjetivo`, `racha`, `mejor`, `esRecord` y `dias` (los 9 anteriores a hoy: `SUMA`, `CORTA` o `NEUTRO`). Sin puntos ni objetivo. 503 si la carga en puntos falla |
-| `GET /api/rendimiento/tecnicos` | RENDIMIENTO | Pestaña Técnicos: línea «Taller», lo que genera el taller, la tabla del equipo (con racha y mejor semana) con su fila «Media del equipo», la cabecera del equipo (media de rachas, el mejor, referencia), el apoyo y `parametros` (los valores del mes, o nulo) |
+| `GET /api/rendimiento/tecnicos` | RENDIMIENTO | Pestaña Técnicos: línea «Taller», lo que genera el taller, la tabla del equipo (con mejor tramo y mejor semana) con su fila «Media del equipo», la cabecera del equipo (media de mejores tramos, el mejor, referencia), el apoyo y `parametros` (los valores del mes, o nulo) |
 | `GET /api/rendimiento/dias-100?mes=2026-12` (1.21.0) | RENDIMIENTO | Pestaña «Días al 100 %»: por técnico activo de Taller, racha actual, mejor racha, días al 100 % y medidos del mes y del anterior, media, mejor día, sus rachas con lo que cortó cada una, su mejor tramo y objetivo por mes, y los días del mes pedido. Sin `mes`, el actual. 422 si es futuro o anterior al primer día guardado |
 | `GET` / `PUT /api/rendimiento/puntos-fila` | RENDIMIENTO | Tabla, reglas y registro de cambios (el registro trae también `EDITAR_PUNTOS`, los cambios hechos desde «Datos y método» de la 1.15.0). El PUT lleva `[{clave, puntos}]`; `puntos: null` quita lo puesto a mano. 204 o 422 |
 | `GET` / `PUT /api/rendimiento/estimacion` | RENDIMIENTO | Lo mismo con la estimación (`clave` = el tipo) |
-| `GET` / `PUT /api/rendimiento/objetivos` | RENDIMIENTO | Pesos, jornadas de la racha y mínimo del equipo (el PUT rechaza pesos que sumen 100 o más) |
-| `POST /api/rendimiento/objetivos/previa` | RENDIMIENTO | Objetivos que saldrían con otros pesos, jornadas de la racha y mínimos (no guarda; usa la serie guardada del último rehacer) |
+| `GET` / `PUT /api/rendimiento/objetivos` | RENDIMIENTO | Pesos, jornadas del mejor tramo y mínimo del equipo (el PUT rechaza pesos que sumen 100 o más) |
+| `POST /api/rendimiento/objetivos/previa` | RENDIMIENTO | Objetivos que saldrían con otros pesos, jornadas del mejor tramo y mínimos (no guarda; usa la serie guardada del último rehacer) |
 | `POST /api/rendimiento/calculadora` | RENDIMIENTO | Puntos de un teléfono con las claves pulsadas, línea a línea |
 | `GET /api/rendimiento/ritmo?desde&hasta&v7` | RENDIMIENTO | Puntos y jornadas de cada técnico en un rango de hasta 400 días (también de quien ya no está), para comparar con el programa externo |
 | `GET /api/rendimiento/escala-glass?desde&hasta&v7` | RENDIMIENTO | R, G, sus días y el factor de un rango |
