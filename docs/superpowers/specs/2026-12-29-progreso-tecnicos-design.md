@@ -2,7 +2,7 @@
 
 - **Fecha:** 29/12/2026. Diseño hablado por partes con el responsable de IT; los dos prototipos, aprobados ese día.
 - **Versión:** **1.21.0**.
-- **Estado:** pendiente de la revisión del responsable de IT. Nada programado.
+- **Estado:** aprobado por el responsable de IT el 30/12/2026. En desarrollo.
 - **Parte de:** la carga por puntos ([`2026-12-17-carga-por-puntos-design.md`](2026-12-17-carga-por-puntos-design.md)), el objetivo
   por racha ([`2026-12-23-objetivo-por-racha-design.md`](2026-12-23-objetivo-por-racha-design.md)) y la salida del día
   ([`2026-12-28-salida-del-dia-design.md`](2026-12-28-salida-del-dia-design.md)).
@@ -72,7 +72,7 @@ VALUES ('PROGRESO_CERRADO_HASTA', DATE_FORMAT(CURDATE() - INTERVAL 1 DAY, '%Y%m%
 
 ### 3.1 El cierre
 
-- Lo hace la tarea de cada hora (`RendimientoService.tareaHoraria`), **lo primero de todo**: el día 1 hay que cerrar el último día del
+- Lo hace la tarea de cada hora (`TareaRendimiento`), **antes que nada** (antes de `RendimientoService.tareaHoraria`): el día 1 hay que cerrar el último día del
   mes antes de que la calibración y la igualación cambien la tabla de puntos.
 - Cierra los días que falten entre `PROGRESO_CERRADO_HASTA` y ayer, del más antiguo al más nuevo. Cada día va en su transacción:
   sus filas y el parámetro a la vez. Repetirlo deja lo mismo.
