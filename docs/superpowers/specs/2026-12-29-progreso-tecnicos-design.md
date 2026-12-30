@@ -7,8 +7,8 @@
   por racha ([`2026-12-23-objetivo-por-racha-design.md`](2026-12-23-objetivo-por-racha-design.md)) y la salida del día
   ([`2026-12-28-salida-del-dia-design.md`](2026-12-28-salida-del-dia-design.md)).
 - **Prototipos** (técnicos y cifras inventados):
-  - [`assets/2026-12-29-progreso-tecnico-prototipo.html`](assets/2026-12-29-progreso-tecnico-prototipo.html): lo que ve el técnico.
-    Vale la colocación «A · Franja»; la B queda descartada.
+  - [`assets/2026-12-29-progreso-tecnico-prototipo.html`](assets/2026-12-29-progreso-tecnico-prototipo.html): lo que ve el técnico,
+    en la cabecera de la web.
   - [`assets/2026-12-29-dias-al-100-prototipo.html`](assets/2026-12-29-dias-al-100-prototipo.html): lo que ve el responsable.
 
 ## 1. Por qué
@@ -133,7 +133,6 @@ Rol TECNICO y con ficha de técnico (`PropiedadAsignacion.exigirTrabajoPropio`).
   "racha": 4,                 // con hoy incluido si ya suma
   "mejor": 12,
   "esRecord": false,          // hoy estrena mejor racha
-  "salida": { "hora": "18:00", "normal": "14:30", "pctAntes": 84 },   // null sin salida marcada
   "dias": [ { "fecha": "2026-12-28", "resultado": "SUMA" } ]           // los 9 días anteriores; hoy no va
 }
 ```
@@ -167,24 +166,19 @@ consultas por IMEI siguen abiertas al técnico: las necesita el formulario de re
 
 ### 6.1 Dónde
 
-En las tres listas de Mis pendientes (Reparaciones, Glass y Pulidos), a la derecha de los botones que cambian de una a otra. La ve quien tiene el rol
-TECNICO con su ficha, también si además es de logística. De izquierda a derecha: el porcentaje, el mensaje con la barra y la racha
-con su mejor marca. Al pulsar la racha se abre el detalle.
+En la **cabecera de la web**, a la izquierda del nombre del usuario (y de la campana, si la tiene), en todas las pantallas. La ve quien tiene el
+rol TECNICO con su ficha, también si además es de logística. Es un botón redondeado sobre el azul de la cabecera con el porcentaje, la
+barra, la llama del día y la racha (su llamita y el número). Al pulsarlo se abre el detalle. La cabecera no cambia de alto y las
+pantallas no cambian nada; Mis pendientes tampoco.
 
-- **Desde 1500 px:** franja completa, con el mensaje encima de la barra (80 px).
-- **De 1001 a 1499 px:** franja baja de 48 px, con el mensaje debajo, a la derecha del título. La tabla de pendientes no baja más de 1 px
-  respecto a hoy. Por debajo de 1240 px, los mensajes del §6.4 que van por delante no caben ahí: salen en su propia línea y la tabla baja
-  mientras se ven.
-- **De 768 a 1000 px:** franja en su propia línea, encima de los botones, con el mensaje en el detalle.
-
-**En el móvil:** tira de 44 px pegada arriba al bajar por la lista, con porcentaje, barra y número de racha. Se toca entera y abre el
-detalle como hoja desde abajo. Sin desplazamiento lateral a 390 px.
+**En el móvil:** el mismo botón, de 44 px de alto y con la barra más corta, entre el logotipo y el usuario. El detalle se abre como hoja desde
+abajo. Sin desplazamiento lateral a 390 px.
 
 ### 6.2 El detalle
 
-Porcentaje y barra en grande, el mensaje, las cinco llamas con su porcentaje (encendidas las conseguidas hoy; solo desde el 100 %),
-la racha, la mejor racha y los últimos diez días: llama si sumó, círculo si cortó y raya si ni suma ni rompe. No se dice el
-porcentaje de los días pasados.
+Panel bajo la cabecera, alineado con el botón. Porcentaje y barra en grande, el mensaje, las cinco llamas con su porcentaje (encendidas las
+conseguidas hoy; solo desde el 100 %), la racha, la mejor racha y los últimos diez días: llama si sumó, círculo si cortó y raya si ni suma
+ni rompe. No se dice el porcentaje de los días pasados.
 
 ### 6.3 La barra, la chispa y la llama
 
@@ -211,22 +205,24 @@ porcentaje de los días pasados.
 
 ### 6.4 Los mensajes
 
-Los del prototipo (`MENSAJES`), según el tramo. Cambian al cambiar de tramo o al guardar un trabajo, no en cada refresco. Pasan por delante, por este orden:
+Los del prototipo (`MENSAJES`), según el tramo, en el detalle. Cambian al cambiar de tramo o al guardar un trabajo, no en cada refresco. Por
+delante:
 
-1. **Salida marcada:** «Hoy sales a las 18:00, no a las 14:30. Pasas del 84 % al 62 %.», con «Entendido». Una vez por salida.
-2. **Todo terminado sin llegar al 100 %:** barra en verde y «Todo lo de hoy, terminado. Tu racha sigue en 3 días.»
-3. **Mejor racha:** el mensaje del tramo y «Nueva mejor racha: 13 días.»
-4. **La racha se cortó el último día que trabajó,** hasta que guarde algo hoy: «Hoy empieza una racha nueva. La marca a batir: 12 días.»
+1. **Todo terminado sin llegar al 100 %:** barra en verde con su ✓ y «Todo lo de hoy, terminado.»
+2. **Mejor racha:** el mensaje del tramo y «Nueva mejor racha: 13 días.»
 
-La celebración (fogonazo de la llama) sale una vez por nivel y día. Eso y los «Entendido» se guardan en el navegador, por usuario y
-día. Sin objetivo no hay mensajes de «tu objetivo» y, en el sitio de la racha, pone «Aún sin racha».
+No hay mensaje al cambiar la salida, al romperse la racha (se ve en la llamita apagada) ni sin objetivo. Sin objetivo no se enseña la racha, y
+no salen los mensajes que hablan de «tu objetivo».
+
+**Celebración:** al llegar al 100 %, al cambiar de color, al hacer récord o al terminar todo, fogonazo de la llama y el mensaje en un aviso breve
+del ERP, que nunca dice cuánto sumó el trabajo. Una vez por nivel y día; se guarda en el navegador, por usuario.
 
 ### 6.5 Los datos
 
 - Consulta con la clave `['carga-tecnicos', 'mia']`, para que se vuelva a pedir con la misma regla que el panel: tras cualquier
   escritura y con los avisos en directo. De respaldo, `useIntervaloRefrescoTaller` con el ritmo del panel (30 s).
 - La fecha viene en la respuesta. Al cambiar el día se empieza de cero, sin animar la bajada.
-- Si el servidor responde 404 (versión anterior) o falla la primera carga, no se pinta nada y Mis pendientes sigue igual.
+- Si el servidor responde 404 (versión anterior) o falla la primera carga, no se pinta nada y la cabecera se queda como antes.
 
 ## 7. La pestaña «Días al 100 %»
 
@@ -282,8 +278,8 @@ cálculo.
 objetivo, terminado, ausente, 404 y 503; cambio de día; celebración una sola vez; movimiento reducido; menú, entradas y rutas por
 rol; la pestaña con datos y el primer día; que no queda ningún «racha» para el mejor tramo.
 
-**Visual:** las dos vistas a 1440, 1100 y 390 px. La prueba de escritorio a 0 px contra la 1.20.x cambia a propósito en Mis
-pendientes, en el menú de quien no tiene LOGISTICA y en Carga por puntos; el resto, 0 px.
+**Visual:** las dos vistas a 1600, 1100, 800 y 390 px, y que la llama no se corta. La prueba de escritorio a 0 px contra la 1.20.x cambia a
+propósito en la cabecera de los técnicos, en el menú de quien no tiene LOGISTICA y en Carga por puntos; el resto, 0 px.
 
 **Preprod**, con datos por la API y limpieza: guardar un trabajo y ver que la barra y el panel dan lo mismo; marcar una salida y ver que
 las dos bajan; un técnico sin LOGISTICA no entra en Historial ni en IMEIs; al día siguiente, la foto cuadra con lo que ponía el

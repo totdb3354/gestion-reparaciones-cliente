@@ -2,12 +2,12 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** que cada técnico vea en Mis pendientes su «% hecho» del panel de carga como una barra de juego, con racha y mejor marca, y que
+**Goal:** que cada técnico vea en la cabecera de la web su «% hecho» del panel de carga como una barra de juego, con racha y mejor marca, y que
 el responsable vea los días al 100 % de todos; con Historial e IMEIs solo para LOGISTICA.
 
 **Architecture:** una foto por técnico y día (`Progreso_dia`), que guarda el cierre de cada hora. La carga del panel sale de un solo servicio
 (`CargaPanelService`), que usan el panel, la barra del técnico y el cierre. La racha se calcula al leer, con dos piezas puras. En la web,
-una franja en Mis pendientes con el fuego en SVG y CSS, y una pestaña nueva en Carga por puntos.
+un botón en la cabecera con el fuego en SVG y CSS, y una pestaña nueva en Carga por puntos.
 
 **Tech Stack:**
 - Servidor: Java 17, Spring Boot 3.3, JdbcTemplate, MariaDB; JUnit 5, Mockito, MockMvc, springdoc.
@@ -60,7 +60,7 @@ commit solo de ellos (`git commit -- <rutas>`).
   `GET /api/rendimiento/dias-100`), `CargaPanelService`, los métodos nuevos de `RendimientoDAO`, `ReparacionDAO.getAsignacionesAbiertasAl`,
   `RendimientoService.cargaDe(dia, …)` (hecho) y `AvisosTaller.antesDeAvisar`. Las firmas y sus Javadoc son el contrato: no se cambian
   sin avisar.
-- [x] Web `dbdf88f`: `api/openapi.json`, `schema.d.ts` y los tipos `MiProgreso`, `SalidaProgreso`, `DiaProgreso`, `Dias100`, `FilaDias100`,
+- [x] Web `dbdf88f`: `api/openapi.json`, `schema.d.ts` y los tipos `MiProgreso`, `DiaProgreso`, `Dias100`, `FilaDias100`,
   `TramoDias100`, `DiaDias100` y `MesDias100` en `shared/api/client.ts`.
 
 ## Reparto de ficheros
@@ -75,9 +75,9 @@ commit solo de ellos (`git commit -- <rutas>`).
 | S6 | Lo del técnico | `rendimiento/{MiProgresoService,MiProgresoController}.java` y sus pruebas |
 | S7 | Lo del responsable | `rendimiento/Dias100Service.java` y sus pruebas, con las de `GET /dias-100` |
 | S8 | Junta del servidor | `OpenApiContractTest`, `docs/api_contract.md`, `CHANGELOG`, versión; prueba de que panel, técnico y cierre dan lo mismo |
-| W1 | Datos y lógica pura de la franja | `modules/taller/progreso/{api,tramos,mensajes,recuerdo}.ts` y sus pruebas |
+| W1 | Datos y lógica pura | `modules/taller/progreso/{api,tramos,mensajes,recuerdo}.ts` y sus pruebas |
 | W2 | El fuego | `modules/taller/progreso/fuego/*` (`BarraFuego`, `Llama`, `MiniLlama`, `fuego.css`) y sus pruebas |
-| W3 | Franja, detalle e integración | `modules/taller/progreso/{FranjaProgreso,DetalleProgreso}.tsx`, el sitio en Mis pendientes y sus pruebas |
+| W3 | Cabecera, detalle e integración | `modules/taller/progreso/{ProgresoCabecera,DetalleProgreso}.tsx`, su sitio en el `TopBar` y sus pruebas |
 | W4 | Días al 100 %: resumen y desglose | `modules/estadisticas/rendimiento/dias100/{TabDias100,Resumen,Desglose}.tsx`, `dias100.ts`, `dias100.css`, `rendimiento/api.ts` y `RendimientoPage.tsx` |
 | W5 | Días al 100 %: calendario | `modules/estadisticas/rendimiento/dias100/{Calendario.tsx,calendario.ts,calendario.css}` y sus pruebas |
 | W6 | Menú, entradas y rutas por rol | `modules/taller/rutas.tsx`, `app/router.tsx`, `StockTelefonosPage.tsx`, `formulario/guardadosDudosos.ts` y sus pruebas |
@@ -95,17 +95,16 @@ export function nivelDe(escalon: number): Nivel
 export const CORTES_NIVEL: readonly { nivel: Nivel; desde: number }[]   // 100, 110, 120, 130, 150
 export function colorPunta(pct: number): string         // rgb(...) de la punta de la barra (CALOR del prototipo)
 // progreso/mensajes.ts
-export type Mensaje = { texto: string; fino?: string; tipo: 'normal' | 'salida' | 'terminado' | 'record' | 'rota' }
-export function mensajeDe(p: MiProgreso, opciones: { vuelta: number; salidaEntendida: boolean }): Mensaje
+export type Mensaje = { texto: string; fino?: string; tipo: 'normal' | 'terminado' | 'record' }
+export function mensajeDe(p: MiProgreso, opciones: { vuelta: number }): Mensaje
 // progreso/recuerdo.ts — localStorage, por usuario y día
-export function leerRecuerdo(idUsu: number, fecha: string): { celebrado: Nivel; salida: string | null }
+export function leerCelebrado(idUsu: number, fecha: string): Nivel
 export function apuntarCelebrado(idUsu: number, fecha: string, nivel: Nivel): void
-export function apuntarSalida(idUsu: number, fecha: string, hora: string): void
 // progreso/api.ts
 export const CLAVE_MI_PROGRESO = ['carga-tecnicos', 'mia'] as const
 export function useMiProgreso(): { progreso: MiProgreso | null }        // null: sin datos, 404, oculto o quien no es técnico
 // progreso/fuego/BarraFuego.tsx
-export function BarraFuego(p: { pct: number; terminado: boolean; conLlama: boolean; pctAntes?: number | null; celebrar?: boolean; etiqueta: string; className?: string }): JSX.Element
+export function BarraFuego(p: { pct: number; terminado: boolean; tamano: 'cabecera' | 'detalle'; celebrar?: boolean; etiqueta: string; className?: string }): JSX.Element
 // progreso/fuego/Llama.tsx y MiniLlama.tsx
 export function Llama(p: { escalon: number; className?: string }): JSX.Element | null
 export function MiniLlama(p: { nivel?: Nivel; apagada?: boolean; viva?: boolean; className?: string }): JSX.Element

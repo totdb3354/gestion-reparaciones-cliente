@@ -509,7 +509,7 @@ const MENSAJES = [
 const SALIDA = { antes: 84, ahora: 62 }
 
 /* ───────── estado ───────── */
-const S = { pct: 64, base: 3, mejor: 12, esc: 'normal', col: 'A', filas: [...FILAS], vuelta: 0, nota: false, guardadas: 0, visto: -2, quieto: false, abierto: null, filtro: '' }
+const S = { pct: 64, base: 3, mejor: 12, esc: 'normal', col: 'B', filas: [...FILAS], vuelta: 0, nota: false, guardadas: 0, visto: -2, quieto: false, abierto: null, filtro: '' }
 /** Escalón: -2 sin nada, -1 chispa y, desde el 100 %, uno cada 5 % (0 a 10). El tamaño sube en cada escalón; el color, en los de CORTES. */
 const escalonDe = (p) => p < 90 ? -2 : p < 100 ? -1 : Math.min(10, Math.floor((p - 100) / 5))
 const CORTES = [0, 2, 4, 6, 10], NOMBRES = ['naranja', 'roja', 'magenta', 'violeta', 'azul']
@@ -526,13 +526,11 @@ function vista() {
   const lit = nivel >= 2, racha = sin ? 0 : S.base + (lit ? 1 : 0), record = lit && !sin && racha > S.mejor, mejor = Math.max(S.mejor, racha)
   const pool = MENSAJES.find((m) => p >= m.desde).t.filter((x) => !sin || !x.includes('objetivo'))
   let msg = pool.length ? pool[S.vuelta % pool.length] : 'Gran ritmo el de hoy.', fino = '', ok = false
-  if (S.nota) { msg = 'Hoy sales a las 18:00, no a las 14:30.'; fino = `Pasas del ${pc(SALIDA.antes)} al ${pc(SALIDA.ahora)}.` }
-  else if (todo) { ok = true; msg = 'Todo lo de hoy, terminado.'; fino = S.base ? `Tu racha sigue en ${dias(S.base)}.` : '' }
-  else if (S.esc === 'rota' && !S.guardadas) { msg = 'Hoy empieza una racha nueva.'; fino = `La marca a batir: ${dias(S.mejor)}.` }
+  if (todo) { ok = true; msg = 'Todo lo de hoy, terminado.' }
   else if (record) fino = `Nueva mejor racha: ${dias(racha)}.`
   return { sin, todo, nivel, lit, racha, record, mejor, msg, fino, ok }
 }
-const msgHtml = (v) => `${v.ok ? '<span class="ok" aria-hidden="true">✓</span>' : ''}${v.msg}${v.fino ? ` <span class="fino">${v.fino}</span>` : ''}${S.nota ? ' <button class="enlace" data-entendido>Entendido</button>' : ''}`
+const msgHtml = (v) => `${v.ok ? '<span class="ok" aria-hidden="true">✓</span>' : ''}${v.msg}${v.fino ? ` <span class="fino">${v.fino}</span>` : ''}`
 
 /* ───────── pintar ───────── */
 function esqueletos() {
@@ -602,7 +600,7 @@ function pintar(grande = false, modo = 'normal') {
   if (meta !== S.visto) { if (meta < S.visto || quieto() || !MODOS[modo][2]) recorrer(meta, grande); else tEsc = setTimeout(() => recorrer(meta, grande), MODOS[modo][2]) }
   $$('[data-msg]').forEach((e) => { e.innerHTML = msgHtml(v) })
   const nivelTxt = v.nivel === 1 ? 'Chispa encendida.' : v.lit ? `Llama encendida, ${NOMBRES[v.nivel - 2]}.` : ''
-  const texto = v.sin ? `${hoy()} %. Aún sin racha.` : `${hoy()} % de tu objetivo de hoy. ${nivelTxt} Racha de ${dias(v.racha)}.`
+  const texto = v.sin ? `${hoy()} %.` : `${hoy()} % de tu objetivo de hoy. ${nivelTxt} Racha de ${dias(v.racha)}.`
   $$('.barra').forEach((e) => { e.setAttribute('aria-valuenow', Math.min(100, hoy())); e.setAttribute('aria-valuetext', texto) })
 
   $('#franja').hidden = B; $('#indic').hidden = !B
@@ -610,17 +608,17 @@ function pintar(grande = false, modo = 'normal') {
   $('#franja .medio').style.gridColumn = ''
   $('#bRacha').classList.toggle('apag', v.racha === 0)
   $('[data-rb]').innerHTML = v.sin ? '<span class="nomov">Racha</span>' : `<span class="largo">Racha: </span>${v.racha}<span class="nomov">${NB}${v.racha === 1 ? 'día' : 'días'}</span>`
-  $('[data-ri]').innerHTML = v.sin ? 'Aún sin racha' : v.record ? '<span class="largo">Es tu mejor racha</span><span class="corto">Tu récord</span>' : `<span class="largo">Tu mejor racha: </span><span class="corto">Mejor: </span>${v.mejor}`
-  $('#bRacha').setAttribute('aria-label', v.sin ? 'Aún sin racha' : `Racha: ${dias(v.racha)}. Tu mejor racha: ${dias(v.mejor)}. Ver los últimos días`)
+  $('[data-ri]').innerHTML = v.sin ? 'Racha' : v.record ? '<span class="largo">Es tu mejor racha</span><span class="corto">Tu récord</span>' : `<span class="largo">Tu mejor racha: </span><span class="corto">Mejor: </span>${v.mejor}`
+  $('#bRacha').setAttribute('aria-label', v.sin ? 'Racha' : `Racha: ${dias(v.racha)}. Tu mejor racha: ${dias(v.mejor)}. Ver los últimos días`)
   $('#indic').setAttribute('aria-label', `Tu progreso de hoy. ${texto}`)
   $('#indic .barra').hidden = false; $('[data-ok]').hidden = !v.todo; $('[data-punto]').hidden = !S.nota
   $('[data-rr]').hidden = v.sin; $('[data-rr]').classList.toggle('apag', v.racha === 0); $('[data-rn]').textContent = v.racha
 
   $('[data-conobj]').hidden = false
-  $('#dNiv').hidden = !v.lit
+  $('#dNiv').hidden = !v.lit; $('#dRacha').hidden = v.sin
   $('#dNiv').innerHTML = `<div class="niveles">${COLN.map(([a, b], i) => { const ya = v.nivel - 2 >= i, h = 24 + i * 4; return `<div class="${ya ? 'ya' : ''}">${mini(ya ? '' : 'apag', ya ? a : '', ya ? b : '', `height="${h}" width="${h * .72}"`)}${PCTN[i]}${NB}%</div>` }).join('')}</div>`
   const clave = [v.sin, v.racha, v.mejor, v.lit, S.esc].join()   // solo se rehace si cambia: si no, el fuego volvería a empezar
-  if (clave !== S.claveRacha) $('#dRacha').innerHTML = v.sin ? '<p class="fina">Aún sin racha</p>'
+  if (clave !== S.claveRacha) $('#dRacha').innerHTML = v.sin ? ''
     : `<div class="d-ra"><div>${llamita(v.racha ? '' : 'apag')}<span><span class="fina">Racha</span><br><b>${dias(v.racha)}</b></span></div><span class="mejor">${v.record ? 'Nueva mejor racha' : 'Tu mejor racha'}<br><b>${dias(v.mejor)}</b></span></div>${ultimos(v)}`
   S.claveRacha = clave
 
@@ -718,10 +716,9 @@ function escenario(e) {
   if (e === 'poca') { S.pct = 82; S.base = 3; S.filas = [] }
   if (e === 'rota') { S.pct = 35; S.base = 0; S.mejor = 9 }
   if (e === 'sin') { S.pct = 64; S.base = 0; S.mejor = 0 }
-  if (e === 'tarde') { S.pct = SALIDA.antes; S.base = 3; pintar(); S.nota = true; S.pct = SALIDA.ahora; void app.offsetWidth }
+  if (e === 'tarde') { S.pct = SALIDA.antes; S.base = 3; pintar(); S.pct = SALIDA.ahora; void app.offsetWidth }
   pintarLista(); const r = e === 'tarde' ? pintar() : entrar(); $('#vivo').textContent = `${r.v.msg} ${r.v.fino}`
   $('#avisos').innerHTML = ''
-  if (e === 'tarde' && S.col === 'B') avisar(r.v.msg, `Tu objetivo de hoy es mayor: del ${pc(SALIDA.antes)} pasas al ${pc(SALIDA.ahora)}.`, 'info')
 }
 
 /* ───────── detalle ───────── */
