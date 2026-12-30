@@ -65,6 +65,6 @@ flowchart LR
 
 ## Cómo volver atrás
 
-Poner la versión anterior del servidor y de la web: no leen `Progreso_dia` ni `PROGRESO_CERRADO_HASTA`, y Historial e IMEIs vuelven a
+Poner la versión anterior del servidor y de la web, las dos a la vez: no leen `Progreso_dia` ni `PROGRESO_CERRADO_HASTA`, y Historial e IMEIs vuelven a
 abrirse. La tabla puede quedarse o borrarse después con `DROP TABLE Progreso_dia`, junto con el parámetro; al borrarla se pierden las
 rachas. Si se deja y se vuelve a la 1.21.0, el cierre recupera como mucho los 7 últimos días.

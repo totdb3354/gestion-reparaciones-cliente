@@ -147,5 +147,5 @@ o el gesto de atrás vuelven a la lista.
   vieja), la hoja no lo enseña en la lista; ya pasaba en la 1.19.0.
 - El buscador de cliente común (`CampoAutocompletar`) también cambia en el móvil en «Nuevo pedido» y en Logs (campo y filas
   a 44 px, letra a 16 px): echarles un vistazo a 390 px.
-- Progreso del técnico: a 390 px, quien es técnico y de logística lleva además la campana y puede tener «NSYS sin datos». Mirarlo con un móvil
-  real.
+- Progreso del técnico: a 390 px, quien es técnico y de logística lleva además la campana y puede tener «NSYS sin datos» (que se queda en su
+  punto). Con muy poco sitio se oculta la barra y queda el porcentaje. Mirarlo con un móvil real.

@@ -76,7 +76,7 @@ commit solo de ellos (`git commit -- <rutas>`).
 | S7 | Lo del responsable | `rendimiento/Dias100Service.java` y sus pruebas, con las de `GET /dias-100` |
 | S8 | Junta del servidor | `OpenApiContractTest`, `docs/api_contract.md`, `CHANGELOG`, versión; prueba de que panel, técnico y cierre dan lo mismo |
 | W1 | Datos y lógica pura | `modules/taller/progreso/{api,tramos,mensajes,recuerdo}.ts` y sus pruebas |
-| W2 | El fuego | `modules/taller/progreso/fuego/*` (`BarraFuego`, `Llama`, `MiniLlama`, `fuego.css`) y sus pruebas |
+| W2 | El fuego | `modules/taller/progreso/fuego/*` (`BarraFuego`, `LlamaEscalon`, `MiniLlama`, `fuego.css`) y sus pruebas |
 | W3 | Cabecera, detalle e integración | `modules/taller/progreso/{ProgresoCabecera,DetalleProgreso}.tsx`, su sitio en el `TopBar` y sus pruebas |
 | W4 | Días al 100 %: resumen y desglose | `modules/estadisticas/rendimiento/dias100/{TabDias100,Resumen,Desglose}.tsx`, `dias100.ts`, `dias100.css`, `rendimiento/api.ts` y `RendimientoPage.tsx` |
 | W5 | Días al 100 %: calendario | `modules/estadisticas/rendimiento/dias100/{Calendario.tsx,calendario.ts,calendario.css}` y sus pruebas |
@@ -105,8 +105,8 @@ export const CLAVE_MI_PROGRESO = ['carga-tecnicos', 'mia'] as const
 export function useMiProgreso(): { progreso: MiProgreso | null }        // null: sin datos, 404, oculto o quien no es técnico
 // progreso/fuego/BarraFuego.tsx
 export function BarraFuego(p: { pct: number; terminado: boolean; tamano: 'cabecera' | 'detalle'; celebrar?: boolean; etiqueta: string; className?: string }): JSX.Element
-// progreso/fuego/Llama.tsx y MiniLlama.tsx
-export function Llama(p: { escalon: number; className?: string }): JSX.Element | null
+// progreso/fuego/Llama.tsx (LlamaEscalon, solo la usa BarraFuego) y MiniLlama.tsx
+export function LlamaEscalon(p: { escalon: number; className?: string }): JSX.Element | null
 export function MiniLlama(p: { nivel?: Nivel; apagada?: boolean; viva?: boolean; className?: string }): JSX.Element
 // estadisticas/rendimiento/dias100/Calendario.tsx
 export function Calendario(p: { datos: Dias100; onMes: (mes: string) => void; cargando: boolean }): JSX.Element
@@ -5458,7 +5458,7 @@ git commit -m "feat(progreso): consulta del progreso del técnico, callada si fa
 
 ---
 
-### Task W2: El fuego (`BarraFuego`, `Llama`, `MiniLlama` y `fuego.css`)
+### Task W2: El fuego (`BarraFuego`, `LlamaEscalon`, `MiniLlama` y `fuego.css`)
 
 **Files** (rutas desde `C:/Users/dev/Documents/wt/web-progreso`, la **W** del índice; todos en `src/modules/taller/progreso/fuego/`):
 - Create: `movimiento.ts` (cuenta del número, recorrido de niveles, ritmo del pulso, golpe y celebración), `piezas.tsx` (los dibujos del fuego),
@@ -5482,13 +5482,14 @@ No se toca nada más. `tramos.ts` es de W1: se importa, no se crea.
 - Produces (contrato del índice):
   ```ts
   BarraFuego(p: { pct: number; terminado: boolean; tamano: 'cabecera' | 'detalle'; celebrar?: boolean; etiqueta: string; className?: string }): JSX.Element
-  Llama(p: { escalon: number; className?: string }): JSX.Element | null
+  LlamaEscalon(p: { escalon: number; className?: string }): JSX.Element | null   // en Llama.tsx; solo la usa BarraFuego
   MiniLlama(p: { nivel?: Nivel; apagada?: boolean; viva?: boolean; className?: string }): JSX.Element
   ```
 
 **Lo que hay que saber**
 - **La llama va dentro de `BarraFuego`, en los dos tamaños.** En la cabecera arde a la derecha de la barra; en el detalle, encima y a la
-  derecha. Quien la usa no pinta `Llama` aparte.
+  derecha. Quien la usa no pinta la llama aparte. Los pasos 7 a 9 traen además una `Llama` suelta y sus pruebas: se quitó al terminar, solo
+  queda `LlamaEscalon`.
 - **`className` manda en el ancho.** El elemento de fuera mide lo que la barra (96 px en la cabecera, todo el ancho en el detalle). El sitio de la
   chispa (10 px) y el de la llama (32 px) son su `margin-right`, así que lo de al lado se aparta solo. `MiniLlama` mide 26×34 si es `viva` y 17×22 si no;
   también lo cambia su `className`. `fuego.css` va fuera de las capas de Tailwind: una utilidad como `w-4` no le gana, una regla de CSS más

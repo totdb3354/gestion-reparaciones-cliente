@@ -375,8 +375,10 @@ flowchart LR
 **La misma cifra que el panel.** El panel, la barra y el cierre calculan la carga en `CargaPanelService` y redondean igual (`Math.round`):
 99,5 se ve 100 % y cuenta; 99,49 se ve 99 % y no. Si en el panel baja (sale más tarde, se borra un trabajo), en la barra también.
 
-- **Compartida:** el cálculo es para todos los técnicos a la vez. Vale hasta la siguiente escritura del taller y 10 s como mucho. Se olvida
-  **antes** de avisar en directo, para que la petición que provoca el aviso no lea lo viejo.
+- **Compartida:** el cálculo es para todos los técnicos a la vez y dura hasta 10 s; el panel, en cambio, calcula en cada petición. La olvida
+  cada escritura que avisa al taller (reparaciones, glass, pulidos, asignaciones, solicitudes, teléfonos, técnicos y la tarea del urgente),
+  **antes** de avisar en directo, para que la petición que provoca el aviso no lea lo viejo. Recibir piezas o cambiar stock no la olvida
+  (solo afecta a «terminado»).
 - **Si la carga en puntos falla**, `GET /api/mi-progreso` responde 503. Aquí no se usa la fórmula de respaldo del §2.7.
 - **Nunca salen puntos ni la cifra del objetivo** hacia el técnico, tampoco en la respuesta del servidor.
 
@@ -386,9 +388,11 @@ hora (§5):
 
 - cierra los días que falten entre `PROGRESO_CERRADO_HASTA` y ayer, del más antiguo al más nuevo, cada uno en su transacción;
 - usa los eventos, las horas (con su salida marcada) y el objetivo **del mes de ese día**;
-- lo pendiente son las asignaciones de los tres tipos que a medianoche seguían abiertas, aunque se cerraran después;
+- lo pendiente son las asignaciones de los tres tipos creadas antes de medianoche que a esa hora seguían abiertas, aunque se cerraran
+  después. Se leen **como estén al cerrar el día**: una reasignada cuenta para quien la tenga entonces, una cuya pieza ya ha llegado deja
+  de estar en espera y una borrada no cuenta;
 - cierra como mucho los 7 últimos días. Los anteriores se quedan sin fila y sale un aviso en el log;
-- si los puntos no se pueden calcular, el día no se cierra y se reintenta a la hora.
+- si un día no se puede cerrar (por ejemplo, porque fallan los puntos), tampoco se cierran los siguientes, y se reintenta a la hora.
 
 **El resultado de un día** se decide al leer (`ResultadoDia`), con las ausencias, los festivos y los horarios de ese momento. Marcar hoy que
 ayer no vino arregla su racha sin rehacer nada.
@@ -408,8 +412,8 @@ flowchart TD
 
 - **Racha actual** (`RachaDias`): los días que suman desde el último que corta. **Mejor racha:** la más larga del histórico, contando la que
   está en curso.
-- **Hoy** se calcula en vivo y solo puede sumar: con el 100 %, la racha enseña un día más; si no, la que traía. Nunca se corta antes de
-  acabar el día.
+- **Hoy** se calcula en vivo y solo puede sumar: con el 100 %, objetivo y el día laborable para él, la racha enseña un día más; si no, la
+  que traía. Nunca se corta antes de acabar el día.
 - **Sin objetivo** (técnico nuevo): ve la barra contra su nivel o la mediana, como en el panel, y no ve la racha.
 - **Hoy no viene o no tiene horario:** sin porcentaje, solo la racha.
 - **Apoyo:** no ve nada y no tiene foto.
@@ -731,8 +735,10 @@ Vuelta atrás: la versión anterior del servidor y de la web. La tabla puede que
 después con `DROP TABLE Salida_dia`; al borrarla se pierden las salidas marcadas.
 
 **Progreso de los técnicos** (1.21.0; `sql/migracion-progreso-dia.sql`, aditiva y repetible): crea `Progreso_dia`, vacía, y apunta ayer en
-`PROGRESO_CERRADO_HASTA`: el histórico empieza el día de la migración. Va **antes** del servidor nuevo. Vuelta atrás: la versión anterior del
-servidor y de la web, que no leen ni la tabla ni el parámetro. Pueden quedarse o borrarse; al borrar la tabla se pierden las rachas.
+`PROGRESO_CERRADO_HASTA`: el histórico empieza el día de la migración. Va **antes** del servidor nuevo y **no se lanza entre las 00:00 y las
+02:00 de Madrid**: la base va en UTC, donde todavía es el día anterior, y apuntaría anteayer. El servidor y la web van en el mismo corte.
+Vuelta atrás: la versión anterior **de los dos a la vez**, que no leen ni la tabla ni el parámetro. Pueden quedarse o borrarse; al borrar la
+tabla se pierden las rachas.
 
 ## 8. La API
 
@@ -743,7 +749,7 @@ servidor y de la web, que no leen ni la tabla ni el parámetro. Pueden quedarse 
 | `PUT /api/tecnicos/{idTec}/salidas` | ADMIN, RENDIMIENTO | `{salida, hasta}` para marcar (sin `hasta`, solo hoy) o `{quitar: [fechas]}`; las dos cosas a la vez o ninguna, 422. Responde lo mismo que el GET, con los `saltados` al marcar. 404 (como el GET) o 422 con el motivo, sin escribir nada. Log `SALIDA_DIA`. Sin `Idempotency-Key`: repetirlo deja lo mismo |
 | `GET /api/mi-progreso` (1.21.0) | TECNICO con ficha | Lo suyo, sin parámetros: `fecha`, `visible` (falso para el apoyo), `mide` (falso si hoy no viene o no tiene horas), `pct`, `terminado`, `conObjetivo`, `racha`, `mejor`, `esRecord` y `dias` (los 9 anteriores a hoy: `SUMA`, `CORTA` o `NEUTRO`). Sin puntos ni objetivo. 503 si la carga en puntos falla |
 | `GET /api/rendimiento/tecnicos` | RENDIMIENTO | Pestaña Técnicos: línea «Taller», lo que genera el taller, la tabla del equipo (con mejor tramo y mejor semana) con su fila «Media del equipo», la cabecera del equipo (media de mejores tramos, el mejor, referencia), el apoyo y `parametros` (los valores del mes, o nulo) |
-| `GET /api/rendimiento/dias-100?mes=2026-12` (1.21.0) | RENDIMIENTO | Pestaña «Días al 100 %»: por técnico activo de Taller, racha actual, mejor racha, días al 100 % y medidos del mes y del anterior, media, mejor día, sus rachas con lo que cortó cada una, su mejor tramo y objetivo por mes, y los días del mes pedido. Sin `mes`, el actual. 422 si es futuro o anterior al primer día guardado |
+| `GET /api/rendimiento/dias-100?mes=2026-12` (1.21.0) | RENDIMIENTO | Pestaña «Días al 100 %»: por técnico activo de Taller, racha actual, mejor racha, días al 100 % y medidos de este mes y del anterior, media de este mes, mejor día, sus rachas con lo que cortó cada una, su mejor tramo y objetivo por mes, y los días del mes pedido (lo único que cambia con `mes`). Sin `mes`, el actual. 422 si es futuro o anterior al primer día guardado |
 | `GET` / `PUT /api/rendimiento/puntos-fila` | RENDIMIENTO | Tabla, reglas y registro de cambios (el registro trae también `EDITAR_PUNTOS`, los cambios hechos desde «Datos y método» de la 1.15.0). El PUT lleva `[{clave, puntos}]`; `puntos: null` quita lo puesto a mano. 204 o 422 |
 | `GET` / `PUT /api/rendimiento/estimacion` | RENDIMIENTO | Lo mismo con la estimación (`clave` = el tipo) |
 | `GET` / `PUT /api/rendimiento/objetivos` | RENDIMIENTO | Pesos, jornadas del mejor tramo y mínimo del equipo (el PUT rechaza pesos que sumen 100 o más) |
@@ -767,9 +773,11 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
   el porcentaje, la barra, la llama del día y la racha. Al pulsarlo se abre el detalle: el mensaje, las cinco llamas (solo desde el 100 %), la
   racha, la mejor racha y los últimos diez días. Lo ve quien tiene TECNICO y ficha, también si además es de logística. La chispa sale al 90 %;
   la llama, al 100 %; crece cada 5 % hasta el 150 % y cambia de color al 110, 120, 130 y 150 %. El relleno marca siempre el porcentaje real:
-  lo que se mueve por encima es luz. Al llegar al 100 %, cambiar de color, hacer récord o terminarlo todo sale un aviso breve, una vez por
-  nivel y día (se guarda en el navegador, por usuario), sin decir cuánto sumó el trabajo. Con la pestaña oculta o con «reducir movimiento»
-  en el sistema, todo quieto. Con un servidor anterior (404) o si falla la primera carga, la cabecera se queda como antes.
+  lo que se mueve por encima es luz. Al llegar al 100 %, cambiar de color o terminarlo todo sale un aviso breve (un récord se dice en
+  ese mismo aviso), una vez por nivel y día (se guarda en el navegador, por usuario), sin decir cuánto sumó el trabajo. Con la pestaña oculta
+  no se apunta como celebrado: el aviso sale al volver, si otra pestaña no lo ha dado ya. Con la pestaña oculta o con «reducir movimiento»
+  en el sistema, todo quieto. Con un servidor anterior (404) o si falla la primera carga, la cabecera se queda como antes. Con poco sitio
+  (menos de 1 100 px), «NSYS sin datos» se queda en su punto.
 - **Panel de carga** (`src/modules/taller/asignaciones/panel/`): sin RENDIMIENTO, igual que antes. Con RENDIMIENTO, bajo el
   «✓ %» verde, en gris pequeño, «10,8 / 17,5» (hecho / su 100 % de hoy), y la columna de cifras pasa de 58 a 96 px. La burbuja
   de la fila (§2.9) añade lo hecho y lo pendiente en puntos y su 100 %, con de dónde sale (su objetivo de hoy, su nivel o la mediana del taller).
@@ -842,10 +850,10 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
 | Una fila calibrable cambió de valor | El `CALIBRACION_PUNTOS` del mes en el Log: días, minutos de una batería, antes y después |
 | Una fila calibrable no se aplica nunca | El `CALIBRACION_PUNTOS` del mes: pocos casos (menos de 40) o poco preciso (margen de más de ±20 %). Es lo esperado: se queda la de antes |
 | El día 1 no se igualó glass | La calibración falló (log del servidor): la igualación espera a que se calibre; se reintenta cada hora |
-| Un técnico no ve su progreso en la cabecera | Que tenga el rol TECNICO y sea del grupo Taller (el apoyo no lo ve). Si no le sale a nadie: la carga en puntos falla (503, §2.7) o el servidor es anterior a la 1.21.0 (404) |
-| La barra y el panel no coinciden | El panel tiene que estar en «Total», no en «Pedidos». Si aun así no cuadran, esperar al siguiente refresco: el cálculo compartido dura 10 s como mucho |
+| Un técnico no ve su progreso en la cabecera | Que tenga el rol TECNICO, esté activo y sea del grupo Taller (el apoyo no lo ve). Sin objetivo, un día que no viene o no trabaja tampoco sale nada. Si no le sale a nadie: la carga en puntos falla (503, §2.7) o el servidor es anterior a la 1.21.0 (404) |
+| La barra y el panel no coinciden | El panel tiene que estar en «Total», no en «Pedidos». Si aun así no cuadran, volver a la pestaña para que la barra se pida de nuevo: tras un cambio que no avisa (piezas, stock, horario, días que no viene) puede tardar hasta el refresco de respaldo (5 min); el cálculo compartido dura 10 s como mucho |
 | A alguien se le ha cortado la racha y no debería | Ese día en el calendario de «Días al 100 %»: su porcentaje y si le quedaba trabajo. Si no vino, marcarlo en §4: se arregla solo |
-| Un día sale sin foto | El log del servidor de esa noche (el cierre se reintenta cada hora) y `PROGRESO_CERRADO_HASTA`. Tras más de 7 días parado, los más antiguos no se recuperan |
+| Un día sale sin foto | El log del servidor de esa noche (el cierre se reintenta cada hora) y `PROGRESO_CERRADO_HASTA`; si falta el parámetro (sin la migración), no se cierra ninguno. Tras más de 7 días parado, los más antiguos no se recuperan |
 | «Días al 100 %» no enseña hoy | Es lo esperado: sale al cerrar el día, en la primera hora del siguiente |
 
 ## 11. Pruebas
@@ -870,7 +878,9 @@ Contrato completo: `gestion-reparaciones-servidor/docs/api_contract.md`.
   foco y la carga nueva tras guardar), `carga.test.ts` (los textos de la burbuja) y `api.test.tsx` (la caché al guardar); y
   `shared/ui/ComboNavy.test.tsx` (la lista se abre en la opción elegida, con el foco en ella).
 - **Progreso de los técnicos (1.21.0):** en el servidor, `rendimiento/{ResultadoDia,RachaDias,HistoricoProgreso,CierreDias,MiProgreso*,
-  Dias100*}Test`, los permisos por rol y que el panel, la barra y el cierre dan lo mismo. En la web, `modules/taller/progreso/` y
+  Dias100*,FotoDia,MigracionProgresoDia,MismaCifra,CierreConPiezasReales}Test`, `service/CargaPanelServiceTest`,
+  `dao/ReparacionDAOAbiertasAlTest` y `controller/RolesRutasDeUnRolTest` (permisos). `MismaCifraTest` comprueba que el panel, la barra y el
+  cierre dan lo mismo. En la web, `modules/taller/progreso/` y
   `modules/estadisticas/rendimiento/dias100/`. Visual (local): `tests/local/progreso-visual.spec.ts`, las dos vistas a 1600, 1440, 1100, 800 y
   390 px, todos los tramos, que la llama no se corta, sin movimiento y la fluidez con la CPU 4 veces más lenta. Preproducción:
   `tests/e2e/progreso.spec.ts`; que la foto de ayer cuadra con el panel se mira a mano al día siguiente.
