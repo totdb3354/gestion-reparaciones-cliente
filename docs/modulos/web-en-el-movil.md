@@ -53,8 +53,8 @@ flowchart TD
 | Estadísticas › Carga por puntos (pestañas en desplegable, tablas con la columna del técnico fija), ventana del reloj ⏱ con el calendario de días que no viene, fila «Ausente» del panel (ver [rendimiento-y-carga.md](rendimiento-y-carga.md)) | 1.18.0 |
 | Asignaciones (taller): tarjetas con el técnico a la vista, hoja de técnicos con su % de carga, hoja «⋯», hoja «Filtros»; «Asignar trabajos» por pasos y «Técnicos de glass» a tamaño de dedo. Cierra la fase 1 | 1.19.0 (en producción el 28/12) |
 | Asignaciones: la hoja de técnicos pone abajo, tras «No vienen hoy», a los que no vienen hoy (atenuados, «Ausente» en vez del %), como el panel de carga; tocarlos reasigna igual, con «Deshacer» | 1.19.1 (en producción el 28/12) |
-| Panel de carga: el reloj de cada fila («Salida de hoy», RENDIMIENTO y ADMIN) a 44 px, y su ventana «Salida de …» a pantalla completa, con los combos y «Solo hoy» / «Hasta el…» a 44 px. La burbuja de la fila es solo del escritorio (ver [rendimiento-y-carga.md](rendimiento-y-carga.md) §2.8 y §2.9) | 1.20.0 |
-| Controles a tamaño de dedo: el desplegable de casillas (`MultiSelect`) y los filtros de Pendientes y Pulidos, y la ✕ de todas las ventanas a 44 px; «Editar descripción de solicitud» y «Cambiar contraseña», con cabecera fija y su propia ✕; la contraseña, a 16 px | 1.20.1 |
+| Panel de carga: el reloj de cada fila («Salida de hoy», RENDIMIENTO y ADMIN) a 44 px, y su ventana «Salida de …» a pantalla completa, con los combos y «Solo hoy» / «Hasta el…» a 44 px. La burbuja de la fila es solo del escritorio (ver [rendimiento-y-carga.md](rendimiento-y-carga.md) §2.8 y §2.9) | 1.20.0 (en producción el 28/12) |
+| Controles a tamaño de dedo: el desplegable de casillas (`MultiSelect`) y los filtros de Pendientes y Pulidos, y la ✕ de todas las ventanas a 44 px; «Editar descripción de solicitud» y «Cambiar contraseña», con cabecera fija y su propia ✕; la contraseña, a 16 px | 1.20.2 |
 
 ### «Asignar trabajos» por pasos (Asignaciones)
 
@@ -78,7 +78,7 @@ o el gesto de atrás vuelven a la lista.
 
 - Menú: `src/app/shell/MenuMovil.tsx` (y `GrupoLateral` en `SubNav.tsx`).
 - Ventanas: `src/shared/ui/dialog.tsx` (la ✕ fija arriba a la derecha: `max-md:fixed`, de 44 px desde la
-  1.20.1; al abrir queda un zoom de 200 ms, que
+  1.20.2; al abrir queda un zoom de 200 ms, que
   `max-md:zoom-in-100` no llega a anular). El título de una ventana nueva deja hueco a la derecha para ella (`max-md:pr-12`).
   Tres ventanas llevan la suya: `FormularioReparacion`, `DialogoDescripcionSolicitud` y `CambiarPasswordDialog`. `DialogContent`
   es una rejilla y ahí un `sticky` solo se pega dentro de su fila: para fijar una cabecera, `max-md:flex max-md:flex-col`.
@@ -129,14 +129,14 @@ o el gesto de atrás vuelven a la lista.
   `docs/superpowers/specs/2026-12-19-movil-pedidos-design.md` (1.17.0),
   `docs/superpowers/specs/2026-12-21-movil-asignaciones-design.md` (1.19.0),
   `docs/superpowers/specs/2026-12-28-movil-hoja-tecnicos-ausentes-design.md` (1.19.1) y
-  `docs/superpowers/specs/2026-12-28-movil-controles-design.md` (1.20.1).
+  `docs/superpowers/specs/2026-12-28-movil-controles-design.md` (1.20.2).
 
 ## Huecos conocidos y pruebas en preproducción
 
 - El móvil girado (844×390) pasa de los 768 px y ve el escritorio: «Cambiar contraseña» sale cortada y la ✕ del formulario se
   va de la pantalla.
 - Quedan tres `<select>` nativos en hojas del móvil: «Periodo» y «Ordenar el SKU» en Pedidos y «Ordenar por» en Stock. Miden 44 px.
-- Tres ventanas se salen de lado a 390 px desde antes de la 1.20.1: «Nuevo pedido» y «Editar pedido» (componentes) y «Piezas que vende».
+- Tres ventanas se salen de lado a 390 px desde antes de la 1.20.2: «Nuevo pedido» y «Editar pedido» (componentes) y «Piezas que vende».
 - Los campos de la entrada y del cambio obligatorio de contraseña siguen a 13 px: el iPhone hace zoom al enfocarlos.
 - A 320 px de ancho, la ✕ roza 2 px en tres ventanas; a 360 px, en ninguna.
 - Panel de notificaciones con pestañas de alto fijo: mirarlo apaisado.

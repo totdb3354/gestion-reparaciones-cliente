@@ -1,6 +1,6 @@
 # Móvil: desplegables, ✕ y contraseña a tamaño de dedo
 
-Fecha: 28/12/2026 · Versión: **1.20.1** · Ramas: `dev_movil_controles` en la web y `docs_movil_controles` en la raíz, las dos
+Fecha: 28/12/2026 · Versión: **1.20.2** · Ramas: `dev_movil_controles` en la web y `docs_movil_controles` en la raíz, las dos
 desde `main` 1.20.0. Servidor sin cambios.
 
 Prototipos aprobados el 28/12: [casillas](assets/2026-12-28-movil-casillas-prototipo.html) (opción A) y

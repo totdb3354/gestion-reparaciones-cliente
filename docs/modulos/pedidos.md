@@ -110,7 +110,8 @@ Al final de cada lectura de ShippyPro (cada 5 minutos), en cuatro pasos:
    pendiente de color), ya no está en ShippyPro, con la etiqueta impresa, salió sin picar el IMEI en 2 días laborables (desde la 1.5.3; antes, «enviada sin IMEI» al momento), el móvil no se encuentra (cajas de
    «Pendiente revisar…»), no disponible (vendido, de baja, caja que no cuenta), puesto en otra fila, o ya en «Pedidos realizados»
    sin el ajuste del bot encendido.
-3. **Reparte** un móvil a cada fila viva sin IMEI ni reserva, y apunta «sin stock» a las que se quedan sin. Nunca reserva un Ms,
+3. **Reparte** un móvil a cada fila viva sin IMEI ni reserva, y apunta «sin stock» a las que se quedan sin. Nunca reserva un Ms (salvo a
+   un pedido de Ms, ver «Grado Ms»),
    un móvil puesto o reservado en otra fila, ni lo que una reserva soltada con la etiqueta impresa o ya en «Pedidos realizados» pudo sacar (fuera 30 días; desde la 1.5.3, una enviada sin IMEI ya no cuenta). Con un trabajo del
    taller abierto, el móvil solo vale si es exactamente el SKU del pedido.
 4. **Mejora** (desde la 1.8.0) las reservas que siguen valiendo: si sobra un móvil libre de un **puesto mejor** que el de la
@@ -228,7 +229,8 @@ sequenceDiagram
 | 7 | Mismo formato, otro color, A/A- (hay que transformarlo) |
 | 8 | El otro formato, otro color, A/A- |
 
-Webs y Simulador (tabla 4.2, desde la 0.9.52), **siempre del mismo formato SIM**, nunca Ms ni ID:
+Webs y Simulador (tabla 4.2, desde la 0.9.52), **siempre del mismo formato SIM**, nunca Ms ni ID (los pedidos de Ms y de ID
+van aparte: solo el puesto 1, ver abajo):
 
 | Puesto | Móvil |
 |---|---|
@@ -270,6 +272,31 @@ validar con «Validar SKU» y la lista de recomendados solo ofrece lo que corres
 trabajo del taller asignado después del descuento del bot, la regla de devoluciones lo deja «sin destino» («reparado después») y lo
 recoloca una persona; y un reservado de un pedido de ID que pasa a MsID se mantiene (sigue siendo ID; el reparto nunca elige un Ms, y
 quien mire la fila decide).
+
+**Grado Ms: a un pedido de Ms, solo un Ms (desde la 1.20.1).** La web vende el Ms (el móvil que enseña un mensaje) aparte, con su
+propio SKU, que acaba en `Ms` (`MsP` en Particulares). Un pedido con ese SKU solo reserva un Ms del mismo modelo, capacidad, color y
+formato, en el puesto 1. Vale cualquiera (MsA, MsB, MsC…: comparten SKU), también en «Funcionalidad pendiente» o sin caja, porque la
+web publica esas cajas. Si no hay, la fila queda «sin stock»: nunca un n/a ni otro grado. A un pedido que no es de Ms no se le reserva
+nunca un Ms; darlo lo decide una persona.
+
+```mermaid
+flowchart TD
+    A[Pedido web sin IMEI] --> B{¿El SKU acaba en Ms o MsP?}
+    B -- No --> C[Tabla 4.2, nunca un Ms]
+    B -- Sí --> D{¿Hay un Ms libre de ese SKU?}
+    D -- Sí --> E[Se reserva; el bot lo descuenta y la web deja de venderlo]
+    D -- No --> F[Sin stock]
+```
+
+- **Por qué.** Hasta la 1.20.0 el Ms no se reservaba nunca y a un pedido web de Ms se le apartaba un n/a. El bot descontaba el n/a, el Ms
+  seguía publicado y se podía vender dos veces.
+- **Qué manda:** el SKU que compró el cliente, no el grado de las filas del maestro (hay SKU de A cuyas filas son todas Ms).
+- **En la celda:** un Ms en un pedido de Ms cuadra sin aviso, también un MsC. Lo que no es Ms sale como `GRADO` («grado: n/a»), se puede
+  validar con «Validar SKU» y no aparece en los recomendados.
+- **Reservas de antes:** un pedido de Ms con algo reservado que no es Ms lo suelta con `NO_VENDIBLE`, el bot lo devuelve a su caja y la
+  fila busca un Ms en la misma pasada.
+- **Lo que queda:** entre el pedido y el descuento del bot pasan unos minutos (de noche, más); dos pedidos del mismo Ms en ese rato aún
+  pueden coincidir, como con cualquier otro grado.
 
 **Stock de teléfonos: «Ver reservados» (desde la 1.1.0).** Ayuda visual: un interruptor y una píldora «N reservados» enseñan los
 móviles reservados por una fila, cada uno con «RESERVADO · cliente · pedido» (Amazon: «Amazon» y el pedido, si está asociado).

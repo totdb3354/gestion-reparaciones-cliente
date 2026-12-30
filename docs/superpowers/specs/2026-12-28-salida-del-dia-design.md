@@ -1,8 +1,8 @@
 # «Sale hoy a las…»: horas extra o salir antes en el panel de carga — diseño
 
 - **Fecha:** 28/12/2026. Diseño hablado y aprobado por partes con el responsable de IT.
-- **Versión:** **1.20.0** (en `main` el 28/12).
-- **Estado:** programado en las ramas `dev_salida_dia` del servidor y de la web, pendiente de preprod. Diseño, prototipo y plan aprobados el 28/12, ampliados el mismo día con la **burbuja nueva
+- **Versión:** **1.20.0**.
+- **Estado:** **en producción desde el 28/12/2026** (probado antes en preprod). Diseño, prototipo y plan aprobados el 28/12, ampliados el mismo día con la **burbuja nueva
   de la fila del panel** (§8.2, D9-D12: lo hecho hoy por pieza o tarea, con el Tooltip del ERP), con el prototipo al día en
   `a946bad5` (`htmlBurbuja`) y las tareas 10 y 11 del plan.
 - **Parte de:** el panel «Carga de técnicos» de Asignaciones (spec

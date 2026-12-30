@@ -1,4 +1,4 @@
-# Móvil: controles a tamaño de dedo (1.20.1) — plan
+# Móvil: controles a tamaño de dedo (1.20.2) — plan
 
 > **Para agentes:** SUB-SKILL: superpowers:subagent-driven-development. Las tareas 1-4 van **a la vez**, cada una en su worktree y con
 > sus propios ficheros; el coordinador las junta en `dev_movil_controles`.
@@ -117,7 +117,7 @@ Spec: `docs/superpowers/specs/2026-12-28-movil-controles-design.md`.
 - [ ] **Step 2:** pasarla y ver que falla.
 - [ ] **Step 3: código.** `DialogContent` añade `max-md:flex max-md:flex-col`. Después del `DialogTitle` en `sr-only`, que no cambia, va:
   ```tsx
-  {/* Solo en el móvil (1.20.1): título a la vista y ✕ de 44 px, fijos arriba. El nombre accesible sigue siendo el DialogTitle. */}
+  {/* Solo en el móvil (1.20.2): título a la vista y ✕ de 44 px, fijos arriba. El nombre accesible sigue siendo el DialogTitle. */}
   <div className="sticky top-0 z-10 -mx-4 -mt-4 flex shrink-0 items-center gap-2 border-b border-fila-sep bg-fondo-input py-1 pr-1 pl-4 md:hidden">
     <span aria-hidden="true" className="min-w-0 flex-1 text-[14px] font-bold text-azul-medio">Descripción de la solicitud</span>
     <DialogClose asChild>
@@ -179,8 +179,8 @@ Spec: `docs/superpowers/specs/2026-12-28-movil-controles-design.md`.
 ### Task 5: Juntar, versión y documentación (coordinador)
 
 - [ ] Llevar los commits de las tareas 1-4 a `dev_movil_controles`.
-- [ ] `package.json` y `package-lock.json` a 1.20.1, y CHANGELOG `## [1.20.1] - Sin publicar — Móvil: desplegables, ✕ y contraseña a tamaño de dedo`.
+- [ ] `package.json` y `package-lock.json` a 1.20.2, y CHANGELOG `## [1.20.2] - Sin publicar — Móvil: desplegables, ✕ y contraseña a tamaño de dedo`.
 - [ ] Todas las pruebas `movil-*` de Playwright.
 - [ ] Escritorio: 108/108 a 0 px contra `capturas-escritorio/v1.20.0`.
 - [ ] Revisión final de la rama entera, push de `dev_movil_controles` y CI en verde.
-- [ ] `docs/modulos/web-en-el-movil.md`: fila de la 1.20.1, spec en la lista, fuera los dos huecos resueltos y dentro el del móvil girado.
+- [ ] `docs/modulos/web-en-el-movil.md`: fila de la 1.20.2, spec en la lista, fuera los dos huecos resueltos y dentro el del móvil girado.
