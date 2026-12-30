@@ -242,7 +242,7 @@ En Estadísticas › Carga por puntos, entre «Técnicos» y «Puntos», como en
 - **A dónde se entra** (`InicioReparaciones` y `RequiereTecnico`, que hoy mandan a Historial): ADMIN, a Historial; LOGISTICA, a
   Asignaciones; TECNICO, a Mis pendientes; quien solo tiene RENDIMIENTO, a Carga por puntos; cualquier otro, a Stock. Con una prueba de
   que no hay vueltas en bucle.
-- En Stock de teléfonos, sin LOGISTICA, la fila deja de abrir el detalle del IMEI.
+- Stock de teléfonos, cuya fila abre el detalle del IMEI, ya es solo de LOGISTICA: no cambia.
 - El aviso del formulario que manda al historial pasa a decir «Si hay que corregirlo, díselo a logística.» a quien no tiene LOGISTICA.
 
 ## 9. «Mejor tramo»
