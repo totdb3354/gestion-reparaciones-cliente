@@ -187,6 +187,7 @@ del mes, sin ir antes del 06/07/2026 (antes el ERP no tiene todas las reparacion
 - **Racha:** la mejor media de *N* jornadas seguidas del año (*N* = 20 de partida). La serie son sus días con jornada, en
   orden de fecha: los días sin jornada no cortan la racha. Empate: la más reciente. Con menos de *N* jornadas en el año no hay
   racha y, sin racha, tampoco objetivo.
+  En pantalla se llama **«Mejor tramo»**. La «racha» que ven los técnicos es otra: sus días seguidos al 100 %, que no cambian el objetivo.
 - **Mejor semana:** su semana de lunes a domingo con más puntos por jornada del año, contando solo semanas con 4 días con
   jornada o más. Empate: la más reciente.
 - **Equipo:** cuentan los del grupo Taller, activos, con racha y 60 jornadas o más en el año. Quien no llega tiene su objetivo

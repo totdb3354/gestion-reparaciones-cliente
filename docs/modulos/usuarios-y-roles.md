@@ -11,8 +11,8 @@ Los nombres de este documento son de ejemplo («Técnico 1», «Logística 1»).
 
 | Rol | Qué da | Notas |
 |---|---|---|
-| **TÉCNICO** | Reparar: «Pendientes», trabajo propio, solicitar piezas | Solo a quien lo tiene se le asigna trabajo (reparaciones, pulidos, glass). Cuenta en carga, capacidad, glass y estadísticas del taller |
-| **LOGÍSTICA** | Gestionar: asignar y corregir trabajos, Compras, Proveedores, Teléfonos (stock y pedidos), cambiar el cliente de un teléfono, previsión de compras | — |
+| **TÉCNICO** | Reparar: «Pendientes», trabajo propio, solicitar piezas y su progreso del día en la cabecera (1.21.0) | Solo a quien lo tiene se le asigna trabajo (reparaciones, pulidos, glass). Cuenta en carga, capacidad, glass y estadísticas del taller |
+| **LOGÍSTICA** | Gestionar: asignar y corregir trabajos, Historial e IMEIs (desde la 1.21.0, solo con este rol), Compras, Proveedores, Teléfonos (stock y pedidos), cambiar el cliente de un teléfono, previsión de compras | — |
 | **ADMIN** | Gestión › Usuarios y Logs, parámetros de previsión, ajustar mínimos, carga del histórico de pedidos | **Incluye LOGÍSTICA y RENDIMIENTO**; nunca incluye TÉCNICO |
 | **RENDIMIENTO** (carga por puntos) | Los puntos del panel de carga y su reloj (la salida del día, 1.20.0), Estadísticas › Rendimiento y, en Gestión › Usuarios, la lista y el reloj ⏱ (horario y días que no viene) | Desde el 22/12/2026 **un técnico puede tener también RENDIMIENTO** y entonces ve los puntos como cualquier RENDIMIENTO, sin perder nada de lo del técnico. Ver [rendimiento-y-carga.md](rendimiento-y-carga.md) |
 
@@ -28,7 +28,7 @@ Los nombres de este documento son de ejemplo («Técnico 1», «Logística 1»).
 |---|:-:|:-:|:-:|:-:|
 | Reparaciones › Asignaciones (con su contador) | | ✓ | | ✓ |
 | Reparaciones › Pendientes | ✓ | | | |
-| Reparaciones › Historial, IMEIs | ✓ | ✓ | ✓ | ✓ |
+| Reparaciones › Historial, IMEIs | | ✓ | | ✓ |
 | Stock › Stock actual | ✓ | ✓ | ✓ | ✓ |
 | Stock › Compras, Proveedores | | ✓ | | ✓ |
 | Teléfonos | | ✓ | | ✓ |
@@ -42,8 +42,25 @@ Además, LOGÍSTICA (y por tanto el ADMIN) tiene la **campana** de solicitudes y
 pieza es la suma: TÉCNICO «Solicitar pieza»; LOGÍSTICA «Pedir», «Editar stock» y «Activar/Desactivar»; ADMIN además
 «Ajustar mínimo».
 
-**Pantalla de entrada del taller:** con ADMIN, Historial; si no, con LOGÍSTICA, Asignaciones; si no, con TÉCNICO,
-Pendientes.
+**Historial e IMEIs, solo con LOGÍSTICA** (1.21.0). Sin el rol no salen en el menú; por la dirección sale «No tienes permisos para realizar esta
+acción.» y se vuelve a la entrada. Stock de teléfonos ya era solo de LOGISTICA. El servidor responde 403 en
+`GET /api/{reparaciones,glass,pulidos}/historial` y en `GET /api/reparaciones/imei/{imei}/ya-reparados`; las demás consultas por IMEI siguen
+abiertas al técnico, porque las usa el formulario.
+
+**Pantalla de entrada:**
+
+```mermaid
+flowchart TD
+  E[Entra en la web] --> A{¿ADMIN?}
+  A -->|sí| H[Historial]
+  A -->|no| L{¿LOGÍSTICA?}
+  L -->|sí| S[Asignaciones]
+  L -->|no| T{¿TÉCNICO con ficha?}
+  T -->|sí| P[Mis pendientes]
+  T -->|no| R{¿RENDIMIENTO?}
+  R -->|sí| C[Carga por puntos]
+  R -->|no| K[Stock]
+```
 
 ## 2. Cómo se guardan
 
@@ -94,7 +111,7 @@ sequenceDiagram
     alt desactivado o borrado
         F-->>W: 401
     else la versión no es la del token
-        F-->>W: 401 «Tus permisos han cambiado; vuelve a entrar.»
+        F-->>W: 401 «Tus permisos han cambiado, vuelve a entrar.»
     else todo bien
         F->>C: autoridades ROLE_<rol> de los roles efectivos
         C-->>W: 200, o 403 si su rol no está
@@ -252,6 +269,7 @@ Por qué en el servidor y por cuenta: [decisiones/2026-12-18-color-de-la-cuenta.
 | Síntoma | Qué mirar |
 |---|---|
 | Alguien no ve una pestaña que debería | Sus roles en Gestión › Usuarios. Si se los acaban de cambiar, tiene que volver a entrar (le sale el aviso) |
+| Un técnico ya no ve Historial ni IMEIs | Es lo esperado desde la 1.21.0. Si tiene que consultarlos, darle LOGÍSTICA (da también lo demás de ese rol) |
 | A un técnico no se le puede asignar trabajo | Que tenga TÉCNICO y esté activo: solo entonces su ficha está activa y sale en las listas |
 | «Tiene N trabajos sin terminar» al quitar Técnico | Reasignar o cerrar sus asignaciones abiertas y volver a intentarlo |
 | Hay que dar o quitar ADMIN | Fuera de la aplicación, con el procedimiento del equipo |

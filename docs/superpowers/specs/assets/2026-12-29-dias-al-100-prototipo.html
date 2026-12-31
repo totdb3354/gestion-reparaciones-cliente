@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo: Días al 100 % (Carga por puntos)</title>
+<link rel="icon" href="data:,">
+<style>
+  /* Colores y tamaños copiados de tokens.css / globals.css del ERP y de RendimientoPage y TabTecnicos. */
+  :root {
+    --azul-noche:#001232; --azul-noche-hover:#0A2040; --azul-medio:#2C3B54; --azul-gris:#586376; --crema:#F6F6F6; --superficie:#fff;
+    --fondo-gestion:#EFEFEF; --fondo-vista:#DDE1E7; --borde-input:#D4D8DE; --pill-borde:#C8CDD5; --fila-sep:#C2C8D0; --sel:#EAF1FF;
+    --maestro:#EEF0F5; --ring:#3D5070; --azul-dato:#1565C0;
+    /* tramos: una sola escala de claro a oscuro que cambia de tono justo en el 100 % */
+    --t0:#FCEFD0; --t70:#F8DCA0; --t90:#F2C76B; --t100:#52A46C; --t120:#2B7A4B; --t150:#0E4A2C;
+    --fuego:#E65100; --fuego-dentro:#F6C453;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,'Segoe UI',sans-serif; font-size:13px; line-height:1.5; color:var(--azul-medio); background:var(--fondo-vista); }
+  button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; }
+  button:disabled { cursor:default; }
+  :focus-visible { outline:2px solid #2f6fe0; outline-offset:1px; }
+  h1,h2,h3,p,ul,ol { margin:0; padding:0; } ul { list-style:none; }
+  svg.i { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  .oculto { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+
+  /* barra morada: solo del prototipo */
+  .proto { min-height:36px; background:#3b0764; color:#fff; display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; padding:4px 12px; font-size:12px; }
+  .proto b { font-weight:700; }
+  .proto .g { display:inline-flex; gap:4px; }
+  .proto button { border:1px solid #a78bfa; border-radius:6px; padding:3px 10px; color:#fff; }
+  .proto button[aria-pressed="true"] { background:#7c3aed; font-weight:700; }
+  .proto .guia { margin-left:auto; background:#5b21b6; }
+  .guia-panel { position:fixed; right:16px; top:46px; width:440px; max-width:calc(100vw - 32px); max-height:calc(100vh - 60px); overflow:auto; background:#fff; border:2px solid #7c3aed;
+    border-radius:10px; padding:12px 14px; z-index:90; font-size:12.5px; box-shadow:0 10px 25px rgba(0,0,0,.2); }
+  .guia-panel h2 { font-size:13px; color:#5b21b6; margin-bottom:6px; } .guia-panel ol { padding-left:18px; } .guia-panel li { margin:5px 0; }
+
+  /* marco del ERP */
+  .barra { height:64px; background:var(--azul-noche); color:var(--crema); display:flex; align-items:center; gap:10px; padding:0 20px; font-size:13px; }
+  .barra .hueco { flex:1; } .barra .quien { display:flex; align-items:center; gap:10px; font-size:12px; font-weight:700; } .barra .quien svg { width:26px; height:26px; stroke-width:1.5; }
+  .barra .menu { display:none; width:40px; height:40px; align-items:center; justify-content:center; margin-left:-6px; }
+  .cuerpo { display:flex; min-height:calc(100vh - 100px); }
+  .lateral { width:200px; flex:none; background:var(--superficie); padding:8px 18px 8px 8px; }
+  .lateral .grupo { padding:4px 10px 4px 16px; font-size:10.5px; font-weight:800; letter-spacing:.025em; text-transform:uppercase; color:var(--azul-gris); display:flex; align-items:center; justify-content:space-between; }
+  .lateral .grupo:not(:first-child) { margin-top:8px; } .lateral .grupo svg { width:14px; height:14px; }
+  .lateral .enlace { display:flex; align-items:center; gap:10px; padding:10px 16px; border-radius:24px; font-size:13px; font-weight:700; white-space:nowrap; }
+  .lateral .enlace.activo { background:var(--azul-noche); color:#FAFAFA; }
+  main { flex:1; min-width:0; background:var(--fondo-gestion); }
+  .cab { padding:28px 48px 12px; display:flex; flex-direction:column; gap:12px; }
+  .cab .fila { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+  h1 { font-size:18px; font-weight:700; line-height:1.4; } .gris { color:var(--azul-gris); } .p12 { font-size:12px; }
+  .btn { border:1px solid var(--borde-input); background:var(--superficie); border-radius:8px; padding:6px 12px; font-size:12px; font-weight:600; }
+  .btn:hover:not(:disabled) { background:var(--fondo-gestion); } .btn:disabled { color:#A0A8B4; }
+  .pestanas { display:flex; gap:4px; border-bottom:1px solid var(--borde-input); }
+  .pestanas button { margin-bottom:-1px; border-bottom:2px solid transparent; padding:8px 14px; font-weight:600; color:var(--azul-gris); }
+  .pestanas button:hover { color:var(--azul-medio); } .pestanas button[aria-selected="true"] { border-color:var(--azul-medio); color:var(--azul-medio); }
+  .contenido { padding:0 48px 32px; display:flex; flex-direction:column; gap:16px; }
+  .tarjeta { background:var(--superficie); border-radius:12px; padding:16px; box-shadow:0 1px 3px rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1); }
+  .titulo { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 12px; margin-bottom:8px; } h2 { font-size:14px; font-weight:700; }
+  .aviso { background:var(--sel); border:1px solid #B3D4F5; border-radius:12px; padding:12px 16px; } .aviso b { display:block; font-size:14px; }
+
+  /* desplegable propio (nunca un select nativo) */
+  .combo { position:relative; display:none; }
+  .combo > button { width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid var(--borde-input); border-radius:8px; background:var(--superficie); padding:10px 12px; font-size:13px; text-align:left; }
+  .combo > button svg { width:16px; height:16px; }
+  .combo ul { position:absolute; left:0; right:0; top:calc(100% + 4px); z-index:40; background:#fff; border:1px solid var(--borde-input); border-radius:8px; box-shadow:0 4px 12px rgba(0,18,50,.15); padding:4px; }
+  .combo li { padding:9px 12px; border-radius:4px; font-size:13px; cursor:pointer; } .combo li:hover, .combo li.sobre { background:var(--sel); }
+  .combo li[aria-selected="true"] { background:var(--azul-noche); color:#fff; font-weight:700; }
+  .combo li.sobre[aria-selected="true"] { outline:2px solid #2f6fe0; outline-offset:-1px; }
+
+  /* tabla del resumen: las medidas de TabTecnicos */
+  .marco { overflow-x:auto; }
+  table { border-collapse:collapse; } .resumen { width:100%; }
+  .resumen th { padding:6px 12px; font-size:11px; font-weight:600; color:var(--azul-gris); text-align:right; vertical-align:bottom; white-space:nowrap; }
+  .resumen th:first-child { text-align:left; }
+  .resumen .grupos th { padding-bottom:4px; text-align:center; color:var(--azul-medio); }
+  .resumen .grupos th span { display:block; border-bottom:1px solid var(--borde-input); padding-bottom:4px; }
+  .resumen th small { display:block; font-size:11px; font-weight:400; }
+  .orden { display:inline-flex; align-items:center; gap:4px; border-radius:4px; padding:0 4px; margin:0 -4px; font-weight:700; white-space:nowrap; }
+  .orden:hover { background:#dbe6fb; } .orden svg { width:14px; height:14px; color:#6f7a8c; } .orden.on { color:#1d3a78; } .orden.on svg { color:#2f6fe0; }
+  .resumen td { padding:8px 12px; text-align:right; border-top:1px solid var(--borde-input); white-space:nowrap; vertical-align:top; font-variant-numeric:tabular-nums; }
+  .resumen td:first-child { text-align:left; }
+  .resumen td small { display:block; font-size:11px; color:var(--azul-gris); } .resumen td b { font-weight:600; }
+  .abrir { font-weight:600; text-align:left; } .abrir i { font-style:normal; font-size:11px; display:inline-block; width:16px; }
+  .racha { display:inline-flex; align-items:baseline; gap:5px; } .racha svg { width:16px; height:18px; flex:none; align-self:center; margin:-2px 0; }
+  .pill { display:inline-block; border-radius:8px; padding:1px 8px; font-size:10.5px; font-weight:700; background:#FFF3E0; color:#A33A00; white-space:nowrap; }
+  tr.detalle > td { background:var(--fondo-gestion); padding:12px 16px 16px !important; white-space:normal; text-align:left; }
+  .dos { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; align-items:start; }
+  .caja { background:#fff; border-radius:10px; padding:12px 14px; } h3 { font-size:13px; font-weight:700; } .caja > p { font-size:12px; margin-top:2px; }
+  .hist { width:100%; margin-top:8px; } .hist th { padding:4px 8px; font-size:11px; text-align:left; } .hist td, .resumen .hist td { padding:6px 8px; font-size:12px; text-align:left; white-space:normal; }
+  .hist th:first-child, .resumen .hist td:first-child { padding-left:0; white-space:nowrap; } .hist .n, .resumen .hist td.n { text-align:right; white-space:nowrap; font-weight:600; }
+  .enlace-t { margin-top:8px; font-size:12px; font-weight:600; color:#1D4F91; text-decoration:underline; text-underline-offset:2px; }
+
+  /* evolución del mejor tramo: la tabla de debajo es a la vez el eje y la leyenda */
+  .evo { --lab:92px; margin-top:10px; } .evo .lienzo { position:relative; height:136px; margin-left:var(--lab); max-width:calc(var(--n) * 96px); }
+  .evo svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  .evo .tick { position:absolute; right:calc(100% + 8px); transform:translateY(-50%); font-size:11px; color:var(--azul-gris); font-variant-numeric:tabular-nums; }
+  .evo .zonas { position:absolute; inset:0; display:flex; } .evo .zonas button { flex:1; border-radius:4px; } .evo .zonas button:hover, .evo .zonas button:focus-visible { background:rgba(21,101,192,.07); }
+  .evo table { table-layout:fixed; width:calc(var(--lab) + var(--n) * 96px); max-width:100%; margin-top:4px; }
+  .evo th, .evo td, .resumen .evo th, .resumen .evo td { padding:3px 0; border:0; font-size:12px; text-align:center; color:var(--azul-medio); font-weight:400; }
+  .resumen .evo th:first-child { width:var(--lab); text-align:left; font-size:11px; color:var(--azul-gris); } .resumen .evo thead th { font-size:11px; color:var(--azul-gris); }
+  .resumen .evo td:first-of-type { text-align:center; } .evo .linea { display:inline-block; width:14px; vertical-align:middle; margin-right:5px; border-top:2px solid var(--azul-dato); } .evo .linea.o { border-top:2px dashed var(--azul-gris); }
+  .avance { height:8px; max-width:260px; border-radius:4px; background:#E8EAF0; margin:8px 0 4px; } .avance span { display:block; height:100%; border-radius:4px; background:var(--azul-dato); }
+
+  /* calendario */
+  .mes { display:flex; align-items:center; gap:8px; } .mes .nombre { min-width:150px; text-align:center; font-size:13px; font-weight:700; }
+  .mes .f { width:32px; height:32px; display:inline-flex; align-items:center; justify-content:center; padding:0; } .mes .f svg { width:16px; height:16px; }
+  .cabcal { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; margin-bottom:10px; } .cabcal .titulo { margin:0; }
+  .leyenda { display:flex; flex-wrap:wrap; gap:8px 16px; margin-bottom:12px; font-size:11.5px; color:var(--azul-medio); }
+  .leyenda dt { font-weight:700; font-size:11px; color:var(--azul-gris); margin-bottom:4px; } .leyenda dl { margin:0; } .leyenda dd { margin:0; display:flex; flex-wrap:wrap; gap:4px 8px; }
+  .leyenda dd > span { display:inline-flex; align-items:center; gap:5px; white-space:nowrap; } .leyenda .c { width:25px; height:20px; font-size:10px; margin:0; }
+  .marcocal { overflow-x:auto; scroll-padding-left:120px; } .cal { width:100%; table-layout:fixed; min-width:1000px; border-collapse:separate; border-spacing:0; }
+  .cal .cn { width:104px; } .cal .cf { width:15px; } .cal .ct { width:84px; }
+  .cal th { font-size:11px; font-weight:600; color:var(--azul-gris); padding:0 0 4px; text-align:center; line-height:1.25; } .cal thead th small { display:block; font-size:10px; font-weight:400; }
+  .cal th.fijo { position:sticky; left:0; z-index:2; background:#fff; text-align:left; padding-right:8px; } .cal tbody th.fijo { font-size:13px; color:var(--azul-medio); border-top:1px solid var(--borde-input); vertical-align:middle; padding-bottom:0; }
+  .cal th.fijo small { display:none; font-size:11px; font-weight:400; color:var(--azul-gris); }
+  .cal td { padding:0; height:42px; border-top:1px solid var(--borde-input); position:relative; vertical-align:top; cursor:default; }
+  .cal td.tot { text-align:right; vertical-align:middle; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums; } .cal th.tot { text-align:right; }
+  .cal .finde { background:var(--maestro); } .cal thead .hoy { color:var(--azul-noche); font-weight:800; }
+  .c { display:flex; align-items:center; justify-content:center; height:30px; margin:3px 1px 0; border-radius:4px; font-size:11px; font-weight:600; font-variant-numeric:tabular-nums; color:var(--azul-noche); letter-spacing:-.01em; }
+  .c.t0 { background:var(--t0); } .c.t70 { background:var(--t70); } .c.t90 { background:var(--t90); } .c.t100 { background:var(--t100); font-weight:700; }
+  .c.t120 { background:var(--t120); color:#fff; font-weight:700; } .c.t150 { background:var(--t150); color:#fff; font-weight:700; }
+  .c.poca { border:1.5px solid var(--azul-medio); background:#fff; font-size:10px; } .c.ausencia { border:1px dashed #7d8798; color:var(--azul-gris); }
+  .c.festivo { background:repeating-linear-gradient(135deg,#D5DAE3 0 3px,#fff 3px 6px); } .c.festivo span { background:#fff; border-radius:3px; padding:0 3px; line-height:14px; }
+  .c.finde { background:var(--maestro); color:var(--azul-gris); } .c.sinobjetivo { color:var(--azul-gris); font-size:13px; font-weight:400; } .c.hoy { border:1px solid var(--azul-medio); font-size:10px; font-weight:700; }
+  .cal td.enr::after { content:""; position:absolute; left:0; right:0; bottom:3px; height:4px; background:var(--fuego); } .cal td.r1::after { left:3px; border-radius:2px 0 0 2px; } .cal td.r2::after { right:3px; border-radius:0 2px 2px 0; }
+  .cal td.r1.r2::after { border-radius:2px; } .cal td[data-d]:hover .c, .cal td[data-d]:focus .c { box-shadow:0 0 0 2px var(--azul-noche); } .cal td:focus { outline:none; }
+  .leyenda .rayita { width:26px; height:4px; border-radius:2px; background:var(--fuego); }
+  .pista { display:none; }
+
+  /* burbuja clara: la del Popover del ERP */
+  .burbuja { position:fixed; z-index:60; width:max-content; max-width:280px; background:#fff; color:var(--azul-medio); border:1px solid var(--borde-input); border-radius:8px; box-shadow:0 4px 12px rgba(0,18,50,.18);
+    padding:10px 12px; font-size:12px; line-height:1.45; pointer-events:none; }
+  .burbuja::after { content:""; position:absolute; left:var(--fx); width:9px; height:9px; background:#fff; border:1px solid var(--borde-input); border-width:1px 0 0 1px; top:-5.5px; transform:translateX(-50%) rotate(45deg); }
+  .burbuja.arriba::after { top:auto; bottom:-5.5px; transform:translateX(-50%) rotate(225deg); }
+  .burbuja .b1 { color:var(--azul-gris); font-size:11px; } .burbuja .b2 { font-size:18px; font-weight:700; line-height:1.3; color:var(--azul-noche); } .burbuja .b2 small { font-size:12px; font-weight:400; color:var(--azul-gris); }
+  .burbuja .b3 { margin-top:6px; padding-top:6px; border-top:1px solid var(--borde-input); font-weight:600; }
+
+  @media (min-width:768px) { .resumen > thead th:first-child, .resumen > tbody > tr.f > td:first-child { position:sticky; left:0; z-index:1; background:#fff; } }
+  @media (min-width:768px) and (max-width:1180px) { .dos { grid-template-columns:minmax(0,1fr); position:sticky; left:16px; width:calc(100vw - 378px); } }
+  @media (max-width:767px) {
+    .barra { padding:0 12px; } .barra .menu { display:flex; } .barra .nombre-app, .barra .quien span { display:none; } .lateral { display:none; }
+    .cab { padding:24px 16px 12px; } .contenido { padding:0 16px 32px; } .pestanas { display:none; } .combo { display:block; } .tarjeta { padding:12px; }
+    .proto .guia { margin-left:0; }
+    /* cada técnico, una ficha: nada que desplazar de lado */
+    .resumen, .resumen > tbody { display:block; } .resumen > thead { display:none; } .combo.ordenar { margin:4px 0 10px; }
+    .resumen > tbody > tr.f { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 12px; border-top:1px solid var(--borde-input); padding:12px 0; }
+    .resumen > tbody > tr.f > td { display:block; padding:0; border:0; text-align:left; } .resumen > tbody > tr.f > td:first-child { grid-column:1/-1; }
+    .resumen > tbody > tr.f > td[data-l]::before { content:attr(data-l); display:block; font-size:11px; color:var(--azul-gris); } .resumen > tbody > tr.f > td.junta { grid-column:1/-1; }
+    .resumen > tbody > tr.nada > td[data-l] { display:none; }
+    .abrir { width:100%; font-size:14px; padding:4px 0; } .resumen td small { display:inline; margin-left:4px; } .resumen > tbody > tr.f > td:first-child small { display:block; margin:0; }
+    tr.detalle, tr.detalle > td { display:block; } tr.detalle > td { padding:8px !important; margin:0 -4px 12px; border-radius:10px; border:0; } .dos { grid-template-columns:minmax(0,1fr); gap:8px; } .caja { padding:12px 10px; }
+    .evo { --lab:86px; }
+    .cabcal { flex-direction:column; align-items:stretch; } .mes { justify-content:space-between; } .mes .f { width:40px; height:40px; }
+    .cal { min-width:0; width:max-content; } .cal .cn { width:84px; } .cal .cd { width:36px; } .cal .cf { width:16px; } .cal .ct, .cal .tot { display:none; } .cal th.fijo small { display:block; }
+    .cal th.fijo { box-shadow:1px 0 0 var(--borde-input); } .marcocal { scroll-padding-left:90px; margin:0 -12px 0 0; } .pista { display:block; margin:0 0 6px; } .leyenda { gap:10px; flex-direction:column; }
+  }
+  @media (forced-colors:active) { .c { border:1px solid; } }
+</style>
+</head>
+<body>
+<div class="proto"><b>PROTOTIPO</b><span>técnicos y cifras inventados</span>
+  <span class="g" role="group" aria-label="Estado que se enseña"><button type="button" data-escena="datos">Con cinco meses de datos</button><button type="button" data-escena="primero">Primer día</button></span>
+  <button type="button" class="guia" data-guia aria-expanded="false">Qué probar</button></div>
+<div class="guia-panel" hidden><h2>Qué probar</h2><ol>
+  <li><b>Ordenar</b> por cualquier columna: de menor a mayor, de mayor a menor y otra vez de la A a la Z.</li>
+  <li><b>Desplegar un técnico</b>: sus rachas con lo que cortó cada una y su mejor tramo mes a mes. Bruna sigue subiendo, Ciro lleva meses igual y Gael aún no tiene objetivo.</li>
+  <li><b>Calendario</b>: pasa por encima de un día, o entra con el tabulador y muévete con las flechas del teclado.</li>
+  <li><b>Cambiar de mes</b> con las flechas. El total de la derecha es el mismo que sale en la tabla.</li>
+  <li><b>Primer día</b> (arriba): cómo se ve con el histórico vacío.</li>
+  <li>En el <b>móvil</b>, cada técnico es una ficha y el calendario se desliza con el nombre fijo.</li></ol></div>
+<header class="barra"><button type="button" class="menu" aria-label="Abrir el menú"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button><b>ERP</b><span class="nombre-app">Gestión de Stock y Reparaciones</span><span class="hueco"></span><span class="quien"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/></svg><span>Hola, responsable</span></span></header>
+<div class="cuerpo">
+  <nav class="lateral" aria-label="Sub-navegación"><div class="grupo">Reparaciones<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div><div class="enlace"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>Asignaciones</div><div class="enlace"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>Historial</div><div class="enlace"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>IMEIs</div>
+    <div class="grupo">Stock<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div><div class="enlace"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/></svg>Stock actual</div><div class="enlace"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18"/><path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25"/><circle cx="18" cy="20" r="2"/><circle cx="8" cy="20" r="2"/></svg>Compras</div><div class="enlace"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12h4"/><path d="M10 8h4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/></svg>Proveedores</div>
+    <div class="grupo">Estadísticas<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div><div class="enlace activo" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>Carga por puntos</div>
+    <div class="grupo">Clientes<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div><div class="enlace"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Listado</div>
+    <div class="grupo">Gestión<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div><div class="enlace"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 15H6a4 4 0 0 0-4 4v2"/><path d="m14.305 16.53.923-.382"/><path d="m15.228 13.852-.923-.383"/><path d="m16.852 12.228-.383-.923"/><path d="m16.852 17.772-.383.924"/><path d="m19.148 12.228.383-.923"/><path d="m19.53 18.696-.382-.924"/><path d="m20.772 13.852.924-.383"/><path d="m20.772 16.148.924.383"/><circle cx="18" cy="15" r="3"/><circle cx="9" cy="7" r="4"/></svg>Usuarios</div></nav>
+  <main>
+    <div class="cab"><div class="fila"><div><h1>Carga por puntos</h1><p class="p12 gris" id="hasta"></p></div><button type="button" class="btn">Carga técnicos</button></div>
+      <div class="pestanas" id="pestanas" role="tablist" aria-label="Pestañas de Carga por puntos"></div><div class="combo" id="combo-pestana"></div></div>
+    <div class="contenido" id="vista-dias">
+      <div class="aviso" id="aviso" role="note" hidden></div>
+      <section class="tarjeta" id="resumen"></section>
+      <section class="tarjeta" id="calendario"></section>
+    </div>
+    <div class="contenido" id="vista-otra" hidden></div>
+  </main>
+</div>
+<div class="burbuja" id="burbuja" role="tooltip" hidden></div>
+<script>
+const ICONOS = {
+  "chevron-down": "<path d=\"m6 9 6 6 6-6\"/>",
+  "chevron-left": "<path d=\"m15 18-6-6 6-6\"/>",
+  "chevron-right": "<path d=\"m9 18 6-6-6-6\"/>",
+  "arrow-down-a-z": "<path d=\"m3 16 4 4 4-4\"/><path d=\"M7 20V4\"/><path d=\"M20 8h-5\"/><path d=\"M15 10V6.5a2.5 2.5 0 0 1 5 0V10\"/><path d=\"M15 14h5l-5 6h5\"/>",
+  "arrow-down-z-a": "<path d=\"m3 16 4 4 4-4\"/><path d=\"M7 4v16\"/><path d=\"M15 4h5l-5 6h5\"/><path d=\"M15 20v-3.5a2.5 2.5 0 0 1 5 0V20\"/><path d=\"M20 18h-5\"/>",
+  "arrow-up-down": "<path d=\"m21 16-4 4-4-4\"/><path d=\"M17 20V4\"/><path d=\"m3 8 4-4 4 4\"/><path d=\"M7 4v16\"/>"
+}
+/* ══ DATOS (inventados) ══
+   Solo se inventan los PUNTOS de cada día, lo que quedó sin terminar y las ausencias. Todo lo demás (mejor tramo, objetivo, porcentajes,
+   rachas, récord y totales) se calcula de ahí, así que la tabla, el calendario y el detalle no pueden decir cosas distintas. */
+const DIA_MS = 86400000
+const aFecha = (iso) => new Date(iso + 'T00:00:00Z')
+const aIso = (f) => f.toISOString().slice(0, 10)
+const masDias = (iso, n) => aIso(new Date(aFecha(iso).getTime() + n * DIA_MS))
+const diaSemana = (iso) => (aFecha(iso).getUTCDay() + 6) % 7 // 0 = lunes
+const FESTIVOS = { '2026-10-12': 'Fiesta Nacional', '2026-12-08': 'Inmaculada', '2026-12-25': 'Navidad' }
+const PRIMER_DATO = '2026-07-06'       // desde aquí hay puntos medidos
+const INICIO_HISTORICO = '2026-08-03'  // primer día que se compara con un objetivo
+const JORNADAS_TRAMO = 20
+const PESO_MEDIA = 0.10, PESO_REFERENCIA = 0.10
+
+/* base: puntos por jornada al empezar; sube: lo que gana hasta su techo; tarda: meses en llegar a él; ruido: cuánto varía de un día a otro */
+const TECNICOS = [
+  { id: 1, nombre: 'Amaro', semilla: 8747, base: 17.2, sube: 2.6, tarda: 5.5, ruido: 1.9, fuera: [['2026-08-10', '2026-08-21'], ['2026-11-19', '2026-11-19']] },
+  { id: 2, nombre: 'Bruna', semilla: 4855, base: 14.6, sube: 5.0, tarda: 6, ruido: 1.4, fuera: [['2026-08-24', '2026-09-04'], ['2026-12-11', '2026-12-11']] },
+  { id: 3, nombre: 'Ciro', semilla: 2276, base: 18.6, sube: 1.5, tarda: 1.6, ruido: 2.0, fuera: [['2026-08-17', '2026-08-28']] },
+  { id: 4, nombre: 'Dalia', semilla: 5036, base: 15.4, sube: 2.2, tarda: 5, ruido: 1.9, fuera: [['2026-08-03', '2026-08-14'], ['2026-12-14', '2026-12-18']] },
+  { id: 5, nombre: 'Elio', semilla: 7453, desde: '2026-07-20', base: 11.2, sube: 4.4, tarda: 5, ruido: 1.3, fuera: [['2026-10-05', '2026-10-06']] },
+  { id: 6, nombre: 'Frida', semilla: 2500, base: 16.3, sube: 2.4, tarda: 3.5, ruido: 1.4, fuera: [['2026-08-10', '2026-08-21'], ['2026-12-24', '2026-12-24']] },
+  { id: 7, nombre: 'Gael', semilla: 4647, desde: '2026-12-14', base: 9.5, sube: 4, tarda: 5, ruido: 1.2, fuera: [] },
+]
+
+function azar(semilla) { // mulberry32: siempre los mismos números para la misma semilla
+  let a = semilla * 7919
+  return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+}
+const r1 = (n) => Math.round(n * 10) / 10
+const media = (a) => a.reduce((s, x) => s + x, 0) / a.length
+
+/** Mejor media de 20 jornadas seguidas trabajadas antes de `hasta` (los días que no viene no la cortan). */
+function mejorTramo(t, hasta) {
+  const d = t.dias.filter((x) => x.pts != null && x.iso < hasta)
+  if (d.length < JORNADAS_TRAMO) return null
+  let mejor = null
+  for (let i = 0; i + JORNADAS_TRAMO <= d.length; i++) {
+    const v = media(d.slice(i, i + JORNADAS_TRAMO).map((x) => x.pts))
+    if (!mejor || v > mejor.valor) mejor = { valor: v, desde: d[i].iso, hasta: d[i + JORNADAS_TRAMO - 1].iso }
+  }
+  return mejor
+}
+/** Mejor semana (lunes a domingo, 4 días trabajados o más) antes de `hasta`. */
+function mejorSemana(t, hasta) {
+  const s = {}
+  for (const x of t.dias) if (x.pts != null && x.iso < hasta) (s[masDias(x.iso, -diaSemana(x.iso))] ??= []).push(x.pts)
+  const v = Object.values(s).filter((a) => a.length >= 4).map(media)
+  return v.length ? Math.max(...v) : null
+}
+
+/** Genera los días desde PRIMER_DATO hasta el día antes de `hoy`, calculando cada día 1 el objetivo del mes como el ERP. */
+function generar(hoy) {
+  const ts = TECNICOS.filter((t) => (t.desde ?? PRIMER_DATO) <= hoy).map((t) => ({ ...t, rnd: azar(t.semilla), arrastre: 0, dias: [], meses: {} }))
+  for (let iso = PRIMER_DATO; iso <= hoy; iso = masDias(iso, 1)) {
+    const mes = iso.slice(0, 7)
+    if (iso.endsWith('-01') || iso === INICIO_HISTORICO) {
+      const con = ts.map((t) => ({ t, tramo: mejorTramo(t, iso), semana: mejorSemana(t, iso) })).filter((x) => x.tramo)
+      if (con.length && !ts.some((t) => t.meses[mes])) {
+        const m = media(con.map((x) => x.tramo.valor))
+        const primero = con.reduce((a, b) => (b.tramo.valor > a.tramo.valor ? b : a))
+        const ref = Math.max(primero.tramo.valor, (primero.tramo.valor + (primero.semana ?? 0)) / 2)
+        for (const { t, tramo } of con) t.meses[mes] = { tramo, objetivo: r1(tramo.valor + PESO_MEDIA * Math.max(0, m - tramo.valor) + PESO_REFERENCIA * Math.max(0, ref - tramo.valor)) }
+      }
+    }
+    if (iso === hoy) break
+    for (const t of ts) {
+      if (iso < (t.desde ?? PRIMER_DATO)) continue
+      const d = { iso, pts: null, pendiente: 0, tipo: '' }
+      const a = t.rnd(), b = t.rnd(), c = t.rnd(), e = t.rnd() // siempre 4 por día: mover una ausencia no cambia los demás días
+      if (diaSemana(iso) >= 5) d.tipo = 'finde'
+      else if (FESTIVOS[iso]) d.tipo = 'festivo'
+      else if (t.fuera.some(([x, y]) => iso >= x && iso <= y)) d.tipo = 'ausencia'
+      else {
+        const avance = Math.min(1, (aFecha(iso) - aFecha(PRIMER_DATO)) / DIA_MS / 30 / t.tarda)
+        t.arrastre = 0.2 * t.arrastre + (a + b + c - 1.5) * 2 * t.ruido
+        // de vez en cuando, un día flojo (mucho sin cerrar) o uno muy alto
+        const suelto = e > 0.965 ? 0.68 : e > 0.94 ? 1.4 + 0.3 * b : 1
+        d.pts = r1((t.base + t.sube * avance + t.arrastre) * suelto)
+        const obj = t.meses[mes]?.objetivo
+        const pocaCarga = e < 0.035 && obj != null && d.pts < obj
+        d.pendiente = pocaCarga ? 0 : r1(0.6 + e * 6)
+        if (pocaCarga) d.pts = r1(Math.min(d.pts, obj * (0.62 + 0.3 * b)))
+        d.objetivo = obj ?? null
+      }
+      t.dias.push(d)
+    }
+  }
+  for (const t of ts) { clasificar(t); t.rachas = rachas(t) }
+  return ts
+}
+
+/** Lo que vale cada día para la racha. El porcentaje se corta, no se redondea: un 99,6 % se enseña como 99, no como un 100 que no cuenta. */
+function clasificar(t) {
+  for (const d of t.dias) {
+    if (d.pts == null) continue
+    if (d.objetivo == null || d.iso < INICIO_HISTORICO) { d.tipo = 'sinobjetivo'; continue }
+    d.pct = Math.floor((d.pts / d.objetivo) * 100 + 1e-9)
+    d.tipo = d.pct >= 100 ? 'cumple' : d.pendiente === 0 ? 'poca' : 'corta'
+  }
+}
+/** Rachas de la más vieja a la más nueva. Solo suman los días «cumple»; solo cortan los «corta»; el resto pasa de largo. */
+function rachas(t) {
+  const lista = []; let r = null
+  for (const d of t.dias) {
+    if (d.tipo === 'cumple') { if (!r) lista.push(r = { desde: d.iso, dias: 0, corte: null }); r.dias++; r.hasta = d.iso; d.van = r.dias }
+    else if (d.tipo === 'corta') { if (r) { r.corte = d; d.cortaA = r.dias; r = null } }
+    else if (r) d.van = r.dias
+  }
+  return lista
+}
+const enCurso = (t) => { const u = t.rachas.at(-1); return u && !u.corte ? u : null }
+/** La más larga; con varias iguales, la más reciente. */
+const recordDe = (t) => t.rachas.reduce((m, r) => (!m || r.dias >= m.dias ? r : m), null)
+/** Totales de un mes: los días que cuentan son los que suman o cortan; los de poca carga van aparte. */
+function resumenMes(t, mes) {
+  const d = t.dias.filter((x) => x.iso.startsWith(mes) && x.pct != null)
+  const cuentan = d.filter((x) => x.tipo !== 'poca')
+  return { cumple: cuentan.filter((x) => x.tipo === 'cumple').length, cuentan: cuentan.length, poca: d.length - cuentan.length, media: cuentan.length ? Math.round(media(cuentan.map((x) => x.pct))) : null }
+}
+const mejorDia = (t) => t.dias.reduce((m, d) => (d.pct != null && (!m || d.pct >= m.pct) ? d : m), null)
+
+/* ══ PANTALLA ══ */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
+const ico = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONOS[n]}</svg>`
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
+const may = (s) => s[0].toUpperCase() + s.slice(1)
+const dm = (iso) => `${iso.slice(8)}/${iso.slice(5, 7)}`
+const dma = (iso) => `${dm(iso)}/${iso.slice(0, 4)}`
+const nomMes = (mes) => MESES[+mes.slice(5, 7) - 1]
+const mesMas = (mes, n) => { const [a, m] = mes.split('-').map(Number); return aIso(new Date(Date.UTC(a, m - 1 + n, 1))).slice(0, 7) }
+const coma = (n) => n.toFixed(1).replace('.', ',')
+const dias = (n) => `${n} ${n === 1 ? 'día' : 'días'}`
+const tramoDe = (p) => (p < 70 ? 't0' : p < 90 ? 't70' : p < 100 ? 't90' : p < 120 ? 't100' : p < 150 ? 't120' : 't150')
+const LLAMA = (viva) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c.6 4 6.8 7 6.8 13.2A6.8 6.8 0 0 1 12 22a6.8 6.8 0 0 1-6.8-7.3c0-2.6 1.3-4.3 2.4-5.6.2 1.6.9 2.6 1.9 3C9.3 8.3 10 4.5 12 1.500Z" ${viva ? 'fill="var(--fuego)"' : 'fill="none" stroke="#7d8798" stroke-width="1.6"'}/>${viva ? '<path d="M12.2 12c.4 2.2 3 3.2 3 6a3.2 3.2 0 0 1-6.4 0c0-2.4 2.6-3.2 3.4-6Z" fill="var(--fuego-dentro)"/>' : ''}</svg>`
+
+const ESCENAS = { datos: '2026-12-29', primero: INICIO_HISTORICO }
+const E = { escena: 'datos', pestana: 'dias', col: null, dir: null, abiertos: new Set(), todas: new Set(), mes: null }
+let HOY, AYER, MES, ANT, TS
+
+const COLS = [
+  { id: 'nombre', t: 'Técnico', v: (t) => t.nombre },
+  { id: 'racha', t: 'Actual', largo: 'Racha actual', v: (t) => (conDatos(t) ? enCurso(t)?.dias ?? 0 : null) },
+  { id: 'record', t: 'Récord', largo: 'Récord', v: (t) => recordDe(t)?.dias ?? null },
+  { id: 'mes', t: () => may(nomMes(MES)), v: (t) => propor(resumenMes(t, MES)) },
+  { id: 'ant', t: () => may(nomMes(ANT)), v: (t) => propor(resumenMes(t, ANT)) },
+  { id: 'media', t: () => `Media de ${nomMes(MES)}`, v: (t) => resumenMes(t, MES).media },
+  { id: 'mejor', t: 'Mejor día', v: (t) => mejorDia(t)?.pct ?? null },
+]
+const titCol = (c) => (typeof c.t === 'function' ? c.t() : c.t)
+const propor = (r) => (r.cuentan ? r.cumple / r.cuentan : null)
+const conDatos = (t) => t.dias.some((d) => d.pct != null)
+const jornadas = (t) => t.dias.filter((d) => d.pts != null).length
+/** ¿Hay ya algún día cerrado de este mes? El día 1 (o el primer día del histórico) todavía no. */
+const mesEmpezado = () => AYER >= INICIO_HISTORICO && AYER.startsWith(MES)
+const objetivoHoy = (t) => t.meses[MES]?.objetivo ?? null
+
+function ordenados() {
+  const alfa = [...TS].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  const c = COLS.find((x) => x.id === E.col)
+  if (!c) return alfa
+  const s = E.dir === 'asc' ? 1 : -1
+  return alfa.sort((a, b) => { const x = c.v(a), y = c.v(b); if (x == null || y == null) return (x == null) - (y == null); return s * (typeof x === 'string' ? x.localeCompare(y, 'es') : x - y) })
+}
+
+/* ── resumen ── */
+const NADA = '<span class="gris">—</span>'
+const proporcion = (r) => (r.cuentan ? `<b>${r.cumple} de ${r.cuentan}</b><small>${Math.round(100 * r.cumple / r.cuentan)} %</small>` : NADA)
+function filaResumen(t) {
+  const ab = E.abiertos.has(t.id), r = enCurso(t), rec = recordDe(t), m = resumenMes(t, MES), a = resumenMes(t, ANT), mj = mejorDia(t), hay = conDatos(t)
+  const ult = t.rachas.at(-1)
+  const racha = !hay ? NADA : `<span class="racha">${LLAMA(!!r)}<b>${dias(r?.dias ?? 0)}</b></span><small>${r ? `desde el ${dm(r.desde)}` : ult ? `acabó el ${dm(ult.hasta)}` : 'sin rachas aún'}</small>`
+  return `<tr class="f${hay ? '' : ' nada'}" data-t="${t.id}">
+    <td><button type="button" class="abrir" aria-expanded="${ab}" data-abrir="${t.id}" data-foco="abrir${t.id}"><i aria-hidden="true">${ab ? '▼' : '▶'}</i>${t.nombre}</button>${objetivoHoy(t) == null ? '<small>sin objetivo todavía</small>' : ''}</td>
+    <td data-l="Racha actual">${racha}</td>
+    <td data-l="Récord">${rec ? `<b>${dias(rec.dias)}</b><small>${rec === r ? 'en curso' : rec.dias > 1 ? `${dm(rec.desde)} – ${dm(rec.hasta)}` : dm(rec.desde)}</small>` : NADA}</td>
+    <td data-l="Al 100 % ${m.cuentan ? `del 1 al ${dm(AYER)}` : `en ${nomMes(MES)}`}" data-mes>${proporcion(m)}</td>
+    <td data-l="Al 100 % en ${nomMes(ANT)}" data-ant>${proporcion(a)}</td>
+    <td data-l="Media del día en ${nomMes(MES)}" data-media>${m.media == null ? NADA : `<b>${m.media} %</b>`}</td>
+    <td data-l="Mejor día">${mj ? `<b>${mj.pct} %</b><small>${dm(mj.iso)}</small>` : NADA}</td>
+  </tr>${ab ? `<tr class="detalle"><td colspan="7"><div class="dos">${cajaRachas(t)}${cajaTramo(t)}</div></td></tr>` : ''}`
+}
+function cajaRachas(t) {
+  if (!conDatos(t)) return `<section class="caja"><h3>Rachas</h3><p>${objetivoHoy(t) == null ? 'Empieza a contar cuando tenga objetivo: sin él no hay un 100 % con el que comparar.' : `Todavía no hay ninguna. Empieza a contar hoy, ${dma(HOY)}, y mañana saldrá aquí el primer día.`}</p></section>`
+  const l = [...t.rachas].reverse(), rec = recordDe(t), una = l.filter((r) => r.dias === 1).length, todas = E.todas.has(t.id), N = 6
+  const que = (r) => !r.corte ? 'Sigue en curso' : `El ${dm(r.corte.iso)} se quedó en el ${r.corte.pct} % y tenía trabajo`
+  const desde = t.dias.find((d) => d.pct != null).iso
+  return `<section class="caja"><h3>Rachas</h3><p class="gris">${l.length} desde el ${dma(desde)}${una ? `, ${una} de un solo día` : ''}. La más reciente, arriba.</p>
+    <table class="hist" aria-label="Histórico de rachas de ${t.nombre}"><thead><tr><th scope="col">Del – al</th><th scope="col" class="n">Días</th><th scope="col">Qué la cortó</th></tr></thead><tbody>
+    ${(todas ? l : l.slice(0, N)).map((r) => `<tr><td>${r.dias > 1 ? `${dm(r.desde)} – ${dm(r.hasta)}` : dm(r.desde)}</td><td class="n">${r.dias}</td><td>${que(r)}${r === rec ? ' <span class="pill">récord</span>' : ''}</td></tr>`).join('')}
+    </tbody></table>${l.length > N ? `<button type="button" class="enlace-t" data-todas="${t.id}" data-foco="todas${t.id}">${todas ? `Ver solo las ${N} últimas` : `Ver las ${l.length}`}</button>` : ''}</section>`
+}
+function lecturaTramo(ms) {
+  const v = ms.map(([, m]) => +m.tramo.valor.toFixed(1)), n = v.length
+  if (n === 1) return `Es el primer mes que se calcula: desde ${nomMes(mesMas(ms[0][0], 1))} se verá si sube.`
+  let i = n - 1; while (i > 0 && v[i - 1] === v[i]) i--
+  const sube = v[n - 1] - v[0]
+  if (n - i >= 3) return `No cambia desde ${nomMes(ms[i][0])}: lleva ${n - i} meses en ${coma(v[n - 1])}.`
+  return sube > 0 ? `Ha subido ${coma(sube)} puntos desde ${nomMes(ms[0][0])}; la última subida, en ${nomMes(ms[i][0])}.` : `Sigue en ${coma(v[n - 1])} desde ${nomMes(ms[0][0])}.`
+}
+function cajaTramo(t) {
+  const ms = Object.entries(t.meses)
+  if (!ms.length) {
+    const j = jornadas(t), falta = JORNADAS_TRAMO - j
+    return `<section class="caja"><h3>Mejor tramo y objetivo</h3><p>Aún no tiene objetivo: lleva ${j} de las ${JORNADAS_TRAMO} jornadas que hacen falta.</p><div class="avance" role="img" aria-label="${j} de ${JORNADAS_TRAMO} jornadas"><span style="width:${100 * j / JORNADAS_TRAMO}%"></span></div>
+      <p class="gris">${falta === 1 ? 'Le falta 1' : `Le faltan ${falta}`}. El objetivo se calcula el día 1 del mes siguiente a completarlas y sus días al 100 % empiezan a contar ese día.</p></section>`
+  }
+  const n = ms.length, vals = ms.flatMap(([, m]) => [m.tramo.valor, m.objetivo])
+  let lo = Math.floor(Math.min(...vals) - 0.5), hi = Math.ceil(Math.max(...vals) + 0.5)
+  while (hi - lo < 4) { if ((hi - lo) % 2) hi++; else lo-- }
+  if ((hi - lo) % 2) hi++
+  const y = (v) => 100 * (hi - v) / (hi - lo), x = (i) => 100 * (i + 0.5) / n, paso = (hi - lo) / 2 > 3 ? (hi - lo) / 2 : 2
+  const ticks = []; for (let k = lo; k <= hi; k += paso) ticks.push(k)
+  const linea = (f, at) => ms.slice(1).map((_, i) => `<line x1="${x(i)}%" y1="${y(f(ms[i][1]))}%" x2="${x(i + 1)}%" y2="${y(f(ms[i + 1][1]))}%" ${at}/>`).join('')
+  return `<section class="caja"><h3>Mejor tramo y objetivo, mes a mes</h3><p>${lecturaTramo(ms)}</p>
+    <div class="evo" style="--n:${n}">${n === 1 ? '' : `<div class="lienzo">
+      ${ticks.map((k) => `<span class="tick" style="top:${y(k)}%">${k}</span>`).join('')}
+      <svg aria-hidden="true">${ticks.map((k) => `<line x1="0" x2="100%" y1="${y(k)}%" y2="${y(k)}%" stroke="#E3E6EB"/>`).join('')}
+        ${linea((m) => m.objetivo, 'stroke="#586376" stroke-width="1.5" stroke-dasharray="6 4"')}${linea((m) => m.tramo.valor, 'stroke="var(--azul-dato)" stroke-width="2" stroke-linecap="round"')}
+        ${ms.map(([, m], i) => `<circle cx="${x(i)}%" cy="${y(m.tramo.valor)}%" r="4.5" fill="var(--azul-dato)" stroke="#fff" stroke-width="2"/>`).join('')}</svg>
+      <div class="zonas">${ms.map(([mes, m]) => `<button type="button" data-evo="${t.id}|${mes}" aria-label="${may(nomMes(mes))}: mejor tramo ${coma(m.tramo.valor)}, del ${dm(m.tramo.desde)} al ${dm(m.tramo.hasta)}; objetivo ${coma(m.objetivo)}"></button>`).join('')}</div>
+    </div>`}
+    <table aria-label="Mejor tramo y objetivo de ${t.nombre} por mes"><thead><tr><th></th>${ms.map(([mes]) => `<th scope="col">${nomMes(mes).slice(0, 3)}</th>`).join('')}</tr></thead><tbody>
+      <tr><th scope="row"><i class="linea"></i>Mejor tramo</th>${ms.map(([, m]) => `<td>${coma(m.tramo.valor)}</td>`).join('')}</tr>
+      <tr><th scope="row"><i class="linea o"></i>Objetivo</th>${ms.map(([, m]) => `<td>${coma(m.objetivo)}</td>`).join('')}</tr></tbody></table></div></section>`
+}
+function pintarResumen() {
+  const cab = (c) => {
+    const on = E.col === c.id, sub = c.id === 'mes' ? (mesEmpezado() ? `hasta el ${dm(AYER)}` : 'empieza hoy') : c.id === 'ant' ? (ANT >= INICIO_HISTORICO.slice(0, 7) ? 'mes completo' : 'sin histórico') : ''
+    return `<th scope="col"${on ? ` aria-sort="${E.dir === 'asc' ? 'ascending' : 'descending'}"` : ''}><button type="button" class="orden${on ? ' on' : ''}" data-orden="${c.id}" data-foco="orden${c.id}">${titCol(c)}${ico(!on ? 'arrow-up-down' : E.dir === 'asc' ? 'arrow-down-a-z' : 'arrow-down-z-a')}</button>${sub ? `<small>${sub}</small>` : ''}</th>`
+  }
+  $('#resumen').innerHTML = `<div class="titulo"><h2>Resumen por técnico</h2>${E.escena === 'primero' ? '<span class="p12 gris">Se llenará a partir de mañana</span>' : ''}</div>
+    <div class="combo ordenar" id="combo-orden"></div>
+    <div class="marco"><table class="resumen" aria-label="Resumen por técnico"><thead>
+      <tr class="grupos"><th></th><th colspan="2"><span>Racha</span></th><th colspan="2"><span>Días al 100 %</span></th><th colspan="2"><span>Porcentaje del día</span></th></tr>
+      <tr>${COLS.map(cab).join('')}</tr></thead><tbody>${ordenados().map(filaResumen).join('')}</tbody></table></div>`
+  const op = COLS.map((c) => ({ v: c.id, t: c.id === 'nombre' ? 'Técnico, de la A a la Z' : `${{ mes: 'Días al 100 % en ' + nomMes(MES), ant: 'Días al 100 % en ' + nomMes(ANT) }[c.id] ?? c.largo ?? titCol(c)}, de más a menos` }))
+  combo($('#combo-orden'), 'Ordenar por', op, E.col ?? 'nombre', (v) => { E.col = v === 'nombre' ? null : v; E.dir = E.col ? 'desc' : null; repintar() })
+}
+
+/* ── calendario ── */
+const CORTO = { ausencia: '–', sinobjetivo: '○', finde: '' }
+function casilla(d) {
+  if (d.tipo === 'poca') return `<div class="c poca">✓${d.pct}</div>`
+  if (d.pct != null) return `<div class="c ${tramoDe(d.pct)}">${d.pct}</div>`
+  if (d.tipo === 'festivo') return '<div class="c festivo"><span>F</span></div>'
+  return d.tipo === 'finde' ? '' : `<div class="c ${d.tipo}">${CORTO[d.tipo]}</div>`
+}
+/** Lo que dice la burbuja y, seguido, lo que lee un lector de pantalla. */
+function explica(t, iso) {
+  const f = `${may(DIAS[diaSemana(iso)])} ${+iso.slice(8)} de ${nomMes(iso)}`, d = t.dias.find((x) => x.iso === iso)
+  if (iso === HOY) return { f, n: 'En curso', s: '', l: 'Se cuenta mañana, con el día cerrado.', q: '' }
+  if (d.tipo === 'finde') return { f, n: 'Fin de semana', s: '', l: '', q: 'Ni suma ni rompe la racha' }
+  if (d.tipo === 'festivo') return { f, n: 'Festivo', s: '', l: FESTIVOS[iso], q: 'Ni suma ni rompe la racha' }
+  if (d.tipo === 'ausencia') return { f, n: 'No vino', s: '', l: 'Ausencia apuntada en el ERP.', q: 'Ni suma ni rompe la racha' }
+  if (d.tipo === 'sinobjetivo') return { f, n: 'Sin objetivo', s: '', l: `Hizo ${coma(d.pts)} puntos. Aún no tenía ${JORNADAS_TRAMO} jornadas.`, q: 'Todavía no cuenta' }
+  const l = `Hizo ${coma(d.pts)} puntos de un objetivo de ${coma(d.objetivo)}.` + (d.tipo === 'poca' ? ' Tenía poca carga y la terminó toda.' : d.tipo === 'corta' ? ' Le quedaba trabajo.' : '')
+  const q = d.tipo === 'cumple' ? (d.van === 1 ? 'Empieza una racha' : `Suma a la racha: van ${dias(d.van)}`) : d.tipo === 'poca' ? 'Ni suma ni rompe la racha' : d.cortaA ? `Corta una racha de ${dias(d.cortaA)}` : 'No había racha que cortar'
+  return { f, n: `${d.pct} %`, s: 'de su objetivo', l, q }
+}
+function pintarCalendario(irAlFinal) {
+  const ult = +aIso(new Date(Date.UTC(+E.mes.slice(0, 4), +E.mes.slice(5), 0))).slice(8), isos = Array.from({ length: ult }, (_, i) => `${E.mes}-${String(i + 1).padStart(2, '0')}`)
+  const actual = E.mes === MES, prim = E.mes === INICIO_HISTORICO.slice(0, 7), filas = [...TS].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).filter((t) => (t.desde ?? '') <= isos.at(-1))
+  const sinObj = filas.some((t) => t.dias.some((d) => d.iso.startsWith(E.mes) && d.tipo === 'sinobjetivo'))
+  const previo = $('.marcocal')?.scrollLeft
+  const enRacha = (t, iso) => t.rachas.find((r) => r.dias > 1 && iso >= r.desde && iso <= r.hasta)
+  const celda = (t, iso) => {
+    const fin = diaSemana(iso) >= 5 ? ' finde' : '', d = t.dias.find((x) => x.iso === iso)
+    if (iso > HOY || (iso !== HOY && !d) || iso < INICIO_HISTORICO) return `<td class="${fin}"></td>`
+    const x = explica(t, iso), r = d && enRacha(t, iso), cl = r ? ` enr${iso === r.desde ? ' r1' : ''}${iso === r.hasta ? ' r2' : ''}` : ''
+    return `<td class="${fin}${cl}" tabindex="-1" data-d="${t.id}|${iso}" aria-label="${t.nombre}, ${x.f}: ${x.n} ${x.s}. ${x.l} ${x.q}">${iso === HOY ? (fin ? '' : '<div class="c hoy">hoy</div>') : casilla(d)}</td>`
+  }
+  const tot = (t) => { const r = resumenMes(t, E.mes); return r.cuentan ? `${r.cumple} de ${r.cuentan}` : '—' }
+  const m = (cl, tx, et) => `<span><i class="c ${cl}" style="font-style:normal">${tx}</i>${et}</span>`
+  $('#calendario').innerHTML = `<div class="cabcal"><div class="titulo"><h2>Calendario</h2><span class="p12 gris">Porcentaje del objetivo de cada día${actual ? (mesEmpezado() ? `, hasta ayer, ${dm(AYER)}` : '') : ''}${prim ? `. El histórico empieza el ${dm(INICIO_HISTORICO)}` : ''}</span></div>
+      <div class="mes">${actual ? '' : '<button type="button" class="btn" data-mes="hoy" data-foco="meshoy">Mes actual</button>'}<button type="button" class="btn f" data-mes="-1" data-foco="mes-1" aria-label="Mes anterior"${prim ? ' disabled' : ''}>${ico('chevron-left')}</button>
+      <span class="nombre" aria-live="polite">${may(nomMes(E.mes))} de ${E.mes.slice(0, 4)}</span><button type="button" class="btn f" data-mes="1" data-foco="mes1" aria-label="Mes siguiente"${actual ? ' disabled' : ''}>${ico('chevron-right')}</button></div></div>
+    <div class="leyenda"><dl><dt>No llegó y le quedaba trabajo: corta la racha</dt><dd>${m('t0', '64', 'menos de 70')}${m('t70', '82', '70-89')}${m('t90', '95', '90-99')}</dd></dl>
+      <dl><dt>Llegó al 100 %: suma</dt><dd>${m('t100', '107', '100-119')}${m('t120', '131', '120-149')}${m('t150', '158', '150 o más')}</dd></dl>
+      <dl><dt>Ni suma ni rompe</dt><dd>${m('poca', '✓78', 'poca carga, hecha')}${m('ausencia', '–', 'no vino')}${m('festivo', '<span>F</span>', 'festivo')}${m('finde', '', 'fin de semana')}${sinObj ? m('sinobjetivo', '○', 'sin objetivo') : ''}</dd></dl>
+      <dl><dt>Racha</dt><dd><span><i class="rayita"></i>de 2 días o más</span></dd></dl></div>
+    <p class="pista p12 gris">Desliza el calendario para ver todo el mes y toca un día para ver el detalle.</p>
+    <div class="marcocal"><table class="cal" role="grid" aria-label="Calendario de ${nomMes(E.mes)}"><colgroup><col class="cn">${isos.map((i) => `<col class="${diaSemana(i) >= 5 ? 'cf' : 'cd'}">`).join('')}<col class="ct"></colgroup>
+      <thead><tr><th scope="col" class="fijo">Técnico</th>${isos.map((i) => `<th scope="col" class="${diaSemana(i) >= 5 ? 'finde' : ''}${i === HOY ? ' hoy' : ''}" aria-label="${DIAS[diaSemana(i)]} ${+i.slice(8)}"><small>${'LMXJVSD'[diaSemana(i)]}</small>${+i.slice(8)}</th>`).join('')}<th scope="col" class="tot">Al 100 %</th></tr></thead>
+      <tbody>${filas.map((t) => `<tr data-t="${t.id}"><th scope="row" class="fijo">${t.nombre}<small>${tot(t)}</small></th>${isos.map((i) => celda(t, i)).join('')}<td class="tot">${tot(t)}</td></tr>`).join('')}</tbody></table></div>`
+  const celdas = $$('.cal td[data-d]'); if (celdas.length) celdas.at(-1).tabIndex = 0
+  const mc = $('.marcocal'), u = actual ? $$('.cal thead th')[Math.min(ult, +HOY.slice(8))] : null
+  if (irAlFinal) mc.scrollLeft = u ? Math.max(0, u.offsetLeft + u.offsetWidth - mc.clientWidth + 4) : 0; else mc.scrollLeft = previo ?? 0
+}
+
+/* ── burbuja ── */
+const B = $('#burbuja')
+let ancla = null
+function burbuja(el, html) {
+  B.innerHTML = html; B.hidden = false
+  const r = (el.querySelector('.c') ?? el).getBoundingClientRect(), w = B.offsetWidth, h = B.offsetHeight, cx = r.left + r.width / 2
+  const arriba = r.bottom + 10 + h > innerHeight && r.top - 10 - h > 0, x = Math.max(8, Math.min(innerWidth - w - 8, cx - w / 2))
+  B.classList.toggle('arriba', arriba); B.style.left = x + 'px'; B.style.top = (arriba ? r.top - h - 10 : r.bottom + 10) + 'px'; B.style.setProperty('--fx', Math.max(14, Math.min(w - 14, cx - x)) + 'px')
+}
+const cerrarB = () => { B.hidden = true }
+function abrirB(el) {
+  ancla = el
+  if (el.dataset.d) {
+    const [id, iso] = el.dataset.d.split('|'), t = TS.find((x) => x.id === +id), x = explica(t, iso)
+    burbuja(el, `<div class="b1">${t.nombre} · ${x.f}</div><div class="b2">${x.n} <small>${x.s}</small></div>${x.l ? `<div>${x.l}</div>` : ''}${x.q ? `<div class="b3">${x.q}</div>` : ''}`)
+  } else {
+    const [id, mes] = el.dataset.evo.split('|'), m = TS.find((x) => x.id === +id).meses[mes]
+    burbuja(el, `<div class="b1">Calculado el ${mes === INICIO_HISTORICO.slice(0, 7) ? dm(INICIO_HISTORICO) : `01/${mes.slice(5)}`}</div><div class="b2">${coma(m.tramo.valor)} <small>mejor tramo</small></div><div>20 jornadas, del ${dm(m.tramo.desde)} al ${dm(m.tramo.hasta)}</div><div class="b3">Objetivo de ${nomMes(mes)}: ${coma(m.objetivo)}</div>`)
+  }
+}
+const conB = (e) => e.target.closest?.('[data-d],[data-evo]')
+document.addEventListener('mouseover', (e) => { const el = conB(e); if (el) return abrirB(el); if (B.hidden) return
+  const a = conB({ target: document.activeElement }); if (!a) cerrarB(); else if (a !== ancla) abrirB(a) }) // al salir, vuelve a la del día elegido
+document.addEventListener('focusin', (e) => { const el = conB(e); if (el) abrirB(el); else cerrarB() })
+document.addEventListener('focusout', cerrarB)
+// Al desplazar, la burbuja sigue a su día mientras siga elegido o con el ratón encima; si no, se cierra.
+addEventListener('scroll', () => { if (B.hidden) return; if (ancla?.isConnected && (ancla === document.activeElement || ancla.matches(':hover'))) abrirB(ancla); else cerrarB() }, true)
+
+/* ── desplegable ── */
+function combo(caja, nombre, ops, valor, alElegir) {
+  const act = ops.find((o) => o.v === valor), id = caja.id
+  caja.innerHTML = `<button type="button" aria-haspopup="listbox" aria-expanded="false" data-foco="${id}"><span><span class="${nombre === 'Pestaña' ? 'oculto' : 'gris'}">${nombre}: </span>${act.t}</span>${ico('chevron-down')}</button>
+    <ul role="listbox" aria-label="${nombre}" tabindex="-1" hidden>${ops.map((o, i) => `<li role="option" id="${id}-${i}" aria-selected="${o === act}">${o.t}</li>`).join('')}</ul>`
+  const b = $('button', caja), u = $('ul', caja), li = $$('li', caja); let k = ops.indexOf(act)
+  const sobre = (i) => { k = (i + li.length) % li.length; li.forEach((x, j) => x.classList.toggle('sobre', j === k)); u.setAttribute('aria-activedescendant', li[k].id) }
+  const cerrar = (foco) => { u.hidden = true; b.setAttribute('aria-expanded', 'false'); if (foco) b.focus() }
+  b.onclick = () => { if (!u.hidden) return cerrar(); u.hidden = false; b.setAttribute('aria-expanded', 'true'); u.focus(); sobre(ops.indexOf(act)) }
+  u.onkeydown = (e) => { if (e.key === 'ArrowDown') sobre(k + 1); else if (e.key === 'ArrowUp') sobre(k - 1); else if (e.key === 'Escape') cerrar(true); else if (e.key === 'Enter' || e.key === ' ') { cerrar(true); alElegir(ops[k].v) } else return; e.preventDefault() }
+  u.onblur = (e) => { if (e.relatedTarget !== b) cerrar() }
+  li.forEach((x, i) => { x.onclick = () => { cerrar(true); alElegir(ops[i].v) } })
+}
+
+/* ── todo junto ── */
+const PESTANAS = [{ v: 'tecnicos', t: 'Técnicos' }, { v: 'dias', t: 'Días al 100 %' }, { v: 'puntos', t: 'Puntos' }, { v: 'objetivos', t: 'Objetivos' }]
+const irA = (v) => { E.pestana = v; repintar(true) }
+function repintar(final) {
+  const foco = document.activeElement?.dataset?.foco
+  $('#pestanas').innerHTML = PESTANAS.map((p) => `<button type="button" role="tab" aria-selected="${p.v === E.pestana}" tabindex="${p.v === E.pestana ? 0 : -1}" data-pestana="${p.v}" data-foco="p${p.v}">${p.t}</button>`).join('')
+  combo($('#combo-pestana'), 'Pestaña', PESTANAS, E.pestana, irA)
+  $('#hasta').textContent = E.escena === 'primero' ? `Hoy, ${dma(HOY)}, es el primer día` : `Datos hasta ayer, ${dm(AYER)}`
+  $('#vista-dias').hidden = E.pestana !== 'dias'; $('#vista-otra').hidden = E.pestana === 'dias'
+  if (E.pestana === 'dias') {
+    $('#aviso').hidden = E.escena !== 'primero'
+    $('#aviso').innerHTML = `<b>El histórico empieza a contar hoy, ${dma(HOY)}</b>El primer día se verá mañana, cuando esté cerrado. Los días anteriores no salen, porque no se guardaba la carga que tenía cada uno. El mejor tramo sí sale ya: se calcula con los puntos.`
+    pintarResumen(); pintarCalendario(final)
+  } else $('#vista-otra').textContent = `«${PESTANAS.find((p) => p.v === E.pestana).t}» no forma parte de esta maqueta.${E.pestana === 'puntos' ? '' : ' Lo único que cambia ahí es un nombre: la «Racha» de 20 jornadas pasa a llamarse «Mejor tramo».'}`
+  if (foco) $(`[data-foco="${foco}"]:not(:disabled)`)?.focus({ preventScroll: true })
+}
+function escena(id) {
+  Object.assign(E, { escena: id, col: null, dir: null, abiertos: new Set(), todas: new Set(), pestana: 'dias' })
+  HOY = ESCENAS[id]; AYER = masDias(HOY, -1); MES = HOY.slice(0, 7); ANT = mesMas(MES, -1); E.mes = MES; TS = generar(HOY)
+  $$('[data-escena]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.escena === id)); cerrarB(); repintar(true)
+}
+const alternar = (s, id) => { if (!s.delete(id)) s.add(id) }
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset
+  if (d.escena) escena(d.escena)
+  else if (d.pestana) irA(d.pestana)
+  else if (d.abrir) { alternar(E.abiertos, +d.abrir); repintar() }
+  else if (d.todas) { alternar(E.todas, +d.todas); repintar() }
+  else if (d.orden) { if (E.col !== d.orden) { E.col = d.orden; E.dir = 'asc' } else if (E.dir === 'asc') E.dir = 'desc'; else E.col = E.dir = null; repintar() }
+  else if (d.mes) { E.mes = d.mes === 'hoy' ? MES : mesMas(E.mes, +d.mes); repintar(true) }
+  else if (d.guia !== undefined) { const p = $('.guia-panel'); p.hidden = !p.hidden; b.setAttribute('aria-expanded', !p.hidden) }
+})
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { cerrarB(); if (!$('.guia-panel').hidden) $('[data-guia]').click() }
+  const p = e.target.closest?.('[role=tab]')
+  if (p && /^Arrow(Left|Right)$/.test(e.key)) { const l = PESTANAS.map((x) => x.v), v = l[(l.indexOf(p.dataset.pestana) + (e.key === 'ArrowRight' ? 1 : -1) + l.length) % l.length]; irA(v); $(`[data-foco="p${v}"]`).focus() }
+  const c = e.target.closest?.('td[data-d]'); if (!c) return
+  const fila = $$('td[data-d]', c.parentNode), i = fila.indexOf(c), trs = $$('.cal tbody tr'), j = trs.indexOf(c.parentNode), iso = c.dataset.d.split('|')[1]
+  const enFila = (tr) => tr && $$('td[data-d]', tr).find((x) => x.dataset.d.endsWith(iso))
+  const otro = { ArrowLeft: fila[i - 1], ArrowRight: fila[i + 1], Home: fila[0], End: fila.at(-1), ArrowUp: enFila(trs[j - 1]), ArrowDown: enFila(trs[j + 1]) }
+  if (!(e.key in otro)) return
+  e.preventDefault(); if (otro[e.key]) { c.tabIndex = -1; otro[e.key].tabIndex = 0; otro[e.key].focus() }
+})
+escena('datos')
+</script>
+</body>
+</html>

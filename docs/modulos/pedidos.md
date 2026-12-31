@@ -518,7 +518,7 @@ sequenceDiagram
     opt el bot lo había descontado
         B->>E: GET /api/bot/devoluciones
         E-->>B: {destino: caja de origen, imeis}
-        B->>N: de «Pedidos realizados» a su caja (salvo vendido en el Panel; con grado F/FD/RMA en NSYS, sin destino)
+        B->>N: de «Pedidos realizados» a su caja (salvo vendido en el Panel, y con grado F/FD/RMA en NSYS, sin destino)
         B->>E: POST /api/bot/movimientos (DEVUELTO OK / NO_APARECE / VENDIDO_PANEL)
     end
 ```

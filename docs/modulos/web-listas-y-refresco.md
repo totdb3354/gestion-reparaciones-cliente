@@ -43,6 +43,13 @@ reintenta. Con pérdida de paquetes (el caso real) el navegador sigue «online»
 plano, la capa «Cargando…» desaparece (`useIsFetching` no cuenta las consultas pausadas) y queda la lista vacía, sin
 diálogo, hasta volver a la pestaña.
 
+**El progreso del técnico es la excepción** (1.21.0; clave `['carga-tecnicos', 'mia']`). Se vuelve a pedir como el panel de carga: tras
+cualquier escritura propia y con los avisos en directo; de respaldo, cada 5 min con el canal de avisos conectado y cada 30 s sin él. Lo de las
+escrituras propias es la regla general de `queryClient.ts`, así que al guardar en el formulario de reparación se pide al momento, haya o no
+canal. Pero no es una lista que alguien haya abierto, así que **si falla no
+abre ningún diálogo**: con datos, se queda lo último que tenía; sin ellos (404 de un servidor anterior, 503 si fallan los puntos), la cabecera
+no enseña nada.
+
 ## 3. La etiqueta del pie
 
 `EtiquetaActualizado` (`shared/ui/EtiquetaActualizado.tsx`) recibe `actualizadoEn` (`dataUpdatedAt`), `sinActualizar`
@@ -89,8 +96,8 @@ stateDiagram-v2
 | Proveedores | `useProveedoresComponentes` |
 | Pedidos | `useLineasPedido`: junta dos consultas; `isRefetchError` si falla **cualquiera** y la hora es la más antigua |
 
-**No llevan aviso:** los números de las pestañas de Pendientes (`useContadoresPendientes`), los badges del lateral, la
-campana y las pantallas sin etiqueta (IMEIs, Clientes, Stock de teléfonos…).
+**No llevan aviso:** los números de las pestañas de Pendientes (`useContadoresPendientes`), los badges del lateral, el progreso del técnico en la
+cabecera, la campana y las pantallas sin etiqueta (IMEIs, Clientes, Stock de teléfonos…).
 
 ## 4. En el móvil
 

@@ -21,11 +21,12 @@ privadas del equipo.
    - [modulos/taller-asignaciones.md](modulos/taller-asignaciones.md): Reparaciones › Asignaciones (tipos y prefijos, ciclo de
      una asignación y cambio de tipo reparación ↔ glass, 1.7.0).
    - [modulos/taller-imeis.md](modulos/taller-imeis.md): Reparaciones › IMEIs (maestro por IMEI, recuento de trabajos y
-     componentes usados en la celda «Trabajos», 1.10.0).
-   - [modulos/usuarios-y-roles.md](modulos/usuarios-y-roles.md): roles que se suman (Técnico, Logística, Admin) y Gestión ›
-     Usuarios (1.4.0), con el horario de cada técnico (1.11.0).
+     componentes usados en la celda «Trabajos», 1.10.0; solo con LOGÍSTICA desde la 1.21.0).
+   - [modulos/usuarios-y-roles.md](modulos/usuarios-y-roles.md): roles que se suman (Técnico, Logística, Rendimiento, Admin), qué ve
+     cada uno y por dónde entra, y Gestión › Usuarios (1.4.0), con el horario de cada técnico (1.11.0).
    - [modulos/rendimiento-y-carga.md](modulos/rendimiento-y-carga.md): el panel de carga en puntos (valoración v7), el 100 %
-     y el objetivo de cada técnico, Estadísticas › Rendimiento y los días que no viene (carga por puntos).
+     y el objetivo de cada técnico, Estadísticas › Carga por puntos, los días que no viene y el progreso de cada técnico (la barra
+     de la cabecera, la foto de cada día y la racha, 1.21.0).
 4. **Contratos del servidor** (`gestion-reparaciones-servidor/docs/`): `api_contract.md` (rutas y DTO), `schema.md` (tablas),
    `deployment.md` (variables de entorno y despliegue genérico) y `autorizacion_endpoints.md`.
 

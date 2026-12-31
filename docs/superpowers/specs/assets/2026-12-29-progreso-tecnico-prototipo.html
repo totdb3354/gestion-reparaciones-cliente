@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi progreso de hoy (prototipo)</title>
+<!-- Maqueta autónoma: sin red ni librerías. Todos los datos, usuarios e IMEI son inventados.
+     El móvil se simula con consultas de contenedor sobre .app, así que la misma página sirve para las dos vistas. -->
+<style>
+  :root {
+    /* tokens del ERP (src/shared/styles/tokens.css) */
+    --azul-noche:#001232; --azul-noche-hover:#0A2040; --azul-medio:#2C3B54; --azul-gris:#586376; --crema:#F6F6F6; --superficie:#fff;
+    --amarillo:#F1E356; --fondo-vista:#DDE1E7; --texto-sub:#8A94A6; --texto-suave:#A0A8B4; --texto-vacio:#A0A0A0; --texto-accion:#4A6FA5;
+    --pill-bg:#F0F2F5; --pill-borde:#C8CDD5; --neutro-bg:#E8EAF0; --fila-sep:#C2C8D0; --sel-suave:#EAF1FF; --verde-ok:#4CAF50; --verde-txt:#2E7D32;
+    --verde-bg:#E8F5E9; --pista:#E8EAF0; --inc-brd:#B83746; --sol-brd:#C07800;
+    --proto:#3b0764; --proto-2:#7c3aed;
+  }
+  * { box-sizing:border-box; }
+  html,body { height:100%; }
+  body { margin:0; font-family:system-ui,'Segoe UI',sans-serif; color:var(--azul-medio); background:#cfd3da; display:flex; flex-direction:column; height:100dvh; overflow:hidden; font-size:14px; line-height:1.4; }
+  button,input { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  h1,h2,h3,p { margin:0; }
+  [hidden] { display:none !important; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  :focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
+
+  /* ═════════ Panel «Probar»: solo del prototipo (morado, como en las maquetas anteriores) ═════════ */
+  .probar { background:var(--proto); color:#fff; font-size:12px; flex:none; position:relative; z-index:50; }
+  .probar .tapa { display:none; }
+  .probar .cont { display:flex; flex-wrap:wrap; align-items:center; gap:7px 14px; padding:8px 14px; }
+  .probar .t { font-weight:800; font-size:13px; }
+  .probar .t small { font-weight:400; opacity:.75; font-size:11px; margin-left:4px; }
+  .gr { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+  .gr > span:first-child { color:#d8c7fb; margin-right:2px; }
+  .probar button { background:transparent; border:1px solid #8b5cf6; color:#fff; border-radius:6px; padding:3px 7px; font-size:12px; white-space:nowrap; }
+  .probar button:hover { background:#5b21b6; }
+  .probar button[aria-pressed="true"] { background:var(--proto-2); font-weight:700; }
+  .probar button.accion { background:#fff; color:var(--proto); font-weight:700; border-color:#fff; }
+  .probar button.accion:hover { background:#e9ddff; }
+  .probar :focus-visible { outline-color:#fff; }
+  .probar input[type=range] { width:150px; accent-color:#c4b5fd; margin:0; }
+  .probar output { font-weight:800; width:46px; text-align:right; font-variant-numeric:tabular-nums; }
+  .guia { position:absolute; right:12px; top:calc(100% + 8px); width:400px; max-width:calc(100vw - 24px); max-height:60vh; overflow:auto; background:#fff; color:#2b1650; border:2px solid var(--proto-2); border-radius:10px; padding:12px 16px; box-shadow:0 10px 25px rgba(0,0,0,.25); font-size:12.5px; }
+  .guia ol { margin:6px 0 0; padding-left:18px; } .guia li { margin:5px 0; }
+
+  /* ═════════ Marco de la aplicación ═════════ */
+  .escena { flex:1; min-height:0; display:flex; justify-content:center; }
+  .app { container:app / inline-size; position:relative; width:100%; height:100%; overflow:hidden; background:var(--fondo-vista); display:flex; flex-direction:column; }
+  .escena.movil { padding:14px; }
+  .escena.movil .app { width:402px; max-height:856px; border:6px solid #1b1f27; border-radius:26px; }
+
+  .topbar { height:64px; flex:none; background:var(--azul-noche); color:var(--crema); display:flex; align-items:center; gap:10px; padding:0 20px; position:relative; z-index:6; }
+  .logo { width:38px; height:38px; display:block; }
+  .topbar .nom { font-size:13px; }
+  .hueco { flex:1; }
+  .usuario { display:flex; align-items:center; gap:10px; background:none; border:0; border-radius:8px; padding:4px 8px; color:var(--crema); font-size:12px; font-weight:700; min-height:36px; }
+  .usuario:hover,.hamb:hover { background:rgba(255,255,255,.08); }
+  .usuario svg { width:28px; height:28px; }
+  .hamb { display:none; width:44px; height:44px; border:0; background:none; border-radius:8px; color:var(--crema); align-items:center; justify-content:center; }
+  .rueda { flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden auto; }
+  .indicB .topbar { position:sticky; top:0; }
+  .cuerpo { flex:1 0 auto; display:flex; }
+  .lateral { width:200px; flex:none; background:#fff; padding:8px 18px 8px 8px; }
+  .g-tit { display:flex; align-items:center; justify-content:space-between; padding:4px 10px 4px 16px; font-size:10.5px; font-weight:800; letter-spacing:.025em; text-transform:uppercase; color:var(--azul-gris); }
+  .g-tit:not(:first-child) { margin-top:8px; }
+  .g-tit svg { width:14px; height:14px; }
+  .nav { display:flex; width:100%; align-items:center; border:0; background:none; border-radius:24px; padding:10px 16px; font-size:13px; font-weight:700; text-align:left; line-height:1.5; }
+  .nav:hover { background:rgba(44,59,84,.08); }
+  .nav.on { background:var(--azul-noche); color:#FAFAFA; }
+  .nav svg { width:18px; height:18px; margin-right:10px; }
+  .nav .bdg { margin-left:8px; min-width:14px; padding:1px 5px; border-radius:8px; font-size:9px; background:#fff; color:var(--azul-noche); text-align:center; }
+  main { flex:1; min-width:0; padding:40px; }
+
+  .cabecera { display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-areas:"tog franja" "tit franja"; column-gap:36px; margin-bottom:12px; align-items:center; }
+  .toggles { grid-area:tog; display:inline-flex; justify-self:start; margin-bottom:8px; }
+  .toggles button { position:relative; border:1px solid var(--pill-borde); background:var(--pill-bg); color:var(--azul-gris); padding:5px 14px; font-size:12px; font-weight:700; white-space:nowrap; }
+  .toggles button + button { margin-left:-1px; }
+  .toggles button:first-child { border-radius:24px 0 0 24px; } .toggles button:last-child { border-radius:0 24px 24px 0; }
+  .toggles .on { background:var(--azul-noche); border-color:var(--azul-noche); color:#fff; }
+  .titulo { grid-area:tit; display:flex; align-items:center; gap:12px; }
+  .titulo h1 { font-size:24px; line-height:32px; font-weight:700; white-space:nowrap; }
+  .contador { background:var(--neutro-bg); color:var(--azul-gris); border-radius:12px; padding:3px 10px; font-size:12px; font-weight:700; white-space:nowrap; }
+  .filtros { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-bottom:12px; }
+  .filtros input { height:40px; width:160px; border:1px solid var(--azul-gris); border-radius:4px; background:#fff; padding:0 10px; font-size:12px; }
+  .filtros input::placeholder { color:var(--texto-suave); }
+  .multi { height:40px; min-width:130px; border:0; border-radius:24px; background:var(--azul-noche); color:#FAFAFA; font-size:12px; font-weight:700; padding:0 16px; display:flex; align-items:center; justify-content:space-between; }
+  .multi svg { width:16px; height:16px; }
+  .sec { border:1px solid var(--azul-noche); background:var(--crema); color:var(--azul-noche); border-radius:24px; padding:8px 16px; font-size:12px; font-weight:700; }
+  .prim { border:0; background:var(--azul-noche); color:#FAFAFA; border-radius:24px; padding:8px 14px; font-size:12px; font-weight:700; white-space:nowrap; }
+  .prim:hover,.multi:hover { background:var(--azul-noche-hover); }
+
+  #lista { overflow-x:auto; }
+  table { width:100%; min-width:1060px; border-collapse:collapse; table-layout:fixed; background:#fff; border-radius:6px; overflow:hidden; font-size:12px; }
+  thead { background:var(--crema); } th { height:40px; padding:0 8px; text-align:left; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  tr { border-bottom:1px solid #d4d8de; } td { padding:8px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  td.libre { text-overflow:clip; }
+  tbody tr:hover { background:#f7f8fa; }
+  td:first-child,th:first-child { border-left:8px solid transparent; }
+  tr.sol td:first-child { border-left-color:var(--sol-brd); } tr.inc td:first-child { border-left-color:var(--inc-brd); }
+  .pil { display:inline-block; border-radius:10px; padding:2px 10px; font-size:11px; font-weight:700; }
+  .pil + .pil { margin-top:2px; }
+  .sub { display:block; font-size:10px; color:var(--texto-sub); }
+  .rep{background:#E3F2FD;color:#1565C0}.urg{background:#FDDEDE;color:#C62828}.nor{background:#E8EAF0;color:#586376}.so{background:#FDEBC8;color:#C07800}
+  .in{background:#E8C8CE;color:#B83746}.cer{background:#E0F2F1;color:#00796B}.rec{background:#E8F5E9;color:#2E7D32}
+  .vacio { background:#fff; border-radius:6px; text-align:center; padding:34px 12px; color:var(--azul-gris); font-size:13px; }
+  .pie { text-align:right; font-size:10px; color:#6d7480; margin-top:4px; }
+  .tarjetas { display:none; flex-direction:column; gap:10px; }
+  .tar { border:1px solid var(--fila-sep); border-left:7px solid transparent; border-radius:10px; background:#fff; padding:10px 12px 12px; }
+  .tar.sol { border-left-color:var(--sol-brd); } .tar.inc { border-left-color:var(--inc-brd); }
+  .tar .c { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:var(--azul-gris); } .tar .c i { margin-left:auto; font-style:normal; font-weight:400; font-size:11.5px; color:#6f7a8c; }
+  .tar .im { margin-top:6px; font-size:16px; font-weight:800; letter-spacing:.025em; color:var(--azul-noche); font-variant-numeric:tabular-nums; }
+  .tar .mo { font-size:13.5px; color:#222; } .tar .as { font-size:12px; color:var(--azul-gris); margin-top:2px; }
+  .tar .co { margin-top:6px; background:var(--pill-bg); border-radius:6px; padding:4px 8px; font-size:12px; color:#444; }
+  .tar .es { margin-top:8px; display:flex; gap:6px; } .tar .es .pil+.pil { margin:0; } .tar .es .sub { display:none; }
+  .tar .bo { margin-top:10px; display:flex; gap:8px; } .tar .prim { flex:1; height:44px; font-size:14px; }
+  .mas { width:44px; height:44px; border:1px solid var(--pill-borde); border-radius:8px; background:#fff; font-size:20px; font-weight:800; line-height:1; }
+
+  /* ═════════ La barra: una mecha que tira hacia delante y prende al final ═════════
+     Todo lo que se repite usa solo transform y opacity. El color de la punta (--tip) lo pone el guion según el porcentaje. */
+  .app { --p:0; --antes:0; --ritmo:3.2s; --fz:.3; --ola:.32; --bul:.12; --golpe:1; --luz:#fff; --tip:#3E7CC9; --dur:.9s; --ease:cubic-bezier(.3,1.55,.45,1);
+    --l1:#FFA51F; --l2:#F26A0C; --m1:#FFD24A; --m2:#FFB020; --n1:#FFFBE6; --n2:#FFE98F; --halo:255,150,30; --esc:.6; --alto:1; --vel:1; }
+  .app[data-nivel="3"] { --l1:#FF7A1A; --l2:#DE2A08; --m1:#FFB62E; --m2:#FF8A1C; --n1:#FFF7D6; --n2:#FFDD7A; --halo:255,90,20; --vel:.92; }
+  .app[data-nivel="4"] { --l1:#FF4668; --l2:#B80D4C; --m1:#FF9470; --m2:#FF5F6B; --n1:#FFF3E0; --n2:#FFC99A; --halo:235,30,90; --vel:.85; }
+  .app[data-nivel="5"] { --l1:#B44BF2; --l2:#6216BE; --m1:#EE9BFF; --m2:#CB62F7; --n1:#FFF5FF; --n2:#F8CBFF; --halo:150,60,240; --vel:.79; }
+  .app[data-nivel="6"] { --l1:#1F9BFF; --l2:#1238C9; --m1:#7FE3FF; --m2:#33B5FF; --n1:#FFFFFF; --n2:#C8F6FF; --halo:30,130,255; --vel:.72; }
+
+  .barra { position:relative; height:16px; }
+  .pista { position:absolute; inset:0; border-radius:8px; background:var(--pista); overflow:hidden; box-shadow:inset 0 1px 2px rgba(0,18,50,.14); }
+  /* sobra un 12 % por la izquierda: así el rebote no deja ver el fondo */
+  .lleno { position:absolute; inset:0 0 0 -12%; border-radius:8px; overflow:hidden; background:#3E7CC9; transform:translateX(calc((var(--p) - 100) * 1% / 1.12)); transition:transform var(--dur) var(--ease); }
+  /* el color va pegado a la pista, no a lo lleno: la punta siempre tiene el calor de su sitio */
+  .color { position:absolute; inset:0 0 0 calc(12% / 1.12); transform:translateX(calc((100 - var(--p)) * 1%)); transition:transform var(--dur) var(--ease); background:linear-gradient(90deg,#3E7CC9,#6B7BD6 30%,#C8769A 52%,#F58A4B 70%,#FFA51F 86%,#FF8A12); }
+  .nivelc { position:absolute; inset:0; opacity:0; transition:opacity .5s; background:linear-gradient(90deg,var(--l2),var(--l1) 72%,var(--m1)); }
+  .app.lit .nivelc { opacity:1; }
+  .app.hecho .lleno { background:#7cc480; } .app.hecho .color { background:linear-gradient(90deg,#7cc480,var(--verde-ok)); }
+  /* El pulso: una ola suave recorre lo lleno hacia la derecha y, al llegar, la chispa o la llama la recibe y da un latido. Depende de ellas:
+     sin chispa apenas se nota; con chispa toma su color; con llama, el color de la llama, y gana ritmo y fuerza en cada nivel. Lo lleno marca siempre el porcentaje exacto: lo que asoma por delante es solo luz. */
+  .app[data-nivel="1"] { --ritmo:2.7s; --fz:.45; --ola:.4; --bul:.25; --golpe:1.12; --luz:#FFE7AE; }
+  .app[data-nivel="2"] { --ritmo:2.5s; --ola:.5; --bul:.25; --golpe:1.05; --luz:var(--n2); }
+  .app[data-nivel="3"] { --ritmo:2.3s; --ola:.44; --bul:.3; --golpe:1.06; --luz:var(--m1); }
+  .app[data-nivel="4"] { --ritmo:2.1s; --ola:.48; --bul:.34; --golpe:1.07; --luz:var(--m1); }
+  .app[data-nivel="5"] { --ritmo:1.95s; --ola:.52; --bul:.38; --golpe:1.08; --luz:var(--m1); }
+  .app[data-nivel="6"] { --ritmo:1.8s; --ola:.56; --bul:.42; --golpe:1.09; --luz:var(--m1); }
+  .app[data-nivel="1"] .chispa,.app.lit .barra > .llama { animation:recibe var(--ritmo) ease-out infinite; } .barra > .llama { transform-origin:50% 97%; }
+  @keyframes recibe { 0%{scale:var(--golpe)} 34%,88%{scale:1} 100%{scale:var(--golpe)} }
+  .flujo { position:absolute; right:0; top:0; bottom:0; width:calc(var(--p) * 1% / 1.12); border-radius:8px; overflow:hidden; }
+  .rizo { position:absolute; inset:0 -12px 0 -52px; opacity:.2; background:repeating-linear-gradient(90deg,rgba(255,255,255,0) 0 8px,rgba(255,255,255,.5) 24px,rgba(255,255,255,0) 32px 40px); animation:rizo calc(var(--ritmo) * .5) linear infinite; }
+  .ola { position:absolute; inset:0; opacity:0; background:linear-gradient(90deg,transparent 66%,var(--luz) 91%,var(--luz) 94%,transparent); animation:ola var(--ritmo) cubic-bezier(.45,.08,.85,.7) infinite; }
+  .brillo { position:absolute; top:0; bottom:0; left:0; width:35%; opacity:0; background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent); }
+  @keyframes rizo { from{transform:skewX(-24deg) translateX(0)} to{transform:skewX(-24deg) translateX(40px)} }
+  @keyframes ola { 0%{transform:translateX(-96%);opacity:0} 14%{opacity:var(--ola)} 92%{opacity:var(--ola)} 100%{transform:translateX(3%);opacity:0} }
+  .viaja { position:absolute; inset:0; transform:translateX(calc(var(--p) * 1%)); transition:transform var(--dur) var(--ease); pointer-events:none; }
+  .cabeza { position:absolute; left:-26px; width:26px; top:0; bottom:0; border-radius:8px; background:linear-gradient(90deg,rgba(255,255,255,0),#fff); transform-origin:100% 50%; opacity:.5; animation:cabeza var(--ritmo) ease-out infinite; }
+  .anhelo { position:absolute; left:-2px; width:34px; top:0; bottom:0; background:linear-gradient(90deg,#fff,var(--tip) 22%,transparent); transform-origin:0 50%; opacity:0; animation:anhelo var(--ritmo) ease-out infinite; }
+  @keyframes cabeza { 0%,100%{transform:scaleX(1);opacity:var(--fz)} 40%,88%{transform:scaleX(.6);opacity:calc(.4 * var(--fz))} }
+  @keyframes anhelo { 0%{transform:translateX(0) scaleX(.2);opacity:var(--fz)} 16%{transform:translateX(0) scaleX(1);opacity:calc(.9 * var(--fz))} 42%{transform:translateX(12px) scaleX(.9);opacity:0} 97%{transform:translateX(0) scaleX(.1);opacity:0} 100%{transform:translateX(0) scaleX(.2);opacity:var(--fz)} }
+  .riel { position:absolute; inset:0 -26px; overflow-x:clip; pointer-events:none; } .riel > .viaja { left:26px; right:26px; }
+  .latido { position:absolute; left:-28px; top:50%; width:56px; height:56px; margin-top:-28px; border-radius:50%; background:radial-gradient(closest-side,var(--tip),transparent); opacity:.3; animation:latido var(--ritmo) ease-out infinite; }
+  @keyframes latido { 0%{transform:translateX(3px) scale(1.15);opacity:var(--fz)} 38%{transform:scale(.8);opacity:calc(.35 * var(--fz))} 88%{transform:translateX(-2px) scale(.66);opacity:calc(.25 * var(--fz))} 100%{transform:translateX(3px) scale(1.15);opacity:var(--fz)} }
+  /* el mismo pulso visto por fuera: un bulto de luz detrás de la barra, que acompaña a la ola */
+  .bulto { position:absolute; left:0; top:-12px; bottom:-12px; width:calc(var(--p) * 1%); opacity:0; pointer-events:none; animation:bulto var(--ritmo) cubic-bezier(.45,.08,.85,.7) infinite; }
+  @keyframes bulto { 0%,14%{opacity:0} 0%{transform:translateX(-96%)} 30%{opacity:var(--bul)} 94%{opacity:var(--bul)} 100%{transform:translateX(3%);opacity:0} }
+  .bulto::after { content:""; position:absolute; top:0; bottom:0; left:93%; width:104px; margin-left:-56px; background:radial-gradient(closest-side,var(--tip) 20%,transparent); }
+  .app.lit .bulto::after { background:radial-gradient(closest-side,var(--l1) 20%,transparent); }
+  .fogonazo { position:absolute; left:-32px; top:50%; width:64px; height:64px; margin-top:-32px; border-radius:50%; opacity:0; background:radial-gradient(closest-side,#fff 12%,var(--m1) 38%,transparent); }
+  .app.lit .latido,.app.lit .cabeza,.app.lit .anhelo { visibility:hidden; animation:none; }
+  .app.hecho .viaja,.app.hecho .bulto { --tip:#4CAF50 !important; }
+  .perdido { position:absolute; top:0; bottom:0; left:0; width:100%; opacity:0; transform:translateX(calc((var(--antes) - 100) * 1%)); border-radius:8px; background:repeating-linear-gradient(135deg,#b4bccb 0 4px,#d5dae4 4px 8px); }
+  .app.tarde .perdido { opacity:1; }
+
+  /* chispa (90-99 %) */
+  .chispa { position:absolute; width:46px; height:46px; left:-23px; top:50%; margin-top:-23px; opacity:0; transform:scale(.3); transition:opacity .25s,transform .35s; overflow:visible; }
+  .app[data-nivel="1"] .chispa { opacity:1; transform:none; }
+  .chispa { background:radial-gradient(closest-side,rgba(255,190,70,.8),rgba(255,154,31,.3) 50%,transparent); } .chispa .estrella { position:absolute; inset:17%; width:66%; height:66%; }
+  .app[data-nivel="1"] .chispa .estrella { animation:titila .9s ease-in-out infinite; }
+  .chispa .brizna { position:absolute; left:50%; top:50%; width:4px; height:4px; margin:-2px; border-radius:50%; background:#F07A0A; opacity:0; }
+  .app[data-nivel="1"] .chispa .brizna { animation:salta .95s ease-out infinite; animation-delay:var(--d); }
+  @keyframes titila { 0%,100%{transform:scale(1) rotate(0)} 30%{transform:scale(.72) rotate(12deg)} 55%{transform:scale(1.15) rotate(-6deg)} 75%{transform:scale(.85) rotate(4deg)} }
+  @keyframes salta { 0%{opacity:0;transform:translate(0,0) scale(1)} 15%{opacity:1} 100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.3)} }
+
+  /* ═════════ El fuego ═════════
+     Cada pieza es su propia capa: unas lenguas fijas que se cimbrean y otras que nacen en la base, suben, se afilan y se deshacen.
+     El vaivén y el estirón de cada una llevan duraciones distintas, así que el conjunto no se repite a la vista. */
+  .llama { position:absolute; pointer-events:none; width:var(--w,68px); height:calc(var(--w,66px) * 1.3); }
+  .llama .crece { position:absolute; inset:0; transform-origin:50% 97%; transform:scale(0); opacity:0; transition:transform .55s cubic-bezier(.3,1.7,.5,1),opacity .2s; }
+  .app.lit .llama .crece { transform:scale(var(--esc),calc(var(--esc) * var(--alto))); opacity:1; }
+  .llama .pz { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  .s-l1{stop-color:var(--l1)}.s-l2{stop-color:var(--l2)}.s-m1{stop-color:var(--m1)}.s-m2{stop-color:var(--m2)}.s-n1{stop-color:var(--n1)}.s-n2{stop-color:var(--n2)}
+  .llama .aura { position:absolute; left:-60%; right:-60%; top:-22%; bottom:-24%; background:radial-gradient(closest-side,rgba(var(--halo),.5),rgba(var(--halo),.17) 55%,rgba(var(--halo),0)); }
+  .fija,.mece { transform-origin:var(--o,50% 95%); } .sube { transform-origin:50% 88%; opacity:0; }
+  .brasa { position:absolute; left:var(--bx); bottom:34%; width:var(--t,4px); height:var(--t,4px); border-radius:50%; background:var(--m2); opacity:0; }
+  .corona,.destello { opacity:0; }
+  :is(.app.lit .llama,.llamita) .aura { animation:respira calc(2.7s * var(--vel)) ease-in-out infinite; }
+  :is(.app.lit .llama,.llamita) .mece { animation:vaiven calc(var(--a) * var(--vel)) ease-in-out var(--d,0s) infinite; }
+  :is(.app.lit .llama,.llamita) .fija { animation:estira calc(var(--b) * var(--vel)) ease-in-out var(--d,0s) infinite; }
+  :is(.app.lit .llama,.llamita) .sube { animation:sube calc(var(--a) * var(--vel)) cubic-bezier(.35,.1,.6,.9) var(--d,0s) infinite; }
+  :is(.app.lit .llama,.llamita) .brasa { animation:brasa calc(var(--a) * var(--vel)) ease-out var(--d,0s) infinite; }
+  .app[data-nivel="2"] .llama :is(.n3,.n4,.n5,.n6),.app[data-nivel="3"] .llama :is(.n4,.n5,.n6),.app[data-nivel="4"] .llama :is(.n5,.n6),.app[data-nivel="5"] .llama .n6 { display:none; }
+  .app:not([data-nivel="6"]) .llama :is(.corona,.destello) { display:none; }
+  .app[data-nivel="6"] .llama .corona { opacity:.36; } .app[data-nivel="6"] .llama .destello { animation:destella calc(var(--a)) ease-in-out var(--d) infinite; }
+  @keyframes vaiven { 0%,100%{transform:skewX(0) translateX(0)} 17%{transform:skewX(calc(var(--k) * -1deg)) translateX(2%)} 33%{transform:skewX(calc(var(--k) * -.25deg))} 49%{transform:skewX(calc(var(--k) * .85deg)) translateX(-2%)} 64%{transform:skewX(calc(var(--k) * .1deg))} 81%{transform:skewX(calc(var(--k) * 1.15deg)) translateX(-3%)} }
+  @keyframes estira { 0%,100%{transform:scale(1,1)} 19%{transform:scale(.94,calc(1 + var(--e)))} 37%{transform:scale(1.05,calc(1 - var(--e) * .75))} 58%{transform:scale(.9,calc(1 + var(--e) * 1.35))} 77%{transform:scale(1.04,calc(1 - var(--e) * .5))} }
+  @keyframes sube { 0%{opacity:0;transform:translate(var(--x),3%) scale(.7,.5)} 18%{opacity:1} 45%{transform:translate(calc(var(--x) * .6),-12%) skewX(var(--g)) scale(.62,1.02)} 70%{opacity:.95} 100%{opacity:0;transform:translate(calc(var(--x) * -.25),-66%) skewX(calc(var(--g) * -1)) scale(.12,.62)} }
+  @keyframes brasa { 0%{opacity:0;transform:translate(0,0)} 10%{opacity:1} 45%{transform:translate(calc(var(--x) * -.5),-30px)} 75%{opacity:.9} 100%{opacity:0;transform:translate(var(--x),-74px) scale(.35)} }
+  @keyframes respira { 0%,100%{transform:scale(.92);opacity:.72} 38%{transform:scale(1.1);opacity:1} 62%{transform:scale(1);opacity:.82} 80%{transform:scale(1.06);opacity:.95} }
+  @keyframes destella { 0%,100%{opacity:0;transform:scale(.4)} 50%{opacity:1;transform:scale(1)} }
+  .destello { transform-origin:var(--o); }
+  /* con el detalle abierto arden dos llamas grandes: la de la franja se queda en lo principal */
+  .conDetalle .franja :is(.brasa,.destello,.corona,.n3,.n4,.n5,.n6),.conDetalle .detalle .brasa:is(.n4,.n5,.n6) { display:none !important; }
+  /* el fueguito de la racha: el mismo fuego en pequeño y siempre naranja */
+  .llamita { position:relative; display:inline-block; flex:none; width:26px; height:34px; --vel:1.05; --l1:#FF9A1C; --l2:#EE5A08; --m1:#FFD24A; --m2:#FFB020; --n1:#FFFBE6; --n2:#FFE98F; }
+  .llamita .pz { position:absolute; inset:0; width:100%; height:100%; overflow:visible; } .llamita .brasa { --t:2px; }
+  .apag .llamita,.llamita.apag { --l1:#C6CCD6; --l2:#B7BFCB; --m1:#E4E8EE; --m2:#DCE1E8; --n1:#F1F3F6; --n2:#EDF0F4; } .apag .llamita *,.llamita.apag * { animation:none !important; }
+
+  .oculta *,.oculta *::before,.oculta *::after { animation-play-state:paused !important; }
+
+  /* ═════════ A · franja ═════════ */
+  .franja { grid-area:franja; position:relative; z-index:7; background:#fff; border:1px solid var(--fila-sep); border-radius:10px; display:grid; grid-template-columns:auto minmax(0,1fr) auto; column-gap:18px; align-items:center; min-height:80px; margin-top:-10px; padding:7px 8px 7px 18px; }
+  .pct { font-size:32px; line-height:1; font-weight:800; color:var(--azul-noche); font-variant-numeric:tabular-nums; letter-spacing:-.02em; white-space:nowrap; min-width:94px; }
+  .pct small { font-size:.58em; font-weight:700; letter-spacing:0; margin-left:2px; }
+  .medio { min-width:0; padding-right:42px; }
+  .linea { position:relative; }
+  .msg { font-size:12.5px; line-height:1.35; font-weight:700; color:var(--azul-medio); }
+  .franja .msg { margin-bottom:7px; }
+  .msg .fino { font-weight:400; color:var(--azul-gris); }
+  .msg .ok { display:inline-flex; width:16px; height:16px; border-radius:50%; background:var(--verde-txt); color:#fff; align-items:center; justify-content:center; font-size:10px; margin-right:5px; vertical-align:1px; }
+  .enlace { border:0; background:none; padding:0 4px; color:#2f5a96; font-weight:700; text-decoration:underline; position:relative; }
+  .app.explica .franja .medio { padding-right:4px; }
+  .franja .linea .llama { --w:72px; right:-36px; bottom:-13px; }
+  .racha { display:flex; align-items:center; gap:10px; border:0; border-left:1px solid var(--pista); background:none; padding:6px 10px 6px 16px; border-radius:0 8px 8px 0; text-align:left; min-width:186px; align-self:stretch; }
+  .racha:hover { background:var(--pill-bg); }
+  .racha b { display:block; font-size:16px; line-height:1.15; color:var(--azul-noche); white-space:nowrap; }
+  .racha i { display:block; font-style:normal; font-size:11px; color:var(--azul-gris); white-space:nowrap; }
+  .racha .corto { display:none; }
+  .racha .fl { margin-left:auto; width:16px; height:16px; color:var(--azul-gris); }
+  .mini .a{fill:#F26A0C}.mini .b{fill:#FFD24A} .mini.apag .a{fill:#BFC6D1}.mini.apag .b{fill:#E4E8EE}
+  /* explicación aparte, para las franjas de una línea: va con el contenido y no engorda la franja */
+  .explica-c { display:none; background:#fff; border:1px solid var(--fila-sep); border-left:4px solid var(--texto-accion); border-radius:8px; padding:7px 12px; margin-bottom:12px; font-size:12.5px; }
+
+  /* ═════════ B · indicador en la cabecera ═════════ */
+  .indic { display:flex; align-items:center; gap:10px; height:44px; padding:0 14px; border-radius:24px; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.07); color:var(--crema); position:relative; }
+  .indic:hover,.indic[aria-expanded="true"] { background:rgba(255,255,255,.15); }
+  .indic .num { font-size:15px; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .indic .barra { width:96px; height:9px; }
+  .indic .pista { background:rgba(255,255,255,.22); box-shadow:none; }
+  .indic .latido { width:28px; height:28px; left:-14px; margin-top:-14px; } .indic .anhelo { width:18px; } .indic .bulto { top:-6px; bottom:-6px; }
+  .indic .chispa { width:32px; height:32px; left:-16px; margin-top:-16px; }
+  .indic .hl { position:relative; width:0; height:44px; transition:width .3s; margin-left:-10px; }
+  .app.lit .indic .hl { width:36px; margin-left:-6px; }
+  .indic .hl .llama { --w:36px; left:0; bottom:3px; }
+  .indic .rr { display:flex; align-items:center; gap:5px; border-left:1px solid rgba(255,255,255,.22); padding-left:10px; font-size:13px; font-weight:800; }
+  .indic .rr .llamita { width:16px; height:21px; }
+  .indic .ok { width:18px; height:18px; border-radius:50%; background:#2E7D32; font-size:11px; display:inline-flex; align-items:center; justify-content:center; }
+  .indic .punto { position:absolute; top:-2px; right:4px; width:10px; height:10px; border-radius:50%; background:var(--amarillo); }
+
+  /* ═════════ Detalle (los dos: en B al pulsar el indicador; en A al pulsar la racha) ═════════ */
+  .velo { position:absolute; inset:0; background:rgba(0,0,0,.45); z-index:20; display:none; }
+  .detalle { position:absolute; z-index:21; width:368px; background:#fff; border:1px solid var(--fila-sep); border-radius:12px; box-shadow:0 14px 34px rgba(0,18,50,.24); padding:16px 18px 14px; }
+  .detalle .asa { display:none; }
+  .d-cab { display:flex; align-items:center; justify-content:space-between; margin:-4px -8px 0 0; }
+  .d-cab h2 { font-size:14px; color:var(--azul-noche); }
+  .cerrar { width:32px; height:32px; border:0; background:none; border-radius:8px; font-size:20px; line-height:1; color:var(--azul-gris); } .cerrar:hover { background:var(--pill-bg); }
+  .d-hoy { display:flex; align-items:flex-end; margin:4px 0 10px; position:relative; }
+  .d-hoy .pct { font-size:44px; min-width:0; }
+  .d-ll { position:absolute; right:34px; bottom:-14px; width:84px; height:0; }
+  .d-ll .llama { --w:84px; left:0; bottom:0; }
+  .detalle .barra { height:18px; } .detalle .pista,.detalle .lleno { border-radius:9px; }
+  .detalle > [hidden] + .barra { margin-top:10px; }
+  .detalle .msg { margin-top:10px; font-size:13.5px; }
+  .d-sec { border-top:1px solid var(--pista); margin-top:14px; padding-top:12px; }
+  .d-ra { display:flex; justify-content:space-between; align-items:center; }
+  .d-ra > div { display:flex; align-items:center; gap:9px; } .d-ra .llamita { width:28px; height:36px; }
+  .d-ra b { font-size:17px; color:var(--azul-noche); } .d-ra .mejor { text-align:right; font-size:12px; color:var(--azul-gris); display:block; } .d-ra .mejor b { font-size:14px; }
+  .dias { display:grid; grid-template-columns:repeat(10,1fr); margin:12px 0 0; padding:0; list-style:none; text-align:center; font-size:10.5px; color:var(--azul-gris); }
+  .dias .m { height:26px; display:flex; align-items:center; justify-content:center; } .dias .mini { width:17px; height:22px; } .dias .llamita { width:20px; height:26px; }
+  .dias .no { width:13px; height:13px; border-radius:50%; border:2px solid #aeb6c3; } .dias .libre { width:10px; height:2px; background:#c5cbd5; }
+  .dias .hoy { font-weight:800; color:var(--azul-noche); } .dias .hoy .no { border-style:dashed; border-color:var(--texto-accion); }
+  .fina { font-size:11.5px; color:var(--azul-gris); line-height:1.4; }
+  .niveles { display:grid; grid-template-columns:repeat(5,1fr); align-items:end; text-align:center; font-size:11px; font-weight:700; color:var(--azul-gris); margin-top:4px; }
+  .niveles svg { display:block; margin:0 auto 3px; } .niveles .ya { color:var(--azul-noche); }
+
+  /* ═════════ Formulario de reparación (calco de src/modules/taller/formulario): la ventana que tapa la cabecera ═════════ */
+  .capaF { position:absolute; inset:0; z-index:15; background:rgba(0,0,0,.5); }
+  .form { position:absolute; inset:24px; z-index:16; background:var(--fondo-vista); overflow:auto hidden; display:flex; flex-direction:column; outline:none; box-shadow:0 10px 15px -3px rgba(0,0,0,.2); animation:abreF .2s ease-out; }
+  @keyframes abreF { from { opacity:0; transform:scale(.97); } }
+  .f-marco { flex:1; min-height:0; min-width:1030px; display:flex; flex-direction:column; }
+  .f-cab { flex:none; display:flex; align-items:center; gap:16px; background:#C8CDD6; padding:10px 16px; }
+  .f-imei { font-size:13px; font-weight:700; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .f-fil { font-size:12px; color:var(--azul-gris); }
+  .f-x { border:0; background:none; padding:0 4px; font-size:16px; line-height:1; font-weight:700; color:var(--azul-gris); }
+  .navy { display:flex; align-items:center; justify-content:space-between; gap:4px; height:27px; border:0; border-radius:24px; background:var(--azul-noche); color:#FAFAFA; padding:0 12px; font-size:12px; font-weight:700; } .navy:hover { background:var(--azul-noche-hover); }
+  .navy span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .navy svg { width:14px; height:14px; flex:none; } .navy:disabled { opacity:.6; cursor:default; background:var(--azul-noche); }
+  .f-cab .navy { width:180px; }
+  /* la misma pieza que en la cabecera, sobre azul noche porque esta barra es clara. Va en el hueco libre: al crecer (llama, tres cifras) no mueve nada. */
+  .f-cab .indic { flex:none; height:36px; margin:-5px 0; background:var(--azul-noche); border-color:transparent; } .f-cab .indic:hover,.f-cab .indic[aria-expanded="true"] { background:var(--azul-noche-hover); }
+  .f-cab .indic .hl { height:36px; } .f-cab .indic .hl .llama { --w:28px; bottom:3px; } .app.lit .f-cab .indic .hl { width:29px; }
+  .f-cols { flex:none; display:flex; background:#BCC2CB; border-bottom:1px solid #A8AEB7; font-size:12px; color:var(--azul-gris); } .f-cols span { padding:6px 10px; flex:none; white-space:nowrap; }
+  /* con la barra en el formulario, la de la cabecera (que asoma 14 px por encima de la ventana) se apaga: una sola a la vez */
+  .app.conForm:not(.sinBF) .topbar .indic { visibility:hidden; }
+  .w1{width:70px}.w2{width:100px}.w3{width:240px}.w4{width:70px;text-align:center}.w5{width:140px}.w6{width:250px}
+  .f-cuerpo { flex:1; min-height:0; overflow:hidden auto; }
+  .fila { display:flex; align-items:center; min-height:38px; background:#F3F3F3; border-bottom:1px solid #E0E0E0; font-size:12px; } .fila > * { flex:none; }
+  .fila.ya,.lin.ya { background:#F1F8F1; border-color:#C5E1C5; }
+  .fila .w1 { display:flex; align-items:center; } .fila .w2,.fila .w4,.fila .w5,.fila .w6 { padding:0 10px; } .fila .w3 { display:flex; gap:6px; } .fila .w3 .navy { width:240px; font-size:11px; }
+  .cnt { width:34px; text-align:center; font-size:20px; color:#A9A9A9; } .cnt.si { color:#000; }
+  .mm { display:flex; flex-direction:column; } .mm button { width:35px; height:18px; border:0; background:#A9A9A9; color:#E7E7E7; font-size:14px; line-height:1; font-weight:700; padding:0; } .mm button:disabled { opacity:.4; cursor:default; }
+  .eleg { flex:1; height:27px; border:1px solid var(--azul-noche); border-radius:3px; background:#fff; color:var(--azul-noche); font-size:11.5px; font-weight:600; padding:0; white-space:nowrap; } .eleg.re { border-color:var(--verde-txt); color:var(--verde-txt); }
+  .baja { font-weight:700; color:#C94040; }
+  .marca { display:inline-flex; align-items:center; gap:2px; height:24px; border-radius:12px; padding:0 10px; font-size:11px; font-weight:700; white-space:nowrap; background:#E3F2FD; color:#1565C0; } .marca.re { background:var(--verde-bg); color:var(--verde-txt); } .marca.q { padding-right:4px; }
+  .marca button { width:18px; height:18px; border:0; border-radius:50%; background:none; padding:0; font-size:13px; line-height:1; } .marca button:hover { background:rgba(0,0,0,.1); }
+  .obs { display:flex; align-items:center; gap:6px; height:27px; border:0; background:#888; color:#E7E7E7; padding:4px 10px; font-size:11px; } .obs:disabled { opacity:.4; cursor:default; } .obs svg { width:14px; height:14px; color:var(--azul-noche); }
+  .fila .fin { margin-left:auto; padding-right:10px; }
+  .gf { height:27px; border:0; border-radius:4px; background:var(--azul-noche); color:#fff; padding:4px 10px; font-size:11px; font-weight:700; white-space:nowrap; } .gf:disabled { opacity:.5; cursor:default; }
+  .hecha { display:inline-block; height:27px; line-height:19px; padding:4px 10px; background:var(--verde-bg); color:var(--verde-txt); font-size:11px; white-space:nowrap; }
+  .lin { display:none; border-bottom:1px solid #E0E0E0; background:#F3F3F3; }
+  .otras { border-left:4px solid var(--azul-medio); background:#F6F7F9; padding:8px 14px 12px; }
+  .o-tit { display:flex; align-items:center; gap:8px; font-size:11.5px; font-weight:700; margin-bottom:4px; } .o-tit span { border-radius:10px; background:var(--azul-medio); color:#fff; padding:1px 8px; font-size:10px; }
+  .o-caja { min-height:36px; border:1px solid var(--fila-sep); border-radius:6px; background:#fff; padding:5px; display:flex; flex-direction:column; gap:5px; margin-bottom:8px; } .o-lin { display:flex; align-items:center; gap:5px; }
+  .o-lin input { flex:1; min-width:0; border:1px solid var(--fila-sep); border-radius:4px; background:#fff; padding:4px 8px; font-size:12px; } .o-lin input:disabled { opacity:.6; } .o-ok { color:var(--verde-txt); font-size:11px; font-weight:700; padding:0 4px; white-space:nowrap; }
+  .pape { border:0; background:none; padding:2px 4px; color:#A3262E; display:flex; align-items:center; justify-content:center; } .pape svg { width:18px; height:18px; }
+  .o-mas { border:0; border-radius:6px; background:var(--azul-medio); color:#fff; padding:6px 12px; font-size:11.5px; font-weight:700; } .o-mas:disabled { opacity:.5; cursor:default; }
+  .f-zona { flex:none; display:flex; justify-content:flex-end; border-top:1px solid #CFD3DA; background:#ECEEF1; padding:12px 16px; } .f-zona .prim { padding:8px 16px; }
+
+  /* ═════════ Aviso breve (calco de AvisoBreve.tsx) ═════════ */
+  .aviso { position:absolute; left:50%; bottom:26px; transform:translateX(-50%); z-index:30; min-width:320px; max-width:min(560px,92%); background:var(--azul-noche); color:var(--crema); border-radius:10px; padding:12px 18px 15px 14px; display:flex; align-items:center; gap:10px; font-size:13px; font-weight:600; overflow:hidden; box-shadow:0 10px 15px -3px rgba(0,0,0,.2); }
+  .aviso .ic { width:22px; height:22px; border-radius:50%; background:var(--verde-ok); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; flex:none; } .aviso .ic.info { background:#8FA3C2; color:var(--azul-noche); }
+  .aviso small { display:block; font-size:12px; font-weight:400; opacity:.85; }
+  .aviso .cx { margin-left:auto; border:0; background:none; color:rgba(246,246,246,.7); font-size:16px; width:24px; height:24px; position:relative; } .aviso .cx::after { content:""; position:absolute; inset:-10px; }
+  .aviso .ti { position:absolute; left:0; right:0; bottom:0; height:4px; background:rgba(255,255,255,.1); } .aviso .ti i { display:block; height:100%; background:var(--amarillo); transform-origin:left; animation:encoge 4s linear forwards; }
+  @keyframes encoge { to { transform:scaleX(0); } }
+
+  .cajon { position:absolute; inset:0 auto 0 0; width:280px; background:#fff; z-index:23; box-shadow:6px 0 24px rgba(0,18,50,.25); } .cajon .cc { height:64px; background:var(--azul-noche); color:var(--crema); display:flex; align-items:center; justify-content:space-between; padding:0 8px 0 16px; font-weight:700; } .cajon .cc button { width:44px; height:44px; border:0; background:none; color:inherit; font-size:22px; } .cajon nav { padding:8px 18px 8px 8px; } .cajon .nav { min-height:44px; }
+
+  .pct { transform-origin:0 60%; }
+  .pop { animation:pop .45s cubic-bezier(.3,1.6,.5,1); } @keyframes pop { 0%{transform:scale(1)} 40%{transform:scale(1.14)} 100%{transform:scale(1)} }
+
+  /* escritorio de menos de 1500 px: franja de 48 px junto a los botones, con el mensaje en el hueco que deja el título */
+  @container app (min-width:768px) and (max-width:1499px) {
+    .cabecera { grid-template-areas:"tog franja" "tit tit"; column-gap:24px; }
+    .franja { min-height:0; height:48px; margin:-9px 0 -1px; padding:0 0 0 14px; column-gap:12px; align-self:start; }
+    .franja .pct { font-size:22px; min-width:64px; }
+    .franja .medio { padding-right:28px; } .app.explica .franja .medio { padding-right:8px; }
+    .franja .barra { height:14px; }
+    .franja .linea .llama { --w:60px; right:-30px; bottom:-16px; }
+    .franja .msg { position:absolute; right:6px; top:calc(100% + 11px); margin:0; white-space:nowrap; } .franja .msg .fino,.app.explica .franja .msg { display:none; }
+    .franja .racha { min-width:0; padding:0 8px 0 12px; gap:8px; } .racha .largo { display:none; } .racha .corto { display:inline; } .racha b { font-size:14px; } .racha i { font-size:10.5px; } .franja .llamita { width:22px; height:29px; }
+    .app.explica .explica-c { display:block; }
+  }
+  /* con sitio a la derecha del título, la explicación va ahí en dos líneas y la tabla tampoco baja */
+  @container app (min-width:1240px) and (max-width:1499px) {
+    .app.explica .explica-c { display:none; }
+    .app.explica .franja .msg { display:block; width:max-content; max-width:510px; white-space:normal; line-height:1.3; top:calc(100% + 4px); } .app.explica .franja .msg .fino { display:inline; }
+  }
+  @container app (min-width:768px) and (max-width:1000px) {
+    .cabecera { grid-template-columns:minmax(0,1fr); grid-template-areas:"franja" "tog" "tit"; } .franja { margin:0 0 12px; } .franja .msg { display:none; }
+  }
+  @container app (max-width:767px) {
+    .topbar { padding:0 12px; gap:6px; } .logo { width:30px; height:30px; } .topbar .nom,.usuario span,.lateral { display:none; }
+    .hamb { display:flex; margin-left:-6px; } .usuario { width:44px; height:44px; justify-content:center; padding:0; }
+    .rueda { overflow:hidden; } .cuerpo { flex:1; min-height:0; }
+    main { padding:12px; overflow:hidden auto; scrollbar-width:none; }
+    .cabecera { grid-template-columns:minmax(0,1fr); grid-template-areas:"tog" "tit"; }
+    .toggles { display:flex; width:100%; } .toggles button { flex:1; padding:8px; } .toggles button::after { content:""; position:absolute; inset:-6px 0; }
+    .titulo h1 { font-size:17px; line-height:1.5; }
+    .filtros { gap:8px; } .filtros input { width:100%; height:44px; font-size:16px; } .multi { flex:1; height:44px; } .sec { height:44px; }
+    table { display:none; } .tarjetas { display:flex; }
+
+    /* franja fija bajo la barra superior: 44 px, fuera de lo que se desplaza */
+    .franja { flex:none; z-index:7; height:44px; min-height:0; margin:0; padding:0 0 0 12px; column-gap:10px; border-width:0 0 1px; border-radius:0; }
+    .franja .pct { font-size:20px; min-width:58px; }
+    .franja .medio { padding-right:22px; } .app.explica .franja .medio { padding-right:6px; }
+    .franja .barra { height:14px; } .franja .msg { display:none; }
+    .franja .linea .llama { --w:46px; right:-23px; bottom:-13px; }
+    .franja .racha { min-width:66px; height:44px; padding:0 10px 0 10px; gap:6px; border-radius:0; justify-content:center; }
+    .franja .llamita { width:19px; height:25px; } .racha b { font-size:16px; } .racha i,.racha .largo,.racha .nomov { display:none; }
+    .app.explica .explica-c { display:block; } .indicB .explica-c { display:none !important; }
+    .enlace { min-height:44px; padding:0 8px; margin:-12px 0; }
+
+    .indic { padding:0 11px; gap:8px; } .indic .barra { width:54px; } .indic .rr { padding-left:8px; }
+    .velo.on { display:block; }
+    .detalle { left:0 !important; right:0; bottom:0; top:auto !important; width:auto; border-radius:16px 16px 0 0; border:0; padding:8px 18px 18px; max-height:86%; overflow-y:auto; overflow-x:hidden; }
+    .detalle .asa { display:block; width:40px; height:6px; border-radius:3px; background:var(--pill-borde); margin:0 auto 6px; }
+    .cerrar { width:44px; height:44px; }
+    .aviso { min-width:0; width:calc(100% - 16px); max-width:none; bottom:12px; }
+
+    /* formulario: a toda la pantalla, cabecera en dos líneas y una línea por componente que se abre al tocarla */
+    .form { inset:0; box-shadow:none; overflow:hidden; } .f-marco { min-width:0; }
+    .f-cab { display:grid; grid-template-columns:auto minmax(0,1fr) 44px; gap:6px 8px; padding:8px 12px 10px; } .f-cab .hueco,.f-fil,.f-cols,.fila { display:none; }
+    .f-imei { font-size:14px; } .f-x { grid-area:1/3; width:44px; height:44px; font-size:20px; padding:0; } .f-cab .navy { grid-area:2/1/3/4; width:100%; height:44px; font-size:14px; }
+    /* sin la racha: con el IMEI entero no queda sitio. La barra cede lo que haga falta. */
+    .f-cab .indic { grid-area:1/2; justify-self:end; max-width:100%; min-width:0; margin:0; padding:0 9px; gap:7px; } .f-cab .indic::after { content:""; position:absolute; inset:-4px 0; }
+    .f-cab .indic .rr { display:none; } .f-cab .indic .num { font-size:14px; } .f-cab .indic .barra { flex:0 1 46px; width:46px; min-width:0; } .f-cab .indic .hl { flex:none; margin-left:-7px; } .app.lit .f-cab .indic .hl { width:24px; margin-left:-5px; } .f-cab .indic .hl .llama { --w:26px; }
+    .lin { display:block; } .lin.ab { background:#fff; box-shadow:inset 4px 0 0 var(--azul-medio); }
+    .l-cab { display:flex; align-items:center; gap:8px; width:100%; min-height:52px; border:0; background:none; padding:0 12px; text-align:left; font-size:14.5px; font-weight:600; color:#000; } .l-cab > span:first-child { flex:1; min-width:0; }
+    .l-cab .cnt { width:28px; font-weight:400; } .l-cab .marca { height:auto; padding:2px 10px; } .l-cab .o-ok { font-size:11.5px; padding:0; } .l-cab .fle { width:14px; text-align:center; font-size:18px; font-weight:400; color:#A9A9A9; } .lin.ab .fle { transform:rotate(90deg); }
+    .l-det { display:flex; flex-direction:column; gap:10px; padding:4px 12px 14px; } .l-eleg { display:flex; gap:8px; } .l-det .eleg { height:44px; border-width:1.5px; border-radius:6px; font-size:14px; font-weight:700; } .l-det .navy { height:44px; font-size:14px; }
+    .l-st { display:flex; align-items:center; gap:10px; font-size:13px; color:var(--azul-gris); } .l-st > span:first-child { flex:1; } .l-st b { min-width:28px; text-align:center; font-size:22px; font-weight:400; color:#000; } .l-st button { width:44px; height:44px; border:0; border-radius:6px; background:#E7E7E7; font-size:20px; font-weight:700; }
+    .l-vol { align-self:flex-start; min-height:44px; border:0; background:none; padding:0; font-size:13px; color:var(--azul-gris); text-decoration:underline; } .l-det .obs { align-self:flex-start; height:44px; border-radius:6px; padding:0 12px; font-size:13px; } .l-det .gf { width:100%; height:44px; border-radius:6px; font-size:14px; }
+    .o-lin { flex-wrap:wrap; } .o-lin input { flex-basis:100%; height:44px; font-size:16px; } .o-lin .gf { flex:1; height:44px; font-size:13.5px; } .pape { width:44px; height:44px; } .o-mas { height:44px; font-size:13.5px; }
+    .f-zona { padding:12px 12px 16px; } .f-zona .prim { width:100%; height:48px; font-size:15px; } .conForm .aviso { bottom:88px; }
+  }
+  .indicB .explica-c { display:none !important; }
+
+  /* pantalla de verdad estrecha: «Probar» se pliega en una tira */
+  @media (max-width:767px) {
+    .probar .tapa { display:flex; width:100%; min-height:44px; align-items:center; justify-content:space-between; border:0; border-radius:0; font-size:13px; font-weight:700; padding:0 14px; }
+    .probar .cont { display:none; max-height:42dvh; overflow-y:auto; padding:4px 14px 12px; } .probar.abierto .cont { display:flex; }
+    .probar .cont button { min-height:44px; padding:3px 12px; } .probar .t,.gr.vista { display:none; } .gr { width:100%; } .probar input[type=range] { flex:1; height:44px; }
+  }
+
+  /* sin movimiento: todo quieto, con la llama en su postura base. Lo activa prefers-reduced-motion o el botón de «Probar». */
+  .quieto *,.quieto *::before,.quieto *::after { animation:none !important; transition:none !important; }
+  @media (prefers-reduced-motion:reduce) { .app *,.app *::before,.app *::after { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+
+<section class="probar" id="probar" aria-label="Probar (controles del prototipo)">
+  <button class="tapa" id="tapa" aria-expanded="false"><span>Probar · controles de la maqueta</span><span id="tapaTxt">Abrir</span></button>
+  <div class="cont">
+    <span class="t">Probar<small>esto no es del ERP</small></span>
+    <div class="gr"><span>Guardar reparación</span>
+      <button class="accion" data-guardar="p" title="Entre un 4 y un 7 %">Pequeña · batería</button><button class="accion" data-guardar="m" title="Entre un 8 y un 11 %">Mediana</button><button class="accion" data-guardar="g" title="Entre un 13 y un 22 %">Grande · chasis</button></div>
+    <div class="gr"><span id="lblDes">Hoy</span><input type="range" id="desl" min="0" max="170" step="0.5" aria-labelledby="lblDes"><output id="deslTxt" for="desl"></output>
+      <span class="gr" id="saltos"></span></div>
+    <div class="gr" id="gRacha"><span>Racha</span><button data-racha="0">0</button><button data-racha="3">3</button><button data-racha="12">12</button></div>
+    <div class="gr" id="gEsc"><span>Escenario</span><button data-esc="normal">Día normal</button><button data-esc="poca">Poca carga, todo terminado</button><button data-esc="rota">Se rompió ayer</button><button data-esc="sin">Sin objetivo todavía</button><button data-esc="tarde">Sale más tarde y baja</button></div>
+    <div class="gr" id="gBf"><span>Barra en el formulario</span><button data-bf="si" title="El indicador va también en la cabecera del formulario">Sí</button><button data-bf="no" title="Como hoy: el formulario tapa la barra y se ve ya subida al cerrarlo">No</button></div>
+    <div class="gr vista" id="gVis"><span>Vista</span><button data-vis="esc">Escritorio</button><button data-vis="mov">Móvil 390</button></div>
+    <div class="gr"><button id="bQuieto" aria-pressed="false">Sin movimiento</button><button id="bEntrar">Volver a entrar</button><button id="bReset">Reiniciar</button><button id="bGuia" aria-expanded="false">Qué probar</button></div>
+  </div>
+  <div class="guia" id="guia" hidden>
+    <b>Qué probar</b>
+    <ol>
+      <li>Recarga o pulsa <b>Volver a entrar</b>: la barra se llena desde cero y el número cuenta con ella. Compara cómo tira la barra al 20, al 60 y al 90 %.</li>
+      <li>Pulsa <b>Añadir reparación</b> en la lista: se abre el formulario. Elige <b>+ Nueva</b> o <b>↺ Reutilizada</b> en una fila y <b>✓ Guardar fila</b>: la barra sube en ese momento, poco con la batería, más con la pantalla y mucho con el chasis.</li>
+      <li>Marca varias filas sin guardarlas y pulsa <b>Terminar asignación</b>: suman de una vez, se cierra y la asignación sale de la lista.</li>
+      <li>Pon <b>Barra en el formulario</b> en <b>No</b> y repite: es como está hoy, la barra se ve ya subida al cerrar con la ✕.</li>
+      <li>Los botones blancos guardan una reparación sin abrir nada: la barra sube y, si toca, el fuego crece.</li>
+      <li>Ponlo en <b>92</b> y guarda una grande: la llama prende y sube varios escalones seguidos, como con un chasis.</li>
+      <li>Salta por <b>100, 105, 110, 120, 130 y 150</b>: crece cada 5 % y cambia de color en 100, 110, 120, 130 y 150. La azul es la última.</li>
+      <li><b>99,5</b> se ve 100 %, prende la llama y cuenta para la racha: manda el número redondeado, el mismo del panel de carga.</li>
+      <li>Racha <b>12</b> y 100 %: se estrena mejor racha.</li>
+      <li>Pulsa la racha: los últimos días, con el festivo y el fin de semana que ni suman ni rompen.</li>
+      <li>Los escenarios, en escritorio y en móvil.</li>
+    </ol>
+  </div>
+</section>
+
+<div class="escena" id="escena">
+<div class="app" id="app" data-nivel="0">
+  <div class="rueda">
+  <header class="topbar">
+    <button class="hamb" id="hamb" aria-label="Abrir el menú"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <svg class="logo" viewBox="0 0 38 38" aria-hidden="true"><rect x="9" y="4" width="20" height="30" rx="5" fill="none" stroke="#F6F6F6" stroke-width="2.6"/><path d="M16 29h6" stroke="#F6F6F6" stroke-width="2.4" stroke-linecap="round"/></svg>
+    <span class="nom">Gestión de Stock y Reparaciones</span>
+    <div class="hueco"></div>
+    <button class="indic" id="indic" aria-expanded="false" aria-haspopup="dialog" hidden></button>
+    <button class="usuario" data-fuera="el menú de la cuenta" aria-label="Hola, tecnico1"><svg viewBox="0 0 33 33" aria-hidden="true"><circle cx="16.5" cy="9.5" r="7" fill="#001232" stroke="#F1E356" stroke-width="1.6"/><path d="M3.5 30c0-8 5.5-12 13-12s13 4 13 12z" fill="#001232" stroke="#F1E356" stroke-width="1.6"/></svg><span>Hola, tecnico1</span></button>
+  </header>
+  <div class="cuerpo">
+    <nav class="lateral" aria-label="Sub-navegación" id="lateral"></nav>
+    <main id="main">
+      <div class="cabecera">
+        <div class="toggles" role="group" aria-label="Tipo de trabajo"><button class="on" id="tgRep"></button><button data-fuera="Glass">Glass (2)</button><button data-fuera="Pulidos">Pulidos (0)</button></div>
+        <div class="titulo"><h1>Mis asignaciones pendientes</h1><span class="contador" id="contador"></span></div>
+        <section class="franja" id="franja" aria-label="Tu progreso de hoy"></section>
+      </div>
+      <p class="msg explica-c" data-msg></p>
+      <div class="filtros"><input placeholder="Filtrar por IMEI" aria-label="Filtrar por IMEI" inputmode="numeric" id="fImei"><button class="multi" data-fuera="el filtro de tipo">Tipo <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button><button class="sec" id="limpiar">Limpiar filtros</button></div>
+      <div id="lista"></div>
+      <p class="pie">Actualizado 11:42</p>
+    </main>
+  </div>
+  </div>
+  <div class="capaF" id="capaF" hidden></div>
+  <div class="form" id="form" role="dialog" aria-modal="true" tabindex="-1" hidden><div class="f-marco">
+    <div class="f-cab"><span class="f-imei" id="fEtq"></span><div class="hueco"></div><button class="indic" id="indicF" aria-expanded="false" aria-haspopup="dialog"></button><span class="f-fil">Filtrar por modelo:</span><button class="navy" id="fModelo" aria-label="Filtrar por modelo" data-fuera="cambiar de modelo"></button><button class="f-x" id="fX" aria-label="Cerrar formulario">✕</button></div>
+    <div class="f-cols" aria-hidden="true"><span class="w1">Unit (+/-)</span><span class="w2">Componente</span><span class="w3">SKU</span><span class="w4">Stock</span><span class="w5">Pieza</span><span class="w6">Observación</span></div>
+    <div class="f-cuerpo"><div id="fFilas"></div><section class="otras" id="fOtras"></section></div>
+    <div class="f-zona" id="fZona" hidden><button class="prim" id="fTerminar">Terminar asignación</button></div>
+  </div></div>
+  <div class="velo" id="velo"></div>
+  <div class="cajon" id="cajon" role="dialog" aria-label="Menú" hidden><div class="cc">Menú<button id="cajonX" aria-label="Cerrar el menú">×</button></div><nav id="cajonNav"></nav></div>
+  <div class="detalle" id="detalle" role="dialog" aria-label="Tu progreso" hidden></div>
+  <div id="avisos"></div>
+  <span class="sr" role="status" aria-live="polite" id="vivo"></span>
+</div>
+</div>
+
+<script>
+'use strict'
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
+const app = $('#app'), NB = '\u00a0'
+const pc = (n) => `${Math.round(n)}${NB}%`
+const dias = (n) => `${n}${NB}${n === 1 ? 'día' : 'días'}`
+
+/* ───────── dibujos ───────── */
+/* Siluetas de las piezas, en un lienzo de 100×130 con la base abajo. */
+const P = {
+  cuerpo: 'M50 34C62 50 91 62 92 90C93 113 74 126 50 126C26 126 7 113 8 90C9 66 38 54 50 34Z',
+  centro: 'M53 1C54 24 78 38 80 66C82 88 68 100 50 100C31 100 22 86 25 64C28 43 50 30 53 1Z',
+  izq: 'M16 42C17 60 34 70 38 90C40 108 10 112 8 90C7 74 15 60 16 42Z',
+  der: 'M87 50C86 66 72 74 66 91C63 108 92 110 92 90C93 77 88 65 87 50Z',
+  lengua: 'M52 26C56 50 74 64 74 88C74 108 63 118 50 118C37 118 26 108 27 90C28 68 46 54 52 26Z',
+  medio: 'M50 56C58 69 79 77 80 97C81 113 66 122 50 122C34 122 20 113 21 97C22 79 43 70 50 56Z',
+  medioAlta: 'M55 32C54 50 70 61 71 80C71 94 61 101 50 101C38 101 31 92 33 78C36 60 54 52 55 32Z',
+  nucleo: 'M51 68C54 81 67 87 68 101C69 113 61 120 50 120C39 120 32 113 33 101C34 88 49 82 51 68Z',
+  corona: 'M52-15C55 14 86 26 90 56C95 53 98 48 99 42C105 60 108 76 105 94C101 118 78 129 50 129C22 129-1 118-5 94C-8 76 3 62 5 40C8 50 12 57 17 60C20 34 48 18 52-15Z',
+}
+let uid = 0
+/** Un fuego: cada pieza es una capa aparte (un <svg> suelto), para que el navegador las mueva sin repintar. Las «fijas» se cimbrean (el estirón en el
+ *  <div> y el vaivén en su <svg>: juntos en un mismo elemento, el navegador los pasa al hilo principal y gasta cien veces más);
+ *  las que «suben» nacen dentro del cuerpo, se afilan y se deshacen. --a y --b son las duraciones, todas distintas a propósito. */
+function piezas(chica) {
+  const k = `ll${++uid}`
+  const g = (id, y1, y2, a, b) => `<linearGradient id="${k}${id}" gradientUnits="userSpaceOnUse" x1="50" x2="50" y1="${y1}" y2="${y2}"><stop offset=".12" class="${a}"/><stop offset=".92" class="${b}"/></linearGradient>`
+  const defs = `<svg class="pz"><defs>${g('o', 126, 6, 's-l1', 's-l2')}${g('m', 122, 40, 's-m1', 's-m2')}${g('n', 120, 70, 's-n1', 's-n2')}</defs></svg>`
+  const pz = (cls, forma, tinta, est) => `<svg class="pz ${cls}" viewBox="0 0 100 130" style="${est}"><path fill="${tinta === 'c' ? '#59C8FF' : `url(#${k}${tinta})`}" d="${P[forma]}"/></svg>`
+  const fija = (forma, tinta, a, b, sk, es, d = 0, o = '50% 95%', cls = '') => `<div class="pz fija ${cls}" style="--a:${a}s;--b:${b}s;--k:${sk};--e:${es};--d:${d}s;--o:${o}">${pz('mece', forma, tinta, '')}</div>`
+  const sube = (tinta, a, x, giro, d, cls = '') => pz(`sube ${cls}`, 'lengua', tinta, `--a:${a}s;--x:${x}%;--g:${giro}deg;--d:${d}s`)
+  const brasa = (x, t, a, dx, d, cls = '') => `<i class="brasa ${cls}" style="--bx:${x}%;--t:${t}px;--a:${a}s;--x:${dx}px;--d:${d}s"></i>`
+  if (chica) return defs + sube('o', 1.27, -9, -10, -.3) + sube('o', 1.61, 10, 12, -1) + pz('', 'cuerpo', 'o', '') + fija('centro', 'o', 1.73, 1.09, 12, .17, -.5, '50% 76%')
+    + fija('medioAlta', 'm', 1.37, .97, 11, .18, -.8, '50% 78%') + pz('', 'medio', 'm', '') + fija('nucleo', 'n', 1.21, .89, 7, .14) + brasa(56, 2, 1.7, 5, -.6)
+  const destello = [[-4, 34, 7, 2.3, 0], [104, 24, 9, 2.9, -.7], [97, -8, 6, 2.6, -1.6]].map(([x, y, q, a, d]) => `<svg class="pz destello n6" viewBox="0 0 100 130" style="--a:${a}s;--d:${d}s;--o:${x}% ${y / 1.3}%"><path fill="#4DB4FF" d="M${x} ${y - q}Q${x + q * .14} ${y - q * .14} ${x + q} ${y}Q${x + q * .14} ${y + q * .14} ${x} ${y + q}Q${x - q * .14} ${y + q * .14} ${x - q} ${y}Q${x - q * .14} ${y - q * .14} ${x} ${y - q}Z"/></svg>`).join('')
+  return `<div class="aura"></div>${defs}`
+    + fija('corona', 'c', 2.1, 1.47, 8, .1, -.6, '50% 97%', 'corona') + destello
+    + sube('o', 1.31, -15, -14, 0) + sube('o', 1.63, 14, 15, -.55) + sube('o', 1.13, 3, -10, -.8, 'n3') + sube('o', 1.47, -6, 13, -1.15, 'n4')
+    + fija('izq', 'o', 1.57, .93, 15, .24, -.3, '22% 78%') + fija('der', 'o', 1.39, 1.07, 14, .26, -.7, '78% 78%')
+    + fija('cuerpo', 'o', 2.3, 1.29, 4, .06) + fija('centro', 'o', 1.87, 1.17, 13, .16, -.4, '50% 77%')
+    + sube('m', 1.09, 8, 12, -.2) + sube('m', 1.37, -9, -12, -.9, 'n4')
+    + fija('medioAlta', 'm', 1.43, .91, 12, .2, -.6, '50% 78%') + fija('medio', 'm', 1.77, 1.21, 5, .08) + fija('nucleo', 'n', 1.23, .83, 8, .15)
+    + brasa(30, 4, 1.9, -13, 0) + brasa(64, 3, 1.53, 12, -.7) + brasa(48, 3.5, 2.17, 8, -1.4, 'n3') + brasa(20, 3, 1.71, -17, -.4, 'n4') + brasa(76, 4, 2.03, 16, -1.1, 'n5') + brasa(58, 4, 1.83, 19, -.2, 'n6')
+}
+const llama = () => `<div class="llama" aria-hidden="true"><div class="crece">${piezas(false)}</div></div>`
+const llamita = (cls = '', w = '') => `<span class="llamita ${cls}" ${w} aria-hidden="true">${piezas(true)}</span>`
+const chispa = () => `<div class="chispa" aria-hidden="true">${[[14, -11, 0], [17, 2, .2], [9, 13, .42], [-7, -16, .6], [3, -18, .78], [-9, 13, .33]].map(([x, y, d]) => `<i class="brizna" style="--x:${x}px;--y:${y}px;--d:-${d}s"></i>`).join('')}<svg class="estrella" viewBox="-15 -15 30 30"><path fill="#F58A07" d="M0-14C1.6-4 4-1.6 13 0C4 1.6 1.6 4 0 14C-1.6 4-4 1.6-13 0C-4-1.6-1.6-4 0-14Z"/><path fill="#FFF6D0" d="M0-8C1-2.4 2.4-1 7.5 0C2.4 1 1 2.4 0 8C-1 2.4-2.4 1-7.5 0C-2.4-1-1-2.4 0-8Z"/></svg></div>`
+const FORMA = 'M52 3C54 25 76 38 80 62C83 59 85 56 86 52C89 64 94 74 92 90C90 113 73 126 50 126C27 126 9 113 8 90C7 74 16 63 18 46C20 54 24 60 28 62C31 42 50 30 52 3Z', FORMA2 = 'M53 54C55 68 73 76 74 96C75 113 64 121 50 121C36 121 26 112 27 97C28 80 51 73 53 54Z'
+const mini = (cls = '', a = '', b = '', w = '') => `<svg class="mini ${cls}" viewBox="4 0 92 128" ${w} aria-hidden="true"><path class="a" ${a && `style="fill:${a}"`} d="${FORMA}"/><path class="b" ${b && `style="fill:${b}"`} d="${FORMA2}"/></svg>`
+const ico = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
+const FLECHA = ico('<path d="m6 9 6 6 6-6"/>')
+
+const barra = (conLlama) => `<div class="barra" role="progressbar" aria-label="Tu día frente a tu objetivo" aria-valuemin="0" aria-valuemax="100"><div class="bulto"></div><div class="pista"><div class="perdido"></div>
+  <div class="lleno"><div class="color"></div><div class="nivelc"></div><div class="flujo"><div class="rizo"></div><div class="ola"></div></div></div>
+  <div class="viaja"><div class="anhelo"></div><div class="cabeza"></div></div><div class="brillo"></div></div>
+  <div class="riel"><div class="viaja"><div class="latido"></div><div class="fogonazo"></div>${chispa()}</div></div>${conLlama ? llama() : ''}</div>`
+
+/* ───────── datos inventados ───────── */
+const FILAS = [
+  ['A90412', '350000000104217', 'iPhone 13 128GB Azul', '29/12 08:41', 'Cambiar batería', 'Cliente 14', 'logistica1', 'urg', 'p'],
+  ['A90415', '350000000104589', 'iPhone 12 64GB Negro', '29/12 08:41', '', 'Cliente 08', 'logistica1', 'nor', 'm'],
+  ['A90398', '350000000103366', 'iPhone 14 Pro 256GB Morado', '28/12 16:20', 'Pantalla y tapa', 'Cliente 14', 'logistica2', 'sol', 'g'],
+  ['A90420', '350000000104902', 'iPhone 11 128GB Blanco', '29/12 09:05', '', '', 'logistica1', 'cer', 'm'],
+  ['A90377', '350000000102840', 'iPhone 13 mini 128GB Rosa', '28/12 12:02', 'Vuelve: no carga', 'Cliente 21', 'logistica2', 'inc', 'm'],
+  ['A90423', '350000000105133', 'iPhone XR 64GB Rojo', '29/12 09:30', '', '', 'logistica1', 'nor', 'p'],
+  ['A90426', '350000000105470', 'iPhone 15 128GB Verde', '29/12 09:30', 'Chasis completo', 'Cliente 08', 'logistica1', 'cha', 'g'],
+  ['A90391', '350000000103091', 'iPhone SE 2022 64GB Negro', '28/12 15:11', '', '', 'logistica2', 'rec', 'm'],
+  ['A90431', '350000000105728', 'iPhone 12 Pro 128GB Grafito', '29/12 10:12', '', 'Cliente 03', 'logistica1', 'nor', 'm'],
+  ['A90433', '350000000105991', 'iPhone 14 128GB Blanco', '29/12 10:12', 'Cámara trasera', '', 'logistica1', 'nor', 'p'],
+].map(([id, imei, mod, fecha, com, cli, por, est, tam]) => ({ id, imei, mod, fecha, com, cli, por, est, tam }))
+const ESTADO = { urg: '<span class="pil urg">Urgente</span>', nor: '<span class="pil nor">Normal</span>', cha: '<span class="pil nor">Normal</span>', sol: '<span class="pil so">Solicitud</span><span class="sub">Pantalla</span>', cer: '<span class="pil cer">Por cerrar</span>', inc: '<span class="pil in">Incidencia</span>', rec: '<span class="pil rec">Recibido</span><span class="sub">Batería</span>' }
+/** Lo que sube cada trabajo: una batería, del 4 al 7 %; un chasis, del 13 al 22 %. Se van alternando. */
+const TAM = { p: [5.2, 4.4, 6.8, 6.1], m: [9.3, 10.7, 8.4], g: [18.3, 14.2, 21.6, 16.4] }
+
+const MENSAJES = [
+  { desde: 150, t: ['Llama azul, la más alta. Enhorabuena.', 'Llama azul. Un día para recordar.', 'No hay llama más alta que esta.'] },
+  { desde: 130, t: ['Un día de los grandes.', 'Un trabajo excelente el de hoy.'] },
+  { desde: 120, t: ['Muy buen día, y se nota.', 'Hoy todo está saliendo.'] },
+  { desde: 110, t: ['Muy por encima de tu objetivo.', 'Gran ritmo el de hoy.'] },
+  { desde: 105, t: ['Por encima de tu objetivo. Muy bien.', 'La llama crece: buen trabajo.'] },
+  { desde: 100, t: ['Objetivo de hoy, hecho. Buen trabajo.', 'Día completo. Bien hecho.', 'Ahí está: tu objetivo de hoy.'] },
+  { desde: 90, t: ['Ya salta la chispa.', 'Estás muy cerca.', 'Ya casi está.'] },
+  { desde: 50, t: ['Buen ritmo.', 'Más de la mitad, hecha.', 'El día va tomando forma.'] },
+  { desde: 1, t: ['El día va en marcha.', 'Una menos en la lista.', 'Paso a paso.'] },
+  { desde: 0, t: ['Todo listo para empezar.', 'Buenos días. Tu barra empieza aquí.'] },
+]
+const SALIDA = { antes: 84, ahora: 62 }
+
+/* ───────── estado ───────── */
+const S = { pct: 64, base: 3, mejor: 12, esc: 'normal', col: 'B', filas: [...FILAS], vuelta: 0, nota: false, guardadas: 0, visto: -2, quieto: false, abierto: null, filtro: '', bf: 'si', form: null, forms: {} }
+/** Escalón: -2 sin nada, -1 chispa y, desde el 100 %, uno cada 5 % (0 a 10). El tamaño sube en cada escalón; el color, en los de CORTES. */
+const escalonDe = (p) => p < 90 ? -2 : p < 100 ? -1 : Math.min(10, Math.floor((p - 100) / 5))
+const CORTES = [0, 2, 4, 6, 10], NOMBRES = ['naranja', 'roja', 'magenta', 'violeta', 'azul']
+const nivelDe = (e) => e < 0 ? e + 2 : 1 + CORTES.filter((c) => e >= c).length
+const reducido = matchMedia('(prefers-reduced-motion: reduce)')
+const quieto = () => S.quieto || reducido.matches
+
+/** El porcentaje de hoy: el mismo «% hecho» (barra verde) del panel de carga, con el mismo Math.round. Lo que se ve, la chispa, la llama,
+ *  sus escalones y si el día cuenta para la racha salen de este número ya redondeado: 99,5 se ve 100 % y cuenta como 100 %. */
+const hoy = () => Math.round(S.pct)
+function vista() {
+  const p = hoy()
+  const sin = S.esc === 'sin', todo = S.filas.length === 0 && p < 100, nivel = nivelDe(escalonDe(p))
+  const lit = nivel >= 2, racha = sin ? 0 : S.base + (lit ? 1 : 0), record = lit && !sin && racha > S.mejor, mejor = Math.max(S.mejor, racha)
+  const pool = MENSAJES.find((m) => p >= m.desde).t.filter((x) => !sin || !x.includes('objetivo'))
+  let msg = pool.length ? pool[S.vuelta % pool.length] : 'Gran ritmo el de hoy.', fino = '', ok = false
+  if (todo) { ok = true; msg = 'Todo lo de hoy, terminado.' }
+  else if (record) fino = `Nueva mejor racha: ${dias(racha)}.`
+  return { sin, todo, nivel, lit, racha, record, mejor, msg, fino, ok }
+}
+const msgHtml = (v) => `${v.ok ? '<span class="ok" aria-hidden="true">✓</span>' : ''}${v.msg}${v.fino ? ` <span class="fino">${v.fino}</span>` : ''}`
+
+/* ───────── pintar ───────── */
+function esqueletos() {
+  $('#franja').innerHTML = `<div class="pct" data-pct></div><div class="medio"><p class="msg" data-msg></p><div class="linea">${barra(true)}</div></div><button class="racha" id="bRacha" aria-haspopup="dialog" aria-expanded="false">${llamita()}<span><b data-rb></b><i data-ri></i></span><span class="fl">${FLECHA}</span></button>`
+  $$('.indic').forEach((e) => { e.innerHTML = `<span class="num" data-pct></span>${barra(false)}<span class="hl">${llama()}</span><span class="ok" data-ok hidden aria-hidden="true">✓</span><span class="rr" data-rr>${llamita()}<span data-rn></span></span><span class="punto" data-punto hidden></span>` })
+  $('#detalle').innerHTML = `<div class="asa"></div><div class="d-cab"><h2>Tu progreso de hoy</h2><button class="cerrar" id="dX" aria-label="Cerrar">×</button></div>
+    <div data-conobj><div class="d-hoy"><div class="pct" data-pct></div><div class="d-ll">${llama()}</div></div></div>${barra(false)}<p class="msg" data-msg></p>
+    <div class="d-sec" id="dNiv"></div><div class="d-sec" id="dRacha"></div>`
+  const nav = `<div class="g-tit">Reparaciones ${FLECHA}</div><button class="nav on" aria-current="page">${ico('<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>')}Pendientes<span class="bdg" data-bdg></span></button>
+    <div class="g-tit">Stock ${FLECHA}</div><button class="nav" data-fuera="Stock actual">${ico('<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12M3.29 7 12 12l8.71-5M7.5 4.27l9 5.15"/>')}Stock actual</button>
+    <div class="g-tit">Clientes ${FLECHA}</div><button class="nav" data-fuera="Listado de clientes">${ico('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>')}Listado</button>`
+  $('#lateral').innerHTML = nav; $('#cajonNav').innerHTML = nav
+  $('#saltos').innerHTML = [40, 92, 99.5, 100, 105, 110, 120, 130, 150].map((n) => `<button data-salto="${n}">${String(n).replace('.', ',')}</button>`).join('')
+}
+
+const COLN = [['#F26A0C', '#FFD24A'], ['#DE2A08', '#FFB62E'], ['#C41250', '#FF9470'], ['#7A22D0', '#EE9BFF'], ['#1650E0', '#7FE3FF']], PCTN = [100, 110, 120, 130, 150]
+/** Cómo llega la barra a su sitio en cada caso: [duración, curva, espera antes de encender]. Al guardar se pasa un poco y vuelve; con el
+ *  destino en el 100 % no, porque ahí ya no hay sitio para pasarse. */
+const MODOS = { entrar: [1300, 'cubic-bezier(.3,.55,.25,1)', 1050], guardar: [900, 'cubic-bezier(.3,1.75,.45,1)', 260], suave: [180, 'linear', 0], normal: [650, 'cubic-bezier(.3,.9,.3,1)', 120] }
+/** Calor de la punta: los mismos colores que el degradado de .color. */
+const CALOR = [[0, 62, 124, 201], [30, 107, 123, 214], [52, 200, 118, 154], [70, 245, 138, 75], [86, 255, 165, 31], [100, 255, 138, 18]]
+function calor(p) { const j = Math.max(1, CALOR.findIndex((c) => c[0] >= p)), a = CALOR[j - 1], b = CALOR[j], k = (p - a[0]) / (b[0] - a[0]); return `rgb(${[1, 2, 3].map((i) => Math.round(a[i] + (b[i] - a[i]) * k)).join(',')})` }
+function ponerBarra(p, modo) {
+  const [ms, curva] = MODOS[modo], e = app.style
+  e.setProperty('--dur', `${ms}ms`); e.setProperty('--ease', p >= 100 && modo === 'guardar' ? 'cubic-bezier(.3,.9,.3,1)' : curva)
+  e.setProperty('--p', p)
+}
+let numVisto = null, rafNum = 0
+function ponerNumero(sin, modo) {
+  cancelAnimationFrame(rafNum)
+  const poner = (n) => $$('[data-pct]').forEach((e) => { e.innerHTML = sin ? (e.closest('.indic') ? 'Sin objetivo aún' : '<span aria-hidden="true">–</span>') : `${Math.round(n)}<small>${NB}%</small>` })
+  const pon = (n) => { poner(n); $$('.viaja,.bulto').forEach((x) => x.style.setProperty('--tip', calor(sin ? 0 : Math.min(100, n)))) }   // la punta se calienta por el camino
+  const de = numVisto, a = hoy(); numVisto = a
+  if (sin || de === null || de === a || quieto()) return pon(a)
+  const t0 = performance.now(), ms = MODOS[modo][0]; let puesto = null
+  const paso = (t) => { const k = Math.min(1, Math.max(0, (t - t0) / ms)), n = Math.round(de + (a - de) * (1 - (1 - k) ** 2.2)); if (n !== puesto) pon(puesto = n); numVisto = n; if (k < 1) rafNum = requestAnimationFrame(paso); else numVisto = a }
+  paso(t0)
+}
+
+/** Enciende el escalón que toca. Un chasis puede saltar tres o cuatro: se recorren uno a uno, seguidos, para que la llama crezca y
+ *  pase por sus colores en vez de cambiar de golpe. Nunca más de medio segundo en total; al bajar, directo. */
+let tEsc = 0
+/** La ola y el latido de la chispa o la llama empiezan a la vez, para que la llama lata justo cuando le llega la ola. */
+const PULSO = new Set(['ola', 'bulto', 'cabeza', 'anhelo', 'latido', 'recibe'])
+const acompasar = () => requestAnimationFrame(() => app.getAnimations({ subtree: true }).forEach((a) => { if (PULSO.has(a.animationName)) a.startTime = 0 }))
+function encender(e) { if (nivelDe(e) !== nivelDe(S.visto)) acompasar(); S.visto = e; app.dataset.nivel = nivelDe(e); app.dataset.escalon = e; app.classList.toggle('lit', e >= 0); if (e >= 0) { app.style.setProperty('--esc', (.72 + .028 * e).toFixed(3)); app.style.setProperty('--alto', (1 + .015 * e).toFixed(3)) } }
+function recorrer(meta, grande) {
+  clearTimeout(tEsc)
+  const saltos = meta - S.visto
+  if (meta < 0 || saltos <= 1 || quieto()) { const sube = meta > S.visto && meta >= 0; encender(meta); if (sube) celebrar(grande); return }
+  const ritmo = Math.min(150, 500 / saltos)
+  const paso = () => {
+    const e = Math.max(0, S.visto + 1), color = nivelDe(e) !== nivelDe(S.visto); encender(e)
+    if (e === meta) celebrar(grande); else { if (color) celebrar(false); tEsc = setTimeout(paso, ritmo) }
+  }
+  paso()
+}
+
+function pintar(grande = false, modo = 'normal') {
+  acompasar()
+  const v = vista(), B = S.col === 'B'
+  ponerBarra(Math.min(100, hoy()), modo); app.style.setProperty('--antes', SALIDA.antes); app.classList.toggle('indicB', B)
+  for (const [c, on] of Object.entries({ hecho: v.todo, explica: v.fino !== '' && !v.lit, tarde: S.nota, nota: S.nota, quieto: quieto() })) app.classList.toggle(c, on)
+  ponerNumero(false, modo)
+  // La llama espera a que la barra llegue: primero el tirón, luego prende.
+  const meta = escalonDe(hoy()); clearTimeout(tEsc)
+  if (meta !== S.visto) { if (meta < S.visto || quieto() || !MODOS[modo][2]) recorrer(meta, grande); else tEsc = setTimeout(() => recorrer(meta, grande), MODOS[modo][2]) }
+  $$('[data-msg]').forEach((e) => { e.innerHTML = msgHtml(v) })
+  const nivelTxt = v.nivel === 1 ? 'Chispa encendida.' : v.lit ? `Llama encendida, ${NOMBRES[v.nivel - 2]}.` : ''
+  const texto = v.sin ? `${hoy()} %.` : `${hoy()} % de tu objetivo de hoy. ${nivelTxt} Racha de ${dias(v.racha)}.`
+  $$('.barra').forEach((e) => { e.setAttribute('aria-valuenow', Math.min(100, hoy())); e.setAttribute('aria-valuetext', texto) })
+
+  $('#franja').hidden = B; $('#indic').hidden = !B; $('#indicF').hidden = S.bf === 'no'; app.classList.toggle('sinBF', S.bf === 'no')
+  $('#franja .pct').hidden = false
+  $('#franja .medio').style.gridColumn = ''
+  $('#bRacha').classList.toggle('apag', v.racha === 0)
+  $('[data-rb]').innerHTML = v.sin ? '<span class="nomov">Racha</span>' : `<span class="largo">Racha: </span>${v.racha}<span class="nomov">${NB}${v.racha === 1 ? 'día' : 'días'}</span>`
+  $('[data-ri]').innerHTML = v.sin ? 'Racha' : v.record ? '<span class="largo">Es tu mejor racha</span><span class="corto">Tu récord</span>' : `<span class="largo">Tu mejor racha: </span><span class="corto">Mejor: </span>${v.mejor}`
+  $('#bRacha').setAttribute('aria-label', v.sin ? 'Racha' : `Racha: ${dias(v.racha)}. Tu mejor racha: ${dias(v.mejor)}. Ver los últimos días`)
+  $$('.indic').forEach((e) => {
+    e.setAttribute('aria-label', `Tu progreso de hoy. ${texto}`)
+    $('[data-ok]', e).hidden = !v.todo; $('[data-punto]', e).hidden = !S.nota
+    const rr = $('[data-rr]', e); rr.hidden = v.sin; rr.classList.toggle('apag', v.racha === 0); $('[data-rn]', e).textContent = v.racha
+  })
+
+  $('[data-conobj]').hidden = false
+  $('#dNiv').hidden = !v.lit; $('#dRacha').hidden = v.sin
+  $('#dNiv').innerHTML = `<div class="niveles">${COLN.map(([a, b], i) => { const ya = v.nivel - 2 >= i, h = 24 + i * 4; return `<div class="${ya ? 'ya' : ''}">${mini(ya ? '' : 'apag', ya ? a : '', ya ? b : '', `height="${h}" width="${h * .72}"`)}${PCTN[i]}${NB}%</div>` }).join('')}</div>`
+  const clave = [v.sin, v.racha, v.mejor, v.lit, S.esc].join()   // solo se rehace si cambia: si no, el fuego volvería a empezar
+  if (clave !== S.claveRacha) $('#dRacha').innerHTML = v.sin ? ''
+    : `<div class="d-ra"><div>${llamita(v.racha ? '' : 'apag')}<span><span class="fina">Racha</span><br><b>${dias(v.racha)}</b></span></div><span class="mejor">${v.record ? 'Nueva mejor racha' : 'Tu mejor racha'}<br><b>${dias(v.mejor)}</b></span></div>${ultimos(v)}`
+  S.claveRacha = clave
+
+  const n = S.filas.length
+  $('#contador').textContent = `${n} ${n === 1 ? 'pendiente' : 'pendientes'}`; $('#tgRep').textContent = `Reparaciones (${n})`; $$('[data-bdg]').forEach((e) => { e.textContent = n + 2 })
+  $('#desl').value = S.pct; $('#deslTxt').textContent = `${S.pct.toLocaleString('es', { maximumFractionDigits: 1 })}${NB}%`
+  const marca = (sel, f) => $$(sel).forEach((b) => b.setAttribute('aria-pressed', f(b.dataset)))
+  marca('[data-racha]', (d) => +d.racha === S.base && S.esc !== 'sin'); marca('[data-esc]', (d) => d.esc === S.esc); marca('[data-col]', (d) => d.col === S.col); marca('[data-salto]', (d) => +d.salto === S.pct && S.esc !== 'sin')
+  marca('[data-bf]', (d) => d.bf === S.bf); marca('[data-vis]', (d) => (d.vis === 'mov') === $('#escena').classList.contains('movil')); $('#bQuieto').setAttribute('aria-pressed', S.quieto)
+  app.classList.toggle('conDetalle', S.abierto !== null); if (S.abierto) colocarDetalle()
+  return { v, texto }
+}
+
+/** Los últimos diez días (hoy, martes 29/12): el festivo y el fin de semana salen con una raya, porque ni suman ni rompen. */
+function ultimos(v) {
+  const D = [['D', 20, 0], ['L', 21, 1], ['M', 22, 1], ['X', 23, 1], ['J', 24, 1], ['V', 25, 0], ['S', 26, 0], ['D', 27, 0], ['L', 28, 1]]
+  const lab = D.filter((d) => d[2]).length; let i = 0
+  const marca = (d) => { if (!d[2]) return ['<span class="libre"></span>', 'no trabajado']; const atras = lab - i++; const si = S.esc === 'rota' ? atras > 1 : atras <= S.base; return si ? [mini(), 'al 100 %'] : ['<span class="no"></span>', 'sin llegar al 100 %'] }
+  const cel = ([m, t], d, hoy) => `<li class="${hoy ? 'hoy' : ''}"><span class="m">${m}</span>${hoy ? 'Hoy' : d[0] + NB + d[1]}<span class="sr">: ${t}</span></li>`
+  return `<ul class="dias">${D.map((d) => cel(marca(d), d)).join('')}${cel(v.lit ? [llamita(), 'al 100 %'] : ['<span class="no"></span>', 'en marcha'], null, true)}</ul>`
+}
+
+function pintarLista() {
+  const f = S.filas.filter((r) => r.imei.includes(S.filtro)), cls = (r) => r.est === 'sol' || r.est === 'rec' ? 'sol' : r.est === 'inc' ? 'inc' : ''
+  const tipo = (r) => `<span class="pil rep">Reparación</span>${r.est === 'cha' ? '<span class="sub">Chasis</span>' : ''}`
+  if (!f.length) { $('#lista').innerHTML = '<p class="vacio">No tienes asignaciones pendientes</p>'; return }
+  const an = [8.6, 8.8, 10.8, 16, 9, 10.2, 7.8, 9, 8.4, 13.4]
+  $('#lista').innerHTML = `<table><colgroup>${an.map((a) => `<col style="width:${a}%">`).join('')}</colgroup><thead><tr>${['Id Asignación', 'Tipo', 'IMEI', 'Modelo', 'Fecha asig.', 'Comentario', 'Cliente', 'Asignado por', 'Estado', ''].map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${f.map((r) => `<tr class="${cls(r)}"><td>${r.id}</td><td class="libre">${tipo(r)}</td><td>${r.imei}</td><td>${r.mod}</td><td>${r.fecha}</td><td title="${r.com}">${r.com}</td><td>${r.cli}</td><td>${r.por}</td><td>${ESTADO[r.est]}</td><td><button class="prim" data-rep="${r.id}">Añadir reparación</button></td></tr>`).join('')}</tbody></table>
+  <div class="tarjetas">${f.map((r) => `<article class="tar ${cls(r)}"><div class="c"><span class="pil rep">Reparación</span>${r.id}<i>${r.fecha}</i></div><p class="im">${r.imei}</p><p class="mo">${r.mod}</p><p class="as">Asignó: ${r.por}${r.cli && ` · Cliente: ${r.cli}`}</p>${r.com && `<p class="co">${r.com}</p>`}<div class="es">${ESTADO[r.est]}</div><div class="bo"><button class="prim" data-rep="${r.id}">Añadir reparación</button><button class="mas" aria-label="Más acciones" data-fuera="más acciones">⋯</button></div></article>`).join('')}</div>`
+}
+
+/* ───────── avisos y celebración ───────── */
+let tAviso = 0
+function avisar(texto, sub = '', tipo = 'ok') {
+  clearTimeout(tAviso)
+  $('#avisos').innerHTML = `<div class="aviso" role="status"><span class="ic ${tipo}" aria-hidden="true">${tipo === 'ok' ? '✓' : 'i'}</span><span>${texto}${sub ? `<small>${sub}</small>` : ''}</span><button class="cx" aria-label="Cerrar aviso">×</button><div class="ti"><i></i></div></div>`
+  tAviso = setTimeout(() => { $('#avisos').innerHTML = '' }, 4000)
+}
+/** Al 100 %: destello por la barra, la llama prende y suelta un puñado de ascuas hacia arriba. Menos de 1,8 s en total, junto a la llama y sin
+ *  recibir clics. Al subir de nivel, lo mismo en pequeño. */
+function celebrar(grande) {
+  if (quieto()) return
+  $$('.llama', app).filter((l) => l.offsetParent).forEach((l) => {
+    l.style.transformOrigin = '50% 97%'   // llamarada: se agacha, salta y se asienta
+    l.animate([{ transform: 'scale(1,1)' }, { transform: 'scale(1.12,.86)', offset: .16 }, { transform: grande ? 'scale(1.12,1.38)' : 'scale(1.06,1.24)', offset: .42 }, { transform: 'scale(.97,.93)', offset: .72 }, { transform: 'scale(1,1)' }], { duration: grande ? 950 : 650, easing: 'ease-out' })
+    const chica = !!l.closest('.indic'), n = grande ? (chica ? 9 : 18) : 7, r = chica ? 22 : 46
+    for (let i = 0; i < n; i++) {
+      const e = document.createElement('i'), t = 2 + Math.random() * (chica ? 1.5 : 3.5)
+      e.style.cssText = `position:absolute;left:50%;bottom:30%;width:${t}px;height:${t}px;border-radius:50%;background:var(${i % 3 ? '--l1' : '--m2'})`
+      l.append(e)
+      const a = -Math.PI * (.12 + .76 * (i + Math.random() * .6) / n), d = r * (.7 + Math.random() * .7), x = Math.cos(a) * d * 1.35, y = Math.sin(a) * d
+      e.animate([{ transform: 'translate(0,0) scale(.4)', opacity: 0 }, { opacity: 1, offset: .15 }, { transform: `translate(${x * .85}px,${y}px) scale(1.1)`, opacity: 1, offset: .55 }, { transform: `translate(${x}px,${y * .72}px) scale(.2)`, opacity: 0 }],
+        { duration: 800 + Math.random() * 250, delay: 200, easing: 'cubic-bezier(.15,.7,.4,1)', fill: 'both' }).onfinish = () => e.remove()
+    }
+  })
+  if (grande) {
+    $$('.brillo', app).forEach((b) => b.animate([{ transform: 'translateX(-100%)', opacity: 1 }, { transform: 'translateX(290%)', opacity: 1 }], { duration: 750, delay: 150, easing: 'ease-in-out' }))
+    $$('#bRacha b,[data-rr]').forEach((b) => { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop') })
+  }
+}
+/** El golpe de guardar: destello en la punta, la barra se infla y vuelve, y el número da un respingo. Sin avisos ni «+N %». */
+function golpe() {
+  if (quieto()) return
+  $$('.fogonazo').forEach((f) => f.animate([{ opacity: 0, transform: 'scale(.25)' }, { opacity: .95, transform: 'scale(.9)', offset: .25 }, { opacity: 0, transform: 'scale(1.5)' }], { duration: 650, easing: 'ease-out' }))
+  $$('.pista').forEach((f) => f.animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(1.4)', offset: .22 }, { transform: 'scaleY(.84)', offset: .55 }, { transform: 'scaleY(1.08)', offset: .78 }, { transform: 'scaleY(1)' }], { duration: 700, easing: 'ease-out' }))
+  $$('[data-pct]').forEach((f) => f.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.13)', offset: .3 }, { transform: 'scale(1)' }], { duration: 600, easing: 'ease-out' }))
+}
+
+/** Único punto por el que cambia el porcentaje: compara el nivel de antes y el de después para celebrar solo al subir. */
+function mover(pct, modo = 'normal') {
+  const antes = escalonDe(hoy()); S.pct = Math.max(0, Math.min(170, pct)); const ahora = escalonDe(hoy())
+  if (antes !== ahora) S.vuelta++
+  return { ...pintar(antes < 0, modo), subio: nivelDe(ahora) > nivelDe(antes) && ahora >= 0 }
+}
+function guardar(tam) {
+  const i = S.filas.findIndex((r) => r.tam === tam && r !== S.form)
+  if (i >= 0) S.filas.splice(i, 1)
+  pintarLista()
+  sumar([tam])
+}
+/** Suma de una vez uno o varios trabajos: un solo movimiento de la barra. Sin ninguno (terminar con todo ya guardado) solo repinta. */
+function sumar(tams) {
+  S.vuelta++
+  const n = tams.reduce((s, tam) => s + TAM[tam][S.guardadas++ % TAM[tam].length], 0), { v, texto, subio } = mover(S.pct + n, n ? 'guardar' : 'normal')
+  if (n) golpe()
+  // El mensaje va en la franja. Donde no cabe (móvil y B), sale solo al llegar al 100 %, al cambiar de color la llama o al terminar todo.
+  const aLaVista = S.abierto !== null || $$('[data-msg]').some((e) => e.offsetParent)
+  if (!aLaVista && (subio || v.todo)) avisar(v.msg, v.fino)
+  $('#vivo').textContent = `${texto} ${v.msg} ${v.fino}`
+}
+/** Entrar en la pantalla: la barra se llena desde cero con el número contando y, si toca, la llama prende al llegar. */
+function entrar() {
+  if (!quieto()) { clearTimeout(tEsc); encender(-2); ponerBarra(0, 'normal'); app.style.setProperty('--dur', '0s'); numVisto = 0; void $('.lleno').offsetWidth; $$('.lleno').forEach((x) => getComputedStyle(x).transform) }
+  return pintar(true, 'entrar')
+}
+function escenario(e) {
+  cerrarForm(false); S.forms = {}
+  S.esc = e; S.nota = false; S.guardadas = 0; S.filas = [...FILAS]; S.filtro = $('#fImei').value = ''; S.mejor = 12
+  if (e === 'normal') { S.pct = 64; S.base = 3 }
+  if (e === 'poca') { S.pct = 82; S.base = 3; S.filas = [] }
+  if (e === 'rota') { S.pct = 35; S.base = 0; S.mejor = 9 }
+  if (e === 'sin') { S.pct = 64; S.base = 0; S.mejor = 0 }
+  if (e === 'tarde') { S.pct = SALIDA.antes; S.base = 3; pintar(); S.pct = SALIDA.ahora; void app.offsetWidth }
+  pintarLista(); const r = e === 'tarde' ? pintar() : entrar(); $('#vivo').textContent = `${r.v.msg} ${r.v.fino}`
+  $('#avisos').innerHTML = ''
+}
+
+/* ───────── formulario de reparación ───────── */
+/** [prefijo, nombre, tamaño, stock]. El tamaño dice cuánto sube la barra: la batería poco, la pantalla más y el chasis lo que más; una acción de «Otras acciones», como una batería. */
+const PIEZAS = [['bat', 'Batería', 'p', 14], ['lcd', 'Pantalla', 'm', 6], ['cha', 'Chasis', 'g', 3]]
+const LAPIZ = ico('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'), PAPELERA = ico('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/>')
+const ahora = () => `29/12 ${new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })}`
+/** El formulario de cada asignación se recuerda mientras no se termine: al volver a abrirlo sigue lo guardado y lo marcado (el borrador). */
+function datosForm(r) {
+  const [, modelo, color] = r.mod.match(/^iPhone (.+?) \d+GB (.+)$/), cod = `i${modelo.toLowerCase().replace(/ /g, '')}`, fin = { bat: '', lcd: 'negra', cha: color.toLowerCase() }
+  return S.forms[r.id] ??= { modelo: `iPhone ${modelo}`, otros: [], filas: PIEZAS.map(([pre, nombre, tam, stock]) => ({ nombre, tam, stock, sku: pre + cod + fin[pre], elec: null, hora: '', abierta: false })) }
+}
+const datos = () => S.forms[S.form.id]
+const pendientes = () => [...datos().filas.filter((f) => f.elec && !f.hora), ...datos().otros.filter((o) => o.texto.trim() && !o.hora)]
+
+function filaHtml(f, i) {
+  const n = f.nombre, ya = !!f.hora, nueva = f.elec === 'nueva', cuenta = f.elec === 'reut' ? '—' : nueva ? 1 : 0, si = f.elec ? 'si' : '', B = (a) => `data-f="${a}" data-i="${i}"`
+  const eleg = `<button class="eleg" ${B('nueva')} aria-label="Nueva ${n}">+ Nueva</button><button class="eleg re" ${B('reut')} aria-label="Reutilizada ${n}">↺ Reutilizada</button>`
+  const sku = `<button class="navy" aria-label="SKU de ${n}: ${f.sku}" data-fuera="cambiar el SKU" ${ya ? 'disabled' : ''}><span>${f.sku}</span>${FLECHA}</button>`
+  const marca = (quitar) => f.elec ? `<span class="marca ${nueva ? '' : 're'} ${quitar ? 'q' : ''}">${nueva ? '+ Nueva' : '↺ Reutilizada'}${quitar ? `<button ${B('volver')} aria-label="Volver atrás ${n}" title="Volver atrás: la fila queda como al principio">×</button>` : ''}</span>` : ''
+  const previsto = nueva && !ya, stock = `<span class="${previsto ? 'baja' : ''}">${previsto ? `${f.stock} → ${f.stock - 1}` : f.stock}</span>`
+  const obs = `<button class="obs" data-fuera="la observación" ${ya ? 'disabled' : ''}>${LAPIZ}Añadir observación</button>`, gf = f.elec && !ya ? `<button class="gf" ${B('guardar')}>✓ Guardar fila</button>` : ''
+  const mm = (t, s) => `<button aria-label="${t} ${n}" data-fuera="cambiar la cantidad" ${nueva && !ya ? '' : 'disabled'}>${s}</button>`
+  return `<div class="fila ${ya ? 'ya' : ''}"><div class="w1"><span class="cnt ${si}">${cuenta}</span><div class="mm">${mm('Sumar', '+')}${mm('Restar', '-')}</div></div><span class="w2">${n}</span><div class="w3">${f.elec ? sku : eleg}</div><span class="w4">${stock}</span><div class="w5">${marca(!ya)}</div><div class="w6">${obs}</div><div class="fin">${ya ? `<span class="hecha">✓ Guardada ${f.hora}</span>` : gf}</div></div>
+  <div class="lin ${ya ? 'ya' : ''} ${f.abierta ? 'ab' : ''}"><button class="l-cab" ${B('abre')} aria-expanded="${f.abierta}"><span>${n}</span>${marca(false)}<span class="cnt ${si}">${cuenta}</span>${ya ? `<span class="o-ok">✓ Guardada ${f.hora}</span>` : ''}<span class="fle" aria-hidden="true">›</span></button>
+    ${f.abierta ? `<div class="l-det">${f.elec ? sku : `<div class="l-eleg">${eleg}</div>`}<div class="l-st"><span>Stock ${stock}</span>${nueva && !ya ? `${mm('Restar', '−')}<b>1</b>${mm('Sumar', '+')}` : ''}</div>${f.elec && !ya ? `<button class="l-vol" ${B('volver')}>× Volver atrás (la fila queda como al principio)</button>` : ''}${obs}${gf}</div>` : ''}</div>`
+}
+function pintarForm() {
+  const d = datos()
+  $('#fFilas').innerHTML = d.filas.map(filaHtml).join('')
+  $('#fOtras').innerHTML = `<div class="o-tit">OTRAS ACCIONES<span id="oNum"></span></div><div class="o-caja">${d.otros.map((o, i) => `<div class="o-lin"><input aria-label="Descripción de la acción ${i + 1}" placeholder="Describe la acción" data-otro="${i}" value="${o.texto.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" ${o.hora ? 'disabled' : ''}>${o.hora ? `<span class="o-ok">✓ Guardada ${o.hora}</span>` : `<button class="gf" data-f="otroGuardar" data-i="${i}">✓ Guardar</button><button class="pape" data-f="otroQuitar" data-i="${i}" aria-label="Quitar acción">${PAPELERA}</button>`}</div>`).join('')}</div><button class="o-mas" data-f="otroMas" data-i="${d.otros.length}">+ Añadir acción</button>`
+  alEscribir()
+}
+/** Lo que depende del texto de las acciones, sin rehacer la lista: así no se pierde el cursor al escribir. */
+function alEscribir() {
+  const d = datos()
+  $('#oNum').textContent = d.otros.filter((o) => o.texto.trim()).length
+  $$('[data-f="otroGuardar"]').forEach((b) => { b.disabled = !d.otros[b.dataset.i].texto.trim() }); $('.o-mas').disabled = d.otros.some((o) => !o.texto.trim())
+  $('#fZona').hidden = !pendientes().length && ![...d.filas, ...d.otros].some((x) => x.hora)
+}
+function tocarForm(que, i) {
+  const d = datos(), f = d.filas[i]; let tam = ''
+  if (que === 'nueva' || que === 'reut') f.elec = que
+  else if (que === 'volver') f.elec = null
+  else if (que === 'abre') f.abierta = !f.abierta
+  else if (que === 'guardar') { f.hora = ahora(); if (f.elec === 'nueva') f.stock--; tam = f.tam }
+  else if (que === 'otroMas') d.otros.push({ texto: '', hora: '' })
+  else if (que === 'otroQuitar') d.otros.splice(i, 1)
+  else if (que === 'otroGuardar') { d.otros[i].hora = ahora(); tam = 'p' }
+  pintarForm()
+  const sel = { nueva: 'guardar', reut: 'guardar', volver: 'nueva', abre: 'abre' }[que], foco = que === 'otroMas' ? `[data-otro="${i}"]` : que.startsWith('otro') ? '.o-mas' : sel && `[data-f="${sel}"][data-i="${i}"]`
+  const destino = foco && $$(foco, $('#form')).find((x) => x.offsetParent && !x.disabled); (destino ?? $('#form')).focus({ preventScroll: true })
+  if (tam) sumar([tam])
+}
+function abrirForm(id) {
+  $('#avisos').innerHTML = ''; S.form = S.filas.find((r) => r.id === id); const d = datosForm(S.form)
+  $('#fEtq').textContent = `IMEI: ${S.form.imei}`; $('#fModelo').innerHTML = `<span>${d.modelo}</span>${FLECHA}`; $('#form').setAttribute('aria-label', `Nueva reparación — IMEI ${S.form.imei}`)
+  pintarForm(); $('#capaF').hidden = $('#form').hidden = false; app.classList.add('conForm'); $('.rueda').inert = true; $('.f-cuerpo').scrollTop = 0
+  $('#form').focus({ preventScroll: true }); acompasar()
+}
+function cerrarForm(foco = true) {
+  if (!S.form) return
+  if (S.abierto) cerrar(false)
+  const id = S.form.id; S.form = null
+  $('#capaF').hidden = $('#form').hidden = true; app.classList.remove('conForm'); $('.rueda').inert = false
+  if (foco) $$(`[data-rep="${id}"]`).find((b) => b.offsetParent)?.focus({ preventScroll: true })
+}
+/** Lo marcado sin guardar suma de una vez; lo que ya se guardó fila a fila contó en su momento. */
+function terminar() {
+  const tams = pendientes().map((x) => x.tam ?? 'p'), { id } = S.form
+  cerrarForm(false); delete S.forms[id]; S.filas = S.filas.filter((r) => r.id !== id)
+  pintarLista(); sumar(tams)
+}
+
+/* ───────── detalle ───────── */
+const esMovil = () => app.clientWidth < 768
+function colocarDetalle() {
+  const d = $('#detalle'); d.style.left = d.style.top = ''
+  if (esMovil()) return
+  const a = app.getBoundingClientRect(), r = S.abierto.getBoundingClientRect()
+  d.style.left = `${Math.max(12, Math.min(r.right - a.left - d.offsetWidth, a.width - d.offsetWidth - 12))}px`; d.style.top = `${r.bottom - a.top + 8}px`
+}
+function abrir(boton) { $('#avisos').innerHTML = ''; S.abierto = boton; app.classList.add('conDetalle'); $('#detalle').hidden = false; $('#velo').classList.add('on'); boton.setAttribute('aria-expanded', 'true'); colocarDetalle(); $('#dX').focus({ preventScroll: true }) }
+function cerrar(foco = true) { const b = S.abierto; $('#velo').classList.remove('on'); if (!$('#cajon').hidden) { $('#cajon').hidden = true; $('#hamb').focus() } if (!b) return; S.abierto = null; app.classList.remove('conDetalle'); $('#detalle').hidden = true; b.setAttribute('aria-expanded', 'false'); if (foco) b.focus({ preventScroll: true }) }
+
+/* ───────── eventos ───────── */
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'), d = b?.dataset ?? {}
+  if (S.abierto && !e.target.closest('#detalle,.probar') && b !== S.abierto) cerrar(false)
+  if (e.target.id === 'velo') return cerrar()
+  if (!b) return
+  if (d.guardar) guardar(d.guardar)
+  else if (d.rep) abrirForm(d.rep)
+  else if (d.f) tocarForm(d.f, +d.i)
+  else if (d.bf) { if (S.abierto?.id === 'indicF') cerrar(false); S.bf = d.bf; pintar(); acompasar() }
+  else if (b.id === 'fX') cerrarForm()
+  else if (b.id === 'fTerminar') terminar()
+  else if (d.salto || b.id === 'desl') saltar(+d.salto)
+  else if (d.racha) { if (S.esc !== 'normal') escenario('normal'); S.base = +d.racha; pintar() }
+  else if (d.esc) escenario(d.esc)
+  else if (d.col) { cerrar(false); S.col = d.col; pintar() }
+  else if (d.vis) { cerrar(false); $('#escena').classList.toggle('movil', d.vis === 'mov'); pintar() }
+  else if ('entendido' in d) { S.nota = false; pintar() }
+  else if (d.fuera) avisar(`Fuera de esta maqueta: ${d.fuera}`, '', 'info')
+  else if (b.classList.contains('cx')) $('#avisos').innerHTML = ''
+  else if (b.id === 'bRacha' || b.classList.contains('indic')) S.abierto ? cerrar() : abrir(b)
+  else if (b.id === 'dX' || b.id === 'cajonX') cerrar()
+  else if (b.id === 'hamb') { $('#cajon').hidden = false; $('#velo').classList.add('on'); $('#cajonX').focus() }
+  else if (b.id === 'limpiar') { S.filtro = $('#fImei').value = ''; pintarLista() }
+  else if (b.id === 'bQuieto') { S.quieto = !S.quieto; pintar() }
+  else if (b.id === 'bEntrar') entrar()
+  else if (b.id === 'bReset') { S.vuelta = 0; escenario('normal') }
+  else if (b.id === 'bGuia') { const g = $('#guia'); g.hidden = !g.hidden; b.setAttribute('aria-expanded', !g.hidden) }
+  else if (b.id === 'tapa') { const on = $('#probar').classList.toggle('abierto'); b.setAttribute('aria-expanded', on); $('#tapaTxt').textContent = on ? 'Cerrar' : 'Abrir' }
+})
+function saltar(n, modo) { if (S.esc === 'poca') { const b = S.base || 3; escenario('normal'); S.base = b } S.nota = false; mover(n, modo) }
+$('#desl').addEventListener('input', (e) => saltar(+e.target.value, 'suave'))
+$('#form').addEventListener('input', (e) => { const i = e.target.dataset.otro; if (i) { datos().otros[i].texto = e.target.value; alEscribir() } })
+$('#fImei').addEventListener('input', (e) => { S.filtro = e.target.value.replace(/\D/g, ''); pintarLista() })
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const encima = S.abierto || !$('#cajon').hidden || !$('#guia').hidden; cerrar(); $('#guia').hidden = true; if (!encima) cerrarForm() } })
+/** En móvil la franja sale del contenido y se queda entre la barra superior y la lista: así no se pierde al bajar ni tapa nada. */
+function colocarFranja() { const f = $('#franja'), destino = esMovil() ? $('.rueda') : $('.cabecera'); if (f.parentElement !== destino) { if (esMovil()) $('.topbar').after(f); else destino.append(f) } if (S.abierto) colocarDetalle() }
+new ResizeObserver(colocarFranja).observe(app)
+$('.rueda').addEventListener('scroll', () => { if (S.abierto) colocarDetalle() })
+// Con la pestaña oculta no se mueve nada.
+document.addEventListener('visibilitychange', () => app.classList.toggle('oculta', document.hidden))
+reducido.addEventListener('change', () => pintar())
+
+esqueletos(); colocarFranja(); escenario('normal')
+</script>
+</body>
+</html>
